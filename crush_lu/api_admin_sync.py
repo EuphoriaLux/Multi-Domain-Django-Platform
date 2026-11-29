@@ -114,7 +114,8 @@ def sync_contacts_endpoint(request):
             logger.info(
                 f"Scheduled contact sync completed: "
                 f"total={stats['total']}, synced={stats['synced']}, "
-                f"skipped={stats['skipped']}, errors={stats['errors']}"
+                f"skipped={stats['skipped']}, removed={stats['removed']}, "
+                f"errors={stats['errors']}"
             )
         except Exception as e:
             logger.error(f"Error during scheduled contact sync: {e}", exc_info=True)

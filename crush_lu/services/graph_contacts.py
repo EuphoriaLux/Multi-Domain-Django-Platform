@@ -119,6 +119,42 @@ def normalize_e164(raw) -> Optional[str]:
     return cleaned if _E164_RE.match(cleaned) else None
 
 
+# Formats Exchange accepts for a contact photo as-is. Anything else (WebP,
+# which the profile upload form allows, is the one seen on prod) is rejected
+# with HTTP 400 InputNotAnImage, so it is re-encoded to JPEG first.
+_OUTLOOK_PHOTO_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "GIF": "image/gif"}
+
+
+def _outlook_compatible_photo(content: bytes):
+    """
+    Return (bytes, content_type) Exchange will accept, or None if unreadable.
+
+    The type is taken from the bytes, not the filename: the old filename guess
+    sent WebP files labelled image/jpeg, which Exchange refused every night for
+    the same 15 members (2026-11 prod logs).
+    """
+    import io
+
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        image = Image.open(io.BytesIO(content))
+        fmt = image.format
+    except (UnidentifiedImageError, OSError):
+        return None
+
+    if fmt in _OUTLOOK_PHOTO_FORMATS:
+        return content, _OUTLOOK_PHOTO_FORMATS[fmt]
+
+    try:
+        image = image.convert("RGB")
+        out = io.BytesIO()
+        image.save(out, format="JPEG", quality=85)
+    except OSError:
+        return None
+    return out.getvalue(), "image/jpeg"
+
+
 # MSAL's token cache lives on the application object, so a fresh
 # ConfidentialClientApplication per call means acquire_token_silent always
 # misses and every Graph operation pays a round trip to login.microsoftonline.com.
@@ -563,14 +599,14 @@ class GraphContactsService:
                 logger.debug(f"Profile {profile.pk} photo_1 is empty")
                 return False
 
-            # Determine content type from filename
-            filename = profile.photo_1.name.lower()
-            if filename.endswith(".png"):
-                content_type = "image/png"
-            elif filename.endswith(".gif"):
-                content_type = "image/gif"
-            else:
-                content_type = "image/jpeg"  # Default to JPEG
+            prepared = _outlook_compatible_photo(photo_content)
+            if prepared is None:
+                logger.warning(
+                    f"Profile {profile.pk} photo_1 could not be read as an image, "
+                    f"skipping photo upload"
+                )
+                return False
+            photo_content, content_type = prepared
 
             # Upload photo via Graph API
             endpoint = f"{GRAPH_API_BASE}/users/{self.mailbox}/contacts/{contact_id}/photo/$value"
@@ -993,6 +1029,38 @@ class GraphContactsService:
                 return contact_id
             return None
 
+    def remove_stale_contact(self, profile, reason: str) -> bool:
+        """
+        Delete the contact of a profile that should no longer have one, and
+        clear its stored ID -- but only once the contact is actually gone.
+
+        delete_contact() returns False for a throttle that outlasted the retry
+        budget, a 5xx, or an auth failure. Clearing the ID on those would drop
+        the only DB handle to a contact still holding PII in the shared
+        mailbox, so it is kept for the next attempt.
+
+        Returns:
+            bool: True if the contact is gone and the ID was cleared.
+        """
+        from crush_lu.models import CrushProfile
+
+        contact_id = profile.outlook_contact_id
+        if not contact_id:
+            return True
+
+        if not self.delete_contact(contact_id):
+            logger.warning(
+                f"Failed to delete Outlook contact for profile {profile.pk} "
+                f"({reason}); keeping the ID so it can be retried"
+            )
+            return False
+
+        # update() rather than save() so this cannot re-enter the post_save sync.
+        CrushProfile.objects.filter(pk=profile.pk).update(outlook_contact_id="")
+        profile.outlook_contact_id = ""
+        logger.info(f"Deleted Outlook contact for profile {profile.pk} ({reason})")
+        return True
+
     def sync_all_profiles(self, dry_run: bool = False) -> dict:
         """
         Sync all phone-verified CrushProfiles to Outlook contacts.
@@ -1016,7 +1084,14 @@ class GraphContactsService:
         from crush_lu.models import CrushProfile
         from crush_lu.signals import is_test_user
 
-        stats = {"total": 0, "synced": 0, "skipped": 0, "errors": 0, "dry_run": dry_run}
+        stats = {
+            "total": 0,
+            "synced": 0,
+            "skipped": 0,
+            "errors": 0,
+            "removed": 0,
+            "dry_run": dry_run,
+        }
 
         if not is_sync_enabled() and not dry_run:
             logger.warning("Outlook contact sync disabled for this environment")
@@ -1077,7 +1152,64 @@ class GraphContactsService:
                 # Rate limit: pause between profiles to avoid Graph API throttling
                 time.sleep(SYNC_DELAY_BETWEEN_PROFILES)
 
+        self._remove_stale_contacts(stats, dry_run)
+
         return stats
+
+    def _remove_stale_contacts(self, stats: dict, dry_run: bool) -> None:
+        """
+        Backstop for contacts the signals did not remove.
+
+        The loop above only visits profiles that should have a contact, so a
+        profile that drops out of that set keeps its contact forever unless a
+        signal deleted it at the time. That happens: deactivating a user (ban,
+        account deletion, duplicate merge) never saves the profile, writes via
+        QuerySet.update() send no signal, and a failed delete keeps the ID on
+        purpose. A prod audit on 2026-11-29 found 12 such contacts.
+        """
+        from django.db.models import Q
+
+        from crush_lu.models import CrushProfile
+
+        stale = (
+            CrushProfile.objects.exclude(outlook_contact_id="")
+            .exclude(outlook_contact_id__isnull=True)
+            .filter(
+                Q(user__is_active=False)
+                | Q(phone_verified=False)
+                | Q(phone_number__isnull=True)
+                | Q(phone_number="")
+            )
+        )
+
+        for profile in stale.select_related("user"):
+            if not profile.user.is_active:
+                reason = "user inactive"
+            elif not profile.phone_number:
+                reason = "phone cleared"
+            else:
+                reason = "phone unverified"
+
+            if dry_run:
+                logger.info(
+                    f"[DRY RUN] Would delete Outlook contact for profile "
+                    f"{profile.pk} ({reason})"
+                )
+                stats["removed"] += 1
+                continue
+
+            try:
+                if self.remove_stale_contact(profile, reason):
+                    stats["removed"] += 1
+                else:
+                    stats["errors"] += 1
+            except Exception as e:
+                logger.error(
+                    f"Error deleting stale contact for profile {profile.pk}: {e}"
+                )
+                stats["errors"] += 1
+
+            time.sleep(SYNC_DELAY_BETWEEN_PROFILES)
 
     def list_all_contacts_from_outlook(self) -> list:
         """
