@@ -51,6 +51,7 @@ def _format_phrase(event):
         "crush_cache": pgettext(CTX_FORMAT, "Scavenger hunt for singles"),
         "wine_tasting": pgettext(CTX_FORMAT, "Wine tasting for singles"),
         "single_parents": pgettext(CTX_FORMAT, "Evening for single parents"),
+        "coaching_workshop": pgettext(CTX_FORMAT, "Dating coaching workshop"),
     }
     return phrases.get(event.event_type) or pgettext(CTX_FORMAT, "Singles event")
 

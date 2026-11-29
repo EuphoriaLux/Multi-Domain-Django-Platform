@@ -8,6 +8,7 @@ When a user visits /de/journey/, the German content is automatically returned.
 from modeltranslation.translator import translator, TranslationOptions
 
 from .models.campaigns import Campaign
+from .models.coaching import CoachingOffer
 from .models.newsletter import Newsletter
 from .models.profiles import CrushCoach, SpecialUserExperience
 from .models.matching import Trait
@@ -87,6 +88,12 @@ class CrushSiteConfigTranslationOptions(TranslationOptions):
     """Translatable fields for site config banner."""
 
     fields = ("banner_message", "banner_link_text", "banner_link_url")
+
+
+class CoachingOfferTranslationOptions(TranslationOptions):
+    """Translatable fields for coaching offers shown on /coaching/."""
+
+    fields = ("title", "description")
 
 
 class EventPollTranslationOptions(TranslationOptions):
@@ -219,3 +226,4 @@ translator.register(PatchNote, PatchNoteTranslationOptions)
 translator.register(SparkPrompt, SparkPromptTranslationOptions)
 translator.register(Interest, InterestTranslationOptions)
 translator.register(ConnectQuestion, ConnectQuestionTranslationOptions)
+translator.register(CoachingOffer, CoachingOfferTranslationOptions)

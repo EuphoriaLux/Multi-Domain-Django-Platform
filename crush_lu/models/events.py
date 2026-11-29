@@ -190,6 +190,7 @@ class MeetupEvent(models.Model):
         ("crush_cache", "Crush Cache Hunt"),
         ("wine_tasting", "Wine Tasting"),
         ("single_parents", "Single Parents Night"),
+        ("coaching_workshop", "Coaching Workshop"),
     ]
 
     # Formats played at quiz tables: men anchored two per table, women rotating

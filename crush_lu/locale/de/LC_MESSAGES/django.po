@@ -49800,3 +49800,43 @@ msgstr "Am Abend teilnehmen"
 
 msgid "Bring a charged phone. After the coach checks you in you'll get your table number — then tap Join the evening on the event page to see each theme's questions."
 msgstr "Bring ein geladenes Handy mit. Nachdem dich der Coach eingecheckt hat, bekommst du deine Tischnummer — tippe dann auf der Eventseite auf Am Abend teilnehmen, um die Fragen zu jedem Thema zu sehen."
+
+# Coaching offers (/coaching/)
+
+msgid "Preview: only staff see this page. Members still see the “coming soon” page until coaching offers are switched on."
+msgstr "Vorschau: Nur das Team sieht diese Seite. Mitglieder sehen weiter die „Demnächst“-Seite, bis die Coaching-Angebote eingeschaltet sind."
+
+msgid "Get ready for dating with a coach"
+msgstr "Mit einem Coach bereit fürs Dating"
+
+msgid "Talk to one of our coaches one to one, or join a small workshop. Our coaches know the Luxembourg dating scene and meet our members at every event."
+msgstr "Sprich unter vier Augen mit einem unserer Coaches oder komm zu einem Workshop in kleiner Runde. Unsere Coaches kennen die Dating-Szene in Luxemburg und treffen unsere Mitglieder bei jedem Event."
+
+msgid "Talk to a coach"
+msgstr "Mit einem Coach sprechen"
+
+#, python-format
+msgid "%(minutes)s min"
+msgstr "%(minutes)s Min."
+
+msgid "Booking opens soon"
+msgstr "Buchung bald möglich"
+
+msgid "No coaching sessions are open yet. Please check back soon."
+msgstr "Noch sind keine Coaching-Termine offen. Schau bald wieder vorbei."
+
+msgid "Workshops"
+msgstr "Workshops"
+
+msgid "No workshop is planned right now. Until then, come and meet people at one of our events."
+msgstr "Gerade ist kein Workshop geplant. Bis dahin lerne Leute bei einem unserer Events kennen."
+
+msgid "In person"
+msgstr "Persönlich"
+
+msgid "Coaching Workshop"
+msgstr "Coaching-Workshop"
+
+msgctxt "event search format"
+msgid "Dating coaching workshop"
+msgstr "Dating-Coaching-Workshop"

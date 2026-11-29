@@ -378,6 +378,7 @@ OFFER_EVENT_TYPE_CHOICES = [
     ("crush_cache", "Crush Cache Hunt"),
     ("wine_tasting", "Wine Tasting"),
     ("single_parents", "Single Parents Night"),
+    ("coaching_workshop", "Coaching Workshop"),
 ]
 
 
