@@ -812,6 +812,13 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
     /* Using crush-navbar to avoid Bootstrap's .navbar class conflict */
     .crush-navbar {
         @apply from-crush-purple to-crush-pink bg-gradient-to-r shadow-sm;
+        /* view-transition-name (below) makes the navbar its own stacking
+           context, so the dropdowns' z-50 only counts inside it. Without a
+           z-index here, any later positioned/isolated block (e.g. the quiz
+           host panel's .quiz-stage-shell) painted over the open menus.
+           Same layer as the mobile top bar (z-index: 40). */
+        position: relative;
+        z-index: 40;
         padding-top: env(safe-area-inset-top, 0px);
         padding-left: env(safe-area-inset-left, 0px);
         padding-right: env(safe-area-inset-right, 0px);
