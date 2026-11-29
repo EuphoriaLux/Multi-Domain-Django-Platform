@@ -103,6 +103,7 @@ def quiz_state(request, quiz_id):
         "event_title": str(quiz.event),
         "event_type": quiz.event.event_type,
         "table_rotation": quiz.event.uses_table_rotation,
+        "scoring": quiz.event.uses_quiz_scoring,
         "status": quiz.status,
         "current_round": None,
         "question": None,

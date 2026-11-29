@@ -14,6 +14,7 @@
           data-event-id="{{ event.id }}"
           data-quiz-id="{{ quiz.id }}"
           data-quiz-status="{{ quiz.status }}"
+          data-scoring="{{ is_scoreless|yesno:'false,true' }}"
           data-pin-required="{{ pin_required|yesno:'true,false' }}"
           data-event-title="{{ event.title }}"
           data-event-date="{{ event.date_time|date:'D, M j — g:i A' }}"
@@ -74,7 +75,7 @@
         <section x-show="isWaiting" x-cloak class="quiz-display-screen flex flex-col p-6 lg:p-10">
             <header class="quiz-stage-inner quiz-stage-inner--wide quiz-stage-header">
                 <div>
-                    <p class="quiz-stage-kicker">{% trans "Crush Quiz Night" %}</p>
+                    <p class="quiz-stage-kicker">{% if is_scoreless %}{% trans "Crush evening" %}{% else %}{% trans "Crush Quiz Night" %}{% endif %}</p>
                     <h1 class="quiz-stage-title" x-text="eventTitle"></h1>
                     <p class="quiz-stage-subtitle" x-text="eventDate"></p>
                 </div>
@@ -98,7 +99,7 @@
                         <div class="quiz-key-moment__ghost mb-3">
                             {% include "crush_lu/includes/ghost-story-blushing-reader.html" with class="w-full h-full" %}
                         </div>
-                        <p class="text-2xl font-bold text-white">{% trans "Quiz starts soon..." %}</p>
+                        <p class="text-2xl font-bold text-white">{% if is_scoreless %}{% trans "The evening starts soon..." %}{% else %}{% trans "Quiz starts soon..." %}{% endif %}</p>
                     </div>
                 </div>
 
@@ -120,8 +121,8 @@
                         <div class="quiz-key-moment__ghost mb-3">
                             {% include "crush_lu/includes/ghost-story-blushing-reader.html" with class="w-full h-full" %}
                         </div>
-                        <p class="text-xl font-bold text-white">{% trans "Waiting for quiz to begin..." %}</p>
-                        <p class="mt-2 text-sm text-slate-400">{% trans "Find your table and meet your teammates." %}</p>
+                        <p class="text-xl font-bold text-white">{% if is_scoreless %}{% trans "The evening starts soon..." %}{% else %}{% trans "Waiting for quiz to begin..." %}{% endif %}</p>
+                        <p class="mt-2 text-sm text-slate-400">{% if is_scoreless %}{% trans "Find your table and say hello." %}{% else %}{% trans "Find your table and meet your teammates." %}{% endif %}</p>
                     </div>
                 </aside>
             </div>
@@ -133,13 +134,13 @@
                     <span class="text-xl font-bold text-white" x-text="roundLabel"></span>
                     <span x-show="isBonusRound" class="rounded-full bg-amber-400/15 px-4 py-1 text-base font-bold text-amber-300" x-text="bonusLabel"></span>
                 </div>
-                <span class="quiz-display-timer" x-bind:class="timerUrgencyClass" x-text="countdownDisplay"></span>
+                <span class="quiz-display-timer {% if is_scoreless %}quiz-scoreless-hide{% endif %}" x-bind:class="timerUrgencyClass" x-text="countdownDisplay"></span>
             </header>
 
             <div class="quiz-display-question__body">
                 <div>
                     <p class="quiz-display-question__copy" x-ref="questionCopy"></p>
-                    <p class="mt-3 text-center text-lg text-slate-400">
+                    <p class="mt-3 text-center text-lg text-slate-400 {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                         <span x-text="questionPoints"></span> {% trans "points" %}
                         <span x-show="isBonusRound" class="font-semibold text-amber-300"> (&times;2)</span>
                     </p>
@@ -152,7 +153,7 @@
                 </div>
             </div>
 
-            <footer class="px-8 pb-6">
+            <footer class="px-8 pb-6 {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                 <div class="quiz-stage-inner max-w-7xl">
                     <div class="quiz-timer-track h-3">
                         <div class="quiz-timer-fill" x-bind:style="timerBarStyle"></div>
@@ -184,7 +185,7 @@
             </div>
         </section>
 
-        <section x-show="isLeaderboard" x-cloak class="quiz-display-screen flex flex-col items-center justify-center p-8">
+        <section x-show="isLeaderboard" x-cloak class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} quiz-display-screen flex flex-col items-center justify-center p-8">
             <p class="quiz-stage-kicker">{% trans "Current standings" %}</p>
             <h2 class="mb-8 text-5xl font-black text-white">{% trans "Leaderboard" %}</h2>
             <div class="quiz-display-leaderboard-grid w-full max-w-6xl gap-8">
@@ -201,11 +202,16 @@
                 <div class="quiz-key-moment__ghost mb-2">
                     {% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
                 </div>
+                {% if is_scoreless %}
+                <p class="quiz-stage-kicker">{% trans "That's a wrap" %}</p>
+                <h2 class="text-5xl font-black text-white">{% trans "Thanks for coming!" %}</h2>
+                {% else %}
                 <p class="quiz-stage-kicker">{% trans "Final results" %}</p>
                 <h2 class="text-5xl font-black text-white">{% trans "Quiz Complete!" %}</h2>
+                {% endif %}
             </div>
 
-            <div class="mb-8 flex items-end justify-center gap-5" x-show="hasPodium">
+            <div class="mb-8 flex items-end justify-center gap-5 {% if is_scoreless %}quiz-scoreless-hide{% endif %}" x-show="hasPodium">
                 <div class="text-center">
                     <div class="mb-2 text-4xl" aria-hidden="true">&#129352;</div>
                     <div class="flex h-32 w-36 flex-col items-center justify-center rounded-t-xl bg-slate-700">
@@ -229,11 +235,11 @@
                 </div>
             </div>
 
-            <div x-show="hasLeaderboardIndividuals" class="w-full max-w-xl">
+            <div x-show="hasLeaderboardIndividuals" class="w-full max-w-xl {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                 <h3 class="mb-4 text-center text-lg font-semibold text-slate-400">{% trans "Top Players" %}</h3>
                 <div x-ref="finishedindividuals" class="space-y-2"></div>
             </div>
-            <p class="mt-8 text-xl text-slate-400">{% trans "Thanks for playing!" %}</p>
+            <p class="mt-8 text-xl text-slate-400">{% if is_scoreless %}{% trans "Clicked with someone? Connect with them on Crush.lu." %}{% else %}{% trans "Thanks for playing!" %}{% endif %}</p>
         </section>
     </main>
 

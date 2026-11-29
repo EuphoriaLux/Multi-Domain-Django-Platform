@@ -198,6 +198,11 @@ class MeetupEvent(models.Model):
     # host simply never shows the leaderboard.
     TABLE_ROTATION_EVENT_TYPES = ("quiz_night", "single_parents")
 
+    # Table-rotation formats that are conversation evenings, not games: the
+    # questions are prompts, so nothing is graded, no points or leaderboard
+    # are shown, and the host moves on without marking tables.
+    SCORELESS_EVENT_TYPES = ("single_parents",)
+
     # Reachable as MeetupEvent.CANTON_CHOICES for callers that validate against
     # the list without importing the module constant.
     CANTON_CHOICES = CANTON_CHOICES
@@ -1333,6 +1338,11 @@ class MeetupEvent(models.Model):
     def uses_table_rotation(self):
         """Played at quiz tables with the gendered table rotation."""
         return self.event_type in self.TABLE_ROTATION_EVENT_TYPES
+
+    @property
+    def uses_quiz_scoring(self):
+        """Quiz questions are graded per table and points are shown."""
+        return self.event_type not in self.SCORELESS_EVENT_TYPES
 
     @property
     def quiz_join_available(self):

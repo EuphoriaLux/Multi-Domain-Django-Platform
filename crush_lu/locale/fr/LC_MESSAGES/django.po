@@ -49787,3 +49787,87 @@ msgstr "Les réponses de votre table s'affichent sur grand écran, sans points n
 #: crush_lu (single_parents event type)
 msgid "Afterwards, connect with people you clicked with!"
 msgstr "Ensuite, restez en contact avec les personnes avec qui le courant est passé !"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Evening Control"
+msgstr "Pilotage de la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Evening Host Panel"
+msgstr "Panneau de la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Evening complete!"
+msgstr "Soirée terminée !"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "The last round is done. Thank the guests and invite them to connect afterwards."
+msgstr "La dernière manche est terminée. Remerciez les participants et invitez-les à rester en contact."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Rotate the tables, then start the next theme."
+msgstr "Faites tourner les tables, puis lancez le thème suivant."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Start the evening"
+msgstr "Lancer la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Resume the evening"
+msgstr "Reprendre la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "End the evening"
+msgstr "Terminer la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Reopen the evening"
+msgstr "Rouvrir la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Reset the evening"
+msgstr "Réinitialiser la soirée"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Live evening"
+msgstr "Soirée en direct"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "The evening starts soon..."
+msgstr "La soirée commence bientôt..."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Say hello to your table. The first theme appears here in a moment."
+msgstr "Dites bonjour à votre table. Le premier thème s'affiche ici dans un instant."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "That's a wrap"
+msgstr "C'est terminé"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Thanks for joining the evening!"
+msgstr "Merci d'avoir participé à la soirée !"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Clicked with someone? You can connect with them from the event page."
+msgstr "Le courant est passé avec quelqu'un ? Vous pouvez rester en contact depuis la page de l'événement."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Theme complete!"
+msgstr "Thème terminé !"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Crush evening"
+msgstr "Soirée Crush"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Find your table and say hello."
+msgstr "Trouvez votre table et dites bonjour."
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Thanks for coming!"
+msgstr "Merci d'être venus !"
+
+#: crush_lu (single_parents scoreless evening)
+msgid "Clicked with someone? Connect with them on Crush.lu."
+msgstr "Le courant est passé ? Restez en contact sur Crush.lu."

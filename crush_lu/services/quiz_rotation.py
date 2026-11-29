@@ -837,7 +837,10 @@ def check_can_rotate(quiz_id):
             )
         }
 
-    # (b) Every table must have been scored on the last shown question.
+    # (b) Every table must have been scored on the last shown question —
+    # except on a scoreless evening, where nothing is graded.
+    if not quiz.event.uses_quiz_scoring:
+        return {}
     last_question = questions[quiz.current_question_index]
     total_tables = QuizTable.objects.filter(quiz=quiz).count()
     if total_tables > 0:

@@ -1109,3 +1109,10 @@ button.quiz-choice:hover:not(:disabled) {
 @keyframes quiz-celebration {
     to { transform: rotate(360deg) scale(1.08); }
 }
+
+/* Scoreless evenings (Single Parents Night): score, points, timer and
+   leaderboard pieces carry this class only when the event has no scoring.
+   !important so it also wins over x-show and the display rules above. */
+.quiz-scoreless-hide {
+    display: none !important;
+}

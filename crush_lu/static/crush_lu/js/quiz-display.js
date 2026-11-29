@@ -71,6 +71,9 @@ document.addEventListener("alpine:init", function () {
         var numTables = parseInt(this.$el.dataset.numTables) || 0;
         var confirmedCount = parseInt(this.$el.dataset.confirmedCount) || 0;
         var initialStatus = this.$el.dataset.quizStatus || "draft";
+        // "false" only on a scoreless evening (Single Parents Night). Quiz
+        // nights omit nothing and keep the leaderboard screens.
+        var scoring = this.$el.dataset.scoring !== "false";
 
         // Translated UI strings — injected from the Django template via data-str-* attributes
         // so the server-rendered language (en/fr/de) is used for JS-generated HTML.
@@ -94,6 +97,7 @@ document.addEventListener("alpine:init", function () {
             eventTitle: eventTitle,
             eventDate: eventDate,
             numTables: numTables,
+            scoring: scoring,
 
             // --- PIN gate ---
             pinDigits: ["", "", "", ""],
@@ -746,6 +750,11 @@ document.addEventListener("alpine:init", function () {
                     }
                 } else if (data.status === "round_complete") {
                     this.stopCountdown();
+                    // Scoreless evening: show the seating between themes.
+                    if (!this.scoring) {
+                        this.screen = "waiting";
+                        return;
+                    }
                     // Show leaderboard between rounds
                     if (this.leaderboardTables.length > 0) {
                         this.screen = "leaderboard";
@@ -794,7 +803,7 @@ document.addEventListener("alpine:init", function () {
                 this.leaderboardTables = data.tables || [];
                 this.leaderboardIndividuals = data.individuals || [];
 
-                if (data.spotlight) {
+                if (data.spotlight && this.scoring) {
                     this.screen = "leaderboard";
                 }
             },
@@ -817,7 +826,9 @@ document.addEventListener("alpine:init", function () {
                 this.fetchDisplayData();
 
                 // After rotation, show leaderboard briefly then wait for next question
-                if (this.leaderboardTables.length > 0) {
+                if (!this.scoring) {
+                    this.screen = "waiting";
+                } else if (this.leaderboardTables.length > 0) {
                     this.screen = "leaderboard";
                     var self = this;
                     this._leaderboardTimeout = setTimeout(function () {

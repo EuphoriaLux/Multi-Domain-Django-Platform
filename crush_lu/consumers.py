@@ -1226,6 +1226,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             "status": quiz.status,
             "event_type": quiz.event.event_type,
             "table_rotation": quiz.event.uses_table_rotation,
+            "scoring": quiz.event.uses_quiz_scoring,
             "current_round": (
                 _build_round_data(quiz.current_round) if quiz.current_round else None
             ),
@@ -1302,7 +1303,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             # rounds sees where they sit next, not that question again.
             data["round_complete"] = (
                 quiz.event.uses_table_rotation
-                and all_scored
+                and (all_scored or not quiz.event.uses_quiz_scoring)
                 and quiz.current_question_index >= total - 1
                 and any(r["status"] == "upcoming" for r in data["rounds"])
             )
@@ -1596,6 +1597,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             total = len(questions)
             if (
                 quiz.event.uses_table_rotation
+                and quiz.event.uses_quiz_scoring
                 and 0 <= quiz.current_question_index < total
             ):
                 total_tables = QuizTable.objects.filter(quiz=quiz).count()
