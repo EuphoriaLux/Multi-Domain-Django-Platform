@@ -1946,7 +1946,7 @@ def event_checkin_summary(request, event_id):
     # case. Catching Exception here would swallow a database error into an
     # empty table-fill panel instead of surfacing it.
     quiz_event = None
-    if event.event_type == "quiz_night":
+    if event.uses_table_rotation:
         quiz_event = getattr(event, "quiz", None)
     if quiz_event and quiz_event.num_tables:
         from collections import Counter

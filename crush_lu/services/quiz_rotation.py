@@ -798,7 +798,7 @@ def check_can_rotate(quiz_id):
     - the current round still has unshown questions, or
     - the last shown question has not been scored by every table.
 
-    Only enforced for ``quiz_night`` events — legacy quizzes do not use
+    Only enforced for table-rotation events (``MeetupEvent.TABLE_ROTATION_EVENT_TYPES``) — legacy quizzes do not use
     table-level scoring.
     """
     from crush_lu.models.quiz import (
@@ -813,7 +813,7 @@ def check_can_rotate(quiz_id):
     except QuizEvent.DoesNotExist:
         return {}
 
-    if quiz.event.event_type != "quiz_night":
+    if not quiz.event.uses_table_rotation:
         return {}
 
     if not quiz.current_round_id:

@@ -1204,7 +1204,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
 
         try:
             quiz = QuizEvent.objects.select_related("event").get(id=self.quiz_id)
-            return quiz.event.event_type == "quiz_night"
+            return quiz.event.uses_table_rotation
         except QuizEvent.DoesNotExist:
             return False
 
@@ -1225,6 +1225,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
         data = {
             "status": quiz.status,
             "event_type": quiz.event.event_type,
+            "table_rotation": quiz.event.uses_table_rotation,
             "current_round": (
                 _build_round_data(quiz.current_round) if quiz.current_round else None
             ),
@@ -1300,7 +1301,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             # last question. Derive it, so a player who reloads between two
             # rounds sees where they sit next, not that question again.
             data["round_complete"] = (
-                quiz.event.event_type == "quiz_night"
+                quiz.event.uses_table_rotation
                 and all_scored
                 and quiz.current_question_index >= total - 1
                 and any(r["status"] == "upcoming" for r in data["rounds"])
@@ -1498,8 +1499,8 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
         except QuizEvent.DoesNotExist:
             return None
 
-        if quiz.event.event_type != "quiz_night":
-            return None  # No table scoring for non-quiz-night events
+        if not quiz.event.uses_table_rotation:
+            return None  # No table scoring outside table-rotation events
 
         question = quiz.get_current_question()
         if not question:
@@ -1594,7 +1595,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             questions = list(current_round.questions.order_by("sort_order"))
             total = len(questions)
             if (
-                quiz.event.event_type == "quiz_night"
+                quiz.event.uses_table_rotation
                 and 0 <= quiz.current_question_index < total
             ):
                 total_tables = QuizTable.objects.filter(quiz=quiz).count()
@@ -2000,7 +2001,7 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             # does all its work inside its own atomic block, so its
             # savepoint unwinds and this transaction commits nothing.
             if (
-                quiz.event.event_type == "quiz_night"
+                quiz.event.uses_table_rotation
                 and quiz.num_tables
                 and not QuizRotationSchedule.objects.filter(
                     quiz=quiz, round_number=round_number

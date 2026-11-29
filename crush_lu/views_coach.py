@@ -3344,7 +3344,7 @@ def coach_event_detail(request, event_id):
     ).count()
 
     has_quiz = hasattr(event, "quiz")
-    is_quiz_night = event.event_type == "quiz_night"
+    is_quiz_night = event.uses_table_rotation
 
     from django.conf import settings as django_settings
     from .ios_app_utils import ios_cache_suppressed
@@ -3737,7 +3737,7 @@ def coach_event_checkin(request, event_id):
     # Quiz table assignment data
     import json
 
-    is_quiz_night = event.event_type == "quiz_night"
+    is_quiz_night = event.uses_table_rotation
     table_assignments = {}
     num_tables = 0
     table_fill = []
