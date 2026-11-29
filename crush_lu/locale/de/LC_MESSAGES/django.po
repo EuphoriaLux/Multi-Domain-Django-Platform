@@ -49794,3 +49794,9 @@ msgstr "Zurück zur Frage auf dem Bildschirm"
 
 msgid "Your answers"
 msgstr "Eure Antworten"
+
+msgid "Join the evening"
+msgstr "Am Abend teilnehmen"
+
+msgid "Bring a charged phone. After the coach checks you in you'll get your table number — then tap Join the evening on the event page to see each theme's questions."
+msgstr "Bring ein geladenes Handy mit. Nachdem dich der Coach eingecheckt hat, bekommst du deine Tischnummer — tippe dann auf der Eventseite auf Am Abend teilnehmen, um die Fragen zu jedem Thema zu sehen."

@@ -499,3 +499,33 @@ class TestTableAnswerPages:
         assert "submitGroupAnswer" in pages["phone"].content.decode()
         assert "showAnswers" in pages["host"].content.decode()
         assert "isAnswers" in pages["screen"].content.decode()
+
+
+@pytest.mark.django_db
+class TestJoinButtonWording:
+    """The live 'Join' button on the event page names the evening, not a quiz."""
+
+    def _event_page(self, client, quiz, coach_user, event_type):
+        from crush_lu.models import EventRegistration
+
+        _set_type(quiz, event_type)
+        event = quiz.event
+        event.date_time = timezone.now() - timezone.timedelta(minutes=30)
+        event.save(update_fields=["date_time"])
+        EventRegistration.objects.update_or_create(
+            event=event, user=coach_user, defaults={"status": "attended"}
+        )
+        client.force_login(coach_user)
+        resp = client.get(f"/en/events/{event.id}/")
+        assert resp.status_code == 200
+        return resp.content.decode()
+
+    def test_quiz_night_keeps_join_quiz(self, client, quiz_event, coach_user):
+        html = self._event_page(client, quiz_event, coach_user, "quiz_night")
+        assert "Join Quiz" in html
+        assert "Join the evening" not in html
+
+    def test_single_parents_says_join_the_evening(self, client, quiz_event, coach_user):
+        html = self._event_page(client, quiz_event, coach_user, "single_parents")
+        assert "Join the evening" in html
+        assert "Join Quiz" not in html

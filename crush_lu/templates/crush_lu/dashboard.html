@@ -205,7 +205,7 @@
                 {% if action.show_quiz %}
                 <a href="{% url 'crush_lu:quiz_live' action.event.id %}" class="btn-crush-outline btn-sm inline-flex w-full items-center justify-center gap-2 sm:w-auto">
                     {% include "shared/icons/light-bulb.html" with class="w-4 h-4 shrink-0" %}
-                    {% trans "Join Quiz" %}
+                    {% if action.event.uses_quiz_scoring %}{% trans "Join Quiz" %}{% else %}{% trans "Join the evening" %}{% endif %}
                 </a>
                 {% endif %}
                 {% if action.show_my_crush %}
