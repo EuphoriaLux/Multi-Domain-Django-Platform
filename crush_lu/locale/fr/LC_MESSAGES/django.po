@@ -49758,3 +49758,32 @@ msgstr "j F Y"
 msgctxt "event search date format"
 msgid "l j F Y"
 msgstr "l j F Y"
+
+#: crush_lu (single_parents event type)
+msgid "Single Parents Night"
+msgstr "Soirée parents solos"
+
+#: crush_lu (single_parents event type)
+msgctxt "event search format"
+msgid "Evening for single parents"
+msgstr "Soirée rencontre pour parents solos"
+
+#: crush_lu (single_parents event type)
+msgid "Single Parents Night format"
+msgstr "Format Soirée parents solos"
+
+#: crush_lu (single_parents event type)
+msgid "Tables of 4 (2 men + 2 women), new faces at every round"
+msgstr "Tables de 4 (2 hommes + 2 femmes), de nouveaux visages à chaque manche"
+
+#: crush_lu (single_parents event type)
+msgid "Six short rounds, each with a theme, open questions and a mini-challenge"
+msgstr "Six courtes manches, chacune avec un thème, des questions ouvertes et un mini-défi"
+
+#: crush_lu (single_parents event type)
+msgid "Your table's answers appear on the big screen, no scores and no competition"
+msgstr "Les réponses de votre table s'affichent sur grand écran, sans points ni compétition"
+
+#: crush_lu (single_parents event type)
+msgid "Afterwards, connect with people you clicked with!"
+msgstr "Ensuite, restez en contact avec les personnes avec qui le courant est passé !"

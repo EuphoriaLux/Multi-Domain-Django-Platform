@@ -122,7 +122,10 @@ class MemberContextData:
         # independent. A fixed recent-date cutoff would hide valid long windows.
         attended_actions = Q(status="attended") & (
             Q(_recap_deadline__gt=self.event_now)
-            | Q(event__event_type="quiz_night", _quiz_deadline__gte=self.event_now)
+            | Q(
+                event__event_type__in=MeetupEvent.TABLE_ROTATION_EVENT_TYPES,
+                _quiz_deadline__gte=self.event_now,
+            )
             | Q(_connection_deadline__gte=self.event_now)
         )
         return (

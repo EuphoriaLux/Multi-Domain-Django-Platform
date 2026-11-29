@@ -233,7 +233,7 @@ def quiz_live_view(request, event_id):
         ).exists():
             raise Http404
 
-    is_quiz_night = quiz.event.event_type == "quiz_night"
+    is_quiz_night = quiz.event.uses_table_rotation
 
     # Get user's current table assignment
     round_number = quiz.get_round_number()
@@ -337,7 +337,7 @@ def quiz_coach_view(request, event_id):
 
     rounds = quiz.rounds.prefetch_related("questions").order_by("sort_order")
     tables = QuizTable.objects.filter(quiz=quiz).order_by("table_number")
-    is_quiz_night = quiz.event.event_type == "quiz_night"
+    is_quiz_night = quiz.event.uses_table_rotation
 
     # Build table members data for the overview panel
     round_number = quiz.get_round_number()

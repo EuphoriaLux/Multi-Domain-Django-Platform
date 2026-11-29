@@ -495,6 +495,7 @@ _EVENT_TYPE_FILTER_LABELS = {
     "quiz_night": _("Quiz Night"),
     "crush_cache": _("Crush Cache Hunt"),
     "wine_tasting": _("Wine Tasting"),
+    "single_parents": _("Single Parents Night"),
 }
 
 _LIST_CARD_STATUS_TONES = {
@@ -1395,6 +1396,7 @@ def event_detail(request, event_id):
         "themed": "SocialEvent",
         "quiz_night": "SocialEvent",
         "wine_tasting": "FoodEvent",
+        "single_parents": "SocialEvent",
     }
     schema_type = event_type_schema.get(event.event_type, "SocialEvent")
 

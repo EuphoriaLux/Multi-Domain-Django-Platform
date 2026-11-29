@@ -453,7 +453,9 @@ document.addEventListener("alpine:init", function () {
                 var data = msg.data;
 
                 if (type === "quiz.state") {
-                    if (data.event_type)
+                    if (typeof data.table_rotation === "boolean")
+                        this.isQuizNight = data.table_rotation;
+                    else if (data.event_type)
                         this.isQuizNight = data.event_type === "quiz_night";
                     // Process leaderboard data for any state (persistent panel)
                     if (data.leaderboard) {
@@ -1474,7 +1476,9 @@ document.addEventListener("alpine:init", function () {
 
                 if (type === "quiz.state") {
                     this.status = data.status;
-                    if (data.event_type)
+                    if (typeof data.table_rotation === "boolean")
+                        this.isQuizNight = data.table_rotation;
+                    else if (data.event_type)
                         this.isQuizNight = data.event_type === "quiz_night";
                     if (data.current_round) {
                         this.currentRound = data.current_round;

@@ -189,7 +189,14 @@ class MeetupEvent(models.Model):
         ("quiz_night", "Quiz Night"),
         ("crush_cache", "Crush Cache Hunt"),
         ("wine_tasting", "Wine Tasting"),
+        ("single_parents", "Single Parents Night"),
     ]
+
+    # Formats played at quiz tables: men anchored two per table, women rotating
+    # (services/quiz_rotation.py), questions on the projector. The Single
+    # Parents Night reuses that machinery for open conversation questions; the
+    # host simply never shows the leaderboard.
+    TABLE_ROTATION_EVENT_TYPES = ("quiz_night", "single_parents")
 
     # Reachable as MeetupEvent.CANTON_CHOICES for callers that validate against
     # the list without importing the module constant.
@@ -1323,11 +1330,15 @@ class MeetupEvent(models.Model):
         return self.end_time <= timezone.now() <= self.connection_window_deadline
 
     @property
+    def uses_table_rotation(self):
+        """Played at quiz tables with the gendered table rotation."""
+        return self.event_type in self.TABLE_ROTATION_EVENT_TYPES
+
+    @property
     def quiz_join_available(self):
         """Quiz join button visible during event + 2 days after."""
-        return (
-            self.event_type == "quiz_night"
-            and timezone.now() <= self.end_time + timedelta(days=2)
+        return self.uses_table_rotation and timezone.now() <= self.end_time + timedelta(
+            days=2
         )
 
     @property

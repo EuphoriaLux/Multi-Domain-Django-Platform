@@ -34,6 +34,7 @@
             {% elif event.event_type == 'activity' %}{% include "crush_lu/includes/ghost-story-running.html" with class="w-full h-full" %}
             {% elif event.event_type == 'themed' %}{% include "crush_lu/includes/ghost-story-discover.html" with class="w-full h-full" %}
             {% elif event.event_type == 'quiz_night' %}{% include "crush_lu/includes/ghost-story-blushing-reader.html" with class="w-full h-full" %}
+            {% elif event.event_type == 'single_parents' %}{% include "crush_lu/includes/ghost-story-chatting-pair.html" with class="w-full h-full" %}
             {% else %}{% include "crush_lu/includes/ghost-story-inlove.html" with class="w-full h-full" %}
             {% endif %}
         </div>
