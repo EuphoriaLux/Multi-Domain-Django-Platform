@@ -4563,17 +4563,32 @@ def sync_user_to_outlook_on_name_change(
     # never sees it; without this branch the contact stayed in the shared
     # mailbox for good, because the nightly sync skips inactive users too.
     if not instance.is_active:
-        try:
-            profile = instance.crushprofile
-        except CrushProfile.DoesNotExist:
-            return
-        if profile.outlook_contact_id:
+        # Query by user_id rather than instance.crushprofile: merge_accounts()
+        # moves the duplicate's profile to the keeper before deactivating the
+        # duplicate, and the duplicate's cached reverse relation would still
+        # point at the keeper's (active) profile.
+        profile = CrushProfile.objects.filter(user_id=instance.pk).first()
+        if profile and profile.outlook_contact_id:
+            profile_pk = profile.pk
 
             def _delete():
+                # Re-check at commit time: the profile may have moved to another
+                # user, or the user may have been reactivated, since the save.
+                current = (
+                    CrushProfile.objects.select_related("user")
+                    .filter(pk=profile_pk, user_id=instance.pk)
+                    .first()
+                )
+                if (
+                    current is None
+                    or current.user.is_active
+                    or not current.outlook_contact_id
+                ):
+                    return
                 try:
                     GraphContactsService(
                         retry_budget=INTERACTIVE_RETRY_SLEEP_TOTAL
-                    ).remove_stale_contact(profile, "user inactive")
+                    ).remove_stale_contact(current, "user inactive")
                 except Exception as e:
                     logger.warning(
                         f"Failed to delete Outlook contact for inactive user "

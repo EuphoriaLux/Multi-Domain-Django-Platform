@@ -1000,6 +1000,31 @@ class TestSignalWiring:
         stub.sync_profile.assert_not_called()
         assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == ""
 
+    def test_merged_away_profile_is_not_deleted_with_the_duplicate(
+        self, profile, django_user_model, django_capture_on_commit_callbacks
+    ):
+        """merge_accounts() moves the duplicate's profile to the keeper, then
+        deactivates the duplicate. The duplicate's cached crushprofile still
+        points at the moved profile; the keeper's contact must survive."""
+        from crush_lu.models import CrushProfile
+
+        duplicate = profile.user
+        duplicate.crushprofile  # warm the reverse-relation cache
+        keeper = django_user_model.objects.create_user(
+            username="keeper@crush.lu", email="keeper@crush.lu"
+        )
+        CrushProfile.objects.filter(pk=profile.pk).update(user=keeper)
+
+        patcher, stub = self._patched_service()
+        with patcher:
+            with django_capture_on_commit_callbacks(execute=True):
+                duplicate.is_active = False
+                duplicate.save(update_fields=["is_active"])
+
+        stub.delete_contact.assert_not_called()
+        stub.remove_stale_contact.assert_not_called()
+        assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
+
     def test_deactivation_with_a_failed_delete_keeps_the_id(
         self, profile, django_capture_on_commit_callbacks
     ):
