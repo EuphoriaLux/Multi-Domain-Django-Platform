@@ -442,6 +442,21 @@ class TestTableAnswers:
         quiz.save(update_fields=["current_question_index"])
         assert async_to_sync(consumer.get_answer_state)() == {"answers_shown": False}
 
+    def test_seated_coach_gets_their_table_answer_back(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        coach = _seat(tables[1], "seated_coach")
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[1], question=questions[0], text="Ours"
+        )
+        consumer = _consumer(quiz)
+
+        state = async_to_sync(consumer.get_answer_state)(coach.id, host=True)
+        assert state["my_table_answer"] == "Ours"
+        assert len(state["answers"]) == 1
+
     def test_answer_state_empty_on_quiz_night(self, running):
         quiz, *_ = running
         _set_type(quiz, "quiz_night")
@@ -484,3 +499,33 @@ class TestTableAnswerPages:
         assert "submitGroupAnswer" in pages["phone"].content.decode()
         assert "showAnswers" in pages["host"].content.decode()
         assert "isAnswers" in pages["screen"].content.decode()
+
+
+@pytest.mark.django_db
+class TestJoinButtonWording:
+    """The live 'Join' button on the event page names the evening, not a quiz."""
+
+    def _event_page(self, client, quiz, coach_user, event_type):
+        from crush_lu.models import EventRegistration
+
+        _set_type(quiz, event_type)
+        event = quiz.event
+        event.date_time = timezone.now() - timezone.timedelta(minutes=30)
+        event.save(update_fields=["date_time"])
+        EventRegistration.objects.update_or_create(
+            event=event, user=coach_user, defaults={"status": "attended"}
+        )
+        client.force_login(coach_user)
+        resp = client.get(f"/en/events/{event.id}/")
+        assert resp.status_code == 200
+        return resp.content.decode()
+
+    def test_quiz_night_keeps_join_quiz(self, client, quiz_event, coach_user):
+        html = self._event_page(client, quiz_event, coach_user, "quiz_night")
+        assert "Join Quiz" in html
+        assert "Join the evening" not in html
+
+    def test_single_parents_says_join_the_evening(self, client, quiz_event, coach_user):
+        html = self._event_page(client, quiz_event, coach_user, "single_parents")
+        assert "Join the evening" in html
+        assert "Join Quiz" not in html
