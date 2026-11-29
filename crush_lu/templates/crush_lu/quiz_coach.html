@@ -1,7 +1,7 @@
 {% extends "crush_lu/base.html" %}
 {% load static i18n %}
 
-{% block title %}{% trans "Quiz Control" %} - {{ event.title }}{% endblock %}
+{% block title %}{% if is_scoreless %}{% trans "Evening Control" %}{% else %}{% trans "Quiz Control" %}{% endif %} - {{ event.title }}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'crush_lu/css/quiz-experience.css' %}">
@@ -15,6 +15,7 @@
          x-data="quizHost"
          data-quiz-id="{{ quiz.id }}"
          data-quiz-night="{{ is_quiz_night|yesno:'true,false' }}"
+         data-scoring="{{ is_scoreless|yesno:'false,true' }}"
          data-table-count="{{ tables.count }}"
          data-table-members="{{ table_members_json }}"
          data-round-number="{{ round_number }}"
@@ -24,7 +25,7 @@
         <header class="quiz-host-header quiz-stage-header">
             <div class="min-w-0">
                 <p class="quiz-stage-kicker">{% trans "Run of show" %}</p>
-                <h1 class="quiz-stage-title">{% trans "Quiz Host Panel" %}</h1>
+                <h1 class="quiz-stage-title">{% if is_scoreless %}{% trans "Evening Host Panel" %}{% else %}{% trans "Quiz Host Panel" %}{% endif %}</h1>
                 <p class="quiz-stage-subtitle truncate">{{ event.title }}</p>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-2">
@@ -96,7 +97,7 @@
                                 <span class="round-status-badge hidden"></span>
                             </div>
                             <div class="mt-0.5 text-xs text-gray-500">
-                                {{ round.questions.count }} {% trans "questions" %} &middot; {{ round.time_per_question }}s
+                                {{ round.questions.count }} {% trans "questions" %}{% if not is_scoreless %} &middot; {{ round.time_per_question }}s{% endif %}
                             </div>
                         </div>
                     </div>
@@ -194,14 +195,14 @@
             <div x-ref="media" class="mt-3"></div>
 
             {# Correct answer reference for host #}
-            <div x-show="hasCorrectAnswer" class="mt-3 rounded-lg bg-green-900/30 border border-green-700 p-3">
+            <div x-show="hasCorrectAnswer" class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} mt-3 rounded-lg bg-green-900/30 border border-green-700 p-3">
                 <p class="text-xs font-semibold uppercase tracking-wider text-green-400 mb-1">{% trans "Correct Answer" %}</p>
                 <p class="text-sm text-green-300 font-medium" x-text="correctAnswerText"></p>
             </div>
         </section>
 
         {# --- Table Scoring Grid (Quiz Night) --- #}
-        <section x-show="showScoringGrid" x-cloak class="quiz-host-scoring quiz-focus-panel p-5">
+        <section x-show="showScoringGrid" x-cloak class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} quiz-host-scoring quiz-focus-panel p-5">
             <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400">{% trans "Score Tables" %}</h2>
                 <span x-show="hasTables" x-text="scoringProgress" class="text-sm font-medium text-amber-400"></span>
@@ -246,14 +247,19 @@
         {# --- Quiz finished banner --- #}
         <div class="quiz-host-state space-y-3">
         <div x-show="isFinished" x-cloak class="rounded-xl bg-green-900/40 border border-green-600 p-4 shadow-lg">
+            {% if is_scoreless %}
+            <p class="text-center text-lg font-bold text-green-300">{% trans "Evening complete!" %}</p>
+            <p class="mt-1 text-center text-sm text-green-400">{% trans "The last round is done. Thank the guests and invite them to connect afterwards." %}</p>
+            {% else %}
             <p class="text-center text-lg font-bold text-green-300">{% trans "Quiz Complete!" %}</p>
             <p class="mt-1 text-center text-sm text-green-400">{% trans "This quiz has ended. Final results are shown below." %}</p>
+            {% endif %}
         </div>
 
         {# --- Round complete banner --- #}
         <div x-show="isRoundComplete" x-cloak class="rounded-xl bg-amber-900/40 border border-amber-600 p-4 shadow-lg">
             <p class="text-center text-lg font-bold text-amber-300">{% trans "Round Complete!" %}</p>
-            <p class="mt-1 text-center text-sm text-amber-400">{% trans "Score any remaining tables, then rotate or select the next round." %}</p>
+            <p class="mt-1 text-center text-sm text-amber-400">{% if is_scoreless %}{% trans "Rotate the tables, then start the next theme." %}{% else %}{% trans "Score any remaining tables, then rotate or select the next round." %}{% endif %}</p>
         </div>
         </div>
 
@@ -276,7 +282,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                {% trans "Start Quiz" %}
+                {% if is_scoreless %}{% trans "Start the evening" %}{% else %}{% trans "Start Quiz" %}{% endif %}
             </button>
 
             <button x-on:click="resumeQuiz"
@@ -286,7 +292,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                {% trans "Resume Quiz" %}
+                {% if is_scoreless %}{% trans "Resume the evening" %}{% else %}{% trans "Resume Quiz" %}{% endif %}
             </button>
 
             {# Rotate Tables — prominent when available #}
@@ -300,9 +306,9 @@
             </button>
 
             {# Secondary actions — row of smaller buttons #}
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid {% if is_scoreless %}grid-cols-1{% else %}grid-cols-2{% endif %} gap-2">
                 <button x-on:click="showLeaderboard"
-                        class="quiz-action flex flex-col items-center justify-center gap-1 rounded-xl bg-slate-700 py-3 text-xs font-medium text-gray-300 shadow transition-all hover:bg-slate-600 active:scale-95">
+                        class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} quiz-action flex flex-col items-center justify-center gap-1 rounded-xl bg-slate-700 py-3 text-xs font-medium text-gray-300 shadow transition-all hover:bg-slate-600 active:scale-95">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                     </svg>
@@ -328,7 +334,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
                     </svg>
-                    <span x-show="isNotConfirmingEnd">{% trans "End Quiz" %}</span>
+                    <span x-show="isNotConfirmingEnd">{% if is_scoreless %}{% trans "End the evening" %}{% else %}{% trans "End Quiz" %}{% endif %}</span>
                     <span x-show="isConfirmingEnd">{% trans "Confirm End?" %}</span>
                 </button>
 
@@ -340,7 +346,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/>
                 </svg>
-                <span x-show="isNotConfirmingReopen">{% trans "Reopen Quiz" %}</span>
+                <span x-show="isNotConfirmingReopen">{% if is_scoreless %}{% trans "Reopen the evening" %}{% else %}{% trans "Reopen Quiz" %}{% endif %}</span>
                 <span x-show="isConfirmingReopen">{% trans "Confirm reopen?" %}</span>
             </button>
 
@@ -352,7 +358,7 @@
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
-                <span x-show="isNotConfirmingReset">{% trans "Reset Quiz (clears scores)" %}</span>
+                <span x-show="isNotConfirmingReset">{% if is_scoreless %}{% trans "Reset the evening" %}{% else %}{% trans "Reset Quiz (clears scores)" %}{% endif %}</span>
                 <span x-show="isConfirmingReset">{% trans "Confirm — wipe scores and reset?" %}</span>
             </button>
 
@@ -372,7 +378,7 @@
         </aside>
 
         {# --- Live leaderboard preview --- #}
-        <details class="quiz-details quiz-host-standings">
+        <details class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} quiz-details quiz-host-standings">
             <summary>{% trans "Current Standings" %}</summary>
             <div class="quiz-details__body">
             {# Rendered via JS for CSP compliance #}

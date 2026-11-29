@@ -291,6 +291,7 @@ def quiz_live_view(request, event_id):
         "quiz": quiz,
         "event": quiz.event,
         "is_quiz_night": is_quiz_night,
+        "is_scoreless": not quiz.event.uses_quiz_scoring,
         "quiz_status": quiz.status,
         "user_table_number": user_table_number,
         "user_role": user_role,
@@ -372,6 +373,7 @@ def quiz_coach_view(request, event_id):
         "rounds": rounds,
         "tables": tables,
         "is_quiz_night": is_quiz_night,
+        "is_scoreless": not quiz.event.uses_quiz_scoring,
         "table_members_json": json.dumps(table_members),
         # Seeds the overview poll's ``?round=``. Without it the poll starts at
         # round 0 and, 5 s after load, swaps the server-rendered current seating
@@ -430,6 +432,7 @@ def quiz_table_display(request, event_id):
         "event": quiz.event,
         "num_tables": quiz.num_tables or 0,
         "confirmed_count": confirmed_count,
+        "is_scoreless": not quiz.event.uses_quiz_scoring,
         "pin_required": pin_required,
         "join_url": join_url,
         "join_qr_data_url": join_qr_data_url,

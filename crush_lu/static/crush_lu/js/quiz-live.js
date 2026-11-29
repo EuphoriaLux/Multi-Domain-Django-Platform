@@ -1066,6 +1066,9 @@ document.addEventListener("alpine:init", function () {
             // State
             status: "draft",
             isQuizNight: false,
+            // False only on a scoreless evening (Single Parents Night): no
+            // table grading gate. Quiz nights always keep scoring on.
+            scoring: true,
             selectedRoundId: null,
             currentQuestion: null,
             currentRound: null,
@@ -1233,6 +1236,7 @@ document.addEventListener("alpine:init", function () {
                 // In quiz night mode, block advancing until all tables are scored
                 if (
                     this.isQuizNight &&
+                    this.scoring &&
                     this.hasCurrentQuestion &&
                     !this.allTablesScored
                 )
@@ -1252,7 +1256,7 @@ document.addEventListener("alpine:init", function () {
                 return this.scoredCount + " / " + this.totalTables;
             },
             get showScoringGrid() {
-                return this.isQuizNight && this.hasCurrentQuestion;
+                return this.isQuizNight && this.scoring && this.hasCurrentQuestion;
             },
             get hasTables() {
                 return this.totalTables > 0;
@@ -1265,7 +1269,7 @@ document.addEventListener("alpine:init", function () {
                     return [
                         this.questionProgress,
                         this.currentQuestionText,
-                        this.scoringProgress,
+                        this.scoring ? this.scoringProgress : "",
                     ]
                         .filter(Boolean)
                         .join(". ");
@@ -1398,6 +1402,7 @@ document.addEventListener("alpine:init", function () {
                 this._i18n = _loadI18n(this.$el);
                 this.quizId = this.$el.getAttribute("data-quiz-id");
                 this.isQuizNight = this.$el.getAttribute("data-quiz-night") === "true";
+                this.scoring = this.$el.getAttribute("data-scoring") !== "false";
                 var tc = this.$el.getAttribute("data-table-count");
                 if (tc) {
                     this.tableCount = parseInt(tc, 10);
@@ -1480,6 +1485,7 @@ document.addEventListener("alpine:init", function () {
                         this.isQuizNight = data.table_rotation;
                     else if (data.event_type)
                         this.isQuizNight = data.event_type === "quiz_night";
+                    if (typeof data.scoring === "boolean") this.scoring = data.scoring;
                     if (data.current_round) {
                         this.currentRound = data.current_round;
                         this.selectedRoundId = data.current_round.id;

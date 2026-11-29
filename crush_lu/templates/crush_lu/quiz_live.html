@@ -1,7 +1,7 @@
 {% extends "crush_lu/base.html" %}
 {% load static i18n %}
 
-{% block title %}{% trans "Live Quiz" %} - {{ event.title }}{% endblock %}
+{% block title %}{% if is_scoreless %}{% trans "Live evening" %}{% else %}{% trans "Live Quiz" %}{% endif %} - {{ event.title }}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'crush_lu/css/quiz-experience.css' %}">
@@ -23,7 +23,7 @@
 
         <header class="quiz-stage-header">
             <div class="min-w-0">
-                <p class="quiz-stage-kicker">{% trans "Live Quiz" %}</p>
+                <p class="quiz-stage-kicker">{% if is_scoreless %}{% trans "Live evening" %}{% else %}{% trans "Live Quiz" %}{% endif %}</p>
                 <h1 class="quiz-stage-title truncate">{{ event.title }}</h1>
                 <p class="quiz-stage-subtitle" x-text="roundTitle"></p>
             </div>
@@ -47,7 +47,7 @@
                 <span class="quiz-player-meta flex-1">
                     <span class="quiz-player-table" x-text="tableLabel"></span>
                     <span class="min-w-0" x-ref="rolebadge"></span>
-                    <span class="quiz-player-score">
+                    <span class="quiz-player-score {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                         <strong x-text="personalScoreLabel"></strong>
                         <span>{% trans "Your Score" %}</span>
                     </span>
@@ -78,23 +78,28 @@
                 {% include "crush_lu/includes/ghost-story-blushing-reader.html" with class="w-full h-full" %}
             </div>
             <p class="quiz-stage-kicker">{% trans "Get ready" %}</p>
+            {% if is_scoreless %}
+            <h2 class="text-2xl font-bold text-white">{% trans "The evening starts soon..." %}</h2>
+            <p class="mx-auto mt-2 max-w-md text-slate-400">{% trans "Say hello to your table. The first theme appears here in a moment." %}</p>
+            {% else %}
             <h2 class="text-2xl font-bold text-white">{% trans "Waiting for the quiz to start..." %}</h2>
             <p class="mx-auto mt-2 max-w-md text-slate-400">{% trans "The host will launch the first question soon." %}</p>
+            {% endif %}
         </section>
 
         <section x-show="isQuestion" x-cloak class="quiz-question-stage">
-            <div class="quiz-timer-row">
+            <div class="quiz-timer-row {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                 <span x-text="questionProgress"></span>
                 <strong class="tabular-nums text-white" x-text="countdownDisplay"></strong>
             </div>
-            <div class="quiz-timer-track" aria-hidden="true">
+            <div class="quiz-timer-track {% if is_scoreless %}quiz-scoreless-hide{% endif %}" aria-hidden="true">
                 <div class="quiz-timer-fill" x-bind:style="timerBarStyle"></div>
             </div>
 
             <div class="quiz-focus-panel quiz-question-card">
                 <div class="quiz-question-eyebrow">
                     <span x-text="roundTitle"></span>
-                    <span x-text="pointsLabel"></span>
+                    <span class="{% if is_scoreless %}quiz-scoreless-hide{% endif %}" x-text="pointsLabel"></span>
                 </div>
                 <p class="quiz-question-copy" x-ref="questionCopy"></p>
             </div>
@@ -127,7 +132,7 @@
             <div class="quiz-focus-panel quiz-question-card text-center">
                 <p class="quiz-stage-kicker">{% trans "Question complete" %}</p>
                 <p class="quiz-question-copy" x-ref="reviewCopy"></p>
-                <p class="quiz-question-points" x-text="pointsLabel"></p>
+                <p class="quiz-question-points {% if is_scoreless %}quiz-scoreless-hide{% endif %}" x-text="pointsLabel"></p>
             </div>
             <div x-show="hasTableScoredFeedback"
                  x-bind:class="tableScoredFeedbackClass"
@@ -147,16 +152,22 @@
                 <div class="quiz-key-moment__ghost mb-3">
                     {% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
                 </div>
+                {% if is_scoreless %}
+                <p class="quiz-stage-kicker">{% trans "That's a wrap" %}</p>
+                <h2 class="text-3xl font-bold text-white">{% trans "Thanks for joining the evening!" %}</h2>
+                <p class="mt-2 text-slate-400">{% trans "Clicked with someone? You can connect with them from the event page." %}</p>
+                {% else %}
                 <p class="quiz-stage-kicker">{% trans "Final results" %}</p>
                 <h2 class="text-3xl font-bold text-white">{% trans "Quiz Complete!" %}</h2>
                 <p class="mt-2 text-slate-400">{% trans "Thanks for playing!" %}</p>
-                <div x-show="hasPersonalScore" class="mt-4">
+                {% endif %}
+                <div x-show="hasPersonalScore" class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} mt-4">
                     <p class="text-xs uppercase tracking-wider text-slate-400">{% trans "Your Score" %}</p>
                     <p class="text-3xl font-bold text-crush-pink" x-text="personalScoreLabel"></p>
                 </div>
             </div>
 
-            <div class="quiz-surface p-4">
+            <div class="quiz-surface p-4 {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
                 <h2 class="mb-3 text-center text-lg font-bold text-white">{% trans "Final Results" %}</h2>
                 <div class="space-y-2" x-ref="tableboard"></div>
                 <div x-show="hasIndividualScores">
@@ -178,7 +189,7 @@
                 {% include "crush_lu/includes/ghost-story-blushing-reader.html" with class="w-full h-full" %}
             </div>
             <p class="quiz-stage-kicker" x-text="roundTitle"></p>
-            <h2 class="text-2xl font-bold text-white">{% trans "Round Complete!" %}</h2>
+            <h2 class="text-2xl font-bold text-white">{% if is_scoreless %}{% trans "Theme complete!" %}{% else %}{% trans "Round Complete!" %}{% endif %}</h2>
             <p class="mt-3 text-xl font-bold text-crush-pink" x-text="roundBreakMessage"></p>
             <p x-show="willMove" class="mt-1 text-sm text-slate-400">{% trans "Wait for the host’s signal before you move." %}</p>
         </section>
@@ -192,7 +203,7 @@
             <p class="mt-3 text-xl font-bold text-crush-pink" x-text="rotateMessage"></p>
         </section>
 
-        <details x-show="showStandingsPanel" x-cloak class="quiz-details mt-4">
+        <details x-show="showStandingsPanel" x-cloak class="quiz-details mt-4 {% if is_scoreless %}quiz-scoreless-hide{% endif %}">
             <summary>{% trans "Leaderboard" %}</summary>
             <div class="quiz-details__body">
                 <div class="space-y-2" x-ref="tableboard_persistent"></div>
