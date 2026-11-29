@@ -1146,7 +1146,10 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
         if quiz.event.uses_quiz_scoring or not quiz.is_active:
             return {}
         table_id = None
-        if user_id and not host:
+        # A coach can also be seated (staff joining a table), so look the
+        # table up for hosts too: their phone must get its table's answer back
+        # after a reload.
+        if user_id:
             assignment = get_current_assignment(quiz, user_id)
             table_id = assignment["table_id"] if assignment else None
         return answer_state(

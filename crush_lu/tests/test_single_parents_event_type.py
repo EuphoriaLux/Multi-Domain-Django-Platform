@@ -442,6 +442,21 @@ class TestTableAnswers:
         quiz.save(update_fields=["current_question_index"])
         assert async_to_sync(consumer.get_answer_state)() == {"answers_shown": False}
 
+    def test_seated_coach_gets_their_table_answer_back(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        coach = _seat(tables[1], "seated_coach")
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[1], question=questions[0], text="Ours"
+        )
+        consumer = _consumer(quiz)
+
+        state = async_to_sync(consumer.get_answer_state)(coach.id, host=True)
+        assert state["my_table_answer"] == "Ours"
+        assert len(state["answers"]) == 1
+
     def test_answer_state_empty_on_quiz_night(self, running):
         quiz, *_ = running
         _set_type(quiz, "quiz_night")
