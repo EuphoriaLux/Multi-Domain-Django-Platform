@@ -216,3 +216,33 @@ def test_admin_changelist_and_add_form_render(client):
 
     assert client.get("/crush-admin/crush_lu/coachingoffer/").status_code == 200
     assert client.get("/crush-admin/crush_lu/coachingoffer/add/").status_code == 200
+
+
+@pytest.mark.django_db
+class TestSeedCommand:
+    def test_refused_off_staging(self, monkeypatch):
+        from django.core.management import CommandError, call_command
+
+        monkeypatch.setattr(
+            "crush_lu.management.commands.seed_coaching_samples.playground_enabled",
+            lambda: False,
+        )
+        with pytest.raises(CommandError):
+            call_command("seed_coaching_samples")
+
+    def test_seeds_idempotently(self, monkeypatch):
+        from django.core.management import call_command
+
+        monkeypatch.setattr(
+            "crush_lu.management.commands.seed_coaching_samples.playground_enabled",
+            lambda: True,
+        )
+        _get_coach()
+        call_command("seed_coaching_samples")
+        call_command("seed_coaching_samples")
+
+        assert CoachingOffer.objects.visible().count() == 3
+        assert CoachingOffer.objects.filter(price=0).count() == 1
+        workshop = MeetupEvent.objects.get(event_type="coaching_workshop")
+        assert workshop.is_published
+        assert workshop.coaches.count() == 1
