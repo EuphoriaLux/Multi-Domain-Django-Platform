@@ -219,3 +219,268 @@ class TestScorelessPages:
         assert "Quiz Host Panel" not in host
         assert "Live evening" in pages["phone"].content.decode()
         assert 'data-scoring="false"' in pages["screen"].content.decode()
+
+
+# ---------------------------------------------------------------------------
+# Shared table answers: on a Single Parents Night each table sends one answer
+# per question, the host sees them come in and can put them on the screen.
+# Quiz Night refuses all of it.
+# ---------------------------------------------------------------------------
+
+
+def _seat(table, username):
+    from django.contrib.auth import get_user_model
+
+    from crush_lu.models import QuizTableMembership
+
+    user = get_user_model().objects.create_user(
+        username=username, email=f"{username}@example.com", password="x"
+    )
+    QuizTableMembership.objects.create(table=table, user=user)
+    return user
+
+
+def _player(quiz, user, table):
+    from unittest.mock import AsyncMock
+
+    consumer = _consumer(quiz)
+    consumer.send_json = AsyncMock()
+    consumer.table_group = f"quiz_{quiz.id}_table_{table.id}"
+    return consumer
+
+
+@pytest.mark.django_db
+class TestTableAnswers:
+    def test_table_answer_saved_and_sent_to_host_and_table(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        user = _seat(tables[0], "solo_a")
+        consumer = _player(quiz, user, tables[0])
+
+        async_to_sync(consumer.handle_submit_table_answer)(
+            user, {"question_id": questions[0].id, "text": "  Un pique-nique  "}
+        )
+
+        answer = TableAnswer.objects.get(table=tables[0], question=questions[0])
+        assert answer.text == "Un pique-nique"
+        assert answer.submitted_by == user
+        groups = [c.args[0] for c in consumer.channel_layer.group_send.await_args_list]
+        assert groups == [
+            f"quiz_{quiz.id}_host",
+            f"quiz_{quiz.id}_table_{tables[0].id}",
+        ]
+        # Never to the whole room (or the projector) before the reveal
+        assert f"quiz_{quiz.id}" not in groups
+        consumer.send_error.assert_not_awaited()
+
+    def test_tablemate_edit_replaces_the_answer(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        a = _seat(tables[0], "solo_a")
+        b = _seat(tables[0], "solo_b")
+        for user, text in ((a, "Cinéma"), (b, "Karaoké")):
+            async_to_sync(_player(quiz, user, tables[0]).handle_submit_table_answer)(
+                user, {"question_id": questions[0].id, "text": text}
+            )
+
+        answers = TableAnswer.objects.filter(question=questions[0])
+        assert [x.text for x in answers] == ["Karaoké"]
+
+    def test_quiz_night_refuses_table_answers(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "quiz_night")
+        user = _seat(tables[0], "quizzer")
+        consumer = _player(quiz, user, tables[0])
+
+        async_to_sync(consumer.handle_submit_table_answer)(
+            user, {"question_id": questions[0].id, "text": "A"}
+        )
+
+        consumer.send_error.assert_awaited_once()
+        consumer.channel_layer.group_send.assert_not_awaited()
+        assert not TableAnswer.objects.exists()
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"text": "x"},  # no question
+            {"question_id": "1", "text": "x"},  # wrong type
+            {"text": "   "},  # blank
+            {"text": "x" * 281},  # too long
+            {"question_index": 1, "text": "x"},  # not the live question
+        ],
+    )
+    def test_invalid_answers_are_refused(self, running, payload):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        user = _seat(tables[0], "solo_a")
+        payload = dict(payload)
+        if "question_index" in payload:
+            payload["question_id"] = questions[payload.pop("question_index")].id
+        elif "question_id" not in payload and payload["text"] != "x":
+            payload["question_id"] = questions[0].id
+        consumer = _player(quiz, user, tables[0])
+
+        async_to_sync(consumer.handle_submit_table_answer)(user, payload)
+
+        consumer.send_error.assert_awaited_once()
+        assert not TableAnswer.objects.exists()
+
+    def test_unseated_user_cannot_answer(self, running):
+        from django.contrib.auth import get_user_model
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        user = get_user_model().objects.create_user(username="walkin", password="x")
+        consumer = _player(quiz, user, tables[0])
+
+        async_to_sync(consumer.handle_submit_table_answer)(
+            user, {"question_id": questions[0].id, "text": "hello"}
+        )
+
+        consumer.send_error.assert_awaited_once()
+
+    def test_show_answers_broadcasts_to_the_room(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[1], question=questions[0], text="Titanic"
+        )
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[0], question=questions[0], text="Grease"
+        )
+        consumer = _consumer(quiz)
+
+        async_to_sync(consumer.handle_answers_shown)(True)
+
+        group, message = consumer.channel_layer.group_send.await_args.args
+        assert group == f"quiz_{quiz.id}"
+        assert message["type"] == "quiz.answers_shown"
+        data = message["data"]
+        assert data["shown"] is True
+        assert data["question_id"] == questions[0].id
+        assert [(a["table_number"], a["text"]) for a in data["answers"]] == [
+            (1, "Grease"),
+            (2, "Titanic"),
+        ]
+        quiz.refresh_from_db()
+        assert quiz.answers_shown_question_id == questions[0].id
+
+        async_to_sync(consumer.handle_answers_shown)(False)
+        quiz.refresh_from_db()
+        assert quiz.answers_shown_question_id is None
+
+    def test_quiz_night_cannot_show_answers(self, running):
+        quiz, *_ = running
+        _set_type(quiz, "quiz_night")
+        consumer = _consumer(quiz)
+
+        async_to_sync(consumer.handle_answers_shown)(True)
+
+        consumer.send_error.assert_awaited_once()
+        consumer.channel_layer.group_send.assert_not_awaited()
+
+    def test_edit_while_shown_refreshes_the_screen(self, running):
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        quiz.answers_shown_question = questions[0]
+        quiz.save(update_fields=["answers_shown_question"])
+        user = _seat(tables[0], "solo_a")
+        consumer = _player(quiz, user, tables[0])
+
+        async_to_sync(consumer.handle_submit_table_answer)(
+            user, {"question_id": questions[0].id, "text": "Late idea"}
+        )
+
+        group, message = consumer.channel_layer.group_send.await_args.args
+        assert group == f"quiz_{quiz.id}"
+        assert message["data"]["answers"][0]["text"] == "Late idea"
+
+    def test_answer_state_per_viewer(self, running):
+        from crush_lu.models import TableAnswer
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        player = _seat(tables[0], "solo_a")
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[0], question=questions[0], text="Ours"
+        )
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[1], question=questions[0], text="Theirs"
+        )
+        consumer = _consumer(quiz)
+
+        host = async_to_sync(consumer.get_answer_state)(None, host=True)
+        assert host["answers_shown"] is False
+        assert len(host["answers"]) == 2
+
+        mine = async_to_sync(consumer.get_answer_state)(player.id)
+        assert mine["my_table_answer"] == "Ours"
+        assert "answers" not in mine  # other tables stay hidden
+
+        screen = async_to_sync(consumer.get_answer_state)()
+        assert screen == {"answers_shown": False}
+
+        quiz.answers_shown_question = questions[0]
+        quiz.save(update_fields=["answers_shown_question"])
+        screen = async_to_sync(consumer.get_answer_state)()
+        assert screen["answers_shown"] is True
+        assert len(screen["answers"]) == 2
+
+        # Next question: the earlier reveal no longer applies
+        quiz.current_question_index = 1
+        quiz.save(update_fields=["current_question_index"])
+        assert async_to_sync(consumer.get_answer_state)() == {"answers_shown": False}
+
+    def test_answer_state_empty_on_quiz_night(self, running):
+        quiz, *_ = running
+        _set_type(quiz, "quiz_night")
+        consumer = _consumer(quiz)
+        assert async_to_sync(consumer.get_answer_state)(None, host=True) == {}
+
+    def test_reset_with_clear_scores_drops_answers(self, running):
+        from crush_lu.models import TableAnswer
+        from crush_lu.services.quiz_rotation import reset_quiz_to_draft
+
+        quiz, _rounds, questions, tables = running
+        _set_type(quiz, "single_parents")
+        TableAnswer.objects.create(
+            quiz=quiz, table=tables[0], question=questions[0], text="x"
+        )
+        quiz.answers_shown_question = questions[0]
+        quiz.status = "paused"
+        quiz.save()
+
+        reset_quiz_to_draft(quiz, clear_scores=True)
+
+        quiz.refresh_from_db()
+        assert quiz.answers_shown_question is None
+        assert not TableAnswer.objects.exists()
+
+
+@pytest.mark.django_db
+class TestTableAnswerPages:
+    def test_answer_ui_only_on_single_parents(self, client, quiz_event, coach_user):
+        pages = TestScorelessPages()._pages(client, quiz_event, coach_user)
+        for resp in pages.values():
+            html = resp.content.decode()
+            assert "submitGroupAnswer" not in html
+            assert "showAnswers" not in html
+            assert "isAnswers" not in html
+
+    def test_answer_ui_on_single_parents(self, client, quiz_event, coach_user):
+        _set_type(quiz_event, "single_parents")
+        pages = TestScorelessPages()._pages(client, quiz_event, coach_user)
+        assert "submitGroupAnswer" in pages["phone"].content.decode()
+        assert "showAnswers" in pages["host"].content.decode()
+        assert "isAnswers" in pages["screen"].content.decode()

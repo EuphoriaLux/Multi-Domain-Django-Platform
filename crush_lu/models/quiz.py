@@ -198,6 +198,16 @@ class QuizEvent(models.Model):
         blank=True,
         help_text=_("When the current question was first displayed."),
     )
+    # Scoreless evenings (Single Parents Night): the question whose table
+    # answers the host put on the projector. Cleared when the host hides them;
+    # stale once the quiz moves to another question.
+    answers_shown_question = models.ForeignKey(
+        "QuizQuestion",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -692,6 +702,46 @@ class TableRoundScore(models.Model):
         return (
             f"Table {self.table.table_number} - Q{self.question.sort_order} - {status}"
         )
+
+
+class TableAnswer(models.Model):
+    """One shared answer per table per question (scoreless evenings).
+
+    On a Single Parents Night the table agrees on a group answer and one
+    person types it on their phone. Anyone at the table can edit it; the last
+    edit wins. The host sees answers as they arrive and can put them all on
+    the projector. Answers are never graded.
+    """
+
+    MAX_LENGTH = 280
+
+    quiz = models.ForeignKey(
+        QuizEvent, on_delete=models.CASCADE, related_name="table_answers"
+    )
+    table = models.ForeignKey(
+        QuizTable, on_delete=models.CASCADE, related_name="answers"
+    )
+    question = models.ForeignKey(
+        QuizQuestion, on_delete=models.CASCADE, related_name="table_answers"
+    )
+    text = models.CharField(max_length=MAX_LENGTH)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [("table", "question")]
+        ordering = ["table__table_number"]
+        verbose_name = _("Table Answer")
+        verbose_name_plural = _("Table Answers")
+
+    def __str__(self):
+        return f"Table {self.table.table_number} - Q{self.question.sort_order}"
 
 
 class IndividualScore(models.Model):

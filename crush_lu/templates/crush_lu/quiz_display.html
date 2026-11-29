@@ -163,6 +163,18 @@
             </footer>
         </section>
 
+        {% if is_scoreless %}
+        {# Scoreless evening: every table's answer, read out by the coach. #}
+        <section x-show="isAnswers" x-cloak class="quiz-display-screen quiz-display-answers flex flex-col p-8 lg:p-12">
+            <header class="quiz-display-topbar">
+                <span class="text-xl font-bold text-white" x-text="roundLabel"></span>
+                <span class="quiz-stage-kicker">{% trans "Your answers" %}</span>
+            </header>
+            <p class="quiz-display-answers__question" x-ref="answersQuestion"></p>
+            <div x-ref="answersgrid" class="quiz-display-answers-grid"></div>
+        </section>
+        {% endif %}
+
         <section x-show="isScoring" x-cloak class="quiz-display-screen flex items-center justify-center p-8">
             <div class="quiz-key-moment quiz-focus-panel w-full max-w-3xl">
                 <p class="quiz-stage-kicker">{% trans "Answers locked" %}</p>

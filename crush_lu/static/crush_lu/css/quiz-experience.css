@@ -1116,3 +1116,48 @@ button.quiz-choice:hover:not(:disabled) {
 .quiz-scoreless-hide {
     display: none !important;
 }
+
+/* Scoreless evening: table answers on the projector */
+.quiz-display-answers__question {
+    margin: 1.5rem auto 2rem;
+    max-width: 72rem;
+    text-align: center;
+    font-size: clamp(1.5rem, 2.6vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.quiz-display-answers-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    width: 100%;
+    max-width: 90rem;
+    margin: 0 auto;
+}
+
+.quiz-display-answer-card {
+    border-radius: 1.25rem;
+    padding: 1.25rem 1.5rem;
+    background: rgba(30, 27, 75, 0.7);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.quiz-display-answer-card__table {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f472b6;
+}
+
+.quiz-display-answer-card__text {
+    margin-top: 0.5rem;
+    font-size: clamp(1.25rem, 2vw, 1.9rem);
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    overflow-wrap: anywhere;
+}

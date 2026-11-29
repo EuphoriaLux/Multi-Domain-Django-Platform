@@ -49758,3 +49758,39 @@ msgstr "Danke fürs Kommen!"
 #: crush_lu (single_parents scoreless evening)
 msgid "Clicked with someone? Connect with them on Crush.lu."
 msgstr "Hat es gefunkt? Bleibt auf Crush.lu in Kontakt."
+
+msgid "Your table's answer"
+msgstr "Die Antwort eures Tisches"
+
+msgid "Agree on one answer together…"
+msgstr "Einigt euch auf eine Antwort…"
+
+msgid "One person sends it for the whole table. Anyone at the table can change it."
+msgstr "Eine Person schickt sie für den ganzen Tisch. Jeder am Tisch kann sie ändern."
+
+msgid "Send our answer"
+msgstr "Unsere Antwort senden"
+
+msgid "Update our answer"
+msgstr "Unsere Antwort ändern"
+
+msgid "Sent to the coaches:"
+msgstr "An die Coaches gesendet:"
+
+msgid "The answers are on the screen now!"
+msgstr "Die Antworten sind jetzt auf dem Bildschirm!"
+
+msgid "Table answers"
+msgstr "Antworten der Tische"
+
+msgid "Each table sends one answer from a phone. They appear here as they come in."
+msgstr "Jeder Tisch schickt eine Antwort per Handy. Sie erscheinen hier, sobald sie eintreffen."
+
+msgid "Show answers on the screen"
+msgstr "Antworten auf dem Bildschirm zeigen"
+
+msgid "Back to the question on the screen"
+msgstr "Zurück zur Frage auf dem Bildschirm"
+
+msgid "Your answers"
+msgstr "Eure Antworten"

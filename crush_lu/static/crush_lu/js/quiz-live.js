@@ -106,6 +106,15 @@ document.addEventListener("alpine:init", function () {
 
             // Mode
             isQuizNight: false,
+            // false on a scoreless evening (Single Parents Night): the table
+            // sends one shared answer instead of being graded.
+            scoring: true,
+
+            // Shared table answer (scoreless evenings only)
+            groupAnswer: "",
+            groupAnswerDraft: "",
+            answersShown: false,
+            _groupAnswerQuestionId: null,
 
             // State
             screen: "waiting", // waiting | question | review | roundbreak | rotate | finished
@@ -196,6 +205,19 @@ document.addEventListener("alpine:init", function () {
             },
             get showAnswerControls() {
                 return !this.isQuizNight;
+            },
+            get showGroupAnswer() {
+                return !this.scoring && this.tableNumber > 0 && !!this.question;
+            },
+            get hasGroupAnswer() {
+                return this.groupAnswer !== "";
+            },
+            get hasNoGroupAnswer() {
+                return this.groupAnswer === "";
+            },
+            get cannotSendGroupAnswer() {
+                var draft = (this.groupAnswerDraft || "").trim();
+                return !this.connected || draft === "" || draft === this.groupAnswer;
             },
             get hasTableInfo() {
                 return this.isQuizNight && this.tableNumber > 0;
@@ -327,6 +349,7 @@ document.addEventListener("alpine:init", function () {
                 this._i18n = _loadI18n(this.$el);
                 this.quizId = this.$el.getAttribute("data-quiz-id");
                 this.isQuizNight = this.$el.getAttribute("data-quiz-night") === "true";
+                this.scoring = this.$el.getAttribute("data-scoring") !== "false";
                 var tn = this.$el.getAttribute("data-table-number");
                 if (tn) this.tableNumber = parseInt(tn, 10);
                 var role = this.$el.getAttribute("data-user-role");
@@ -457,6 +480,7 @@ document.addEventListener("alpine:init", function () {
                         this.isQuizNight = data.table_rotation;
                     else if (data.event_type)
                         this.isQuizNight = data.event_type === "quiz_night";
+                    if (typeof data.scoring === "boolean") this.scoring = data.scoring;
                     // Process leaderboard data for any state (persistent panel)
                     if (data.leaderboard) {
                         this.tables = data.leaderboard.tables || [];
@@ -483,6 +507,12 @@ document.addEventListener("alpine:init", function () {
                             this.isBonusRound = data.current_round.is_bonus || false;
                         }
                         this.showQuestion(data);
+                        // Restore the table's answer after a reload/reconnect
+                        if (typeof data.my_table_answer === "string") {
+                            this.groupAnswer = data.my_table_answer;
+                            this.groupAnswerDraft = data.my_table_answer;
+                        }
+                        this.answersShown = data.answers_shown === true;
                         // Render persistent leaderboard after question setup
                         this._renderTableLeaderboard();
                         this._renderIndividualLeaderboard();
@@ -512,6 +542,21 @@ document.addEventListener("alpine:init", function () {
                     }
                 } else if (type === "quiz.answer_result") {
                     this.lastResult = data;
+                } else if (type === "quiz.table_answer") {
+                    // Our table's answer was saved (by us or a tablemate).
+                    if (this.question && data.question_id === this.question.id) {
+                        var draft = (this.groupAnswerDraft || "").trim();
+                        // Keep what someone is still typing; otherwise follow
+                        // the saved answer.
+                        if (draft === "" || draft === this.groupAnswer) {
+                            this.groupAnswerDraft = data.text;
+                        }
+                        this.groupAnswer = data.text;
+                    }
+                } else if (type === "quiz.answers_shown") {
+                    if (this.question && data.question_id === this.question.id) {
+                        this.answersShown = data.shown === true;
+                    }
                 } else if (type === "quiz.leaderboard") {
                     this.tables = data.tables || [];
                     this.individuals = data.individuals || [];
@@ -682,6 +727,14 @@ document.addEventListener("alpine:init", function () {
                 this.selectedIndex = null;
                 this.answered = false;
                 this.lastResult = null;
+                // A new question starts with an empty table answer.
+                var newId = this.question && this.question.id;
+                if (newId !== this._groupAnswerQuestionId) {
+                    this._groupAnswerQuestionId = newId;
+                    this.groupAnswer = "";
+                    this.groupAnswerDraft = "";
+                    this.answersShown = false;
+                }
                 this.isBonusRound = data.is_bonus || false;
                 // Clear review screen feedback from previous question
                 this.tableScoredFeedback = "";
@@ -737,6 +790,18 @@ document.addEventListener("alpine:init", function () {
                 var index = parseInt(this.$el.getAttribute("data-choice-index"), 10);
                 this.selectedIndex = index;
                 this._updateChoiceButtons();
+            },
+
+            // Scoreless evening: send (or replace) the table's shared answer.
+            submitGroupAnswer: function () {
+                if (this.cannotSendGroupAnswer || !this.question || !this.ws) return;
+                this.ws.send(
+                    JSON.stringify({
+                        action: "submit_table_answer",
+                        question_id: this.question.id,
+                        text: this.groupAnswerDraft.trim(),
+                    }),
+                );
             },
 
             submitAnswer: function () {
@@ -1069,6 +1134,12 @@ document.addEventListener("alpine:init", function () {
             // False only on a scoreless evening (Single Parents Night): no
             // table grading gate. Quiz nights always keep scoring on.
             scoring: true,
+            // Scoreless evenings: the tables' shared answers to the current
+            // question ({ table_number: text }) and whether they are on the
+            // projector.
+            groupAnswers: {},
+            groupAnswersQuestionId: null,
+            answersShown: false,
             selectedRoundId: null,
             currentQuestion: null,
             currentRound: null,
@@ -1254,6 +1325,28 @@ document.addEventListener("alpine:init", function () {
             },
             get scoringProgress() {
                 return this.scoredCount + " / " + this.totalTables;
+            },
+            get showGroupAnswers() {
+                return !this.scoring && this.hasCurrentQuestion;
+            },
+            get groupAnswerCount() {
+                return Object.keys(this.groupAnswers).length;
+            },
+            get groupAnswerProgress() {
+                var total = this.totalTables || this.tableCount || 0;
+                return this.groupAnswerCount + " / " + total;
+            },
+            get hasGroupAnswers() {
+                return this.groupAnswerCount > 0;
+            },
+            get hasNoGroupAnswers() {
+                return this.groupAnswerCount === 0;
+            },
+            get canShowAnswers() {
+                return this.connected && !this.answersShown;
+            },
+            get canHideAnswers() {
+                return this.connected && this.answersShown;
             },
             get showScoringGrid() {
                 return this.isQuizNight && this.scoring && this.hasCurrentQuestion;
@@ -1540,6 +1633,9 @@ document.addEventListener("alpine:init", function () {
                             this.scoredTables = {};
                         }
                         this._updateTableButtons();
+                        this._resetGroupAnswers(data.question.id);
+                        if (data.answers) this._setGroupAnswers(data.answers);
+                        this.answersShown = data.answers_shown === true;
                     } else {
                         this.currentQuestion = null;
                         // Round complete only if active AND we've gone past index 0
@@ -1581,6 +1677,20 @@ document.addEventListener("alpine:init", function () {
                         this.totalTables = data.total_tables;
                     // Re-enable table buttons for the new question
                     this._updateTableButtons();
+                    this._resetGroupAnswers(data.id);
+                } else if (type === "quiz.table_answer") {
+                    if (data.question_id === this.groupAnswersQuestionId) {
+                        var next = {};
+                        for (var k in this.groupAnswers) next[k] = this.groupAnswers[k];
+                        next[data.table_number] = data.text;
+                        this.groupAnswers = next;
+                        this._renderGroupAnswers();
+                    }
+                } else if (type === "quiz.answers_shown") {
+                    if (data.question_id === this.groupAnswersQuestionId) {
+                        this.answersShown = data.shown === true;
+                        if (data.shown && data.answers) this._setGroupAnswers(data.answers);
+                    }
                 } else if (type === "quiz.leaderboard") {
                     this.tables = data.tables || [];
                     this._renderTableLeaderboard();
@@ -2094,6 +2204,64 @@ document.addEventListener("alpine:init", function () {
 
             get isConfirmingRehearsalReset() {
                 return this.confirmingRehearsalReset;
+            },
+
+            // --- Shared table answers (scoreless evenings) ---
+
+            _resetGroupAnswers: function (questionId) {
+                if (questionId === this.groupAnswersQuestionId) return;
+                this.groupAnswersQuestionId = questionId;
+                this.groupAnswers = {};
+                this.answersShown = false;
+                this._renderGroupAnswers();
+            },
+
+            _setGroupAnswers: function (answers) {
+                var map = {};
+                for (var i = 0; i < answers.length; i++) {
+                    map[answers[i].table_number] = answers[i].text;
+                }
+                this.groupAnswers = map;
+                this._renderGroupAnswers();
+            },
+
+            _renderGroupAnswers: function () {
+                var box = this.$refs.groupanswers;
+                if (!box) return;
+                while (box.firstChild) box.removeChild(box.firstChild);
+                var numbers = Object.keys(this.groupAnswers)
+                    .map(function (n) {
+                        return parseInt(n, 10);
+                    })
+                    .sort(function (a, b) {
+                        return a - b;
+                    });
+                for (var i = 0; i < numbers.length; i++) {
+                    var row = document.createElement("li");
+                    row.className = "quiz-group-answer-row rounded-lg bg-slate-700/50 p-3";
+                    var label = document.createElement("p");
+                    label.className =
+                        "text-xs font-bold uppercase tracking-wider text-crush-pink";
+                    label.textContent = this._i18n.table + " " + numbers[i];
+                    var text = document.createElement("p");
+                    text.className = "mt-1 break-words text-sm text-white";
+                    text.textContent = this.groupAnswers[numbers[i]];
+                    row.appendChild(label);
+                    row.appendChild(text);
+                    box.appendChild(row);
+                }
+            },
+
+            showAnswers: function () {
+                if (this.ws && this.connected) {
+                    this.ws.send(JSON.stringify({ action: "show_answers" }));
+                }
+            },
+
+            hideAnswers: function () {
+                if (this.ws && this.connected) {
+                    this.ws.send(JSON.stringify({ action: "hide_answers" }));
+                }
             },
 
             // --- Table scoring (quiz night) ---

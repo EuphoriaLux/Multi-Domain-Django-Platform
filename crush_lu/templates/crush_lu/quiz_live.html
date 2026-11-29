@@ -15,6 +15,7 @@
           x-data="quizLive"
           data-quiz-id="{{ quiz.id }}"
           data-quiz-night="{{ is_quiz_night|yesno:'true,false' }}"
+          data-scoring="{{ is_scoreless|yesno:'false,true' }}"
           {% if user_table_number %}data-table-number="{{ user_table_number }}"{% endif %}
           {% if user_role %}data-user-role="{{ user_role }}"{% endif %}
           data-tablemates="{{ tablemates_json }}"
@@ -106,6 +107,31 @@
 
             <div x-ref="media"></div>
             <div class="quiz-choice-grid" x-ref="choices"></div>
+
+            {% if is_scoreless %}
+            {# Scoreless evening: the table agrees on one answer, one phone sends it. #}
+            <form x-show="showGroupAnswer" x-cloak x-on:submit.prevent="submitGroupAnswer" class="quiz-surface quiz-group-answer space-y-3 p-4">
+                <label for="quiz-group-answer" class="block text-sm font-semibold text-white">{% trans "Your table's answer" %}</label>
+                <textarea id="quiz-group-answer"
+                          x-model="groupAnswerDraft"
+                          maxlength="280"
+                          rows="3"
+                          class="w-full rounded-xl border border-slate-600 bg-slate-900/70 p-3 text-base text-white placeholder-slate-500 focus:border-crush-pink focus:outline-none focus:ring-2 focus:ring-crush-pink"
+                          placeholder="{% trans 'Agree on one answer together…' %}"></textarea>
+                <p class="text-xs text-slate-400">{% trans "One person sends it for the whole table. Anyone at the table can change it." %}</p>
+                <button type="submit"
+                        x-bind:disabled="cannotSendGroupAnswer"
+                        class="quiz-action quiz-primary-action flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-crush-purple to-crush-pink px-5 py-3 text-base font-bold text-white transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
+                    <span x-show="hasNoGroupAnswer">{% trans "Send our answer" %}</span>
+                    <span x-show="hasGroupAnswer">{% trans "Update our answer" %}</span>
+                </button>
+                <div x-show="hasGroupAnswer" role="status" class="rounded-xl bg-emerald-900/40 p-3 text-sm text-emerald-200">
+                    <p class="font-semibold">{% trans "Sent to the coaches:" %}</p>
+                    <p class="mt-1 break-words text-white" x-text="groupAnswer"></p>
+                </div>
+                <p x-show="answersShown" class="text-center text-sm font-semibold text-crush-pink">{% trans "The answers are on the screen now!" %}</p>
+            </form>
+            {% endif %}
 
             <div x-show="showAnswerControls">
                 <button x-show="hasSelected"

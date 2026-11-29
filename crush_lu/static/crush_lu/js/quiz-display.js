@@ -146,6 +146,9 @@ document.addEventListener("alpine:init", function () {
             // True when the reveal carries the hidden word of a {{word}} question
             revealHasCopy: false,
 
+            // --- Table answers (scoreless evenings) ---
+            groupAnswers: [],
+
             // --- Leaderboard ---
             leaderboardTables: [],
             leaderboardIndividuals: [],
@@ -179,6 +182,9 @@ document.addEventListener("alpine:init", function () {
             },
             get isLeaderboard() {
                 return this.screen === "leaderboard";
+            },
+            get isAnswers() {
+                return this.screen === "answers";
             },
             get isLoading() {
                 return this.screen === "loading";
@@ -278,6 +284,13 @@ document.addEventListener("alpine:init", function () {
                         .join(". ");
                 }
                 if (this.isScoring) return this.scoringProgressText;
+                if (this.isAnswers) {
+                    return this.groupAnswers
+                        .map(function (a) {
+                            return strTable + " " + a.table_number + ": " + a.text;
+                        })
+                        .join(". ");
+                }
                 if (this.isReveal || this.isLeaderboard || this.isFinished) {
                     return this.roundLabel;
                 }
@@ -575,6 +588,8 @@ document.addEventListener("alpine:init", function () {
                     this.handleRotate(data);
                 } else if (type === "quiz.table_update") {
                     this.handleTableUpdate(data);
+                } else if (type === "quiz.answers_shown") {
+                    this.handleAnswersShown(data);
                 }
             },
 
@@ -617,6 +632,13 @@ document.addEventListener("alpine:init", function () {
                     if (this.connected) this.stopPolling();
                 } else if (this.quizStatus === "active" && data.question) {
                     this.showQuestion(data);
+                    if (data.answers_shown && data.answers) {
+                        this.handleAnswersShown({
+                            question_id: data.question.id,
+                            shown: true,
+                            answers: data.answers,
+                        });
+                    }
                     if (this.connected) this.stopPolling();
                 } else {
                     this.screen = "waiting";
@@ -660,6 +682,42 @@ document.addEventListener("alpine:init", function () {
                 this.screen = "question";
                 this._renderQuestionCopy();
                 this._renderMedia();
+            },
+
+            // Scoreless evening: the host puts every table's answer on screen
+            // (or takes them off again, back to the question).
+            handleAnswersShown: function (data) {
+                if (data.question_id !== this.questionId) return;
+                if (data.shown) {
+                    this.groupAnswers = data.answers || [];
+                    this._renderAnswers();
+                    this.screen = "answers";
+                } else if (this.screen === "answers") {
+                    this.screen = "question";
+                }
+            },
+
+            _renderAnswers: function () {
+                if (window.QuizBlanks && this.$refs.answersQuestion) {
+                    window.QuizBlanks.render(this.$refs.answersQuestion, this.questionText);
+                }
+                var grid = this.$refs.answersgrid;
+                if (!grid) return;
+                while (grid.firstChild) grid.removeChild(grid.firstChild);
+                for (var i = 0; i < this.groupAnswers.length; i++) {
+                    var a = this.groupAnswers[i];
+                    var card = document.createElement("div");
+                    card.className = "quiz-display-answer-card";
+                    var label = document.createElement("p");
+                    label.className = "quiz-display-answer-card__table";
+                    label.textContent = strTable + " " + a.table_number;
+                    var text = document.createElement("p");
+                    text.className = "quiz-display-answer-card__text";
+                    text.textContent = a.text;
+                    card.appendChild(label);
+                    card.appendChild(text);
+                    grid.appendChild(card);
+                }
             },
 
             // Question text with its hidden word drawn as an animated blank.

@@ -269,6 +269,12 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
                             if not k.startswith("choices_with_answers")
                             and not k.startswith("correct_answer")
                         }
+                    try:
+                        state.update(await self.get_answer_state())
+                    except Exception:
+                        logger.exception(
+                            "Failed to get answer state for quiz %s", self.quiz_id
+                        )
                     # Enrich with table roster data (display-only)
                     try:
                         table_data = await self.get_table_display_data()
@@ -378,6 +384,12 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
                         "Failed to get leaderboard for quiz %s",
                         self.quiz_id,
                     )
+            try:
+                state.update(
+                    await self.get_answer_state(user.id, host=await self.is_host(user))
+                )
+            except Exception:
+                logger.exception("Failed to get answer state for quiz %s", self.quiz_id)
             # CLIENT-02: Strip answer data from quiz state for non-host users
             if not await self.is_host(user):
                 q = state.get("question")
@@ -440,6 +452,8 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
             "dissolve_table",
             "reset_quiz",
             "reopen_quiz",
+            "show_answers",
+            "hide_answers",
         }
 
         if action in host_actions:
@@ -503,6 +517,18 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
 
         elif action == "reopen_quiz":
             await self.handle_reopen_quiz()
+
+        elif action == "submit_table_answer":
+            if not user or not user.is_authenticated:
+                await self.send_error("You must be logged in to submit answers.")
+                return
+            await self.handle_submit_table_answer(user, content)
+
+        elif action == "show_answers":
+            await self.handle_answers_shown(True)
+
+        elif action == "hide_answers":
+            await self.handle_answers_shown(False)
 
     async def send_error(self, message):
         """Send an error message back to the client."""
@@ -903,7 +929,61 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
                 {"type": "quiz.table_score", "data": table_score},
             )
 
+    # --- Scoreless evenings: shared table answers ---
+
+    async def handle_submit_table_answer(self, user, content):
+        question_id = content.get("question_id")
+        text = content.get("text")
+        if not isinstance(question_id, int) or not isinstance(text, str):
+            await self.send_error("Invalid answer.")
+            return
+        result = await self.save_table_answer(user.id, question_id, text)
+        if "error" in result:
+            await self.send_error(result["error"])
+            return
+
+        data = {
+            "question_id": result["question_id"],
+            "table_id": result["table_id"],
+            "table_number": result["table_number"],
+            "text": result["text"],
+        }
+        # Before the reveal an answer reaches the hosts and the table that
+        # wrote it, never the other tables or the projector.
+        await self.channel_layer.group_send(
+            f"quiz_{self.quiz_id}_host", {"type": "quiz.table_answer", "data": data}
+        )
+        table_group = f"quiz_{self.quiz_id}_table_{result['table_id']}"
+        await self.channel_layer.group_send(
+            table_group, {"type": "quiz.table_answer", "data": data}
+        )
+        if self.table_group != table_group:
+            # Seated after this socket connected: confirm to the writer anyway.
+            await self.send_json({"type": "quiz.table_answer", "data": data})
+        # Already on the screen: refresh it so a late edit shows up too.
+        if result["shown"]:
+            shown = await self.set_answers_visibility(True)
+            if "error" not in shown:
+                await self.channel_layer.group_send(
+                    self.quiz_group, {"type": "quiz.answers_shown", "data": shown}
+                )
+
+    async def handle_answers_shown(self, show):
+        result = await self.set_answers_visibility(show)
+        if "error" in result:
+            await self.send_error(result["error"])
+            return
+        await self.channel_layer.group_send(
+            self.quiz_group, {"type": "quiz.answers_shown", "data": result}
+        )
+
     # --- Group message handlers ---
+
+    async def quiz_table_answer(self, event):
+        await self.send_json({"type": "quiz.table_answer", "data": event["data"]})
+
+    async def quiz_answers_shown(self, event):
+        await self.send_json({"type": "quiz.answers_shown", "data": event["data"]})
 
     async def quiz_question(self, event):
         """Send question to client — strip correct answers for non-host users.
@@ -1036,6 +1116,42 @@ class QuizConsumer(BaseCrushWebsocketConsumer):
         )
 
     # --- Database helpers ---
+
+    @database_sync_to_async
+    def save_table_answer(self, user_id, question_id, text):
+        from crush_lu.services.quiz_answers import submit_table_answer
+
+        return submit_table_answer(self.quiz_id, user_id, question_id, text)
+
+    @database_sync_to_async
+    def set_answers_visibility(self, show):
+        from crush_lu.services.quiz_answers import set_answers_shown
+
+        return set_answers_shown(self.quiz_id, show)
+
+    @database_sync_to_async
+    def get_answer_state(self, user_id=None, host=False):
+        """Table-answer fields to merge into ``quiz.state`` on connect
+        (scoreless evenings only; empty for every other event)."""
+        from crush_lu.models.quiz import QuizEvent
+        from crush_lu.services.quiz_answers import answer_state
+        from crush_lu.services.quiz_rotation import get_current_assignment
+
+        try:
+            quiz = QuizEvent.objects.select_related("event", "current_round").get(
+                id=self.quiz_id
+            )
+        except QuizEvent.DoesNotExist:
+            return {}
+        if quiz.event.uses_quiz_scoring or not quiz.is_active:
+            return {}
+        table_id = None
+        if user_id and not host:
+            assignment = get_current_assignment(quiz, user_id)
+            table_id = assignment["table_id"] if assignment else None
+        return answer_state(
+            quiz, quiz.get_current_question(), table_id=table_id, host=host
+        )
 
     @database_sync_to_async
     def get_table_display_data(self):

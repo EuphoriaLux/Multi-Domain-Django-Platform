@@ -910,7 +910,7 @@ def reset_quiz_to_draft(quiz, clear_scores=False):
     Resets ``current_round``, ``current_question_index``, and
     ``question_started_at`` so the host can re-run a session (e.g.
     after a test rehearsal). When ``clear_scores=True``, also wipes
-    ``TableRoundScore`` and ``IndividualScore`` rows.
+    ``TableRoundScore``, ``IndividualScore`` and ``TableAnswer`` rows.
 
     Returns a status dict suitable for broadcasting to the
     ``quiz.status`` group event.
@@ -925,6 +925,7 @@ def reset_quiz_to_draft(quiz, clear_scores=False):
         IndividualScore,
         QuizEvent,
         QuizTable,
+        TableAnswer,
         TableRoundScore,
     )
 
@@ -944,12 +945,14 @@ def reset_quiz_to_draft(quiz, clear_scores=False):
         locked.current_round = None
         locked.current_question_index = -1
         locked.question_started_at = None
+        locked.answers_shown_question = None
         locked.save(
             update_fields=[
                 "status",
                 "current_round",
                 "current_question_index",
                 "question_started_at",
+                "answers_shown_question",
             ]
         )
 
@@ -969,6 +972,7 @@ def reset_quiz_to_draft(quiz, clear_scores=False):
             cleared = TableRoundScore.objects.filter(quiz=locked).count()
             TableRoundScore.objects.filter(quiz=locked).delete()
             IndividualScore.objects.filter(quiz=locked).delete()
+            TableAnswer.objects.filter(quiz=locked).delete()
 
     return {
         "status": "draft",

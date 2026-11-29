@@ -201,6 +201,29 @@
             </div>
         </section>
 
+        {% if is_scoreless %}
+        {# --- Table answers (scoreless evening) --- #}
+        <section x-show="showGroupAnswers" x-cloak class="quiz-host-answers quiz-focus-panel p-5">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400">{% trans "Table answers" %}</h2>
+                <span class="text-sm font-medium text-amber-400" x-text="groupAnswerProgress"></span>
+            </div>
+            <p x-show="hasNoGroupAnswers" class="mb-3 text-sm text-gray-500">{% trans "Each table sends one answer from a phone. They appear here as they come in." %}</p>
+            <ul x-ref="groupanswers" class="mb-4 space-y-2" aria-live="polite"></ul>
+            <button x-on:click="showAnswers"
+                    x-show="canShowAnswers"
+                    class="quiz-action flex w-full items-center justify-center gap-2 rounded-xl bg-crush-purple py-4 text-base font-bold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98]">
+                {% trans "Show answers on the screen" %}
+            </button>
+            <button x-on:click="hideAnswers"
+                    x-show="canHideAnswers"
+                    x-cloak
+                    class="quiz-action flex w-full items-center justify-center gap-2 rounded-xl bg-slate-700 py-4 text-base font-bold text-white shadow transition-all hover:bg-slate-600 active:scale-[0.98]">
+                {% trans "Back to the question on the screen" %}
+            </button>
+        </section>
+        {% endif %}
+
         {# --- Table Scoring Grid (Quiz Night) --- #}
         <section x-show="showScoringGrid" x-cloak class="{% if is_scoreless %}quiz-scoreless-hide{% endif %} quiz-host-scoring quiz-focus-panel p-5">
             <div class="mb-3 flex items-center justify-between">
