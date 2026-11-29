@@ -414,7 +414,6 @@ class TestImmutableIds:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def _image_bytes(fmt):
     import io
 
@@ -425,6 +424,7 @@ def _image_bytes(fmt):
     return out.getvalue()
 
 
+@pytest.mark.django_db
 class TestPhotoFormat:
     """Exchange refuses anything but JPEG/PNG/GIF with HTTP 400 InputNotAnImage.
     The upload form allows WebP, and the old filename guess sent it labelled
@@ -468,6 +468,7 @@ class TestPhotoFormat:
         assert kwargs["data"][:3] == b"\xff\xd8\xff"
 
 
+@pytest.mark.django_db
 class TestPhotoUploadGating:
     @pytest.fixture
     def profile(self, django_user_model):
@@ -1045,6 +1046,7 @@ class TestSignalWiring:
         assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
 
 
+@pytest.mark.django_db
 class TestNightlyStaleRemoval:
     """sync_all_profiles only visits profiles that should have a contact, so
     without a backstop a profile that drops out of that set (deactivated user,
