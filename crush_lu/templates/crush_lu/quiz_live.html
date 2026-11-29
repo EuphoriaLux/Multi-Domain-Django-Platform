@@ -113,7 +113,8 @@
             <form x-show="showGroupAnswer" x-cloak x-on:submit.prevent="submitGroupAnswer" class="quiz-surface quiz-group-answer space-y-3 p-4">
                 <label for="quiz-group-answer" class="block text-sm font-semibold text-white">{% trans "Your table's answer" %}</label>
                 <textarea id="quiz-group-answer"
-                          x-model="groupAnswerDraft"
+                          x-ref="groupAnswerInput"
+                          x-on:input="onGroupAnswerInput"
                           maxlength="280"
                           rows="3"
                           class="w-full rounded-xl border border-slate-600 bg-slate-900/70 p-3 text-base text-white placeholder-slate-500 focus:border-crush-pink focus:outline-none focus:ring-2 focus:ring-crush-pink"
