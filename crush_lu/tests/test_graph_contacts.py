@@ -332,7 +332,7 @@ class TestImmutableIds:
             pk=1,
             photo_1=SimpleNamespace(
                 name="users/1/photos/abc.jpg",
-                read=lambda: b"jpegbytes",
+                read=lambda: _image_bytes("JPEG"),
                 seek=lambda _: None,
             ),
             outlook_photo_key="",
@@ -415,6 +415,59 @@ class TestImmutableIds:
 
 
 @pytest.mark.django_db
+def _image_bytes(fmt):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), "pink").save(out, format=fmt)
+    return out.getvalue()
+
+
+class TestPhotoFormat:
+    """Exchange refuses anything but JPEG/PNG/GIF with HTTP 400 InputNotAnImage.
+    The upload form allows WebP, and the old filename guess sent it labelled
+    image/jpeg: the same 15 members failed every night in Nov 2026."""
+
+    def test_jpeg_and_png_pass_through_untouched(self):
+        for fmt, ctype in (("JPEG", "image/jpeg"), ("PNG", "image/png")):
+            data = _image_bytes(fmt)
+            assert graph_contacts._outlook_compatible_photo(data) == (data, ctype)
+
+    def test_webp_is_converted_to_jpeg(self):
+        from PIL import Image
+        import io
+
+        data, ctype = graph_contacts._outlook_compatible_photo(_image_bytes("WEBP"))
+        assert ctype == "image/jpeg"
+        assert Image.open(io.BytesIO(data)).format == "JPEG"
+
+    def test_garbage_is_rejected(self):
+        assert graph_contacts._outlook_compatible_photo(b"not an image") is None
+
+    def test_webp_upload_sends_jpeg(self, service, django_user_model):
+        from crush_lu.models import CrushProfile
+
+        user = django_user_model.objects.create_user(
+            username="webp@crush.lu", email="webp@crush.lu"
+        )
+        profile = CrushProfile.objects.create(
+            user=user, date_of_birth=date(1990, 1, 1), phone_number="+352621999111"
+        )
+        profile.photo_1 = mock.Mock()
+        profile.photo_1.name = "users/1/photos/abc.webp"
+        profile.photo_1.read.return_value = _image_bytes("WEBP")
+        profile.photo_1.__bool__ = lambda self: True
+
+        with mock.patch("requests.request", return_value=_response(200)) as request:
+            assert service._upload_contact_photo("cid", profile, "token") is True
+
+        kwargs = request.call_args.kwargs
+        assert kwargs["headers"]["Content-Type"] == "image/jpeg"
+        assert kwargs["data"][:3] == b"\xff\xd8\xff"
+
+
 class TestPhotoUploadGating:
     @pytest.fixture
     def profile(self, django_user_model):
@@ -432,7 +485,7 @@ class TestPhotoUploadGating:
         # Stand in for a real ImageField without touching storage.
         profile.photo_1 = mock.Mock()
         profile.photo_1.name = "users/1/photos/abc123.jpg"
-        profile.photo_1.read.return_value = b"jpegbytes"
+        profile.photo_1.read.return_value = _image_bytes("JPEG")
         profile.photo_1.__bool__ = lambda self: True
         return profile
 

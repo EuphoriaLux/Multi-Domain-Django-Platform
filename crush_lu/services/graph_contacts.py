@@ -119,6 +119,42 @@ def normalize_e164(raw) -> Optional[str]:
     return cleaned if _E164_RE.match(cleaned) else None
 
 
+# Formats Exchange accepts for a contact photo as-is. Anything else (WebP,
+# which the profile upload form allows, is the one seen on prod) is rejected
+# with HTTP 400 InputNotAnImage, so it is re-encoded to JPEG first.
+_OUTLOOK_PHOTO_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "GIF": "image/gif"}
+
+
+def _outlook_compatible_photo(content: bytes):
+    """
+    Return (bytes, content_type) Exchange will accept, or None if unreadable.
+
+    The type is taken from the bytes, not the filename: the old filename guess
+    sent WebP files labelled image/jpeg, which Exchange refused every night for
+    the same 15 members (2026-11 prod logs).
+    """
+    import io
+
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        image = Image.open(io.BytesIO(content))
+        fmt = image.format
+    except (UnidentifiedImageError, OSError):
+        return None
+
+    if fmt in _OUTLOOK_PHOTO_FORMATS:
+        return content, _OUTLOOK_PHOTO_FORMATS[fmt]
+
+    try:
+        image = image.convert("RGB")
+        out = io.BytesIO()
+        image.save(out, format="JPEG", quality=85)
+    except OSError:
+        return None
+    return out.getvalue(), "image/jpeg"
+
+
 # MSAL's token cache lives on the application object, so a fresh
 # ConfidentialClientApplication per call means acquire_token_silent always
 # misses and every Graph operation pays a round trip to login.microsoftonline.com.
@@ -563,14 +599,14 @@ class GraphContactsService:
                 logger.debug(f"Profile {profile.pk} photo_1 is empty")
                 return False
 
-            # Determine content type from filename
-            filename = profile.photo_1.name.lower()
-            if filename.endswith(".png"):
-                content_type = "image/png"
-            elif filename.endswith(".gif"):
-                content_type = "image/gif"
-            else:
-                content_type = "image/jpeg"  # Default to JPEG
+            prepared = _outlook_compatible_photo(photo_content)
+            if prepared is None:
+                logger.warning(
+                    f"Profile {profile.pk} photo_1 could not be read as an image, "
+                    f"skipping photo upload"
+                )
+                return False
+            photo_content, content_type = prepared
 
             # Upload photo via Graph API
             endpoint = f"{GRAPH_API_BASE}/users/{self.mailbox}/contacts/{contact_id}/photo/$value"
