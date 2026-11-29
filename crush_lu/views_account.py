@@ -586,6 +586,9 @@ ACCOUNT_ERASURE_PURGE = (
     # Quiz seating / roles are per-member participation data (#1183).
     ("QuizTableMembership", ("user",)),
     ("QuizRotationSchedule", ("user",)),
+    # Single Parents Night table answers: free text the member typed for
+    # their table, so it goes with the account like the other quiz rows.
+    ("TableAnswer", ("submitted_by",)),
 )
 
 # Many-to-many relations to User. The User row survives, so their through rows

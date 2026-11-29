@@ -213,6 +213,7 @@ def reset_quiz_for_rehearsal(quiz, reseed=True):
         QuizEvent,
         QuizRotationSchedule,
         QuizTableMembership,
+        TableAnswer,
         TableRoundScore,
     )
 
@@ -221,6 +222,7 @@ def reset_quiz_for_rehearsal(quiz, reseed=True):
     with transaction.atomic():
         locked = QuizEvent.objects.select_for_update().get(pk=quiz.pk)
         TableRoundScore.objects.filter(quiz=locked).delete()
+        TableAnswer.objects.filter(quiz=locked).delete()
         IndividualScore.objects.filter(quiz=locked).delete()
         QuizRotationSchedule.objects.filter(quiz=locked).delete()
         QuizTableMembership.objects.filter(table__quiz=locked).delete()
@@ -229,12 +231,14 @@ def reset_quiz_for_rehearsal(quiz, reseed=True):
         locked.current_round = None
         locked.current_question_index = -1
         locked.question_started_at = None
+        locked.answers_shown_question = None
         locked.save(
             update_fields=[
                 "status",
                 "current_round",
                 "current_question_index",
                 "question_started_at",
+                "answers_shown_question",
             ]
         )
 
