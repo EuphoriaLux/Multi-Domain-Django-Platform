@@ -993,6 +993,38 @@ class GraphContactsService:
                 return contact_id
             return None
 
+    def remove_stale_contact(self, profile, reason: str) -> bool:
+        """
+        Delete the contact of a profile that should no longer have one, and
+        clear its stored ID -- but only once the contact is actually gone.
+
+        delete_contact() returns False for a throttle that outlasted the retry
+        budget, a 5xx, or an auth failure. Clearing the ID on those would drop
+        the only DB handle to a contact still holding PII in the shared
+        mailbox, so it is kept for the next attempt.
+
+        Returns:
+            bool: True if the contact is gone and the ID was cleared.
+        """
+        from crush_lu.models import CrushProfile
+
+        contact_id = profile.outlook_contact_id
+        if not contact_id:
+            return True
+
+        if not self.delete_contact(contact_id):
+            logger.warning(
+                f"Failed to delete Outlook contact for profile {profile.pk} "
+                f"({reason}); keeping the ID so it can be retried"
+            )
+            return False
+
+        # update() rather than save() so this cannot re-enter the post_save sync.
+        CrushProfile.objects.filter(pk=profile.pk).update(outlook_contact_id="")
+        profile.outlook_contact_id = ""
+        logger.info(f"Deleted Outlook contact for profile {profile.pk} ({reason})")
+        return True
+
     def sync_all_profiles(self, dry_run: bool = False) -> dict:
         """
         Sync all phone-verified CrushProfiles to Outlook contacts.
@@ -1016,7 +1048,14 @@ class GraphContactsService:
         from crush_lu.models import CrushProfile
         from crush_lu.signals import is_test_user
 
-        stats = {"total": 0, "synced": 0, "skipped": 0, "errors": 0, "dry_run": dry_run}
+        stats = {
+            "total": 0,
+            "synced": 0,
+            "skipped": 0,
+            "errors": 0,
+            "removed": 0,
+            "dry_run": dry_run,
+        }
 
         if not is_sync_enabled() and not dry_run:
             logger.warning("Outlook contact sync disabled for this environment")
@@ -1077,7 +1116,64 @@ class GraphContactsService:
                 # Rate limit: pause between profiles to avoid Graph API throttling
                 time.sleep(SYNC_DELAY_BETWEEN_PROFILES)
 
+        self._remove_stale_contacts(stats, dry_run)
+
         return stats
+
+    def _remove_stale_contacts(self, stats: dict, dry_run: bool) -> None:
+        """
+        Backstop for contacts the signals did not remove.
+
+        The loop above only visits profiles that should have a contact, so a
+        profile that drops out of that set keeps its contact forever unless a
+        signal deleted it at the time. That happens: deactivating a user (ban,
+        account deletion, duplicate merge) never saves the profile, writes via
+        QuerySet.update() send no signal, and a failed delete keeps the ID on
+        purpose. A prod audit on 2026-11-29 found 12 such contacts.
+        """
+        from django.db.models import Q
+
+        from crush_lu.models import CrushProfile
+
+        stale = (
+            CrushProfile.objects.exclude(outlook_contact_id="")
+            .exclude(outlook_contact_id__isnull=True)
+            .filter(
+                Q(user__is_active=False)
+                | Q(phone_verified=False)
+                | Q(phone_number__isnull=True)
+                | Q(phone_number="")
+            )
+        )
+
+        for profile in stale.select_related("user"):
+            if not profile.user.is_active:
+                reason = "user inactive"
+            elif not profile.phone_number:
+                reason = "phone cleared"
+            else:
+                reason = "phone unverified"
+
+            if dry_run:
+                logger.info(
+                    f"[DRY RUN] Would delete Outlook contact for profile "
+                    f"{profile.pk} ({reason})"
+                )
+                stats["removed"] += 1
+                continue
+
+            try:
+                if self.remove_stale_contact(profile, reason):
+                    stats["removed"] += 1
+                else:
+                    stats["errors"] += 1
+            except Exception as e:
+                logger.error(
+                    f"Error deleting stale contact for profile {profile.pk}: {e}"
+                )
+                stats["errors"] += 1
+
+            time.sleep(SYNC_DELAY_BETWEEN_PROFILES)
 
     def list_all_contacts_from_outlook(self) -> list:
         """

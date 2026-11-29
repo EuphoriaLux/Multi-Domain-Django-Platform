@@ -4558,6 +4558,31 @@ def sync_user_to_outlook_on_name_change(
     if not is_sync_enabled():
         return
 
+    # A deactivated user (ban, account deletion, duplicate merge) must not keep
+    # a contact. Deactivation saves only the User, so the CrushProfile handler
+    # never sees it; without this branch the contact stayed in the shared
+    # mailbox for good, because the nightly sync skips inactive users too.
+    if not instance.is_active:
+        try:
+            profile = instance.crushprofile
+        except CrushProfile.DoesNotExist:
+            return
+        if profile.outlook_contact_id:
+
+            def _delete():
+                try:
+                    GraphContactsService(
+                        retry_budget=INTERACTIVE_RETRY_SLEEP_TOTAL
+                    ).remove_stale_contact(profile, "user inactive")
+                except Exception as e:
+                    logger.warning(
+                        f"Failed to delete Outlook contact for inactive user "
+                        f"{instance.pk}: {e}"
+                    )
+
+            transaction.on_commit(_delete)
+        return
+
     # Check if relevant fields were updated
     if update_fields is not None:
         updated_fields = set(update_fields)
