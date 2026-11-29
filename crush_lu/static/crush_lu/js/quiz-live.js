@@ -510,7 +510,7 @@ document.addEventListener("alpine:init", function () {
                         // Restore the table's answer after a reload/reconnect
                         if (typeof data.my_table_answer === "string") {
                             this.groupAnswer = data.my_table_answer;
-                            this.groupAnswerDraft = data.my_table_answer;
+                            this._setGroupAnswerDraft(data.my_table_answer);
                         }
                         this.answersShown = data.answers_shown === true;
                         // Render persistent leaderboard after question setup
@@ -549,7 +549,7 @@ document.addEventListener("alpine:init", function () {
                         // Keep what someone is still typing; otherwise follow
                         // the saved answer.
                         if (draft === "" || draft === this.groupAnswer) {
-                            this.groupAnswerDraft = data.text;
+                            this._setGroupAnswerDraft(data.text);
                         }
                         this.groupAnswer = data.text;
                     }
@@ -732,7 +732,7 @@ document.addEventListener("alpine:init", function () {
                 if (newId !== this._groupAnswerQuestionId) {
                     this._groupAnswerQuestionId = newId;
                     this.groupAnswer = "";
-                    this.groupAnswerDraft = "";
+                    this._setGroupAnswerDraft("");
                     this.answersShown = false;
                 }
                 this.isBonusRound = data.is_bonus || false;
@@ -790,6 +790,18 @@ document.addEventListener("alpine:init", function () {
                 var index = parseInt(this.$el.getAttribute("data-choice-index"), 10);
                 this.selectedIndex = index;
                 this._updateChoiceButtons();
+            },
+
+            // The CSP build of Alpine has no x-model: the textarea reports
+            // its text through x-on:input and is written through its ref.
+            onGroupAnswerInput: function () {
+                this.groupAnswerDraft = this.$el.value;
+            },
+
+            _setGroupAnswerDraft: function (text) {
+                this.groupAnswerDraft = text;
+                var input = this.$refs.groupAnswerInput;
+                if (input) input.value = text;
             },
 
             // Scoreless evening: send (or replace) the table's shared answer.
