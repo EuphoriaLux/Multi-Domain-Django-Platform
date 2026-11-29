@@ -924,7 +924,6 @@ class TestSignalWiring:
         stub.delete_contact.assert_called_once_with("EXISTING")
         assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
 
-
     def test_deactivating_the_user_deletes_the_contact(
         self, profile, django_capture_on_commit_callbacks
     ):
@@ -936,9 +935,7 @@ class TestSignalWiring:
 
         patcher, stub = self._patched_service()
         stub.remove_stale_contact.side_effect = (
-            lambda p, reason: GraphContactsService.remove_stale_contact(
-                stub, p, reason
-            )
+            lambda p, reason: GraphContactsService.remove_stale_contact(stub, p, reason)
         )
 
         with patcher:
@@ -958,9 +955,7 @@ class TestSignalWiring:
         patcher, stub = self._patched_service()
         stub.delete_contact.return_value = False
         stub.remove_stale_contact.side_effect = (
-            lambda p, reason: GraphContactsService.remove_stale_contact(
-                stub, p, reason
-            )
+            lambda p, reason: GraphContactsService.remove_stale_contact(stub, p, reason)
         )
 
         with patcher:
