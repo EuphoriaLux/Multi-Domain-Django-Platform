@@ -332,7 +332,7 @@ class TestImmutableIds:
             pk=1,
             photo_1=SimpleNamespace(
                 name="users/1/photos/abc.jpg",
-                read=lambda: b"jpegbytes",
+                read=lambda: _image_bytes("JPEG"),
                 seek=lambda _: None,
             ),
             outlook_photo_key="",
@@ -414,6 +414,60 @@ class TestImmutableIds:
 # ---------------------------------------------------------------------------
 
 
+def _image_bytes(fmt):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), "pink").save(out, format=fmt)
+    return out.getvalue()
+
+
+@pytest.mark.django_db
+class TestPhotoFormat:
+    """Exchange refuses anything but JPEG/PNG/GIF with HTTP 400 InputNotAnImage.
+    The upload form allows WebP, and the old filename guess sent it labelled
+    image/jpeg: the same 15 members failed every night in Nov 2026."""
+
+    def test_jpeg_and_png_pass_through_untouched(self):
+        for fmt, ctype in (("JPEG", "image/jpeg"), ("PNG", "image/png")):
+            data = _image_bytes(fmt)
+            assert graph_contacts._outlook_compatible_photo(data) == (data, ctype)
+
+    def test_webp_is_converted_to_jpeg(self):
+        from PIL import Image
+        import io
+
+        data, ctype = graph_contacts._outlook_compatible_photo(_image_bytes("WEBP"))
+        assert ctype == "image/jpeg"
+        assert Image.open(io.BytesIO(data)).format == "JPEG"
+
+    def test_garbage_is_rejected(self):
+        assert graph_contacts._outlook_compatible_photo(b"not an image") is None
+
+    def test_webp_upload_sends_jpeg(self, service, django_user_model):
+        from crush_lu.models import CrushProfile
+
+        user = django_user_model.objects.create_user(
+            username="webp@crush.lu", email="webp@crush.lu"
+        )
+        profile = CrushProfile.objects.create(
+            user=user, date_of_birth=date(1990, 1, 1), phone_number="+352621999111"
+        )
+        profile.photo_1 = mock.Mock()
+        profile.photo_1.name = "users/1/photos/abc.webp"
+        profile.photo_1.read.return_value = _image_bytes("WEBP")
+        profile.photo_1.__bool__ = lambda self: True
+
+        with mock.patch("requests.request", return_value=_response(200)) as request:
+            assert service._upload_contact_photo("cid", profile, "token") is True
+
+        kwargs = request.call_args.kwargs
+        assert kwargs["headers"]["Content-Type"] == "image/jpeg"
+        assert kwargs["data"][:3] == b"\xff\xd8\xff"
+
+
 @pytest.mark.django_db
 class TestPhotoUploadGating:
     @pytest.fixture
@@ -432,7 +486,7 @@ class TestPhotoUploadGating:
         # Stand in for a real ImageField without touching storage.
         profile.photo_1 = mock.Mock()
         profile.photo_1.name = "users/1/photos/abc123.jpg"
-        profile.photo_1.read.return_value = b"jpegbytes"
+        profile.photo_1.read.return_value = _image_bytes("JPEG")
         profile.photo_1.__bool__ = lambda self: True
         return profile
 
@@ -923,6 +977,153 @@ class TestSignalWiring:
 
         stub.delete_contact.assert_called_once_with("EXISTING")
         assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
+
+    def test_deactivating_the_user_deletes_the_contact(
+        self, profile, django_capture_on_commit_callbacks
+    ):
+        """Ban, account deletion and duplicate merge only save the User with
+        is_active=False. The profile handler never fires for that, and the
+        nightly sync skips inactive users, so the contact used to stay in the
+        shared mailbox for good (5 such contacts found on prod 2026-11-29)."""
+        from crush_lu.models import CrushProfile
+
+        patcher, stub = self._patched_service()
+        stub.remove_stale_contact.side_effect = (
+            lambda p, reason: GraphContactsService.remove_stale_contact(stub, p, reason)
+        )
+
+        with patcher:
+            with django_capture_on_commit_callbacks(execute=True):
+                profile.user.is_active = False
+                profile.user.save(update_fields=["is_active"])
+
+        stub.delete_contact.assert_called_once_with("EXISTING")
+        stub.sync_profile.assert_not_called()
+        assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == ""
+
+    def test_merged_away_profile_is_not_deleted_with_the_duplicate(
+        self, profile, django_user_model, django_capture_on_commit_callbacks
+    ):
+        """merge_accounts() moves the duplicate's profile to the keeper, then
+        deactivates the duplicate. The duplicate's cached crushprofile still
+        points at the moved profile; the keeper's contact must survive."""
+        from crush_lu.models import CrushProfile
+
+        duplicate = profile.user
+        duplicate.crushprofile  # warm the reverse-relation cache
+        keeper = django_user_model.objects.create_user(
+            username="keeper@crush.lu", email="keeper@crush.lu"
+        )
+        CrushProfile.objects.filter(pk=profile.pk).update(user=keeper)
+
+        patcher, stub = self._patched_service()
+        with patcher:
+            with django_capture_on_commit_callbacks(execute=True):
+                duplicate.is_active = False
+                duplicate.save(update_fields=["is_active"])
+
+        stub.delete_contact.assert_not_called()
+        stub.remove_stale_contact.assert_not_called()
+        assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
+
+    def test_deactivation_with_a_failed_delete_keeps_the_id(
+        self, profile, django_capture_on_commit_callbacks
+    ):
+        from crush_lu.models import CrushProfile
+
+        patcher, stub = self._patched_service()
+        stub.delete_contact.return_value = False
+        stub.remove_stale_contact.side_effect = (
+            lambda p, reason: GraphContactsService.remove_stale_contact(stub, p, reason)
+        )
+
+        with patcher:
+            with django_capture_on_commit_callbacks(execute=True):
+                profile.user.is_active = False
+                profile.user.save(update_fields=["is_active"])
+
+        stub.delete_contact.assert_called_once_with("EXISTING")
+        assert CrushProfile.objects.get(pk=profile.pk).outlook_contact_id == "EXISTING"
+
+
+@pytest.mark.django_db
+class TestNightlyStaleRemoval:
+    """sync_all_profiles only visits profiles that should have a contact, so
+    without a backstop a profile that drops out of that set (deactivated user,
+    unverified phone written via update(), failed delete) keeps its contact."""
+
+    @pytest.fixture
+    def make_profile(self, django_user_model):
+        from crush_lu.models import CrushProfile
+
+        counter = iter(range(100, 200))
+
+        def _make(name, active=True, verified=True, contact_id=""):
+            user = django_user_model.objects.create_user(
+                username=f"{name}@crush.lu", email=f"{name}@crush.lu"
+            )
+            if not active:
+                django_user_model.objects.filter(pk=user.pk).update(is_active=False)
+            profile = CrushProfile.objects.create(
+                user=user,
+                date_of_birth=date(1990, 1, 1),
+                phone_number=f"+352621000{next(counter)}",
+            )
+            CrushProfile.objects.filter(pk=profile.pk).update(
+                phone_verified=verified, outlook_contact_id=contact_id
+            )
+            return profile
+
+        return _make
+
+    @pytest.fixture
+    def enabled(self, monkeypatch):
+        monkeypatch.setattr(graph_contacts, "is_sync_enabled", lambda *a: True)
+        monkeypatch.setattr(graph_contacts.time, "sleep", lambda *_: None)
+
+    def test_contacts_of_ineligible_profiles_are_removed(
+        self, service, enabled, make_profile
+    ):
+        from crush_lu.models import CrushProfile
+
+        inactive = make_profile("gone", active=False, contact_id="C-INACTIVE")
+        unverified = make_profile("unver", verified=False, contact_id="C-UNVER")
+        no_contact = make_profile("never", active=False)
+
+        service.sync_profile = mock.Mock(return_value="X")
+        service.delete_contact = mock.Mock(return_value=True)
+
+        stats = service.sync_all_profiles()
+
+        deleted = sorted(c.args[0] for c in service.delete_contact.call_args_list)
+        assert deleted == ["C-INACTIVE", "C-UNVER"]
+        assert stats["removed"] == 2
+        for p in (inactive, unverified, no_contact):
+            assert CrushProfile.objects.get(pk=p.pk).outlook_contact_id == ""
+
+    def test_failed_removal_keeps_the_id_and_counts_an_error(
+        self, service, enabled, make_profile
+    ):
+        from crush_lu.models import CrushProfile
+
+        inactive = make_profile("gone2", active=False, contact_id="C-KEEP")
+        service.sync_profile = mock.Mock(return_value="X")
+        service.delete_contact = mock.Mock(return_value=False)
+
+        stats = service.sync_all_profiles()
+
+        assert stats["removed"] == 0
+        assert stats["errors"] >= 1
+        assert CrushProfile.objects.get(pk=inactive.pk).outlook_contact_id == "C-KEEP"
+
+    def test_dry_run_deletes_nothing(self, service, enabled, make_profile):
+        make_profile("gone3", active=False, contact_id="C-DRY")
+        service.delete_contact = mock.Mock(return_value=True)
+
+        stats = service.sync_all_profiles(dry_run=True)
+
+        service.delete_contact.assert_not_called()
+        assert stats["removed"] == 1
 
 
 # ---------------------------------------------------------------------------

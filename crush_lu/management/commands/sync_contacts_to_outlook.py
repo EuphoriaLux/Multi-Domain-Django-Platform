@@ -231,6 +231,7 @@ class Command(BaseCommand):
                     f'  Total profiles: {stats["total"]}\n'
                     f'  Synced: {stats["synced"]}\n'
                     f'  Skipped (no phone): {stats["skipped"]}\n'
+                    f'  Stale contacts removed: {stats["removed"]}\n'
                     f'  Errors: {stats["errors"]}\n'
                 )
             )
