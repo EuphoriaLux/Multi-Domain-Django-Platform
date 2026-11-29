@@ -544,6 +544,10 @@ resource slotConfigNames 'Microsoft.Web/sites/config@2023-12-01' = {
       // Pending members may request a coach call to get verified. Pin before
       // setting it on one slot so staging's value never swaps into production.
       'VERIFICATION_COACH_CALL_REQUESTS_ENABLED'
+      // Coaching offers on /coaching/. Absent means off; staging turns it on
+      // to test, and that True must never swap into production.
+      // Pin with: az webapp config appsettings set ... --slot-settings COACHING_OFFERS_ENABLED=False
+      'COACHING_OFFERS_ENABLED'
       // In-app video calls (crush_lu/services/turn_credentials.py): the
       // Cloudflare Realtime TURN key id and its API token. A separate key per
       // slot, so staging must never hold production's and a swap must never

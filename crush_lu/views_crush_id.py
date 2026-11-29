@@ -323,5 +323,55 @@ def crush_id_data(request):
     return _edit_profile_section(request, section="account", sub="danger")
 
 
+def coaching_offers_visible(user):
+    """Members see offers once COACHING_OFFERS_ENABLED is on; staff always."""
+    from django.conf import settings
+
+    if getattr(settings, "COACHING_OFFERS_ENABLED", False):
+        return True
+    return bool(user.is_authenticated and user.is_staff)
+
+
+def _upcoming_coaching_workshops(user):
+    """Published, not cancelled, not yet over ``coaching_workshop`` events."""
+    from django.utils import timezone
+
+    from crush_lu.models import MeetupEvent
+    from crush_lu.views_events import _filter_private_events
+
+    now = timezone.now()
+    events = [
+        event
+        for event in MeetupEvent.objects.with_registration_counts()
+        .filter(
+            event_type="coaching_workshop",
+            is_published=True,
+            is_cancelled=False,
+            date_time__gte=MeetupEvent.live_lookback_cutoff(now),
+        )
+        .prefetch_related("coaches__user")
+        .order_by("date_time")
+        if event.end_time >= now
+    ]
+    return _filter_private_events(events, user)
+
+
 def coaching_coming_soon(request):
-    return render(request, "crush_lu/crush_id/coaching_soon.html")
+    """/coaching/: the coaching offers, or the 2027 teaser while switched off."""
+    from django.conf import settings
+
+    if not coaching_offers_visible(request.user):
+        return render(request, "crush_lu/crush_id/coaching_soon.html")
+
+    from crush_lu.models import CoachingOffer
+
+    offers = CoachingOffer.objects.visible().select_related("coach__user")
+    return render(
+        request,
+        "crush_lu/crush_id/coaching.html",
+        {
+            "offers": offers,
+            "workshops": _upcoming_coaching_workshops(request.user),
+            "staff_preview": not getattr(settings, "COACHING_OFFERS_ENABLED", False),
+        },
+    )

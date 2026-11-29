@@ -30,6 +30,7 @@ from django.contrib.auth.models import User
 from hub.models import Location, PartnerOffer
 
 from .site import crush_admin_site
+from .coaching import CoachingOfferAdmin
 
 # Import all admin classes for re-export
 from .filters import (
@@ -296,6 +297,7 @@ from crush_lu.models import (
     ProfileSubmission,
     CoachSession,
     ScreeningSlot,
+    CoachingOffer,
     PremiumMembership,
     MeetupEvent,
     CuratedEventGroup,
@@ -421,6 +423,7 @@ crush_admin_site.register(CompletedSubmission, CompletedSubmissionAdmin)
 crush_admin_site.register(InProcessSubmission, InProcessSubmissionAdmin)
 crush_admin_site.register(CoachSession, CoachSessionAdmin)
 crush_admin_site.register(ScreeningSlot, ScreeningSlotAdmin)
+crush_admin_site.register(CoachingOffer, CoachingOfferAdmin)
 crush_admin_site.register(PremiumMembership, PremiumMembershipAdmin)
 
 # Event System
@@ -629,6 +632,7 @@ __all__ = [
     "ProfileSubmissionAdmin",
     "CoachSessionAdmin",
     "ScreeningSlotAdmin",
+    "CoachingOfferAdmin",
     "ApprovedProfile",
     "ApprovedProfileAdmin",
     "AwaitingReviewProfile",

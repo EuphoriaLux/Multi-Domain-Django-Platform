@@ -827,6 +827,13 @@ VERIFICATION_COACH_CALL_REQUESTS_ENABLED = _env_bool(
     "VERIFICATION_COACH_CALL_REQUESTS_ENABLED", default=False
 )
 
+# Coaching offers on /coaching/ (thread "Build coaching offers on crush.lu",
+# 2026-11-29). Off: members see the "coming in 2027" teaser; staff always see
+# the offers page so they can check it before the switch goes on. Booking and
+# payment are not built yet, so keep this off on production until they ship.
+# Slot-sticky (infra/resources.bicep): set it on the staging slot only.
+COACHING_OFFERS_ENABLED = _env_bool("COACHING_OFFERS_ENABLED", default=False)
+
 # Event Check-In Configuration
 EVENT_CHECKIN_WINDOW_HOURS = int(os.getenv("EVENT_CHECKIN_WINDOW_HOURS", "12"))
 
