@@ -65,7 +65,7 @@ load-bearing for that script.
 </div>
 {% endpartialdef %}
 
-{% block title %}{% trans "Swipe" %} - {{ event.title }}{% endblock %}
+{% block title %}{% trans "My Crush" %} - {{ event.title }}{% endblock %}
 
 {% block extra_css %}<link rel="stylesheet" href="{% static 'crush_lu/css/event-swipe.css' %}">{% endblock %}
 
@@ -86,7 +86,7 @@ load-bearing for that script.
     <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg px-4 py-2.5 mb-4 flex items-center justify-center gap-2 text-sm">
         <span class="text-amber-500">⏳</span>
         <span class="text-amber-800 dark:text-amber-300">
-            {% blocktrans with countdown=connection_window_deadline|timeuntil %}<strong>{{ countdown }}</strong> left to swipe.{% endblocktrans %}
+            {% blocktrans with countdown=connection_window_deadline|timeuntil %}<strong>{{ countdown }}</strong> left to choose.{% endblocktrans %}
         </span>
     </div>
     {% endif %}
@@ -96,7 +96,7 @@ load-bearing for that script.
         {% if deck_total %}
         <p class="text-center text-sm text-gray-500 dark:text-gray-400 mb-3" data-swipe-progress
            data-done="{{ deck_done }}" data-total="{{ deck_total }}">
-            {% blocktrans with done=deck_done total=deck_total %}{{ done }} of {{ total }} swiped{% endblocktrans %}
+            {% blocktrans with done=deck_done total=deck_total %}{{ done }} of {{ total }} answered{% endblocktrans %}
         </p>
         {% endif %}
 
@@ -188,7 +188,7 @@ load-bearing for that script.
             {% trans "How it works" %}
         </h5>
         <p class="mb-0">
-            {% trans "Swipe right on the people you'd like to see again, left on the others. Nobody ever learns about a left swipe. If you both swipe right, it's a match and your chat opens right away." %}
+            {% trans "Say yes to the people you'd like to see again and no to the others. Nobody ever learns about a no. If you both say yes, it's a match and your chat opens right away." %}
         </p>
     </div>
 
@@ -216,7 +216,7 @@ load-bearing for that script.
                 </div>
             </a>
             {% empty %}
-            <p class="text-gray-500 dark:text-gray-400 text-sm" data-swipe-no-matches>{% trans "No matches yet. Keep swiping!" %}</p>
+            <p class="text-gray-500 dark:text-gray-400 text-sm" data-swipe-no-matches>{% trans "No matches yet. Keep going!" %}</p>
             {% endfor %}
         </div>
     </section>
@@ -239,7 +239,7 @@ load-bearing for that script.
            data-template="{% trans 'You and __NAME__ liked each other.' %}"></p>
         <div class="flex flex-col gap-3">
             <a href="#" data-swipe-match-chat class="inline-flex items-center justify-center gap-2 px-5 py-3 font-semibold bg-gradient-to-r from-crush-purple to-crush-pink text-white rounded-lg">{% trans "Say hi" %}</a>
-            <button type="button" data-swipe-match-close class="px-5 py-2 text-gray-600 dark:text-gray-300">{% trans "Keep swiping" %}</button>
+            <button type="button" data-swipe-match-close class="px-5 py-2 text-gray-600 dark:text-gray-300">{% trans "Keep going" %}</button>
         </div>
     </div>
 </div>

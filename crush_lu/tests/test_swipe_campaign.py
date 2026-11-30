@@ -502,8 +502,8 @@ class TestCloseOpenCrushLeads:
 @pytest.mark.parametrize(
     "lang,expected",
     [
-        ("de", ["Swipe deine vergangenen Events", "Noch 2 Profile", "Sichtbarkeit"]),
-        ("fr", ["Swipez vos soirées passées", "Encore 2 profils", "Visibilité"]),
+        ("de", ["My Crush: deine vergangenen Events", "Noch 2 Profile", "Sichtbarkeit"]),
+        ("fr", ["My Crush : vos soirées passées", "Encore 2 profils", "Visibilité"]),
     ],
 )
 def test_hub_page_is_translated(client, old_room, lang, expected):

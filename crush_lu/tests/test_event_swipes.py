@@ -531,8 +531,8 @@ class TestCoachMatches:
 @pytest.mark.parametrize(
     "lang,expected",
     [
-        ("de", ["Wer ist dir aufgefallen?", "Wische nach rechts", "Sag Hallo"]),
-        ("fr", ["Qui a attiré votre attention", "Glissez à droite", "Dites bonjour"]),
+        ("de", ["Wer ist dir aufgefallen?", "Sag Ja zu den Menschen", "Sag Hallo"]),
+        ("fr", ["Qui a attiré votre attention", "Dites oui aux personnes", "Dites bonjour"]),
     ],
 )
 def test_deck_page_is_translated(client, room, lang, expected):

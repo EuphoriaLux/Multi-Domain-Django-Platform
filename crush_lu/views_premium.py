@@ -240,6 +240,60 @@ def _available_coaches():
     )
 
 
+def premium_overview(request):
+    """Public presentation of Premium: coaching, workshops, Crush Connect.
+
+    The landing spot for every "Go Premium" button while Premium is not on
+    open sale (``PREMIUM_REDIRECTS_TO_BETA``). It used to be the Crush Connect
+    teaser, which forwards an approved member straight into Connect and so
+    never explained Premium at all.
+
+    No price is printed here on purpose: the page states the offer, and the
+    amount stays on /membership/ where it is read from the pricing settings.
+    """
+    from django.conf import settings as _settings
+
+    from .models.crush_connect import CrushConnectWaitlist
+
+    user = request.user
+    authenticated = user.is_authenticated
+    profile = getattr(user, "crushprofile", None) if authenticated else None
+    invite_only = getattr(_settings, "PREMIUM_REDIRECTS_TO_BETA", False)
+    context = {
+        "is_premium": bool(profile and profile.has_active_premium),
+        "pending_premium_state": pending_premium_state(user),
+        "premium_recovery_case": open_recovery_case(user),
+        "premium_purchase_blocked": authenticated
+        and premium_recovery.blocks_new_charge(user),
+        # Purchase is open to this visitor: Premium is on open sale, or they
+        # are a hand-picked tester (the same predicate premium_choose_coach
+        # uses, so the button never leads to a page that bounces back here).
+        "can_choose_coach": authenticated
+        and (not invite_only or is_selected_beta_tester(user)),
+        "premium_invite_only": invite_only,
+        # The interest list is the Crush Connect waitlist: it is the list staff
+        # already pick Premium testers from (selected_as_tester).
+        "on_interest_list": authenticated
+        and CrushConnectWaitlist.objects.filter(user=user).exists(),
+    }
+    return render(request, "crush_lu/premium/overview.html", context)
+
+
+@login_required
+@require_POST
+def premium_notify_me(request):
+    """Put the member on the list that is told first when Premium opens."""
+    from .models.crush_connect import CrushConnectWaitlist
+
+    _entry, created = CrushConnectWaitlist.objects.get_or_create(user=request.user)
+    if created:
+        logger.info("User %s asked to be told when Premium opens", request.user.id)
+    messages.success(
+        request, _("You're on the list. We'll write to you as soon as Premium opens.")
+    )
+    return redirect("crush_lu:premium_overview")
+
+
 @login_required
 def premium_choose_coach(request):
     """Show the premium coach directory."""
@@ -265,7 +319,7 @@ def premium_choose_coach(request):
         and not pending
         and not is_selected_beta_tester(request.user)
     ):
-        return redirect("crush_lu:crush_connect_teaser")
+        return redirect("crush_lu:premium_overview")
 
     try:
         profile = request.user.crushprofile
@@ -333,7 +387,7 @@ def premium_select_coach(request, coach_id):
         and not has_pending
         and not is_selected_beta_tester(request.user)
     ):
-        return redirect("crush_lu:crush_connect_teaser")
+        return redirect("crush_lu:premium_overview")
 
     try:
         profile = request.user.crushprofile

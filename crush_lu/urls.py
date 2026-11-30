@@ -283,6 +283,12 @@ urlpatterns = [
         name="serve_coach_photo",
     ),
     # Premium membership — member chooses their coach
+    path("premium/", views_premium.premium_overview, name="premium_overview"),
+    path(
+        "premium/notify/",
+        views_premium.premium_notify_me,
+        name="premium_notify_me",
+    ),
     path(
         "premium/coaches/",
         views_premium.premium_choose_coach,

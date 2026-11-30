@@ -198,7 +198,7 @@ class ThemeToggleLabelsAndLandingTests(TestCase):
         for tagline in (
             "One match a week, picked by a human.",
             "No bios. Three questions. One photo.",
-            "Verified, discoverable, free — forever.",
+            "Verified and discoverable during the open beta.",
         ):
             self.assertContains(response, tagline)
 

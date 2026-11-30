@@ -104,7 +104,7 @@ def test_event_check_in_confirms_identity(client):
 
     body = _body(client.get(HUB_URL))
     assert _level(body) == 3
-    assert "Verified and identity confirmed" in body
+    assert "Verified in person" in body
     assert "data-crush-id-next" not in body
 
 

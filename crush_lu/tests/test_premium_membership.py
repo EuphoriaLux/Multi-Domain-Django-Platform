@@ -206,6 +206,73 @@ class PremiumMembershipTests(SiteTestMixin, TestCase):
         resp = self.client.get(reverse("crush_lu:premium_choose_coach"))
         self.assertEqual(resp.status_code, 200)
 
+    # ---- Premium presentation page (/premium/) ----
+
+    @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
+    def test_overview_is_public_and_prints_no_price(self):
+        resp = Client().get(reverse("crush_lu:premium_overview"))
+        self.assertEqual(resp.status_code, 200)
+        body = resp.content.decode()
+        self.assertIn("A coach by your side, until it works.", body)
+        self.assertIn("Coach-curated workshops", body)
+        self.assertIn("Crush Connect is part of Premium", body)
+        # Anonymous visitors are sent to signup, never to a POST they can't make.
+        self.assertIn(reverse("crush_lu:signup"), body)
+        self.assertNotIn(reverse("crush_lu:premium_notify_me"), body)
+        # The amount lives on /membership/ only.
+        self.assertNotIn("/ month", body)
+
+    @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
+    def test_overview_offers_interest_list_while_invite_only(self):
+        from crush_lu.models import CrushConnectWaitlist
+
+        self.client.force_login(self.member)
+        url = reverse("crush_lu:premium_overview")
+        body = self.client.get(url).content.decode()
+        self.assertIn("Tell me when Premium opens", body)
+        self.assertNotIn(reverse("crush_lu:premium_choose_coach"), body)
+
+        resp = self.client.post(reverse("crush_lu:premium_notify_me"))
+        self.assertRedirects(resp, url)
+        self.assertTrue(CrushConnectWaitlist.objects.filter(user=self.member).exists())
+        # Asking twice keeps one entry and the page now confirms it.
+        self.client.post(reverse("crush_lu:premium_notify_me"))
+        self.assertEqual(
+            CrushConnectWaitlist.objects.filter(user=self.member).count(), 1
+        )
+        body = self.client.get(url).content.decode()
+        self.assertIn('data-testid="premium-on-list"', body)
+        self.assertNotIn("Tell me when Premium opens", body)
+
+    def test_notify_me_needs_login_and_post(self):
+        url = reverse("crush_lu:premium_notify_me")
+        self.assertEqual(Client().post(url).status_code, 302)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+    @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
+    def test_overview_sends_a_selected_tester_to_the_coach_directory(self):
+        from crush_lu.models import CrushConnectWaitlist
+
+        CrushConnectWaitlist.objects.create(user=self.member, selected_as_tester=True)
+        self.client.force_login(self.member)
+        body = self.client.get(reverse("crush_lu:premium_overview")).content.decode()
+        self.assertIn(reverse("crush_lu:premium_choose_coach"), body)
+        self.assertNotIn("Tell me when Premium opens", body)
+
+    def test_overview_offers_the_coach_directory_when_premium_is_on_sale(self):
+        self.client.force_login(self.member)
+        body = self.client.get(reverse("crush_lu:premium_overview")).content.decode()
+        self.assertIn(reverse("crush_lu:premium_choose_coach"), body)
+
+    def test_overview_is_translated(self):
+        for language, heading in (
+            ("de", "Ein Coach an deiner Seite, bis es klappt."),
+            ("fr", "Un coach à vos côtés, jusqu'à ce que ça marche."),
+        ):
+            body = Client().get(f"/{language}/premium/").content.decode()
+            self.assertIn(heading, body)
+
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
     def test_premium_seeker_redirected_to_beta(self):
         """With the beta funnel on, a premium-seeker (no pending request) is
@@ -214,7 +281,7 @@ class PremiumMembershipTests(SiteTestMixin, TestCase):
         self.client.force_login(self.member)
         resp = self.client.get(reverse("crush_lu:premium_choose_coach"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("crush_lu:crush_connect_teaser"), resp.url)
+        self.assertIn(reverse("crush_lu:premium_overview"), resp.url)
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
     def test_pending_member_not_redirected_to_beta(self):
@@ -243,7 +310,7 @@ class PremiumMembershipTests(SiteTestMixin, TestCase):
             reverse("crush_lu:premium_select_coach", kwargs={"coach_id": coach.id})
         )
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("crush_lu:crush_connect_teaser"), resp.url)
+        self.assertIn(reverse("crush_lu:premium_overview"), resp.url)
         self.assertFalse(PremiumMembership.objects.filter(user=self.member).exists())
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
@@ -279,7 +346,7 @@ class PremiumMembershipTests(SiteTestMixin, TestCase):
         self.client.force_login(user)
         resp = self.client.get(reverse("crush_lu:premium_choose_coach"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("crush_lu:crush_connect_teaser"), resp.url)
+        self.assertIn(reverse("crush_lu:premium_overview"), resp.url)
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
     def test_selected_tester_reaches_directory_during_beta(self):
@@ -327,13 +394,13 @@ class PremiumMembershipTests(SiteTestMixin, TestCase):
 
         resp = self.client.get(reverse("crush_lu:premium_choose_coach"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("crush_lu:crush_connect_teaser"), resp.url)
+        self.assertIn(reverse("crush_lu:premium_overview"), resp.url)
 
         resp = self.client.post(
             reverse("crush_lu:premium_select_coach", kwargs={"coach_id": coach.id})
         )
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("crush_lu:crush_connect_teaser"), resp.url)
+        self.assertIn(reverse("crush_lu:premium_overview"), resp.url)
         self.assertFalse(PremiumMembership.objects.filter(user=self.member).exists())
 
     def test_cancel_pending_membership(self):

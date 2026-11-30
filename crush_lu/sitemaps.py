@@ -68,6 +68,7 @@ class CrushStaticViewSitemap(LocalizedSitemap):
             "crush_lu:crush_coach",
             "crush_lu:crush_connect_teaser",
             "crush_lu:membership",
+            "crush_lu:premium_overview",
             "crush_lu:privacy_policy",
             "crush_lu:terms_of_service",
         ]

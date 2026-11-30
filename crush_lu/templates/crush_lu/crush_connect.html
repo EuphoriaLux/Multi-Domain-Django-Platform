@@ -124,10 +124,10 @@
                 <div class="crush-connect-feature-icon">
                     <span class="crush-connect-feature-ghost">{% include "crush_lu/includes/ghost-story-approved.html" with class="w-12 h-12 ghost-glow" %}</span>
                 </div>
-                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1">{% trans "In the Mix — free" %}</h3>
-                <p class="text-sm font-semibold text-crush-purple-dark dark:text-purple-300 mb-3">{% trans "Verified, discoverable, free — forever." %}</p>
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1">{% trans "In the Mix — open beta" %}</h3>
+                <p class="text-sm font-semibold text-crush-purple-dark dark:text-purple-300 mb-3">{% trans "Verified and discoverable during the open beta." %}</p>
                 <p class="text-gray-600 dark:text-gray-400 mb-4">
-                    {% if luxid_offered %}{% trans "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. No subscription, ever." %}{% else %}{% trans "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. No subscription, ever." %}{% endif %}
+                    {% if luxid_offered %}{% trans "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until the end of 2026." %}{% else %}{% trans "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until the end of 2026." %}{% endif %}
                 </p>
                 <a href="{% url 'crush_lu:crush_connect_experience' 'in-the-mix' %}" class="inline-flex items-center gap-1 font-semibold text-crush-purple dark:text-crush-pink no-underline hover:underline">
                     {% trans "Explore" %} <span aria-hidden="true">→</span>
@@ -230,7 +230,7 @@
                 </div>
                 <span class="text-gray-900 dark:text-white font-medium">
                     {% if has_luxid_connected %}
-                        {% trans "LuxID verified — you can join Crush Connect" %}
+                        {% trans "Verified with LuxID — you can join Crush Connect" %}
                     {% elif has_attended_event %}
                         {% trans "Verified by event attendance — you can join Crush Connect" %}
                     {% else %}
