@@ -34,6 +34,7 @@ from . import views_verification_funnel
 from . import views_crush_id
 from . import views_video_call
 from . import views_connect_showcase
+from . import views_coach_presentation
 from . import views_quiz_config
 from . import views_crush_cache
 from . import views_changelog
@@ -731,6 +732,12 @@ urlpatterns = [
     # old paths keep their names too: reverse() takes the last pattern with a
     # name (these /id/ ones, listed after the old paths), while middleware that matches on url_name (the
     # playground practice guard) still recognises the old paths.
+    path("id/live/", views_coach_presentation.member_live, name="member_live"),
+    path(
+        "id/live/card/",
+        views_coach_presentation.member_live_card,
+        name="member_live_card",
+    ),
     path("id/profile/", views.edit_profile, name="edit_profile"),
     path("id/privacy/", views_crush_id.crush_id_privacy, name="crush_id_privacy"),
     path("id/account/", views_crush_id.crush_id_account, name="crush_id_account"),
@@ -1162,6 +1169,26 @@ urlpatterns = [
         "coach/unverified/",
         views.coach_unverified_profiles,
         name="coach_unverified_profiles",
+    ),
+    path(
+        "coach/call/<int:profile_id>/",
+        views_coach_presentation.coach_call,
+        name="coach_call",
+    ),
+    path(
+        "coach/call/<int:profile_id>/prepare/",
+        views_coach_presentation.coach_call_prepare,
+        name="coach_call_prepare",
+    ),
+    path(
+        "coach/presentations/<int:presentation_id>/",
+        views_coach_presentation.coach_presentation_action,
+        name="coach_presentation_action",
+    ),
+    path(
+        "coach/presentations/<int:presentation_id>/status/",
+        views_coach_presentation.coach_presentation_status,
+        name="coach_presentation_status",
     ),
     path(
         "coach/unverified/<int:profile_id>/log-call/",

@@ -1,0 +1,128 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n crush_media %}
+
+{% block title %}{% trans "Verification call" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Verification call" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto" data-coach-call="{{ profile.pk }}">
+    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
+        <a href="{% url 'crush_lu:coach_unverified_profiles' %}?signal=callable&amp;sort=call" class="hover:text-crush-purple transition-colors">{% trans "Call queue" %}</a>
+        <span>/</span>
+        <span>{% trans "Verification call" %}</span>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
+        {% profile_photo profile 'photo_1' css_class='w-14 h-14 rounded-full' %}
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold dark:text-white mb-0">{{ profile.display_name }}{% if profile.age %}, {{ profile.age }}{% endif %}</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">
+                {% if profile.verification_status == 'pending' %}{% trans "Waiting for the verification call" %}{% else %}{% trans "Profile not finished yet" %}{% endif %}
+                · {{ profile.get_preferred_language_display|default:profile.preferred_language }}
+                {% for call in last_calls|slice:":1" %} · {% blocktrans with result=call.get_result_display age=call.attempt_date|timesince %}Last contact: {{ result }}, {{ age }} ago{% endblocktrans %}{% endfor %}
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="tel:{{ profile.phone_number }}" class="inline-flex items-center gap-1 rounded-lg bg-crush-purple px-4 py-2 text-sm font-semibold text-white no-underline hover:brightness-110">{% trans "Call" %} {{ profile.phone_number }}</a>
+            <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="btn-crush-outline btn-sm no-underline">{% trans "Open profile" %}</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {# ---------- Conversation guide ---------- #}
+        <section class="lg:col-span-7 bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5" data-coach-call-guide>
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-3">{% trans "Conversation guide" %}</h3>
+            <ol class="space-y-2 text-sm">
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Hello and time to talk" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% blocktrans with name=profile.user.first_name coach=request.user.first_name %}“Hi {{ name }}, it's {{ coach }} from Crush.lu. Do you have ten minutes?”{% endblocktrans %}</span></span></label>
+                </li>
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Language" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% trans "Which languages are they comfortable with at events?" %}</span></span></label>
+                </li>
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Where they live" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% blocktrans with place=profile.location|default:"?" %}Profile says: {{ place }}. Luxembourg or a neighbouring country?{% endblocktrans %}</span></span></label>
+                </li>
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Who they are looking for" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% trans "Gender and age range. Set them in the presentation on the right." %}</span></span></label>
+                </li>
+                {% if profile.verification_status == 'incomplete' %}
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Help them finish their profile" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% trans "What stopped them? Photo, a question, time? Offer to stay on while they finish it." %}</span></span></label>
+                </li>
+                {% endif %}
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Show who they could meet" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% trans "Ask them to open the Crush.lu app, then go live with the presentation." %}</span></span></label>
+                </li>
+                <li class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+                    <label class="flex gap-3 cursor-pointer"><input type="checkbox" class="mt-1 accent-crush-purple">
+                    <span><b class="text-gray-900 dark:text-gray-100">{% trans "Their questions and next event" %}</b><br><span class="text-gray-500 dark:text-gray-400">{% trans "Invite them to an upcoming event, where they meet a coach in person." %}</span></span></label>
+                </li>
+            </ol>
+
+            <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-2">
+                <span class="text-sm text-gray-500 dark:text-gray-400 mr-auto">{% trans "Outcome" %}</span>
+                <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-green-700">{% trans "Verify on their profile" %}</a>
+                <form method="post" action="{% url 'crush_lu:coach_unverified_log_call' profile.pk %}" class="flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="?signal=callable&amp;sort=call">
+                    <button type="submit" name="outcome" value="reached" class="rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300">{% trans "Reached" %}</button>
+                    <button type="submit" name="outcome" value="no_answer" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300">{% trans "No answer" %}</button>
+                </form>
+            </div>
+        </section>
+
+        {# ---------- Presentation ---------- #}
+        <section class="lg:col-span-5 bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5" data-coach-presentation>
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Who they could meet" %}</h3>
+
+            {% if presentation and not shortlist %}
+                {% include "crush_lu/partials/_coach_presentation_live.html" %}
+            {% else %}
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{% blocktrans with max=max_candidates %}The ten best fits on Crush Connect. Pick up to {{ max }} to present during the call. They are shown as members see them, and only while you present.{% endblocktrans %}</p>
+            <form method="get" class="grid grid-cols-2 gap-2 mb-3 text-sm" data-coach-presentation-filters>
+                <fieldset class="col-span-2 flex flex-wrap gap-2">
+                    <legend class="sr-only">{% trans "Looking for" %}</legend>
+                    {% for code, label in gender_choices %}
+                    <label class="inline-flex items-center gap-1"><input type="checkbox" name="genders" value="{{ code }}" class="accent-crush-purple" {% if code in filters.genders %}checked{% endif %}> {{ label }}</label>
+                    {% endfor %}
+                </fieldset>
+                <label class="text-xs text-gray-500 dark:text-gray-400">{% trans "Age from" %}<input type="number" name="age_min" min="18" max="99" value="{{ filters.age_min }}" class="input-crush w-full mt-1"></label>
+                <label class="text-xs text-gray-500 dark:text-gray-400">{% trans "Age to" %}<input type="number" name="age_max" min="18" max="99" value="{{ filters.age_max }}" class="input-crush w-full mt-1"></label>
+                {% if presentation %}<input type="hidden" name="change" value="1">{% endif %}
+                <button type="submit" class="col-span-2 btn-crush-outline btn-sm">{% trans "Update list" %}</button>
+            </form>
+
+            {% if shortlist %}
+            <form method="post" action="{% url 'crush_lu:coach_call_prepare' profile.pk %}">
+                {% csrf_token %}
+                {% for code in filters.genders %}<input type="hidden" name="genders" value="{{ code }}">{% endfor %}
+                <input type="hidden" name="age_min" value="{{ filters.age_min }}">
+                <input type="hidden" name="age_max" value="{{ filters.age_max }}">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" data-coach-presentation-shortlist>
+                    {% for candidate, fit in shortlist %}
+                    <label class="cursor-pointer" data-coach-presentation-candidate="{{ candidate.pk }}">
+                        <input type="checkbox" name="candidates" value="{{ candidate.pk }}" class="peer sr-only">
+                        <span class="block rounded-lg border-2 border-gray-200 dark:border-gray-700 p-1.5 text-center text-xs peer-checked:border-crush-purple peer-checked:bg-crush-purple/5">
+                            {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full aspect-square rounded-md object-cover' public_view=True %}
+                            <span class="mt-1 block font-semibold text-gray-800 dark:text-gray-100">{{ candidate.first_name }}{% if candidate.crushprofile.age %}, {{ candidate.crushprofile.age }}{% endif %}</span>
+                            <span class="block text-crush-purple">{% widthratio fit 1 100 %}%</span>
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="mt-3 w-full btn-crush-primary">{% blocktrans with max=max_candidates %}Prepare these (up to {{ max }}){% endblocktrans %}</button>
+            </form>
+            {% else %}
+            <p class="rounded-lg border border-dashed border-gray-200 dark:border-gray-700 px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400" data-coach-presentation-empty>{% trans "Nobody on Crush Connect fits these filters right now." %}</p>
+            {% endif %}
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

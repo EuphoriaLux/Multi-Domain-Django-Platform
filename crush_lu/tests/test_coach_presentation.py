@@ -1,0 +1,251 @@
+"""Verification call page and live coach presentation (Tom, 2026-11-30).
+
+On a verification call the coach prepares up to three of the ten best
+Connect fits and presents them live in the member's app. The safety lives in
+who may appear (the Connect Showcase catalogue, narrowed to the member) and
+in the photo: a presented member's photo loads for the viewer only while
+that card is on screen.
+
+Literal paths on the crush.lu host (AGENTS.md).
+"""
+
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import Client
+from django.utils import timezone
+
+from crush_lu.models import CoachPresentation, CrushProfile, UserBlock
+from crush_lu.models.profiles import UserDataConsent
+from crush_lu.services import coach_presentation as svc
+from crush_lu.tests.photo_storage_helpers import stub_photo_deletes
+from crush_lu.tests.test_coach_photo_review import _make_coach
+from crush_lu.tests.test_connect_showcase import _member, _years_old
+
+pytestmark = pytest.mark.django_db
+
+User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def _isolated(monkeypatch):
+    cache.clear()
+    stub_photo_deletes(monkeypatch, lambda name: None)
+
+
+@pytest.fixture
+def coach():
+    return _make_coach("presenting_coach")
+
+
+@pytest.fixture
+def caller():
+    """A member waiting for the verification call: man, 30, wants women."""
+    user = User.objects.create_user(
+        username="caller", email="caller@example.com", first_name="Marc"
+    )
+    UserDataConsent.objects.filter(user=user).update(crushlu_consent_given=True)
+    CrushProfile.objects.create(
+        user=user,
+        gender="M",
+        date_of_birth=_years_old(30),
+        location="Esch",
+        verification_status="pending",
+        phone_number="+352621000111",
+        phone_verified=True,
+        preferred_genders=["F"],
+        preferred_age_min=25,
+        preferred_age_max=35,
+    )
+    return user
+
+
+def _client(user):
+    client = Client(HTTP_HOST="crush.lu")
+    client.force_login(user)
+    return client
+
+
+def _pool(caller, coach, **filters):
+    return {u.username for u in svc.presentation_pool(caller, coach.user, **filters)}
+
+
+class TestPool:
+    def test_mutual_fit(self, caller, coach):
+        _member("anna", born=_years_old(29))
+        _member("too_old", born=_years_old(45))
+        _member("wants_women", born=_years_old(29), preferred_genders=["F"])
+        _member("wants_younger", born=_years_old(29), preferred_age=(18, 25))
+        _member("other_man", gender="M", born=_years_old(29))
+
+        assert _pool(caller, coach, genders=["F"], age_min=25, age_max=35) == {"anna"}
+
+    def test_blocked_pair_never_appears(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        UserBlock.objects.create(blocker=anna, blocked=caller)
+
+        assert _pool(caller, coach, genders=["F"]) == set()
+
+    def test_member_without_photo_consent_never_appears(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        anna.crush_connect_membership.photo_share_consent = False
+        anna.crush_connect_membership.save()
+
+        assert _pool(caller, coach, genders=["F"]) == set()
+
+    def test_ranking_prefers_shared_language_and_close_age(self, caller, coach):
+        caller.crushprofile.event_languages = ["fr"]
+        caller.crushprofile.save(update_fields=["event_languages"])
+        _member("close_fr", born=_years_old(30), languages=["fr"])
+        _member("far_de", born=_years_old(40), languages=["de"])
+
+        pool = svc.presentation_pool(caller, coach.user, genders=["F"])
+        ranked = [u.username for u, _ in svc.rank_pool(caller, pool)]
+
+        assert ranked == ["close_fr", "far_de"]
+
+
+class TestCoachFlow:
+    def test_call_page_lists_shortlist(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+
+        resp = _client(coach.user).get(f"/en/coach/call/{caller.crushprofile.pk}/")
+
+        assert resp.status_code == 200
+        body = resp.content.decode()
+        assert f'data-coach-presentation-candidate="{anna.pk}"' in body
+        assert "data-coach-call-guide" in body
+
+    def test_prepare_keeps_only_pool_members_and_max_three(self, caller, coach):
+        members = [_member(f"m{i}", born=_years_old(29)) for i in range(4)]
+        outsider = _member("outsider", gender="M", born=_years_old(29))
+
+        _client(coach.user).post(
+            f"/en/coach/call/{caller.crushprofile.pk}/prepare/",
+            {
+                "candidates": [outsider.pk] + [m.pk for m in members],
+                "genders": ["F"],
+                "age_min": 25,
+                "age_max": 35,
+            },
+        )
+
+        presentation = CoachPresentation.objects.get(member=caller)
+        assert outsider.pk not in presentation.candidate_ids
+        assert len(presentation.candidate_ids) == 3
+
+    def test_go_live_next_and_end(self, caller, coach):
+        a = _member("a", born=_years_old(29))
+        b = _member("b", born=_years_old(29))
+        presentation = svc.prepare(coach, caller, [a.pk, b.pk])
+        client = _client(coach.user)
+        url = f"/en/coach/presentations/{presentation.pk}/"
+
+        client.post(url, {"action": "live"})
+        presentation.refresh_from_db()
+        assert presentation.status == "live" and len(presentation.code) == 4
+
+        client.post(url, {"action": "next"})
+        client.post(url, {"action": "next"})
+        presentation.refresh_from_db()
+        assert presentation.current_candidate_id == b.pk
+
+        client.post(url, {"action": "end"})
+        presentation.refresh_from_db()
+        assert presentation.status == "ended"
+
+    def test_other_coach_cannot_drive_it(self, caller, coach):
+        a = _member("a", born=_years_old(29))
+        presentation = svc.prepare(coach, caller, [a.pk])
+        other = _make_coach("other_coach")
+
+        resp = _client(other.user).post(
+            f"/en/coach/presentations/{presentation.pk}/", {"action": "live"}
+        )
+
+        assert resp.status_code == 404
+
+    def test_verified_member_has_no_call_page(self, caller, coach):
+        caller.crushprofile.verification_status = "verified"
+        caller.crushprofile.save(update_fields=["verification_status"])
+
+        resp = _client(coach.user).get(f"/en/coach/call/{caller.crushprofile.pk}/")
+
+        assert resp.status_code == 404
+
+
+class TestMemberLive:
+    def _live(self, coach, caller, *candidates):
+        presentation = svc.prepare(coach, caller, [c.pk for c in candidates])
+        svc.go_live(presentation)
+        return presentation
+
+    def test_join_with_code_then_see_current_card(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        presentation = self._live(coach, caller, anna)
+        client = _client(caller)
+
+        wrong = client.post("/en/id/live/", {"code": "xxxx"})
+        assert "data-member-live-error" in wrong.content.decode()
+
+        client.post("/en/id/live/", {"code": presentation.code})
+        card = client.get("/en/id/live/card/").content.decode()
+
+        assert f'data-member-live-card="{anna.pk}"' in card
+
+    def test_photo_only_while_on_screen(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        bea = _member("bea", born=_years_old(29))
+        presentation = self._live(coach, caller, anna, bea)
+
+        assert not svc.is_presented_to(caller, anna.pk)  # not joined yet
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+        assert svc.is_presented_to(caller, anna.pk)
+        assert not svc.is_presented_to(caller, bea.pk)
+
+        presentation.status = "ended"
+        presentation.save(update_fields=["status"])
+        assert not svc.is_presented_to(caller, anna.pk)
+
+    def test_presentation_expires_on_its_own(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        presentation = self._live(coach, caller, anna)
+        presentation.joined_at = timezone.now()
+        presentation.started_at = timezone.now() - timedelta(
+            minutes=CoachPresentation.LIVE_MINUTES + 1
+        )
+        presentation.save(update_fields=["joined_at", "started_at"])
+
+        assert svc.live_presentation_for(caller) is None
+        body = _client(caller).get("/en/id/live/card/").content.decode()
+        assert "data-member-live-ended" in body
+
+    def test_nothing_live_shows_premium_offer(self, caller):
+        body = _client(caller).get("/en/id/live/").content.decode()
+
+        assert "data-member-live-ended" in body
+        assert "Crush Premium" in body
+
+    def test_photo_endpoint_follows_the_presentation(self, caller, coach):
+        from crush_lu.views_media import can_view_profile_photo
+
+        anna = _member("anna", born=_years_old(29))
+        assert not can_view_profile_photo(caller, anna.crushprofile)
+        presentation = self._live(coach, caller, anna)
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+
+        assert can_view_profile_photo(caller, anna.crushprofile)
+        assert not can_view_profile_photo(caller, anna.crushprofile, "photo_2")
+
+
+def test_call_queue_links_to_call_page(caller, coach):
+    body = (
+        _client(coach.user)
+        .get("/en/coach/unverified/?signal=callable&sort=call")
+        .content.decode()
+    )
+    assert f"/en/coach/call/{caller.crushprofile.pk}/" in body

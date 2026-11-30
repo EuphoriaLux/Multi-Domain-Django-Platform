@@ -256,8 +256,15 @@ def crush_id_hub(request):
         "connect_onboarded": bool(membership and membership.is_onboarded),
         "public_badge": public_badge_card(user, profile),
         "connect_unlock": connect_unlock_card(user, profile),
+        "live_presentation": _live_presentation(user),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)
+
+
+def _live_presentation(user):
+    from crush_lu.services.coach_presentation import live_presentation_for
+
+    return live_presentation_for(user)
 
 
 @crush_login_required

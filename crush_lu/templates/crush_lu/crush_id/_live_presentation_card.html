@@ -1,0 +1,16 @@
+{% load i18n crush_media %}
+<div data-member-live-card="{{ candidate.pk }}">
+    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">{% blocktrans with coach=coach_name %}Live with {{ coach }}. Your coach picks who you see; talk it through together.{% endblocktrans %}</p>
+    {% if candidate %}
+    <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white dark:border-gray-700 dark:bg-gray-800">
+        {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full h-80 object-cover' %}
+        <div class="p-4">
+            <div class="text-xl font-bold text-crush-dark dark:text-white">{{ candidate.first_name }}{% if candidate.crushprofile.age %}, {{ candidate.crushprofile.age }}{% endif %}</div>
+            {% with langs=candidate.crush_connect_membership.languages|default:candidate.crushprofile.event_languages %}
+            {% if langs %}<div class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ langs|join:" · "|upper }}</div>{% endif %}
+            {% endwith %}
+        </div>
+    </div>
+    {% endif %}
+    <p class="mt-3 text-center text-xs text-gray-400">{% blocktrans with position=position total=total %}{{ position }} of {{ total }} · Nothing stays on your phone after the call{% endblocktrans %}</p>
+</div>

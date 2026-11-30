@@ -49982,3 +49982,140 @@ msgstr "Anruf mit %(name)s gespeichert."
 #, python-format
 msgid "No answer from %(name)s logged."
 msgstr "Keine Antwort von %(name)s gespeichert."
+
+# Verification call and live coach presentation
+
+msgid "Verification call"
+msgstr "Verifizierungsanruf"
+
+msgid "Waiting for the verification call"
+msgstr "Wartet auf den Verifizierungsanruf"
+
+msgid "Profile not finished yet"
+msgstr "Profil noch nicht fertig"
+
+msgid "Conversation guide"
+msgstr "Gesprächsleitfaden"
+
+msgid "Hello and time to talk"
+msgstr "Begrüßung und Zeit zum Reden"
+
+msgid "Which languages are they comfortable with at events?"
+msgstr "Welche Sprachen sind für sie bei Events angenehm?"
+
+msgid "Where they live"
+msgstr "Wo sie wohnen"
+
+msgid "Who they are looking for"
+msgstr "Wen sie suchen"
+
+msgid "Gender and age range. Set them in the presentation on the right."
+msgstr "Geschlecht und Altersspanne. Trag sie rechts bei der Vorstellung ein."
+
+msgid "Help them finish their profile"
+msgstr "Hilf beim Fertigstellen des Profils"
+
+msgid "What stopped them? Photo, a question, time? Offer to stay on while they finish it."
+msgstr "Was hat sie aufgehalten? Foto, eine Frage, Zeit? Biete an, dranzubleiben, während sie es fertigstellen."
+
+msgid "Show who they could meet"
+msgstr "Zeig, wen sie treffen könnten"
+
+msgid "Ask them to open the Crush.lu app, then go live with the presentation."
+msgstr "Bitte sie, die Crush.lu-App zu öffnen, und starte dann die Live-Vorstellung."
+
+msgid "Their questions and next event"
+msgstr "Ihre Fragen und nächstes Event"
+
+msgid "Invite them to an upcoming event, where they meet a coach in person."
+msgstr "Lade sie zu einem kommenden Event ein, wo sie einen Coach persönlich treffen."
+
+msgid "Outcome"
+msgstr "Ergebnis"
+
+msgid "Verify on their profile"
+msgstr "Im Profil verifizieren"
+
+msgid "Who they could meet"
+msgstr "Wen sie treffen könnten"
+
+msgid "Update list"
+msgstr "Liste aktualisieren"
+
+msgid "Nobody on Crush Connect fits these filters right now."
+msgstr "Gerade passt niemand auf Crush Connect zu diesen Filtern."
+
+#, python-format
+msgid "Last contact: %(result)s, %(age)s ago"
+msgstr "Letzter Kontakt: %(result)s, vor %(age)s"
+
+#, python-format
+msgid "“Hi %(name)s, it's %(coach)s from Crush.lu. Do you have ten minutes?”"
+msgstr "„Hallo %(name)s, hier ist %(coach)s von Crush.lu. Hast du zehn Minuten?“"
+
+#, python-format
+msgid "Profile says: %(place)s. Luxembourg or a neighbouring country?"
+msgstr "Im Profil steht: %(place)s. Luxemburg oder ein Nachbarland?"
+
+#, python-format
+msgid "The ten best fits on Crush Connect. Pick up to %(max)s to present during the call. They are shown as members see them, and only while you present."
+msgstr "Die zehn besten Treffer auf Crush Connect. Wähle bis zu %(max)s für den Anruf aus. Sie werden so gezeigt, wie Mitglieder sie sehen, und nur während du sie vorstellst."
+
+#, python-format
+msgid "Prepare these (up to %(max)s)"
+msgstr "Diese vorbereiten (bis zu %(max)s)"
+
+msgid "Ready. Ask them to open the Crush.lu app, then go live. You'll get a code to read out."
+msgstr "Bereit. Bitte sie, die Crush.lu-App zu öffnen, und geh dann live. Du bekommst einen Code zum Vorlesen."
+
+msgid "Go live"
+msgstr "Live gehen"
+
+msgid "End presentation"
+msgstr "Vorstellung beenden"
+
+#, python-format
+msgid "Code to read out: <b class=\"text-lg tracking-widest\">%(code)s</b>"
+msgstr "Code zum Vorlesen: <b class=\"text-lg tracking-widest\">%(code)s</b>"
+
+#, python-format
+msgid "%(name)s opens crush.lu/id/live in the app and types the code. They see the person you're on."
+msgstr "%(name)s öffnet crush.lu/id/live in der App und gibt den Code ein. Dann sieht %(name)s die Person, bei der du gerade bist."
+
+msgid "Live on their phone"
+msgstr "Live auf dem Handy"
+
+msgid "Waiting for them to join"
+msgstr "Wartet auf Beitritt"
+
+msgid "Live with your coach"
+msgstr "Live mit deinem Coach"
+
+msgid "Your coach wants to show you who you could meet"
+msgstr "Dein Coach möchte dir zeigen, wen du treffen könntest"
+
+msgid "Enter the 4-digit code your coach reads out."
+msgstr "Gib den 4-stelligen Code ein, den dein Coach dir vorliest."
+
+#, python-format
+msgid "Live with %(coach)s. Your coach picks who you see; talk it through together."
+msgstr "Live mit %(coach)s. Dein Coach wählt aus, wen du siehst; sprecht gemeinsam darüber."
+
+#, python-format
+msgid "%(position)s of %(total)s · Nothing stays on your phone after the call"
+msgstr "%(position)s von %(total)s · Nach dem Anruf bleibt nichts auf deinem Handy"
+
+msgid "Nothing live right now"
+msgstr "Gerade ist nichts live"
+
+msgid "When a coach calls you, they can show you here who you could meet on Crush Connect."
+msgstr "Wenn ein Coach dich anruft, kann er dir hier zeigen, wen du auf Crush Connect treffen könntest."
+
+msgid "Would you like your coach to keep presenting people to you? That's part of Crush Premium."
+msgstr "Möchtest du, dass dein Coach dir weiterhin Menschen vorstellt? Das ist Teil von Crush Premium."
+
+msgid "Pick at least one person to present."
+msgstr "Wähle mindestens eine Person zum Vorstellen."
+
+msgid "That code doesn't match. Ask your coach to read it again."
+msgstr "Der Code passt nicht. Bitte deinen Coach, ihn noch einmal vorzulesen."
