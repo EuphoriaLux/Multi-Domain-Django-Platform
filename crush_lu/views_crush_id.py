@@ -43,6 +43,17 @@ def verification_level(user, profile):
     return 1 if profile.phone_verified else 0
 
 
+def _coach_call_offered(profile):
+    """Whether the verify page offers this member a coach call right now.
+
+    The call is switched off by default (it is becoming a Premium step), so
+    the status card must not name a third way the next page does not show.
+    """
+    from crush_lu.services.verification_call_request import can_request_coach_call
+
+    return can_request_coach_call(profile)
+
+
 def _next_step(user, profile, level):
     """One next action for the status card: (title, body, url, label)."""
     from crush_lu.services.verification_funnel import funnel_visible
@@ -67,6 +78,11 @@ def _next_step(user, profile, level):
             _(
                 "Pick one way to get verified: LuxID, coming to an event, or a "
                 "call with a coach. You only need one."
+            )
+            if _coach_call_offered(profile)
+            else _(
+                "Pick one way to get verified: LuxID or coming to an event. "
+                "You only need one."
             ),
             reverse("crush_lu:crush_id_verify"),
             _("Choose how to get verified"),

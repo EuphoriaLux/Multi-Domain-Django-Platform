@@ -1014,9 +1014,9 @@ def test_crush_id_prints_the_new_kinds_in_all_three_languages(client, flags_on):
     video = decorate(make_member("rpc_ui_hub_video"), "video")
     logged_in(client, video)
     expected = {
-        "en": ("Identity confirmed by LuxID and a coach video call", "video call"),
-        "de": ("Identität durch LuxID und einen Videoanruf mit einem Coach", "dich"),
-        "fr": ("Identité confirmée par LuxID et un appel vidéo avec un coach", "vous"),
+        "en": ("Verified with LuxID and a coach video call", "video call"),
+        "de": ("Mit LuxID und einem Videoanruf mit einem Coach verifiziert", "dich"),
+        "fr": ("Vérifié avec LuxID et un appel vidéo avec un coach", "vous"),
     }
     for language, (label, marker) in expected.items():
         body = text_of(client.get(f"/{language}/id/"))

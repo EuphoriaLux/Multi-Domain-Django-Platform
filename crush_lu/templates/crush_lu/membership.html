@@ -117,7 +117,7 @@
                 <a href="{% url 'crush_lu:support' %}" class="btn-crush-outline btn-block text-center">{% trans "Contact support about your Premium payment" %}</a>
                 {% elif premium_invite_only %}
                 <p class="text-sm text-muted-fg mb-3">{% trans "Premium is invite-only during the beta." %}</p>
-                <a href="{% url 'crush_lu:crush_connect_teaser' %}" class="btn-crush-solid btn-block text-center">{% trans "Join the Waitlist" %}</a>
+                <a href="{% url 'crush_lu:premium_overview' %}" class="btn-crush-solid btn-block text-center">{% trans "Discover Premium" %}</a>
                 {% else %}
                 <a href="{% url 'crush_lu:premium_choose_coach' %}" class="btn-crush-solid btn-block text-center">{% trans "Go Premium" %}</a>
                 {% endif %}

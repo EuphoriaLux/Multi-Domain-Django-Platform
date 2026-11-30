@@ -293,7 +293,7 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
             "kind": "luxid",
             "name": "LuxID",
             "subtitle": _("Your digital verifier"),
-            "detail": _("Government-grade identity verification"),
+            "detail": _("Verified with LuxID"),
         }
 
     if profile.verification_method in ("coach_event", "premium_coach") and review_coach:

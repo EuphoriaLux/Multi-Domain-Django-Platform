@@ -49838,6 +49838,269 @@ msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Dating-Coaching-Workshop"
 
+#. Premium presentation page and wording alignment (LuxID, My Crush, coach)
+
+msgid "In the Mix — open beta"
+msgstr "In the Mix — offene Beta"
+
+msgid "Verified and discoverable during the open beta."
+msgstr "Verifiziert und sichtbar während der offenen Beta."
+
+msgid "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027."
+msgstr "Verifiziere dich einmal mit LuxID oder durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Premium Anfang 2027 öffnet."
+
+msgid "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027."
+msgstr "Verifiziere dich einmal durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Premium Anfang 2027 öffnet."
+
+msgid "Verified with LuxID — you can join Crush Connect"
+msgstr "Mit LuxID verifiziert — du kannst Crush Connect beitreten"
+
+msgid "Verified with LuxID"
+msgstr "Mit LuxID verifiziert"
+
+msgid "Verified with LuxID and a coach video call"
+msgstr "Mit LuxID und einem Videoanruf mit einem Coach verifiziert"
+
+msgid "Verified with LuxID and a coach call"
+msgstr "Mit LuxID und einem Anruf mit einem Coach verifiziert"
+
+msgctxt "member status"
+msgid "Verified in person"
+msgstr "Persönlich verifiziert"
+
+msgid "Level 3 · Verified in person"
+msgstr "Stufe 3 · Persönlich verifiziert"
+
+msgid "The coach who met you"
+msgstr "Der Coach, der dich getroffen hat"
+
+msgid "This coach welcomed you at an event and is your contact for questions about Crush.lu. Personal coaching is part of Premium."
+msgstr "Dieser Coach hat dich bei einem Event begrüßt und ist dein Kontakt für Fragen zu Crush.lu. Persönliches Coaching gehört zu Premium."
+
+#, python-format
+msgid "Say yes or no to the people from your past events, until %(end)s."
+msgstr "Sag Ja oder Nein zu den Leuten von deinen vergangenen Events, bis %(end)s."
+
+#, python-format
+msgid "My Crush closes in %(remaining)s"
+msgstr "My Crush endet in %(remaining)s"
+
+msgid "Say yes to the people you'd like to see again and no to the others. Nobody ever learns about a no. If you both say yes, it's a match and your chat opens right away."
+msgstr "Sag Ja zu den Menschen, die du wiedersehen möchtest, und Nein zu den anderen. Niemand erfährt je von einem Nein. Sagt ihr beide Ja, ist es ein Match und euer Chat öffnet sich sofort."
+
+msgid "No matches yet. Keep going!"
+msgstr "Noch keine Matches. Mach weiter!"
+
+msgid "Keep going"
+msgstr "Weitermachen"
+
+#, python-format
+msgid "<strong>%(countdown)s</strong> left to choose."
+msgstr "Noch <strong>%(countdown)s</strong> zum Auswählen."
+
+#, python-format
+msgid "%(done)s of %(total)s answered"
+msgstr "%(done)s von %(total)s beantwortet"
+
+msgid "This event is for members a coach has already met in person. Come to an entry event first."
+msgstr "Dieses Event ist für Mitglieder, die ein Coach bereits persönlich getroffen hat. Komm zuerst zu einem Einstiegs-Event."
+
+msgid "With LuxID (Luxembourg's official login app), a few clicks are all it takes to verify it's you. Once that's done, your profile shows “Verified with LuxID” and Crush Connect unlocks automatically."
+msgstr "Mit LuxID (der offiziellen Login-App in Luxemburg) genügen ein paar Klicks, um dich zu verifizieren. Danach zeigt dein Profil „Mit LuxID verifiziert“ und Crush Connect wird automatisch freigeschaltet."
+
+msgid "My Crush: your past events"
+msgstr "My Crush: deine vergangenen Events"
+
+msgid "Past events are closed right now. Your matches stay available in your connections."
+msgstr "Vergangene Events sind gerade geschlossen. Deine Matches bleiben in deinen Verbindungen verfügbar."
+
+msgid "You are taking a break, so past-event decks are closed for you. Resume from your dashboard to take part."
+msgstr "Du machst gerade Pause, deshalb sind die Decks vergangener Events für dich geschlossen. Beende die Pause im Dashboard, um mitzumachen."
+
+msgid "You chose not to appear in past-event decks. Nobody sees you there, and you can't answer them either."
+msgstr "Du hast gewählt, nicht in den Decks vergangener Events zu erscheinen. Niemand sieht dich dort, und du kannst dort auch nicht antworten."
+
+msgid "All answered"
+msgstr "Alle beantwortet"
+
+msgid "You haven't attended an event yet, so there is nobody to answer yet."
+msgstr "Du warst noch bei keinem Event, deshalb gibt es noch niemanden zum Beantworten."
+
+#, python-format
+msgid "Until %(end)s you can say yes or no to the people from your Crush.lu events once more. If you both like each other, your chat opens straight away. Nobody ever sees a one-sided like."
+msgstr "Bis %(end)s kannst du noch einmal Ja oder Nein zu den Leuten von deinen Crush.lu-Events sagen. Wenn ihr euch beide mögt, öffnet sich sofort euer Chat. Niemand sieht jemals einen einseitigen Like."
+
+msgid "Pick one way to get verified: LuxID or coming to an event. You only need one."
+msgstr "Wähle einen Weg zur Verifizierung: LuxID oder ein Event-Besuch. Einer reicht."
+
+msgid "You're on the list. We'll write to you as soon as Premium opens."
+msgstr "Du stehst auf der Liste. Wir schreiben dir, sobald Premium öffnet."
+
+msgid "Crush.lu Premium: a coach by your side"
+msgstr "Crush.lu Premium: ein Coach an deiner Seite"
+
+msgid "Premium gives you a personal coach, 1:1 coaching, coach-curated workshops, introductions chosen by your coach and Crush Connect."
+msgstr "Premium bietet dir einen persönlichen Coach, 1:1-Coaching, von Coaches kuratierte Workshops, von deinem Coach ausgewählte Vorstellungen und Crush Connect."
+
+msgid "Crush.lu Premium"
+msgstr "Crush.lu Premium"
+
+msgid "A coach by your side, until it works."
+msgstr "Ein Coach an deiner Seite, bis es klappt."
+
+msgid "Events and Crush Connect let you meet people on your own. Premium adds a real coach who gets to know you, meets you in person and introduces you to people who fit."
+msgstr "Mit Events und Crush Connect lernst du Menschen auf eigene Faust kennen. Premium gibt dir zusätzlich einen echten Coach, der dich kennenlernt, dich persönlich trifft und dir Menschen vorstellt, die zu dir passen."
+
+msgid "How to join"
+msgstr "So machst du mit"
+
+msgid "How Premium starts"
+msgstr "So beginnt Premium"
+
+msgid "Three steps, all with the same coach."
+msgstr "Drei Schritte, alle mit demselben Coach."
+
+msgid "A first call with your coach"
+msgstr "Ein erstes Gespräch mit deinem Coach"
+
+msgid "You choose your coach and talk it through: who you are, what you are looking for, and whether Premium is right for you."
+msgstr "Du wählst deinen Coach und ihr besprecht alles: wer du bist, wonach du suchst und ob Premium zu dir passt."
+
+msgid "Your coach meets you in real life. Everyone your coach introduces you to has been met the same way."
+msgstr "Dein Coach trifft dich im echten Leben. Alle, die dein Coach dir vorstellt, wurden genauso getroffen."
+
+msgid "Your first introduction"
+msgstr "Deine erste Vorstellung"
+
+msgid "Your coach proposes someone and tells you why. If you both say yes, your coach helps you set up the first date."
+msgstr "Dein Coach schlägt dir jemanden vor und sagt dir, warum. Wenn ihr beide Ja sagt, hilft dein Coach euch, das erste Date zu organisieren."
+
+msgid "What Premium includes"
+msgstr "Was Premium beinhaltet"
+
+msgid "1:1 coaching"
+msgstr "1:1-Coaching"
+
+msgid "Private sessions with your coach: your profile, your first dates, what keeps getting in the way."
+msgstr "Private Sitzungen mit deinem Coach: dein Profil, deine ersten Dates, was dir immer wieder im Weg steht."
+
+msgid "See coaching"
+msgstr "Coaching ansehen"
+
+msgid "Coach-curated workshops"
+msgstr "Von Coaches kuratierte Workshops"
+
+msgid "Small-group workshops chosen and led by our coaches, for Premium members only."
+msgstr "Workshops in kleinen Gruppen, ausgewählt und geleitet von unseren Coaches, nur für Premium-Mitglieder."
+
+msgid "Introductions chosen by your coach"
+msgstr "Von deinem Coach ausgewählte Vorstellungen"
+
+msgid "No endless browsing. Your coach proposes people who were verified in person and explains each choice."
+msgstr "Kein endloses Durchblättern. Dein Coach schlägt dir Menschen vor, die persönlich verifiziert wurden, und erklärt jede Wahl."
+
+msgid "Some seats at our events are kept for Premium members, so a full event is not the end of the story."
+msgstr "Einige Plätze bei unseren Events sind für Premium-Mitglieder reserviert, sodass ein ausgebuchtes Event nicht das Ende ist."
+
+msgid "Crush Connect is part of Premium"
+msgstr "Crush Connect gehört zu Premium"
+
+msgid "Crush Connect is our online way to meet verified members between events: a small set of people each Connect Week, and one deliberate request."
+msgstr "Crush Connect ist unser Online-Weg, verifizierte Mitglieder zwischen den Events kennenzulernen: eine kleine Auswahl an Menschen pro Connect Week und eine bewusste Anfrage."
+
+msgid "The Crush Connect open beta runs until Premium opens in early 2027. After that, Crush Connect is included in Premium."
+msgstr "Die offene Beta von Crush Connect läuft, bis Premium Anfang 2027 öffnet. Danach ist Crush Connect in Premium enthalten."
+
+msgid "Already in the beta? We will write to you before it closes."
+msgstr "Schon in der Beta? Wir schreiben dir, bevor sie endet."
+
+msgid "Events: quiz nights, mixers, speed dating"
+msgstr "Events: Quiz-Abende, Mixer, Speed-Dating"
+
+msgid "My Crush: say yes or no to the people you met"
+msgstr "My Crush: Sag Ja oder Nein zu den Menschen, die du getroffen hast"
+
+msgid "Open beta until Premium opens"
+msgstr "Offene Beta, bis Premium öffnet"
+
+msgid "Not included"
+msgstr "Nicht enthalten"
+
+msgid "1:1 coaching and workshops"
+msgstr "1:1-Coaching und Workshops"
+
+msgid "See pricing"
+msgstr "Preise ansehen"
+
+msgid "You are Premium"
+msgstr "Du bist Premium"
+
+msgid "Your coach is on your dashboard."
+msgstr "Deinen Coach findest du auf deinem Dashboard."
+
+msgid "Your Premium request"
+msgstr "Deine Premium-Anfrage"
+
+msgid "Joining Premium"
+msgstr "Premium beitreten"
+
+msgid "Premium is by invitation for now."
+msgstr "Premium gibt es vorerst nur auf Einladung."
+
+msgid "Ready when you are"
+msgstr "Bereit, wenn du es bist"
+
+msgid "Choose the coach you would like by your side."
+msgstr "Wähle den Coach, den du an deiner Seite haben möchtest."
+
+msgid "You are on the list"
+msgstr "Du stehst auf der Liste"
+
+msgid "Premium is by invitation for now. We will write to you as soon as it opens for you."
+msgstr "Premium gibt es vorerst nur auf Einladung. Wir schreiben dir, sobald es für dich öffnet."
+
+msgid "Premium is by invitation for now"
+msgstr "Premium gibt es vorerst nur auf Einladung"
+
+msgid "Our coaches take on a few members at a time. Leave your name and we will write to you first."
+msgstr "Unsere Coaches nehmen immer nur wenige Mitglieder gleichzeitig auf. Trag dich ein und wir schreiben dir zuerst."
+
+msgid "Tell me when Premium opens"
+msgstr "Sagt mir Bescheid, wenn Premium öffnet"
+
+msgid "Start with a free account"
+msgstr "Starte mit einem kostenlosen Konto"
+
+msgid "Premium is by invitation for now. Create your free account, come to an event, and ask to be told when Premium opens."
+msgstr "Premium gibt es vorerst nur auf Einladung. Erstelle dein kostenloses Konto, komm zu einem Event und lass dich benachrichtigen, wenn Premium öffnet."
+
+msgid "I already have an account"
+msgstr "Ich habe schon ein Konto"
+
+msgid "Do I need Premium to come to events?"
+msgstr "Brauche ich Premium, um zu Events zu kommen?"
+
+msgid "No. Events are open to every approved member, and so is My Crush after each event."
+msgstr "Nein. Events stehen allen freigeschalteten Mitgliedern offen, ebenso My Crush nach jedem Event."
+
+msgid "Is a LuxID check the same as being verified in person?"
+msgstr "Ist eine LuxID-Prüfung dasselbe wie persönlich verifiziert zu sein?"
+
+msgid "No. “Verified with LuxID” means LuxID confirmed your identity online. “Verified in person” means one of our coaches has met you."
+msgstr "Nein. „Mit LuxID verifiziert“ bedeutet, dass LuxID deine Identität online bestätigt hat. „Persönlich verifiziert“ bedeutet, dass einer unserer Coaches dich getroffen hat."
+
+msgid "Is there a call with a coach for free members?"
+msgstr "Gibt es ein Gespräch mit einem Coach für kostenlose Mitglieder?"
+
+msgid "No. The first call and everything that follows with a coach is part of Premium. Free members meet our coaches at events."
+msgstr "Nein. Das erste Gespräch und alles Weitere mit einem Coach gehört zu Premium. Kostenlose Mitglieder treffen unsere Coaches bei Events."
+
+msgid "How long does my coach stay with me?"
+msgstr "Wie lange bleibt mein Coach bei mir?"
+
+msgid "For as long as you are Premium. The goal is simple: that you meet someone."
+msgstr "So lange du Premium bist. Das Ziel ist einfach: dass du jemanden kennenlernst."
+
 # Coaching: several coaches per offer, Premium only
 
 msgid "Staff preview: members see this page only with Crush Premium, once coaching offers are switched on."

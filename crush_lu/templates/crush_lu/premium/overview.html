@@ -1,0 +1,210 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Crush.lu Premium: a coach by your side" %}{% endblock %}
+
+{% block og_title %}{% trans "Crush.lu Premium: a coach by your side" %}{% endblock %}
+{% block og_description %}{% trans "Premium gives you a personal coach, 1:1 coaching, coach-curated workshops, introductions chosen by your coach and Crush Connect." %}{% endblock %}
+
+{% block meta_description %}{% trans "Premium gives you a personal coach, 1:1 coaching, coach-curated workshops, introductions chosen by your coach and Crush Connect." %}{% endblock %}
+
+{% block content %}
+{% comment %}
+  Premium presentation page (views_premium.premium_overview). Every
+  "Go Premium" button lands here while Premium is by invitation.
+
+  No price on this page: the amount lives on /membership/, which reads it from
+  the pricing settings. One .btn-crush-primary in the file (the interest
+  button); the other #join states use .btn-crush-solid, because the design-token
+  linter counts the class per file, not per rendered branch.
+{% endcomment %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+
+    <header class="text-center py-10 md:py-14">
+        <p class="text-sm font-semibold uppercase tracking-wide text-crush-purple-dark dark:text-purple-300 mb-3">{% trans "Crush.lu Premium" %}</p>
+        <h1 class="text-4xl md:text-5xl font-bold mb-5 bg-gradient-to-r from-crush-purple to-crush-pink bg-clip-text text-transparent leading-tight">
+            {% trans "A coach by your side, until it works." %}
+        </h1>
+        <p class="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            {% trans "Events and Crush Connect let you meet people on your own. Premium adds a real coach who gets to know you, meets you in person and introduces you to people who fit." %}
+        </p>
+        <p class="mt-6">
+            <a href="#join" class="btn-crush-solid">{% trans "How to join" %}</a>
+        </p>
+    </header>
+
+    <section class="mb-14" aria-labelledby="premium-start-heading">
+        <h2 id="premium-start-heading" class="text-center text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">{% trans "How Premium starts" %}</h2>
+        <p class="text-center text-gray-600 dark:text-gray-300 max-w-2xl mx-auto mb-8">{% trans "Three steps, all with the same coach." %}</p>
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-5 list-none p-0 m-0">
+            <li class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-crush-purple/10 text-sm font-bold text-crush-purple-dark dark:text-purple-300" aria-hidden="true">1</span>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-3 mb-2">{% trans "A first call with your coach" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "You choose your coach and talk it through: who you are, what you are looking for, and whether Premium is right for you." %}</p>
+            </li>
+            <li class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-crush-purple/10 text-sm font-bold text-crush-purple-dark dark:text-purple-300" aria-hidden="true">2</span>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-3 mb-2">{% trans "Verified in person" context "member status" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Your coach meets you in real life. Everyone your coach introduces you to has been met the same way." %}</p>
+            </li>
+            <li class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-crush-purple/10 text-sm font-bold text-crush-purple-dark dark:text-purple-300" aria-hidden="true">3</span>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-3 mb-2">{% trans "Your first introduction" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Your coach proposes someone and tells you why. If you both say yes, your coach helps you set up the first date." %}</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="mb-14" aria-labelledby="premium-included-heading">
+        <h2 id="premium-included-heading" class="text-center text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-8">{% trans "What Premium includes" %}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "1:1 coaching" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-2">{% trans "Private sessions with your coach: your profile, your first dates, what keeps getting in the way." %}</p>
+                {% if user.is_authenticated %}<p class="text-sm mb-0"><a href="{% url 'crush_lu:coaching' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "See coaching" %}</a></p>{% endif %}
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "Coach-curated workshops" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Small-group workshops chosen and led by our coaches, for Premium members only." %}</p>
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "Introductions chosen by your coach" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "No endless browsing. Your coach proposes people who were verified in person and explains each choice." %}</p>
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "Reserved event seats" %}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Some seats at our events are kept for Premium members, so a full event is not the end of the story." %}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-14 rounded-2xl border-2 border-crush-purple bg-white dark:bg-gray-800 shadow-crush-md p-6 md:p-8" aria-labelledby="premium-connect-heading" data-testid="premium-connect">
+        <h2 id="premium-connect-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Crush Connect is part of Premium" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-3">{% trans "Crush Connect is our online way to meet verified members between events: a small set of people each Connect Week, and one deliberate request." %}</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-3">{% trans "The Crush Connect open beta runs until Premium opens in early 2027. After that, Crush Connect is included in Premium." %}</p>
+        <p class="text-sm text-muted-fg mb-0">{% trans "Already in the beta? We will write to you before it closes." %} <a href="{% url 'crush_lu:crush_connect_teaser' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "About Crush Connect" %}</a></p>
+    </section>
+
+    <section class="mb-14" aria-labelledby="premium-compare-heading">
+        <h2 id="premium-compare-heading" class="text-center text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">{% trans "Free vs Premium" %}</h2>
+        <div class="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm">
+            <table class="w-full text-sm text-left">
+                <thead>
+                    <tr class="border-b border-gray-200 dark:border-gray-700">
+                        <td class="p-4"></td>
+                        <th scope="col" class="p-4 font-bold text-gray-900 dark:text-white">{% trans "Free" context "price" %}</th>
+                        <th scope="col" class="p-4 font-bold text-crush-purple-dark dark:text-purple-300">{% trans "Premium" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="text-gray-700 dark:text-gray-300">
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "Events: quiz nights, mixers, speed dating" %}</th>
+                        <td class="p-4">✓</td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "My Crush: say yes or no to the people you met" %}</th>
+                        <td class="p-4">✓</td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "Crush Connect" %}</th>
+                        <td class="p-4">{% trans "Open beta until Premium opens" %}</td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "Personal coach" %}</th>
+                        <td class="p-4 text-muted-fg"><span aria-hidden="true">–</span><span class="sr-only">{% trans "Not included" %}</span></td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "1:1 coaching and workshops" %}</th>
+                        <td class="p-4 text-muted-fg"><span aria-hidden="true">–</span><span class="sr-only">{% trans "Not included" %}</span></td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <th scope="row" class="p-4 font-medium">{% trans "Introductions chosen by your coach" %}</th>
+                        <td class="p-4 text-muted-fg"><span aria-hidden="true">–</span><span class="sr-only">{% trans "Not included" %}</span></td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="p-4 font-medium">{% trans "Reserved event seats" %}</th>
+                        <td class="p-4 text-muted-fg"><span aria-hidden="true">–</span><span class="sr-only">{% trans "Not included" %}</span></td>
+                        <td class="p-4">✓</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% if not suppress_native_commerce %}
+        <p class="text-center text-sm text-muted-fg mt-4 mb-0"><a href="{% url 'crush_lu:membership' %}#pricing" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "See pricing" %}</a></p>
+        {% endif %}
+    </section>
+
+    <section id="join" class="mb-14 rounded-2xl bg-crush-light dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 md:p-8 text-center" aria-labelledby="premium-join-heading" data-testid="premium-join">
+        {% if is_premium %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "You are Premium" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "Your coach is on your dashboard." %}</p>
+        <a href="{% url 'crush_lu:dashboard' %}" class="btn-crush-solid">{% trans "Go to my dashboard" %}</a>
+        {% if premium_recovery_case %}<div class="mt-4 text-left">{% include "crush_lu/partials/_premium_recovery_notice.html" %}</div>{% endif %}
+        {% elif premium_recovery_case %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Your Premium request" %}</h2>
+        <div class="text-left">{% include "crush_lu/partials/_premium_recovery_notice.html" %}</div>
+        {% elif pending_premium_state == "paid" or premium_purchase_blocked %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Your Premium request" %}</h2>
+        {% if pending_premium_state == "paid" %}<p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "We have already received a payment for your Premium request." %}</p>{% endif %}
+        <a href="{% url 'crush_lu:support' %}" class="btn-crush-outline">{% trans "Contact support about your Premium payment" %}</a>
+        {% elif suppress_native_commerce %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Joining Premium" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-0" data-testid="premium-outside-app">{% trans "Available outside the mobile app" %}</p>
+        {% elif pending_premium_state == "complete" %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Your Premium request" %}</h2>
+        <a href="{% url 'crush_lu:premium_choose_coach' %}" class="btn-crush-solid">{% trans "Complete your Premium signup" %}</a>
+        {% elif pending_premium_state == "manage" %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Your Premium request" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "Premium is by invitation for now." %}</p>
+        <a href="{% url 'crush_lu:premium_choose_coach' %}" class="btn-crush-outline">{% trans "Manage your Premium request" %}</a>
+        {% elif can_choose_coach %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Ready when you are" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "Choose the coach you would like by your side." %}</p>
+        <a href="{% url 'crush_lu:premium_choose_coach' %}" class="btn-crush-solid">{% trans "Choose your coach" %}</a>
+        {% elif on_interest_list %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "You are on the list" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-0" data-testid="premium-on-list">{% trans "Premium is by invitation for now. We will write to you as soon as it opens for you." %}</p>
+        {% elif user.is_authenticated %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Premium is by invitation for now" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "Our coaches take on a few members at a time. Leave your name and we will write to you first." %}</p>
+        <form method="post" action="{% url 'crush_lu:premium_notify_me' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-crush-primary">{% trans "Tell me when Premium opens" %}</button>
+        </form>
+        {% else %}
+        <h2 id="premium-join-heading" class="text-2xl font-bold text-gray-900 dark:text-white mb-3">{% trans "Start with a free account" %}</h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-5">{% trans "Premium is by invitation for now. Create your free account, come to an event, and ask to be told when Premium opens." %}</p>
+        <a href="{% url 'crush_lu:signup' %}" class="btn-crush-solid">{% trans "Get Started Free" %}</a>
+        <p class="text-sm text-muted-fg mt-4 mb-0"><a href="{% url 'crush_lu:login' %}?next={% url 'crush_lu:premium_overview' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "I already have an account" %}</a></p>
+        {% endif %}
+    </section>
+
+    <section aria-labelledby="premium-faq-heading">
+        <h2 id="premium-faq-heading" class="text-center text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">{% trans "Questions" %}</h2>
+        <dl class="space-y-4 m-0">
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+                <dt class="font-bold text-gray-900 dark:text-white mb-1">{% trans "Do I need Premium to come to events?" %}</dt>
+                <dd class="text-sm text-gray-600 dark:text-gray-300 m-0">{% trans "No. Events are open to every approved member, and so is My Crush after each event." %}</dd>
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+                <dt class="font-bold text-gray-900 dark:text-white mb-1">{% trans "Is a LuxID check the same as being verified in person?" %}</dt>
+                <dd class="text-sm text-gray-600 dark:text-gray-300 m-0">{% trans "No. “Verified with LuxID” means LuxID confirmed your identity online. “Verified in person” means one of our coaches has met you." %}</dd>
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+                <dt class="font-bold text-gray-900 dark:text-white mb-1">{% trans "Is there a call with a coach for free members?" %}</dt>
+                <dd class="text-sm text-gray-600 dark:text-gray-300 m-0">{% trans "No. The first call and everything that follows with a coach is part of Premium. Free members meet our coaches at events." %}</dd>
+            </div>
+            <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+                <dt class="font-bold text-gray-900 dark:text-white mb-1">{% trans "How long does my coach stay with me?" %}</dt>
+                <dd class="text-sm text-gray-600 dark:text-gray-300 m-0">{% trans "For as long as you are Premium. The goal is simple: that you meet someone." %}</dd>
+            </div>
+        </dl>
+    </section>
+</div>
+{% endblock %}

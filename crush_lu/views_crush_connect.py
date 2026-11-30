@@ -212,7 +212,7 @@ def _connect_trust_status(profile):
         if coach_call == "video":
             return {
                 "kind": "luxid_video",
-                "label": _("Identity confirmed by LuxID and a coach video call"),
+                "label": _("Verified with LuxID and a coach video call"),
                 "explanation": _(
                     "LuxID confirms your identity, and a Crush coach confirmed on a video call that you are a real person. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
                 ),
@@ -220,14 +220,14 @@ def _connect_trust_status(profile):
         if coach_call == "voice":
             return {
                 "kind": "luxid_voice",
-                "label": _("Identity confirmed by LuxID and a coach call"),
+                "label": _("Verified with LuxID and a coach call"),
                 "explanation": _(
                     "LuxID confirms your identity, and a Crush coach spoke with you and confirmed that you are a real person. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
                 ),
             }
         return {
             "kind": "luxid",
-            "label": _("Identity confirmed by LuxID"),
+            "label": _("Verified with LuxID"),
             "explanation": _(
                 "LuxID confirms your identity. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
             ),
