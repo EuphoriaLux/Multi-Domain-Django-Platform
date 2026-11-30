@@ -49849,11 +49849,11 @@ msgstr "In the Mix — offene Beta"
 msgid "Verified and discoverable during the open beta."
 msgstr "Verifiziert und sichtbar während der offenen Beta."
 
-msgid "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until the end of 2026."
-msgstr "Verifiziere dich einmal mit LuxID oder durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Ende 2026."
+msgid "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027."
+msgstr "Verifiziere dich einmal mit LuxID oder durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Premium Anfang 2027 öffnet."
 
-msgid "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until the end of 2026."
-msgstr "Verifiziere dich einmal durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Ende 2026."
+msgid "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027."
+msgstr "Verifiziere dich einmal durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kostenlos während der offenen Beta, bis Premium Anfang 2027 öffnet."
 
 msgid "Verified with LuxID — you can join Crush Connect"
 msgstr "Mit LuxID verifiziert — du kannst Crush Connect beitreten"
@@ -50011,8 +50011,8 @@ msgstr "Crush Connect gehört zu Premium"
 msgid "Crush Connect is our online way to meet verified members between events: a small set of people each Connect Week, and one deliberate request."
 msgstr "Crush Connect ist unser Online-Weg, verifizierte Mitglieder zwischen den Events kennenzulernen: eine kleine Auswahl an Menschen pro Connect Week und eine bewusste Anfrage."
 
-msgid "The Crush Connect open beta runs until the end of 2026. After that, Crush Connect is included in Premium."
-msgstr "Die offene Beta von Crush Connect läuft bis Ende 2026. Danach ist Crush Connect in Premium enthalten."
+msgid "The Crush Connect open beta runs until Premium opens in early 2027. After that, Crush Connect is included in Premium."
+msgstr "Die offene Beta von Crush Connect läuft, bis Premium Anfang 2027 öffnet. Danach ist Crush Connect in Premium enthalten."
 
 msgid "Already in the beta? We will write to you before it closes."
 msgstr "Schon in der Beta? Wir schreiben dir, bevor sie endet."
@@ -50023,8 +50023,8 @@ msgstr "Events: Quiz-Abende, Mixer, Speed-Dating"
 msgid "My Crush: say yes or no to the people you met"
 msgstr "My Crush: Sag Ja oder Nein zu den Menschen, die du getroffen hast"
 
-msgid "Open beta until the end of 2026"
-msgstr "Offene Beta bis Ende 2026"
+msgid "Open beta until Premium opens"
+msgstr "Offene Beta, bis Premium öffnet"
 
 msgid "Not included"
 msgstr "Nicht enthalten"
