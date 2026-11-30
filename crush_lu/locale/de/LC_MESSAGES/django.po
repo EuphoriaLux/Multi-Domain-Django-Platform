@@ -50119,3 +50119,10 @@ msgstr "Wähle mindestens eine Person zum Vorstellen."
 
 msgid "That code doesn't match. Ask your coach to read it again."
 msgstr "Der Code passt nicht. Bitte deinen Coach, ihn noch einmal vorzulesen."
+
+# Verification call guide: what a crush means
+msgid "What a crush means to them"
+msgstr "Was ein Crush für sie bedeutet"
+
+msgid "“What does a crush mean to you?” A relationship, someone to go out with, new friends? Listen, and tell them how Crush.lu can help."
+msgstr "„Was bedeutet ein Crush für dich?“ Eine Beziehung, jemand zum Ausgehen, neue Freunde? Hör zu und erzähl, wie Crush.lu dabei helfen kann."

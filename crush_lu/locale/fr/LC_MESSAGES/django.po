@@ -50232,3 +50232,10 @@ msgstr "Choisis au moins une personne à présenter."
 
 msgid "That code doesn't match. Ask your coach to read it again."
 msgstr "Ce code ne correspond pas. Demandez à votre coach de le relire."
+
+# Verification call guide: what a crush means
+msgid "What a crush means to them"
+msgstr "Ce qu'un crush représente pour eux"
+
+msgid "“What does a crush mean to you?” A relationship, someone to go out with, new friends? Listen, and tell them how Crush.lu can help."
+msgstr "« Qu'est-ce qu'un crush pour toi ? » Une relation, quelqu'un avec qui sortir, de nouveaux amis ? Écoute, et explique comment Crush.lu peut aider."
