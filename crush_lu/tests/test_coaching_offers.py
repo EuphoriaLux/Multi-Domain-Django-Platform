@@ -41,7 +41,18 @@ def _body(resp):
     return html.unescape(resp.content.decode())
 
 
-def _offer(coaches=None, **kwargs):
+WEEKLY_HOURS = [{"day": "tuesday", "start": "18:00", "end": "21:00", "label": ""}]
+
+
+def _plan(coach, mode="hybrid", windows=WEEKLY_HOURS):
+    """Give a coach a planning so members can book them for coaching."""
+    coach.working_mode = mode
+    coach.availability_windows = list(windows)
+    coach.save(update_fields=["working_mode", "availability_windows"])
+    return coach
+
+
+def _offer(coaches=None, plan=True, **kwargs):
     defaults = {
         "title": "Profile review call",
         "description": "We look at your profile together.",
@@ -53,7 +64,11 @@ def _offer(coaches=None, **kwargs):
     }
     defaults.update(kwargs)
     offer = CoachingOffer.objects.create(**defaults)
-    offer.coaches.set(coaches if coaches is not None else [_get_coach()])
+    coaches = coaches if coaches is not None else [_get_coach()]
+    if plan:
+        for coach in coaches:
+            _plan(coach)
+    offer.coaches.set(coaches)
     return offer
 
 
@@ -356,7 +371,7 @@ class TestSeedCommand:
             "crush_lu.management.commands.seed_coaching_samples.playground_enabled",
             lambda: True,
         )
-        _get_coach()
+        _plan(_get_coach())
         call_command("seed_coaching_samples")
         call_command("seed_coaching_samples")
 
@@ -366,6 +381,22 @@ class TestSeedCommand:
         workshop = MeetupEvent.objects.get(event_type="coaching_workshop")
         assert workshop.is_published
         assert workshop.coaches.count() == 1
+
+    def test_warns_about_coach_without_planning(self, monkeypatch):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        monkeypatch.setattr(
+            "crush_lu.management.commands.seed_coaching_samples.playground_enabled",
+            lambda: True,
+        )
+        _get_coach()  # spontaneous, no weekly hours
+        out = StringIO()
+        call_command("seed_coaching_samples", stdout=out)
+
+        assert "not listed on /coaching/ yet" in out.getvalue()
+        assert CoachingOffer.objects.visible().count() == 0
 
 
 @pytest.mark.django_db
@@ -434,3 +465,62 @@ def test_migration_copies_the_single_coach():
     migration.copy_coach_to_coaches(apps, None)
 
     assert list(offer.coaches.all()) == [coach]
+
+
+@pytest.mark.django_db
+class TestCoachPlanning:
+    """Only coaches who plan their week give 1:1 coaching (Tom, 2026-11-30)."""
+
+    @pytest.mark.parametrize(
+        "mode,windows,ready",
+        [
+            ("hybrid", WEEKLY_HOURS, True),
+            ("booking", WEEKLY_HOURS, True),
+            ("spontaneous", WEEKLY_HOURS, False),
+            ("hybrid", [], False),
+        ],
+    )
+    def test_rule(self, mode, windows, ready):
+        coach = _plan(_get_coach(), mode=mode, windows=windows)
+
+        assert coach.has_coaching_planning is ready
+        offer = _offer(coaches=[coach], plan=False)
+        assert CoachingOffer.objects.visible().filter(pk=offer.pk).exists() is ready
+
+    def test_spontaneous_coach_left_out_of_count_and_choice(self, client, offers_on):
+        sarah = _second_coach()
+        offer = _offer(coaches=[_get_coach(), sarah])
+        _plan(sarah, mode="spontaneous")
+        _premium_member(client)
+
+        listing = _body(client.get(URL))
+        detail = _body(client.get(f"/en/coaching/{offer.pk}/"))
+
+        assert 'data-coaching-offer-coach-count="1"' in listing
+        assert f'data-coaching-offer-coach="{sarah.pk}"' not in detail
+        assert f'data-coaching-offer-coach="{_get_coach().pk}"' in detail
+
+    @pytest.mark.parametrize(
+        "mode,windows,notice",
+        [
+            ("spontaneous", WEEKLY_HOURS, "mode"),
+            ("hybrid", [], "hours"),
+            ("hybrid", WEEKLY_HOURS, None),
+        ],
+    )
+    def test_coach_settings_explains_why_not_listed(
+        self, client, mode, windows, notice
+    ):
+        _offer(plan=False)
+        coach = _plan(_get_coach(), mode=mode, windows=windows)
+        UserDataConsent.objects.filter(user=coach.user).update(
+            crushlu_consent_given=True
+        )
+        client.force_login(coach.user)
+
+        body = _body(client.get("/en/coach/settings/"))
+
+        if notice:
+            assert f'data-coach-coaching-not-ready="{notice}"' in body
+        else:
+            assert "data-coach-coaching-not-ready" not in body

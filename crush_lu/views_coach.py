@@ -837,6 +837,7 @@ def coach_settings(request):
         "form": form,
         **_availability_context(coach),
         "coaching_offers": coaching_offers,
+        "coaching_ready": coach.has_coaching_planning,
         "my_coaching_offer_ids": set(
             coach.coaching_offers.values_list("pk", flat=True)
         ),

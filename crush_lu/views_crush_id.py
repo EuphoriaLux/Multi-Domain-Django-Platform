@@ -373,15 +373,17 @@ def _upcoming_coaching_workshops(user):
 
 
 def _visible_offers_with_coaches():
-    """Visible offers, each with ``active_coaches`` (active, not away)."""
+    """Visible offers, each with ``active_coaches``: the coaches a member can
+    book (active, not away, hybrid or booking mode, with weekly hours)."""
     from django.db.models import Prefetch
 
-    from crush_lu.models import CoachingOffer, CrushCoach
+    from crush_lu.models import CoachingOffer
+    from crush_lu.models.coaching import bookable_coaches
 
     return CoachingOffer.objects.visible().prefetch_related(
         Prefetch(
             "coaches",
-            queryset=CrushCoach.objects.filter(is_active=True, is_away=False)
+            queryset=bookable_coaches()
             .select_related("user")
             .order_by("user__first_name"),
             to_attr="active_coaches",

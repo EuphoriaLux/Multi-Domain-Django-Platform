@@ -149,6 +149,17 @@ class Command(BaseCommand):
             verb = "Created" if created else "Updated"
             self.stdout.write(f"  {verb} workshop: {event.title} (id {event.pk})")
 
+        for coach in dict.fromkeys(coaches):
+            if not coach.has_coaching_planning:
+                name = coach.user.first_name or coach.user.username
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  {name} is not listed on /coaching/ yet: set "
+                        "Hybrid or Booking-first and add weekly hours in "
+                        "Coach Settings."
+                    )
+                )
+
         self.stdout.write(
             self.style.SUCCESS(
                 "Done. Check /coaching/ (COACHING_OFFERS_ENABLED must be on for "

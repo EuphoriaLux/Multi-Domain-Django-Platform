@@ -50051,3 +50051,11 @@ msgstr "Jours"
 
 msgid "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them."
 msgstr "Choisis un ou plusieurs jours, puis les horaires, et appuie sur Ajouter. Le mode « réservation d’abord » demande au moins un créneau. Le mode spontané les ignore seulement pour les appels de vérification, les séances de coaching les utilisent toujours."
+
+# Coaching: only coaches with a planning
+
+msgid "Members can't book you for coaching yet: coaching sessions are for coaches who plan their week. Switch to Hybrid or Booking-first and add your weekly hours. In Spontaneous mode you keep calling members yourself."
+msgstr "Les membres ne peuvent pas encore réserver de coaching avec toi : les séances de coaching sont pour les coachs qui planifient leur semaine. Passe en mode Hybrid ou Booking-first et ajoute tes horaires de la semaine. En mode Spontané, tu continues d’appeler les membres toi-même."
+
+msgid "Members can't book you for coaching yet: add your weekly hours above."
+msgstr "Les membres ne peuvent pas encore réserver de coaching avec toi : ajoute tes horaires de la semaine ci-dessus."

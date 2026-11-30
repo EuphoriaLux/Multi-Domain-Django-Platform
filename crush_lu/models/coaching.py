@@ -21,16 +21,36 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+# Working modes in which a coach plans their week (Tom, 2026-11-30).
+# Spontaneous coaches only call members on their own, so they never appear
+# on the Coaching page.
+COACHING_WORKING_MODES = ("hybrid", "booking")
+
+
+def bookable_coaches():
+    """Coaches a member can book a 1:1 coaching session with.
+
+    Active, not away, in hybrid or booking-first mode and with at least one
+    weekly hours window. Same rule as ``CrushCoach.has_coaching_planning``.
+    """
+    from crush_lu.models import CrushCoach
+
+    return (
+        CrushCoach.objects.filter(
+            is_active=True,
+            is_away=False,
+            working_mode__in=COACHING_WORKING_MODES,
+        )
+        .exclude(availability_windows__isnull=True)
+        .exclude(availability_windows=[])
+    )
+
 
 class CoachingOfferQuerySet(models.QuerySet):
     def visible(self):
-        """Offers a member may see: switched on, with at least one active coach."""
-        from crush_lu.models import CrushCoach
-
-        active_coach = CrushCoach.objects.filter(
-            is_active=True, coaching_offers=models.OuterRef("pk")
-        )
-        return self.filter(is_active=True).filter(models.Exists(active_coach))
+        """Offers a member may see: switched on, with at least one bookable coach."""
+        coach = bookable_coaches().filter(coaching_offers=models.OuterRef("pk"))
+        return self.filter(is_active=True).filter(models.Exists(coach))
 
 
 class CoachingOffer(models.Model):
