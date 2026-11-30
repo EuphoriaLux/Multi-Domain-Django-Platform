@@ -1,9 +1,11 @@
-"""Coaching offers on /coaching/, step 1: model, admin and the listing.
+"""Coaching offers on /coaching/: model, admin, listing and access.
 
-Tom, 2026-11-29: staff create offers in the admin, one coach at a time.
-Members keep the "coming in 2027" teaser until COACHING_OFFERS_ENABLED is on;
-staff see the offers page before that so they can check it. Workshops are
-events with the ``coaching_workshop`` type.
+Tom, 2026-11-29: staff create offers in the admin. 2026-11-30: several
+coaches can give the same offer (coaches tick theirs in Coach Settings), and
+only Premium members see Coaching. Everyone else gets the "coming in 2027"
+teaser while COACHING_OFFERS_ENABLED is off, then a "part of Crush Premium"
+page. Staff always see the offers. Workshops are events with the
+``coaching_workshop`` type.
 
 Literal ``/en/...`` paths; testserver resolves to crush.lu.
 """
@@ -21,7 +23,7 @@ from django.utils import timezone
 
 from crush_lu.models import CoachingOffer, MeetupEvent
 from crush_lu.models.profiles import UserDataConsent
-from crush_lu.tests.test_crush_connect import _get_coach
+from crush_lu.tests.test_crush_connect import _get_coach, _login_eligible, _make_user
 from hub.models import OFFER_EVENT_TYPE_CHOICES
 
 pytestmark = pytest.mark.urls("azureproject.urls_crush")
@@ -39,9 +41,8 @@ def _body(resp):
     return html.unescape(resp.content.decode())
 
 
-def _offer(**kwargs):
+def _offer(coaches=None, **kwargs):
     defaults = {
-        "coach": _get_coach(),
         "title": "Profile review call",
         "description": "We look at your profile together.",
         "format": CoachingOffer.Format.VIDEO,
@@ -51,7 +52,30 @@ def _offer(**kwargs):
         "is_active": True,
     }
     defaults.update(kwargs)
-    return CoachingOffer.objects.create(**defaults)
+    offer = CoachingOffer.objects.create(**defaults)
+    offer.coaches.set(coaches if coaches is not None else [_get_coach()])
+    return offer
+
+
+def _second_coach(first_name="Sarah", is_active=True):
+    from crush_lu.models import CrushCoach
+
+    user = User.objects.create_user(
+        username=f"coach_{first_name.lower()}", first_name=first_name
+    )
+    return CrushCoach.objects.create(user=user, is_active=is_active)
+
+
+def _premium_member(client, username="premium_member"):
+    user = _make_user(username=username, premium=True)
+    _login_eligible(client, user)
+    return user
+
+
+def _free_member(client, username="free_member"):
+    user = _make_user(username=username, premium=False)
+    _login_eligible(client, user)
+    return user
 
 
 def _workshop(**kwargs):
@@ -96,12 +120,12 @@ class TestModel:
 @pytest.mark.django_db
 class TestModelValidation:
     def test_share_above_100_refused_by_validation(self):
-        offer = CoachingOffer(coach=_get_coach(), title="x", coach_share_percent=101)
+        offer = CoachingOffer(title="x", coach_share_percent=101)
         with pytest.raises(ValidationError):
             offer.full_clean()
 
     def test_duration_out_of_range_refused_by_validation(self):
-        offer = CoachingOffer(coach=_get_coach(), title="x", duration_minutes=5)
+        offer = CoachingOffer(title="x", duration_minutes=5)
         with pytest.raises(ValidationError):
             offer.full_clean()
 
@@ -112,13 +136,17 @@ class TestModelValidation:
     def test_visible_needs_active_offer_and_active_coach(self):
         shown = _offer(title="Shown")
         _offer(title="Switched off", is_active=False)
-        other_user = User.objects.create_user(username="away_coach")
-        from crush_lu.models import CrushCoach
-
-        inactive_coach = CrushCoach.objects.create(user=other_user, is_active=False)
-        _offer(title="Inactive coach", coach=inactive_coach)
+        inactive_coach = _second_coach("Away", is_active=False)
+        _offer(title="Inactive coach", coaches=[inactive_coach])
+        _offer(title="No coach", coaches=[])
 
         assert list(CoachingOffer.objects.visible()) == [shown]
+
+    def test_offer_has_several_coaches_listed_once(self):
+        offer = _offer(coaches=[_get_coach(), _second_coach()])
+
+        assert offer.coaches.count() == 2
+        assert list(CoachingOffer.objects.visible()) == [offer]
 
 
 @pytest.mark.django_db
@@ -144,7 +172,34 @@ class TestCoachingPage:
         assert "data-coaching-staff-preview" in body
         assert "Profile review call" in body
 
-    def test_offers_listed_when_switched_on(self, client, offers_on):
+    def test_free_member_sees_premium_page_when_switched_on(self, client, offers_on):
+        _offer()
+        _free_member(client)
+
+        body = _body(client.get(URL))
+
+        assert "data-coaching-premium-only" in body
+        assert "Profile review call" not in body
+        assert "/en/membership/" in body
+
+    def test_anonymous_sees_premium_page_when_switched_on(self, client, offers_on):
+        _offer()
+        body = _body(client.get(URL))
+
+        assert "data-coaching-premium-only" in body
+        assert "Profile review call" not in body
+
+    def test_premium_member_keeps_teaser_while_switched_off(self, client):
+        _offer()
+        _premium_member(client)
+
+        body = _body(client.get(URL))
+
+        assert "data-coaching-soon" in body
+        assert "Profile review call" not in body
+
+    def test_offers_listed_for_premium_when_switched_on(self, client, offers_on):
+        _premium_member(client)
         _offer(title="Profile review call", price=Decimal("35.00"), sort_order=2)
         _offer(
             title="Free intro call",
@@ -165,17 +220,27 @@ class TestCoachingPage:
         assert "15 min" in body
         assert "Booking opens soon" in body
 
-    def test_anonymous_sees_coach_initial_not_private_photo(self, client, offers_on):
-        coach = _get_coach()
-        coach.photo = "coaches/test.jpg"
-        coach.save(update_fields=["photo"])
-        _offer(coach=coach)
+    def test_every_active_coach_of_an_offer_is_shown(self, client, offers_on):
+        _premium_member(client)
+        offer = _offer(
+            coaches=[
+                _get_coach(),
+                _second_coach("Sarah"),
+                _second_coach("Gone", is_active=False),
+            ]
+        )
 
         body = _body(client.get(URL))
 
-        assert f"/media/coach/{coach.id}/" not in body
+        assert body.count('data-coaching-offer="') == 1
+        coach_ids = {c.pk for c in offer.coaches.filter(is_active=True)}
+        for pk in coach_ids:
+            assert f'data-coaching-offer-coach="{pk}"' in body
+        assert "Sarah" in body
+        assert "Gone" not in body
 
     def test_upcoming_workshops_listed(self, client, offers_on):
+        _premium_member(client)
         _workshop(title="First date workshop")
         _workshop(title="Past workshop", date_time=timezone.now() - timedelta(days=3))
         _workshop(title="Cancelled workshop", is_cancelled=True)
@@ -194,12 +259,14 @@ class TestCoachingPage:
             assert hidden not in body
 
     def test_empty_state(self, client, offers_on):
+        _premium_member(client)
         body = _body(client.get(URL))
 
         assert "No coaching sessions are open yet" in body
         assert "No workshop is planned right now" in body
 
     def test_german_page_renders(self, client, offers_on):
+        _premium_member(client)
         _offer(price=Decimal("35.00"))
         body = _body(client.get("/de/coaching/"))
 
@@ -242,7 +309,76 @@ class TestSeedCommand:
         call_command("seed_coaching_samples")
 
         assert CoachingOffer.objects.visible().count() == 3
+        assert CoachingOffer.objects.get(title="Free intro call").coaches.count() == 1
         assert CoachingOffer.objects.filter(price=0).count() == 1
         workshop = MeetupEvent.objects.get(event_type="coaching_workshop")
         assert workshop.is_published
         assert workshop.coaches.count() == 1
+
+
+@pytest.mark.django_db
+class TestCoachSettings:
+    def _coach_client(self, client):
+        coach = _get_coach()
+        coach.user.set_password("pw12345!")
+        coach.user.save()
+        UserDataConsent.objects.filter(user=coach.user).update(
+            crushlu_consent_given=True
+        )
+        client.force_login(coach.user)
+        return coach
+
+    def _post(self, client, coach, offer_ids):
+        return client.post(
+            "/en/coach/settings/",
+            {
+                "working_mode": coach.working_mode,
+                "max_active_reviews": coach.max_active_reviews,
+                "coaching_offers_shown": "1",
+                "coaching_offers": [str(pk) for pk in offer_ids],
+            },
+        )
+
+    def test_coach_ticks_the_offers_they_give(self, client):
+        coach = self._coach_client(client)
+        given = _offer(title="Given", coaches=[])
+        dropped = _offer(title="Dropped", coaches=[coach])
+        switched_off = _offer(title="Switched off", is_active=False, coaches=[coach])
+
+        body = _body(client.get("/en/coach/settings/"))
+        assert "data-coach-coaching-offers" in body
+        assert "Switched off" not in body
+
+        resp = self._post(client, coach, [given.pk])
+        assert resp.status_code == 302, resp.content[:500]
+
+        assert coach in given.coaches.all()
+        assert coach not in dropped.coaches.all()
+        # Offers staff switched off are not on the form, so stay untouched.
+        assert coach in switched_off.coaches.all()
+
+    def test_other_coaches_are_kept(self, client):
+        coach = self._coach_client(client)
+        sarah = _second_coach()
+        offer = _offer(coaches=[coach, sarah])
+
+        self._post(client, coach, [])
+
+        assert list(offer.coaches.all()) == [sarah]
+
+
+@pytest.mark.django_db
+def test_migration_copies_the_single_coach():
+    """0310 moved each offer's coach into ``coaches`` (kept as legacy_coach)."""
+    from importlib import import_module
+
+    migration = import_module("crush_lu.migrations.0310_coaching_offer_many_coaches")
+    from django.apps import apps
+
+    coach = _get_coach()
+    offer = CoachingOffer.objects.create(title="Old offer")
+    CoachingOffer.objects.filter(pk=offer.pk).update(legacy_coach=coach)
+
+    migration.copy_coach_to_coaches(apps, None)
+
+    assert list(offer.coaches.all()) == [coach]

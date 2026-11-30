@@ -1,0 +1,18 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Coaching - Crush.lu" %}{% endblock %}
+{% block mobile_page_title %}{% trans "Coaching" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10 text-center space-y-4" data-coaching-premium-only>
+    <span class="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">{% trans "Crush Premium" %}</span>
+    <h1 class="text-3xl font-bold dark:text-white">{% trans "Crush Coaching" %}</h1>
+    <p class="text-gray-600 dark:text-gray-300">{% trans "One-to-one sessions and workshops with our coaches are part of Crush Premium." %}</p>
+    <p class="text-gray-500 dark:text-gray-400 text-sm">{% trans "Go Premium to see the coaching sessions and book one with a coach." %}</p>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+        <a href="{% url 'crush_lu:membership' %}" class="btn-crush-primary inline-flex items-center gap-2 px-5 py-2">{% trans "Discover Crush Premium" %}</a>
+        <a href="{% url 'crush_lu:event_list' %}" class="text-sm font-semibold text-crush-purple hover:underline">{% trans "Browse Events" %}</a>
+    </div>
+</div>
+{% endblock %}

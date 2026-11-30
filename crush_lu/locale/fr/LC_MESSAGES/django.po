@@ -49916,9 +49916,6 @@ msgstr "Apportez un téléphone chargé. Après votre enregistrement par le coac
 
 # Coaching offers (/coaching/)
 
-msgid "Preview: only staff see this page. Members still see the “coming soon” page until coaching offers are switched on."
-msgstr "Aperçu : seule l’équipe voit cette page. Les membres voient toujours la page « bientôt disponible » tant que les offres de coaching ne sont pas activées."
-
 msgid "Get ready for dating with a coach"
 msgstr "Préparez-vous aux rencontres avec un coach"
 
@@ -49953,3 +49950,29 @@ msgstr "Atelier de coaching"
 msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Atelier de coaching amoureux"
+
+# Coaching: several coaches per offer, Premium only
+
+msgid "Staff preview: members see this page only with Crush Premium, once coaching offers are switched on."
+msgstr "Aperçu pour l’équipe : les membres ne voient cette page qu’avec Crush Premium, une fois les offres de coaching activées."
+
+msgid "With"
+msgstr "Avec"
+
+msgid "Crush Premium"
+msgstr "Crush Premium"
+
+msgid "One-to-one sessions and workshops with our coaches are part of Crush Premium."
+msgstr "Les séances en tête-à-tête et les ateliers avec nos coachs font partie de Crush Premium."
+
+msgid "Go Premium to see the coaching sessions and book one with a coach."
+msgstr "Passez à Premium pour voir les séances de coaching et en réserver une avec un coach."
+
+msgid "Discover Crush Premium"
+msgstr "Découvrir Crush Premium"
+
+msgid "Coaching sessions you give"
+msgstr "Séances de coaching que tu proposes"
+
+msgid "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one."
+msgstr "Coche les séances en tête-à-tête que tu veux proposer. Les membres Premium te voient sur la page Coaching pour chacune."

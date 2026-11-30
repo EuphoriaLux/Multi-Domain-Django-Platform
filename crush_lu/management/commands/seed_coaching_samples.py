@@ -1,7 +1,8 @@
 """Seed sample coaching offers and a workshop on test.crush.lu (staging only).
 
 Thread "Build coaching offers on crush.lu" (2026-11-29): the same sample data
-as the PR screenshots, so /coaching/ can be checked on staging. Uses the
+as the PR screenshots, so /coaching/ can be checked on staging. Two of the
+three offers are given by both coaches (several coaches per offer). Uses the
 staging database's own active coaches (the first two, or the ones named with
 --coach). Idempotent: running it again updates the samples in place.
 
@@ -19,9 +20,9 @@ from django.utils import timezone
 from crush_lu.services.staging_playground import playground_enabled
 
 OFFERS = (
-    # (coach index, title, description, format, minutes, price, share %)
+    # (coach indexes, title, description, format, minutes, price, share %)
     (
-        0,
+        (0, 1),
         "Free intro call",
         "15 minutes to get to know each other and see how a coach can help you.",
         "video",
@@ -30,7 +31,7 @@ OFFERS = (
         0,
     ),
     (
-        1,
+        (1,),
         "Profile review",
         "We go through your photos and your profile text together and make "
         "them stand out.",
@@ -40,7 +41,7 @@ OFFERS = (
         60,
     ),
     (
-        0,
+        (0, 1),
         "First date coaching",
         "Before your next date: what to say, where to go, how to relax. In "
         "person in Luxembourg City.",
@@ -90,11 +91,11 @@ class Command(BaseCommand):
         if not coaches:
             raise CommandError("No active coach found on this database.")
         if len(coaches) == 1:
-            coaches.append(coaches[0])
+            coaches.append(coaches[0])  # one coach gives every sample offer
 
         with transaction.atomic():
             for order, (
-                idx,
+                indexes,
                 title,
                 description,
                 fmt,
@@ -105,7 +106,6 @@ class Command(BaseCommand):
                 offer, created = CoachingOffer.objects.update_or_create(
                     title=title,
                     defaults={
-                        "coach": coaches[idx],
                         "description": description,
                         "format": fmt,
                         "duration_minutes": minutes,
@@ -115,8 +115,15 @@ class Command(BaseCommand):
                         "sort_order": order,
                     },
                 )
+                offer.coaches.set({coaches[i] for i in indexes})
+                names = ", ".join(
+                    sorted(
+                        c.user.first_name or c.user.username
+                        for c in offer.coaches.all()
+                    )
+                )
                 verb = "Created" if created else "Updated"
-                self.stdout.write(f"  {verb} offer: {offer}")
+                self.stdout.write(f"  {verb} offer: {offer} ({names})")
 
             start = (timezone.now() + timedelta(days=12)).replace(
                 hour=18, minute=30, second=0, microsecond=0

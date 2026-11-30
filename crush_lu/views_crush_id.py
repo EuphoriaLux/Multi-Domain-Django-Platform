@@ -323,13 +323,29 @@ def crush_id_data(request):
     return _edit_profile_section(request, section="account", sub="danger")
 
 
-def coaching_offers_visible(user):
-    """Members see offers once COACHING_OFFERS_ENABLED is on; staff always."""
+def _has_active_premium(user):
+    if not user.is_authenticated:
+        return False
+    profile = getattr(user, "crushprofile", None)
+    return bool(profile and profile.has_active_premium)
+
+
+def coaching_access(user):
+    """Who sees what on /coaching/ (Tom, 2026-11-29/30).
+
+    - "offers": staff always (preview), Premium members once
+      COACHING_OFFERS_ENABLED is on.
+    - "premium_only": switched on, but not Premium: Coaching is part of
+      Crush Premium, so the offers stay hidden.
+    - "soon": switched off: the "coming in 2027" teaser.
+    """
     from django.conf import settings
 
-    if getattr(settings, "COACHING_OFFERS_ENABLED", False):
-        return True
-    return bool(user.is_authenticated and user.is_staff)
+    if user.is_authenticated and user.is_staff:
+        return "offers"
+    if not getattr(settings, "COACHING_OFFERS_ENABLED", False):
+        return "soon"
+    return "offers" if _has_active_premium(user) else "premium_only"
 
 
 def _upcoming_coaching_workshops(user):
@@ -357,21 +373,35 @@ def _upcoming_coaching_workshops(user):
 
 
 def coaching_coming_soon(request):
-    """/coaching/: the coaching offers, or the 2027 teaser while switched off."""
+    """/coaching/: the offers for Premium members, otherwise a teaser."""
     from django.conf import settings
 
-    if not coaching_offers_visible(request.user):
+    access = coaching_access(request.user)
+    if access == "soon":
         return render(request, "crush_lu/crush_id/coaching_soon.html")
+    if access == "premium_only":
+        return render(request, "crush_lu/crush_id/coaching_premium_only.html")
 
-    from crush_lu.models import CoachingOffer
+    from django.db.models import Prefetch
 
-    offers = CoachingOffer.objects.visible().select_related("coach__user")
+    from crush_lu.models import CoachingOffer, CrushCoach
+
+    offers = CoachingOffer.objects.visible().prefetch_related(
+        Prefetch(
+            "coaches",
+            queryset=CrushCoach.objects.filter(is_active=True)
+            .select_related("user")
+            .order_by("user__first_name"),
+            to_attr="active_coaches",
+        )
+    )
     return render(
         request,
         "crush_lu/crush_id/coaching.html",
         {
             "offers": offers,
             "workshops": _upcoming_coaching_workshops(request.user),
-            "staff_preview": not getattr(settings, "COACHING_OFFERS_ENABLED", False),
+            "staff_preview": not getattr(settings, "COACHING_OFFERS_ENABLED", False)
+            or not _has_active_premium(request.user),
         },
     )

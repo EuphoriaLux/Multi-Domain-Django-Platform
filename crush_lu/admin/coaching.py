@@ -1,6 +1,7 @@
 """Coach Panel admin for coaching offers (/coaching/).
 
-Staff create offers here, one coach at a time (Tom, 2026-11-29). An offer
+Staff create offers here and pick the coaches who give each one (Tom,
+2026-11-29/30); coaches can also tick their offers in Coach Settings. An offer
 goes live on the Coaching page once "Is active" is ticked and
 COACHING_OFFERS_ENABLED is on; staff see the page with the switch off.
 """
@@ -14,7 +15,7 @@ from azureproject.admin_translation_mixin import AutoTranslateMixin
 class CoachingOfferAdmin(AutoTranslateMixin, TranslationAdmin):
     list_display = (
         "title",
-        "coach",
+        "coach_names",
         "format",
         "duration_minutes",
         "price",
@@ -23,17 +24,17 @@ class CoachingOfferAdmin(AutoTranslateMixin, TranslationAdmin):
         "sort_order",
     )
     list_editable = ("is_active", "sort_order")
-    list_filter = ("is_active", "format", "coach")
+    list_filter = ("is_active", "format", "coaches")
     search_fields = (
         "title",
         "description",
-        "coach__user__first_name",
-        "coach__user__username",
+        "coaches__user__first_name",
+        "coaches__user__username",
     )
-    autocomplete_fields = ["coach"]
+    filter_horizontal = ("coaches",)
     readonly_fields = ("coach_share_amount", "created_at", "updated_at")
     fieldsets = (
-        (None, {"fields": ("coach", "title", "description")}),
+        (None, {"fields": ("title", "description", "coaches")}),
         ("Session", {"fields": ("format", "duration_minutes")}),
         (
             "Price",
@@ -52,5 +53,12 @@ class CoachingOfferAdmin(AutoTranslateMixin, TranslationAdmin):
             return "-"
         return obj.coach_share_amount
 
+    @admin.display(description="Coaches")
+    def coach_names(self, obj):
+        return (
+            ", ".join(c.user.first_name or c.user.username for c in obj.coaches.all())
+            or "-"
+        )
+
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("coach__user")
+        return super().get_queryset(request).prefetch_related("coaches__user")

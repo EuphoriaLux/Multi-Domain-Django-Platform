@@ -810,10 +810,23 @@ def coach_settings(request):
     """Render and update the coach's hybrid-review preferences."""
     coach = request.coach
 
+    from crush_lu.models import CoachingOffer
+
+    # Offers staff switched on; the coach ticks the ones they give
+    # (Tom, 2026-11-30). Switched-off offers keep their coaches untouched.
+    coaching_offers = list(CoachingOffer.objects.filter(is_active=True))
+
     if request.method == "POST":
         form = CoachSettingsForm(request.POST, instance=coach)
         if form.is_valid():
             form.save()
+            if request.POST.get("coaching_offers_shown"):
+                picked = set(request.POST.getlist("coaching_offers"))
+                for offer in coaching_offers:
+                    if str(offer.pk) in picked:
+                        offer.coaches.add(coach)
+                    else:
+                        offer.coaches.remove(coach)
             messages.success(request, _("Settings updated."))
             return redirect("crush_lu:coach_settings")
     else:
@@ -824,6 +837,10 @@ def coach_settings(request):
         "form": form,
         "availability_windows": coach.availability_windows or [],
         "day_choices": DAY_CHOICES,
+        "coaching_offers": coaching_offers,
+        "my_coaching_offer_ids": set(
+            coach.coaching_offers.values_list("pk", flat=True)
+        ),
     }
     return render(request, "crush_lu/coach_settings.html", context)
 

@@ -49803,9 +49803,6 @@ msgstr "Bring ein geladenes Handy mit. Nachdem dich der Coach eingecheckt hat, b
 
 # Coaching offers (/coaching/)
 
-msgid "Preview: only staff see this page. Members still see the “coming soon” page until coaching offers are switched on."
-msgstr "Vorschau: Nur das Team sieht diese Seite. Mitglieder sehen weiter die „Demnächst“-Seite, bis die Coaching-Angebote eingeschaltet sind."
-
 msgid "Get ready for dating with a coach"
 msgstr "Mit einem Coach bereit fürs Dating"
 
@@ -49840,3 +49837,29 @@ msgstr "Coaching-Workshop"
 msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Dating-Coaching-Workshop"
+
+# Coaching: several coaches per offer, Premium only
+
+msgid "Staff preview: members see this page only with Crush Premium, once coaching offers are switched on."
+msgstr "Vorschau für das Team: Mitglieder sehen diese Seite nur mit Crush Premium, sobald die Coaching-Angebote eingeschaltet sind."
+
+msgid "With"
+msgstr "Mit"
+
+msgid "Crush Premium"
+msgstr "Crush Premium"
+
+msgid "One-to-one sessions and workshops with our coaches are part of Crush Premium."
+msgstr "Einzelgespräche und Workshops mit unseren Coaches sind Teil von Crush Premium."
+
+msgid "Go Premium to see the coaching sessions and book one with a coach."
+msgstr "Werde Premium-Mitglied, um die Coaching-Termine zu sehen und einen bei einem Coach zu buchen."
+
+msgid "Discover Crush Premium"
+msgstr "Crush Premium entdecken"
+
+msgid "Coaching sessions you give"
+msgstr "Coaching-Termine, die du anbietest"
+
+msgid "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one."
+msgstr "Hake die Einzeltermine an, die du anbieten möchtest. Premium-Mitglieder sehen dich bei jedem davon auf der Coaching-Seite."

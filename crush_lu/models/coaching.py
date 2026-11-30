@@ -1,12 +1,14 @@
 """Coaching offers: what a member can book with a coach on /coaching/.
 
 Coaching is the third product line beside Events and Crush Connect (thread
-"Build coaching offers on crush.lu", 2026-11-29). An offer is one bookable
-1:1 session with one coach: video, phone or in person, a length and a price.
-A price of zero is allowed, so a free intro call is just another offer.
+"Build coaching offers on crush.lu", 2026-11-29). An offer is one kind of
+bookable 1:1 session: video, phone or in person, a length and a price. A
+price of zero is allowed, so a free intro call is just another offer.
 
-Staff create offers in the admin, one coach at a time (Tom, 2026-11-29);
-coaches editing their own offers comes later. Booking and Mollie payment are
+Staff create the offers in the admin (Tom, 2026-11-29). Several coaches can
+give the same offer (Tom, 2026-11-30): staff assign them, and each coach can
+tick the offers they give in Coach Settings. Only members with an active
+Premium membership see Coaching. Booking and Mollie payment are
 the next step: until then /coaching/ only lists the offers, behind
 ``COACHING_OFFERS_ENABLED``. Group workshops are not offers: they are events
 with the ``coaching_workshop`` type, so seats, payment and door check-in work
@@ -22,8 +24,13 @@ from django.utils.translation import gettext_lazy as _
 
 class CoachingOfferQuerySet(models.QuerySet):
     def visible(self):
-        """Offers a member may see: switched on, with an active coach."""
-        return self.filter(is_active=True, coach__is_active=True)
+        """Offers a member may see: switched on, with at least one active coach."""
+        from crush_lu.models import CrushCoach
+
+        active_coach = CrushCoach.objects.filter(
+            is_active=True, coaching_offers=models.OuterRef("pk")
+        )
+        return self.filter(is_active=True).filter(models.Exists(active_coach))
 
 
 class CoachingOffer(models.Model):
@@ -37,14 +44,24 @@ class CoachingOffer(models.Model):
 
     objects = CoachingOfferQuerySet.as_manager()
 
-    # PROTECT: once bookings and payments point at an offer, deleting the
-    # coach must not take the offer (and what was sold) with it. Switch the
-    # offer off instead.
-    coach = models.ForeignKey(
+    coaches = models.ManyToManyField(
         "crush_lu.CrushCoach",
-        on_delete=models.PROTECT,
+        blank=True,
         related_name="coaching_offers",
-        help_text=_("The coach who gives this session"),
+        help_text=_("Coaches who give this session"),
+    )
+    # Replaced by ``coaches`` (2026-11-30); copied there by migration 0310.
+    # Kept nullable for one release because production already ran the
+    # release that reads it: a rollback re-swap must still find the column.
+    # Drop it in a later migration. Do not read it.
+    legacy_coach = models.ForeignKey(
+        "crush_lu.CrushCoach",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="coach_id",
+        related_name="+",
+        editable=False,
     )
     title = models.CharField(
         max_length=120,
@@ -111,7 +128,7 @@ class CoachingOffer(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.title} ({self.coach})"
+        return self.title
 
     @property
     def is_free(self):
