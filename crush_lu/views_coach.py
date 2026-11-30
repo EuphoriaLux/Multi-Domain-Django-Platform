@@ -1573,7 +1573,9 @@ def coach_unverified_log_call(request, profile_id):
     Works for members with no submission (most of the queue since the
     verification pivot), so the attempt hangs on the profile itself.
     """
-    from django.utils.http import url_has_allowed_host_and_scheme
+    from urllib.parse import urlencode, urlsplit
+
+    from django.http import QueryDict
 
     coach = request.coach
     profile = get_object_or_404(
@@ -1603,12 +1605,17 @@ def coach_unverified_log_call(request, profile_id):
     else:
         return HttpResponse(status=400)
 
-    next_url = request.POST.get("next") or ""
-    if not url_has_allowed_host_and_scheme(
-        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        next_url = reverse("crush_lu:coach_unverified_profiles")
-    return redirect(next_url)
+    # Back to the queue with the same filters. Only the query string of
+    # ``next`` is kept, re-encoded onto our own path, so no host or path from
+    # the form can be redirected to.
+    back = reverse("crush_lu:coach_unverified_profiles")
+    params = QueryDict(urlsplit(request.POST.get("next") or "").query)
+    allowed = {
+        k: params[k] for k in ("q", "status", "signal", "sort", "page") if params.get(k)
+    }
+    if allowed:
+        back = f"{back}?{urlencode(allowed)}"
+    return redirect(back)
 
 
 @coach_required
