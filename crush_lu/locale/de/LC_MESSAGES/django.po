@@ -49946,3 +49946,6 @@ msgstr "Mitglieder können dich noch nicht für ein Coaching buchen: Coaching-Si
 
 msgid "Members can't book you for coaching yet: add your weekly hours above."
 msgstr "Mitglieder können dich noch nicht für ein Coaching buchen: Trage oben deine Wochenzeiten ein."
+
+msgid "Coaching workshops are part of Crush Premium."
+msgstr "Coaching-Workshops sind Teil von Crush Premium."

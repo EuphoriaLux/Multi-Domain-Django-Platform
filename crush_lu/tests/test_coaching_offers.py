@@ -21,7 +21,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from crush_lu.models import CoachingOffer, MeetupEvent
+from crush_lu.models import CoachingOffer, EventRegistration, MeetupEvent
 from crush_lu.models.profiles import UserDataConsent
 from crush_lu.tests.test_crush_connect import _get_coach, _login_eligible, _make_user
 from hub.models import OFFER_EVENT_TYPE_CHOICES
@@ -524,3 +524,49 @@ class TestCoachPlanning:
             assert f'data-coach-coaching-not-ready="{notice}"' in body
         else:
             assert "data-coach-coaching-not-ready" not in body
+
+
+@pytest.mark.django_db
+class TestWorkshopsPremiumOnly:
+    """Coaching workshops are Premium only, like 1:1 sessions (Tom, 2026-11-30)."""
+
+    def test_hidden_from_event_list_for_free_member(self, client, offers_on):
+        _workshop(title="Confident first dates")
+        _free_member(client)
+
+        body = _body(client.get("/en/events/"))
+
+        assert "Confident first dates" not in body
+
+    def test_listed_for_premium_member(self, client, offers_on):
+        _workshop(title="Confident first dates")
+        _premium_member(client)
+
+        body = _body(client.get("/en/events/"))
+
+        assert "Confident first dates" in body
+
+    def test_detail_redirects_free_member_to_coaching(self, client, offers_on):
+        event = _workshop()
+        _free_member(client)
+
+        resp = client.get(f"/en/events/{event.pk}/")
+
+        assert resp.status_code == 302
+        assert resp["Location"].endswith("/coaching/")
+
+    def test_free_member_cannot_register(self, client, offers_on):
+        event = _workshop()
+        user = _free_member(client)
+
+        resp = client.post(f"/en/events/{event.pk}/register/")
+
+        assert resp.status_code == 302
+        assert resp["Location"].endswith("/coaching/")
+        assert not EventRegistration.objects.filter(event=event, user=user).exists()
+
+    def test_not_in_sitemap(self):
+        from crush_lu.sitemaps import CrushEventSitemap
+
+        workshop = _workshop()
+        assert workshop not in list(CrushEventSitemap().items())

@@ -509,8 +509,32 @@ _LIST_CARD_STATUS_TONES = {
 }
 
 
+COACHING_WORKSHOP = "coaching_workshop"
+
+
+def can_join_coaching_workshops(user):
+    """Coaching workshops are Premium only, like 1:1 sessions (Tom, 2026-11-30).
+
+    Same rule as the /coaching/ page: staff always, Premium members once
+    coaching offers are switched on.
+    """
+    from crush_lu.views_crush_id import coaching_access
+
+    return coaching_access(user) == "offers"
+
+
 def _filter_private_events(events, user):
-    """Filter out private invitation events unless user is invited."""
+    """Filter out events this user may not see.
+
+    Private invitation events unless the user is invited, and coaching
+    workshops unless the user may join them (Premium only).
+    """
+    events = list(events)
+    if any(e.event_type == COACHING_WORKSHOP for e in events) and (
+        not can_join_coaching_workshops(user)
+    ):
+        events = [e for e in events if e.event_type != COACHING_WORKSHOP]
+
     if not user.is_authenticated:
         return [e for e in events if not e.is_private_invitation]
 
@@ -1331,6 +1355,14 @@ def event_detail(request, event_id):
             messages.error(request, _("This event is by invitation only."))
             return redirect("crush_lu:event_list")
 
+    # Coaching workshops are Premium only; /coaching/ explains Premium.
+    if (
+        event.event_type == COACHING_WORKSHOP
+        and not registration
+        and not can_join_coaching_workshops(request.user)
+    ):
+        return redirect("crush_lu:coaching")
+
     # Fetch user profile for template display logic
     user_profile = None
     if request.user.is_authenticated:
@@ -1774,6 +1806,12 @@ def event_calendar_download(request, event_id):
 def event_register(request, event_id):
     """Register for an event - bypasses approval for invited guests"""
     event = get_object_or_404(MeetupEvent, id=event_id)
+
+    if event.event_type == COACHING_WORKSHOP and not can_join_coaching_workshops(
+        request.user
+    ):
+        messages.error(request, _("Coaching workshops are part of Crush Premium."))
+        return redirect("crush_lu:coaching")
 
     # FOR PRIVATE INVITATION EVENTS: Bypass normal profile approval flow
     if event.is_private_invitation:
