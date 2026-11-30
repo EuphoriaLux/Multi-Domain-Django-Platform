@@ -210,6 +210,31 @@ class TestMemberLive:
         presentation.save(update_fields=["status"])
         assert not svc.is_presented_to(caller, anna.pk)
 
+    def test_candidate_who_withdraws_consent_is_no_longer_shown(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        presentation = self._live(coach, caller, anna)
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+        assert svc.is_presented_to(caller, anna.pk)
+
+        anna.crush_connect_membership.photo_share_consent = False
+        anna.crush_connect_membership.save()
+
+        assert not svc.is_presented_to(caller, anna.pk)
+        body = _client(caller).get("/en/id/live/card/").content.decode()
+        assert "data-member-live-unavailable" in body
+        assert f'data-member-live-card="{anna.pk}"' not in body
+
+    def test_candidate_who_blocks_the_member_is_no_longer_shown(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        presentation = self._live(coach, caller, anna)
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+
+        UserBlock.objects.create(blocker=anna, blocked=caller)
+
+        assert not svc.is_presented_to(caller, anna.pk)
+
     def test_presentation_expires_on_its_own(self, caller, coach):
         anna = _member("anna", born=_years_old(29))
         presentation = self._live(coach, caller, anna)

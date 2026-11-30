@@ -206,13 +206,8 @@ def member_live(request):
 
 
 def _card_context(presentation):
-    from django.contrib.auth import get_user_model
-
-    candidate = (
-        get_user_model()
-        .objects.filter(pk=presentation.current_candidate_id)
-        .select_related("crushprofile", "crush_connect_membership")
-        .first()
+    candidate = svc.presentable_candidate(
+        presentation.member, presentation.current_candidate_id
     )
     return {
         "candidate": candidate,

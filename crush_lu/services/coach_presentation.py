@@ -163,16 +163,36 @@ def live_presentation_for(member):
     return presentation
 
 
+def presentable_candidate(member, candidate_id):
+    """The candidate as a user if they may still be shown to ``member``, else
+    None. Checked again on every card and photo request: someone who withdrew
+    photo-sharing consent, paused Connect, or blocked the member after the
+    coach prepared the presentation is no longer shown."""
+    if candidate_id is None:
+        return None
+    return (
+        filter_catalogue_eligible(User.objects.filter(pk=candidate_id))
+        .exclude(pk__in=hidden_encounter_user_ids(member))
+        .annotate(_blocked=block_exists_subquery(member))
+        .filter(_blocked=False)
+        .select_related("crushprofile", "crush_connect_membership")
+        .first()
+    )
+
+
 def is_presented_to(viewer, owner_user_id):
     """True while ``owner_user_id`` is on screen in a live presentation the
-    viewer joined. The photo endpoint asks this, so a card's photo can only
-    be loaded during the call, for the person currently shown."""
+    viewer joined, and may still be shown to them. The photo endpoint asks
+    this, so a card's photo can only be loaded during the call, for the
+    person currently shown."""
     presentation = live_presentation_for(viewer)
-    return bool(
+    if not (
         presentation
         and presentation.joined_at
         and presentation.current_candidate_id == owner_user_id
-    )
+    ):
+        return False
+    return presentable_candidate(viewer, owner_user_id) is not None
 
 
 def candidate_cards(presentation):

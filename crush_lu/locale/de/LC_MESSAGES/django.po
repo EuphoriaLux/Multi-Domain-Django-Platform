@@ -50126,3 +50126,7 @@ msgstr "Was ein Crush für sie bedeutet"
 
 msgid "“What does a crush mean to you?” A relationship, someone to go out with, new friends? Listen, and tell them how Crush.lu can help."
 msgstr "„Was bedeutet ein Crush für dich?“ Eine Beziehung, jemand zum Ausgehen, neue Freunde? Hör zu und erzähl, wie Crush.lu dabei helfen kann."
+
+# Live presentation: candidate no longer available
+msgid "This person can't be shown right now. Your coach will move on."
+msgstr "Diese Person kann gerade nicht angezeigt werden. Dein Coach macht weiter."
