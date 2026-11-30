@@ -548,6 +548,11 @@ resource slotConfigNames 'Microsoft.Web/sites/config@2023-12-01' = {
       // to test, and that True must never swap into production.
       // Pin with: az webapp config appsettings set ... --slot-settings COACHING_OFFERS_ENABLED=False
       'COACHING_OFFERS_ENABLED'
+      // Founders' campaign on /founders/. Absent means off; staging turns it
+      // on with a Mollie test key, and that True must never swap into
+      // production, where the live key would take real money.
+      // Pin with: az webapp config appsettings set ... --slot-settings FOUNDERS_CAMPAIGN_ENABLED=False
+      'FOUNDERS_CAMPAIGN_ENABLED'
       // In-app video calls (crush_lu/services/turn_credentials.py): the
       // Cloudflare Realtime TURN key id and its API token. A separate key per
       // slot, so staging must never hold production's and a swap must never

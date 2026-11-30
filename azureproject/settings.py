@@ -834,6 +834,15 @@ VERIFICATION_COACH_CALL_REQUESTS_ENABLED = _env_bool(
 # Slot-sticky (infra/resources.bicep): set it on the staging slot only.
 COACHING_OFFERS_ENABLED = _env_bool("COACHING_OFFERS_ENABLED", default=False)
 
+# Founders' campaign on /founders/ (thread "Build the founders' campaign on
+# crush.lu", 2026-11-30). Off: members get a 404 and nobody can pay, staff
+# included; staff see the page with a preview banner. Keep off on production
+# until Tom approves the campaign terms and the Premium unlock for founders has
+# shipped. The seller (a new S.à r.l.-S from January 2027, Tom 2026-11-30) and
+# its VAT line are fields on the campaign in the admin. Slot-sticky (infra/resources.bicep): set it on the
+# staging slot only, with a Mollie test key.
+FOUNDERS_CAMPAIGN_ENABLED = _env_bool("FOUNDERS_CAMPAIGN_ENABLED", default=False)
+
 # Event Check-In Configuration
 EVENT_CHECKIN_WINDOW_HOURS = int(os.getenv("EVENT_CHECKIN_WINDOW_HOURS", "12"))
 

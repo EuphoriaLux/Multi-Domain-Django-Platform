@@ -1326,8 +1326,9 @@ def _settle_paid(tx, payment):
         known = sum(mollie.money_returned(locked.raw_response))
         is_event = locked.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION
         is_premium = locked.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP
+        is_founder = locked.purpose == PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION
         if (
-            (is_event or is_premium)
+            (is_event or is_premium or is_founder)
             and locked.status == PaymentTransaction.Status.PENDING
             and returned >= locked.amount
         ):
@@ -1512,6 +1513,14 @@ def mollie_payment_return(request):
     # Outside i18n_patterns, so pick the member's language the way the SumUp
     # return does; the redirect inside the override keeps the same prefix.
     with override(get_onscreen_language(user=request.user, request=request)):
+        if tx.purpose == PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION:
+            if tx.status == PaymentTransaction.Status.PAID:
+                messages.success(
+                    request, _("Thank you! You are now one of the Crush.lu founders.")
+                )
+            else:
+                messages.warning(request, _("Payment is pending or was not completed."))
+            return redirect("crush_lu:founders_campaign")
         if tx.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP:
             if tx.status == PaymentTransaction.Status.PAID:
                 # The SumUp return's Premium wording: active, recovery case,

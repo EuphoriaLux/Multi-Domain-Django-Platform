@@ -1,0 +1,30 @@
+{% extends "crush_lu/emails/base_email.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Founders' campaign receipt" %} - Crush.lu{% endblock %}
+{% block header_title %}{% trans "Welcome to the founders" %}{% endblock %}
+
+{% block content %}
+{% if user.first_name %}
+<h2>{% blocktrans with first_name=user.first_name %}Thank you, {{ first_name }}!{% endblocktrans %}</h2>
+{% else %}
+<h2>{% trans "Thank you!" %}</h2>
+{% endif %}
+
+<p>{% trans "We have received your contribution to the Crush.lu founders' campaign. You are now one of the people who help turn Crush.lu into a real company." %}</p>
+
+<div class="info-box">
+    <strong>{% trans "Payment receipt" %}</strong>
+    <ul>
+        {% if payment.founder_contribution %}<li><strong>{% trans "Tier:" %}</strong> {{ payment.founder_contribution.tier.name }}</li>{% endif %}
+        <li><strong>{% trans "Amount:" %}</strong> {{ payment.amount }} {{ payment.currency }}</li>
+        <li><strong>{% trans "Reference:" %}</strong> {{ payment.transaction_reference }}</li>
+        {% with campaign=payment.founder_contribution.campaign %}
+        {% if campaign.seller_name %}<li><strong>{% trans "Seller:" %}</strong> {{ campaign.seller_name }}{% if campaign.seller_details %}, {{ campaign.seller_details }}{% endif %}</li>{% endif %}
+        {% if campaign.vat_note %}<li>{{ campaign.vat_note }}</li>{% endif %}
+        {% endwith %}
+    </ul>
+</div>
+
+<p>{% trans "Every month until the company is founded, we send founders a short report: what came in, what was spent and what comes next." %}</p>
+{% endblock %}

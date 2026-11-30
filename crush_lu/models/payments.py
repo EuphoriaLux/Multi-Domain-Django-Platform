@@ -138,6 +138,9 @@ class PaymentTransaction(models.Model):
         EVENT_REGISTRATION = "event_registration", _("Event Registration")
         PREMIUM_MEMBERSHIP = "premium_membership", _("Premium Membership")
         DONATION = "donation", _("Donation / Support")
+        # The founders' campaign (crush_lu/models/founders.py): one row per
+        # FounderContribution, Mollie only.
+        FOUNDER_CONTRIBUTION = "founder_contribution", _("Founders' campaign")
 
     transaction_reference = models.CharField(
         max_length=64,
@@ -298,7 +301,7 @@ class PaymentTransaction(models.Model):
         if self.premium_membership_id:
             return self.premium_membership.user_id
         if (
-            self.purpose == self.Purpose.DONATION
+            self.purpose in (self.Purpose.DONATION, self.Purpose.FOUNDER_CONTRIBUTION)
             or self.provider in self.MEMBER_STAMPED_PROVIDERS
         ):
             return self.user_id

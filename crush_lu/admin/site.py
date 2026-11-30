@@ -319,6 +319,16 @@ class CrushLuAdminSite(admin.AdminSite):
                 "icon": "💳",
                 "group": "Events & Meetups",
             },  # SumUp checkouts
+            "foundercampaign": {
+                "order": 5.6,
+                "icon": "🏛️",
+                "group": "Events & Meetups",
+            },  # founders' campaign: goal, dates, tiers
+            "foundercontribution": {
+                "order": 5.7,
+                "icon": "🤝",
+                "group": "Events & Meetups",
+            },
             "premiumpaymentrecoverycase": {
                 "order": 5.5,
                 "icon": "🛟",

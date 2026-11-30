@@ -43,3 +43,8 @@ from .event_swipes import (  # noqa: F401
     SwipeCampaignMessage,
 )
 from .coaching import CoachingOffer  # noqa: F401
+from .founders import (  # noqa: F401
+    FounderCampaign,
+    FounderContribution,
+    FounderTier,
+)

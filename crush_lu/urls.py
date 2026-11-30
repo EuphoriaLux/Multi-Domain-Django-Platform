@@ -41,6 +41,7 @@ from . import views_premium
 from . import views_event_lobby
 from . import views_payments
 from . import views_mollie
+from . import views_founders
 from .forms import CrushSignupForm
 from .throttling import LoginRateThrottle
 from .rate_limit_utils import add_rate_limited_error, humanize_wait_seconds
@@ -677,6 +678,12 @@ urlpatterns = [
     path("id/verify/", views_crush_id.crush_id_verify, name="profile_submitted"),
     path("id/verify/", views_crush_id.crush_id_verify, name="connect_verification"),
     path("coaching/", views_crush_id.coaching_coming_soon, name="coaching"),
+    path("founders/", views_founders.founders_campaign, name="founders_campaign"),
+    path(
+        "founders/contribute/",
+        views_founders.create_founder_checkout,
+        name="founders_checkout",
+    ),
     path("profile/preferences/", views.crush_preferences, name="crush_preferences"),
     path(
         "matches/",

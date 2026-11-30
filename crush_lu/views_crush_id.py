@@ -233,6 +233,7 @@ def connect_unlock_card(user, profile):
 @never_cache
 def crush_id_hub(request):
     from crush_lu.models import CrushProfile
+    from crush_lu.models.founders import is_founder
 
     user = request.user
     profile = CrushProfile.objects.filter(user=user).first()
@@ -256,6 +257,7 @@ def crush_id_hub(request):
         "connect_onboarded": bool(membership and membership.is_onboarded),
         "public_badge": public_badge_card(user, profile),
         "connect_unlock": connect_unlock_card(user, profile),
+        "is_founder": is_founder(user),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)
 

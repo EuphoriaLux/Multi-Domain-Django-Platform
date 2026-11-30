@@ -29,6 +29,7 @@ from crush_lu.models.events import (
     MeetupEvent,
 )
 from crush_lu.models.payments import EventCheckoutCreationClaim, PaymentTransaction
+from crush_lu.models.founders import FounderContribution
 from crush_lu.models.premium_recovery import PremiumPaymentRecoveryCase
 from crush_lu.models.profiles import CrushProfile, PremiumMembership
 from crush_lu.services.event_payments import (
@@ -1650,6 +1651,20 @@ def _send_donation_receipt_safely(payment):
         )
 
 
+def _send_founder_receipt_safely(payment):
+    """Thank a founder without affecting an already-captured payment."""
+    from .email_helpers import send_founder_contribution_receipt
+
+    try:
+        send_founder_contribution_receipt(payment)
+    except Exception as exc:
+        logger.error(
+            "Failed to send founder receipt for transaction %s: %s",
+            payment.id,
+            type(exc).__name__,
+        )
+
+
 def _send_organiser_cancellation_safely(
     registration, credits, *, recipient_user=None, mark_notified=True
 ):
@@ -2596,6 +2611,42 @@ def _apply_paid_checkout(tx_obj, data):
             # twice.
             transaction.on_commit(
                 lambda payment=locked: _send_donation_receipt_safely(payment)
+            )
+
+        elif locked.purpose == PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION:
+            # The founders' campaign (crush_lu/models/founders.py). Like a
+            # donation it grants nothing that needs locking: the badge, the
+            # wall and the progress bar all read the payment's PAID status.
+            # A limited tier can end up one place over when a checkout outlived
+            # its hold; the money is still taken, staff decide.
+            contribution = (
+                FounderContribution.objects.select_related("tier")
+                .filter(payment=locked)
+                .first()
+            )
+            if contribution is None:
+                logger.error(
+                    "Founder payment %s was captured but has no contribution "
+                    "row; manual follow-up required.",
+                    locked.transaction_reference,
+                )
+            else:
+                tier = contribution.tier
+                if tier.places_limit is not None:
+                    paid = FounderContribution.objects.filter(
+                        tier=tier, payment__status=PaymentTransaction.Status.PAID
+                    ).count()
+                    if paid > tier.places_limit:
+                        logger.warning(
+                            "Founder tier %s now has %s paid contributions for "
+                            "%s places (payment %s); staff review.",
+                            tier.pk,
+                            paid,
+                            tier.places_limit,
+                            locked.transaction_reference,
+                        )
+            transaction.on_commit(
+                lambda payment=locked: _send_founder_receipt_safely(payment)
             )
 
 
