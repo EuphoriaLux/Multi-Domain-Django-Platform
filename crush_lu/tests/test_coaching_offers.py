@@ -218,9 +218,9 @@ class TestCoachingPage:
         assert "€35" in body
         assert "Free" in body
         assert "15 min" in body
-        assert "Booking opens soon" in body
+        assert "Choose a coach" in body
 
-    def test_every_active_coach_of_an_offer_is_shown(self, client, offers_on):
+    def test_card_counts_coaches_and_links_to_offer(self, client, offers_on):
         _premium_member(client)
         offer = _offer(
             coaches=[
@@ -233,11 +233,17 @@ class TestCoachingPage:
         body = _body(client.get(URL))
 
         assert body.count('data-coaching-offer="') == 1
-        coach_ids = {c.pk for c in offer.coaches.filter(is_active=True)}
-        for pk in coach_ids:
-            assert f'data-coaching-offer-coach="{pk}"' in body
-        assert "Sarah" in body
-        assert "Gone" not in body
+        assert 'data-coaching-offer-coach-count="2"' in body
+        assert "2 coaches offer this" in body
+        assert f'href="/en/coaching/{offer.pk}/"' in body
+
+    def test_card_with_one_coach_uses_singular(self, client, offers_on):
+        _premium_member(client)
+        _offer()
+
+        body = _body(client.get(URL))
+
+        assert "1 coach offers this" in body
 
     def test_upcoming_workshops_listed(self, client, offers_on):
         _premium_member(client)
@@ -271,6 +277,52 @@ class TestCoachingPage:
         body = _body(client.get("/de/coaching/"))
 
         assert "35 €" in body
+
+
+@pytest.mark.django_db
+class TestOfferDetailPage:
+    def test_lists_every_available_coach(self, client, offers_on):
+        _premium_member(client)
+        sarah = _second_coach("Sarah")
+        away = _second_coach("Away")
+        away.is_away = True
+        away.save(update_fields=["is_away"])
+        gone = _second_coach("Gone", is_active=False)
+        offer = _offer(coaches=[_get_coach(), sarah, away, gone])
+
+        body = _body(client.get(f"/en/coaching/{offer.pk}/"))
+
+        assert f'data-coaching-offer-detail="{offer.pk}"' in body
+        assert "Choose your coach" in body
+        assert f'data-coaching-offer-coach="{_get_coach().pk}"' in body
+        assert f'data-coaching-offer-coach="{sarah.pk}"' in body
+        assert f'data-coaching-offer-coach="{away.pk}"' not in body
+        assert f'data-coaching-offer-coach="{gone.pk}"' not in body
+
+    def test_free_member_is_sent_back_to_coaching(self, client, offers_on):
+        offer = _offer()
+        _free_member(client)
+
+        resp = client.get(f"/en/coaching/{offer.pk}/")
+
+        assert resp.status_code == 302
+        assert resp["Location"].endswith("/coaching/")
+
+    def test_switched_off_offer_is_404(self, client, offers_on):
+        _premium_member(client)
+        offer = _offer(is_active=False)
+
+        assert client.get(f"/en/coaching/{offer.pk}/").status_code == 404
+
+    def test_staff_preview_while_switched_off(self, client):
+        offer = _offer()
+        staff = User.objects.create_user(username="staff2", is_staff=True)
+        UserDataConsent.objects.filter(user=staff).update(crushlu_consent_given=True)
+        client.force_login(staff)
+
+        body = _body(client.get(f"/en/coaching/{offer.pk}/"))
+
+        assert "data-coaching-staff-preview" in body
 
 
 @pytest.mark.django_db

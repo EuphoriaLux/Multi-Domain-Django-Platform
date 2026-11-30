@@ -49863,3 +49863,23 @@ msgstr "Coaching-Termine, die du anbietest"
 
 msgid "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one."
 msgstr "Hake die Einzeltermine an, die du anbieten möchtest. Premium-Mitglieder sehen dich bei jedem davon auf der Coaching-Seite."
+
+# Coaching: offer page with coach choice
+
+msgid "Choose a coach"
+msgstr "Coach auswählen"
+
+msgid "All coaching sessions"
+msgstr "Alle Coaching-Termine"
+
+msgid "Pick the coach you would like to talk to. Next you choose a time."
+msgstr "Wähle den Coach, mit dem du sprechen möchtest. Danach suchst du eine Uhrzeit aus."
+
+msgid "No coach is available for this session right now. Please check back soon."
+msgstr "Für diesen Termin ist gerade kein Coach verfügbar. Schau bald wieder vorbei."
+
+#, python-format
+msgid "%(counter)s coach offers this"
+msgid_plural "%(counter)s coaches offer this"
+msgstr[0] "%(counter)s Coach bietet das an"
+msgstr[1] "%(counter)s Coaches bieten das an"
