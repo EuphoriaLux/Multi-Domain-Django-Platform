@@ -664,3 +664,30 @@ class FounderPremiumTests(TestCase):
         self.assertIsNone(c.premium_membership_id)
         own.refresh_from_db()
         self.assertFalse(own.cancel_at_period_end)
+
+
+@override_settings(**ON)
+class FounderRefundOfOneOfTwoTests(TestCase):
+    def test_refunding_one_of_two_keeps_premium_to_the_other_end(self):
+        from crush_lu.services.founder_premium import end_founder_premium
+        from crush_lu.services.premium_billing import add_months
+
+        campaign = _open_campaign()
+        tiers = {t.price: t for t in campaign.tiers.all()}
+        user = _member("a@crush.lu")
+        small = _contribution(user, tiers[Decimal("25")], "pending", "S1")
+        big = _contribution(user, tiers[Decimal("100")], "pending", "B1")
+        with mock.patch(RECEIPT):
+            _pay(small)
+            _pay(big)
+        PaymentTransaction.objects.filter(pk=big.payment_id).update(status="refunded")
+        end_founder_premium(big, reason="test")
+        membership = small.premium_membership
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "active")
+        self.assertEqual(membership.current_period_end, add_months(campaign.ends_at, 3))
+
+        PaymentTransaction.objects.filter(pk=small.payment_id).update(status="refunded")
+        end_founder_premium(small, reason="test")
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "cancelled")

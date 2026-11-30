@@ -82,7 +82,11 @@ def start_founder_premium(contribution):
     if contribution.tier.is_partner_tier:
         return None
     ends_at = contribution.premium_ends_at()
-    user = contribution.user
+    from django.contrib.auth import get_user_model
+
+    # Two contributions of one member settling at once must not each create
+    # a membership: the member's row serialises them (payment, then user).
+    user = get_user_model().objects.select_for_update().get(pk=contribution.user_id)
 
     existing = (
         PremiumMembership.objects.select_for_update()
@@ -149,24 +153,32 @@ def end_founder_premium(contribution, reason):
     The membership ends when no other paid contribution backs it; otherwise
     it runs to the latest end the remaining contributions pay for.
     """
-    membership = contribution.premium_membership
-    if membership is None:
+    if contribution.premium_membership_id is None:
         return
-    others = FounderContribution.objects.filter(
-        premium_membership=membership, payment__status=PAID
-    ).exclude(pk=contribution.pk)
-    if not others.exists():
-        if not membership.cancel_active(reason=reason):
-            logger.info(
-                "Founder contribution %s refunded; membership %s was not active",
-                contribution.pk,
-                membership.pk,
-            )
-        return
-    from crush_lu.services.premium_billing import add_months
+    with transaction.atomic():
+        # LOCK ORDER: the caller holds this payment; the shared membership
+        # comes second. Two refunds of contributions backing one membership
+        # serialise here, so the second re-reads the first's committed REFUNDED
+        # status below instead of counting it as still paid.
+        membership = PremiumMembership.objects.select_for_update().get(
+            pk=contribution.premium_membership_id
+        )
+        others = FounderContribution.objects.filter(
+            premium_membership=membership, payment__status=PAID
+        ).exclude(pk=contribution.pk)
+        if not others.exists():
+            if not membership.cancel_active(reason=reason):
+                logger.info(
+                    "Founder contribution %s refunded; membership %s was not active",
+                    contribution.pk,
+                    membership.pk,
+                )
+            return
+        from crush_lu.services.premium_billing import add_months
 
-    latest = max(
-        add_months(other.campaign.ends_at, other.tier.premium_months_after_launch)
-        for other in others.select_related("campaign", "tier")
-    )
-    PremiumMembership.objects.filter(pk=membership.pk).update(current_period_end=latest)
+        latest = max(
+            add_months(other.campaign.ends_at, other.tier.premium_months_after_launch)
+            for other in others.select_related("campaign", "tier")
+        )
+        membership.current_period_end = latest
+        membership.save(update_fields=["current_period_end"])
