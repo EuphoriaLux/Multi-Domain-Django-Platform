@@ -34,6 +34,7 @@ from . import views_verification_funnel
 from . import views_crush_id
 from . import views_video_call
 from . import views_connect_showcase
+from . import views_coach_presentation
 from . import views_quiz_config
 from . import views_crush_cache
 from . import views_changelog
@@ -683,6 +684,11 @@ urlpatterns = [
     path("id/verify/", views_crush_id.crush_id_verify, name="profile_submitted"),
     path("id/verify/", views_crush_id.crush_id_verify, name="connect_verification"),
     path("coaching/", views_crush_id.coaching_coming_soon, name="coaching"),
+    path(
+        "coaching/<int:offer_id>/",
+        views_crush_id.coaching_offer_detail,
+        name="coaching_offer",
+    ),
     path("profile/preferences/", views.crush_preferences, name="crush_preferences"),
     path(
         "matches/",
@@ -732,6 +738,12 @@ urlpatterns = [
     # old paths keep their names too: reverse() takes the last pattern with a
     # name (these /id/ ones, listed after the old paths), while middleware that matches on url_name (the
     # playground practice guard) still recognises the old paths.
+    path("id/live/", views_coach_presentation.member_live, name="member_live"),
+    path(
+        "id/live/card/",
+        views_coach_presentation.member_live_card,
+        name="member_live_card",
+    ),
     path("id/profile/", views.edit_profile, name="edit_profile"),
     path("id/privacy/", views_crush_id.crush_id_privacy, name="crush_id_privacy"),
     path("id/account/", views_crush_id.crush_id_account, name="crush_id_account"),
@@ -1165,6 +1177,31 @@ urlpatterns = [
         name="coach_unverified_profiles",
     ),
     path(
+        "coach/call/<int:profile_id>/",
+        views_coach_presentation.coach_call,
+        name="coach_call",
+    ),
+    path(
+        "coach/call/<int:profile_id>/prepare/",
+        views_coach_presentation.coach_call_prepare,
+        name="coach_call_prepare",
+    ),
+    path(
+        "coach/presentations/<int:presentation_id>/",
+        views_coach_presentation.coach_presentation_action,
+        name="coach_presentation_action",
+    ),
+    path(
+        "coach/presentations/<int:presentation_id>/status/",
+        views_coach_presentation.coach_presentation_status,
+        name="coach_presentation_status",
+    ),
+    path(
+        "coach/unverified/<int:profile_id>/log-call/",
+        views.coach_unverified_log_call,
+        name="coach_unverified_log_call",
+    ),
+    path(
         "coach/photo-review/",
         views_coach_photos.coach_photo_review_deck,
         name="coach_photo_review_deck",
@@ -1346,6 +1383,11 @@ urlpatterns = [
         "coach/settings/availability/<int:index>/remove/",
         views.coach_settings_availability_remove,
         name="coach_settings_availability_remove",
+    ),
+    path(
+        "coach/settings/availability/<int:index>/update/",
+        views.coach_settings_availability_update,
+        name="coach_settings_availability_update",
     ),
     # Hybrid Coach Review System — self-booking (Phase 5)
     # Token is the credential; views are unauthenticated.

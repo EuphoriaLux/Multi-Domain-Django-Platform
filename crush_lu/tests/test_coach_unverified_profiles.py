@@ -1184,3 +1184,101 @@ class CoachUnverifiedHostRoutingTests(CoachUnverifiedBase):
         self.assertEqual(resp.status_code, 302)
         profile.refresh_from_db()
         self.assertEqual(profile.verification_status, "verified")
+
+
+@override_settings(**CRUSH_LU_URL_SETTINGS)
+class CallQueueTests(CoachUnverifiedBase):
+    """Proactive call queue (Tom, 2026-11-30): coaches call everyone they can
+    reach, the members waiting for their call first, then unfinished profiles
+    with a verified phone, and see who has already been called."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.coach_user)
+
+    def _callable(self, email, status, **extra):
+        return self._profile(
+            email,
+            status=status,
+            phone_number="+352621000" + str(abs(hash(email)) % 1000).zfill(3),
+            phone_verified=True,
+            **extra,
+        )
+
+    def _queue(self, signal="callable"):
+        return self.client.get(self._list_url(), {"signal": signal, "sort": "call"})
+
+    def test_callable_leaves_out_members_without_phone_and_rejected(self):
+        self._callable("wait@example.com", "pending", name="Wait")
+        self._callable("stuck@example.com", "incomplete", name="Stuck")
+        self._callable("no@example.com", "rejected", name="Rejected")
+        self._profile("nophone@example.com", status="incomplete", name="NoPhone")
+
+        names = [p.display_name for p in self._queue().context["profiles"]]
+
+        self.assertEqual(names, ["Wait", "Stuck"])
+
+    def test_not_called_first_then_waiting_before_unfinished(self):
+        from crush_lu.models import CallAttempt
+
+        called = self._callable("called@example.com", "pending", name="Called")
+        self._callable("stuck@example.com", "incomplete", name="Stuck")
+        self._callable("wait@example.com", "pending", name="Wait")
+        CallAttempt.objects.create(profile=called, result="failed", coach=self.coach)
+
+        names = [p.display_name for p in self._queue().context["profiles"]]
+
+        self.assertEqual(names, ["Wait", "Stuck", "Called"])
+        self.assertEqual(
+            [p.display_name for p in self._queue("not_called").context["profiles"]],
+            ["Wait", "Stuck"],
+        )
+
+    def test_row_shows_who_called(self):
+        from crush_lu.models import CallAttempt
+
+        member = self._callable("called@example.com", "incomplete", name="Called")
+        CallAttempt.objects.create(
+            profile=member,
+            result="failed",
+            failure_reason="no_answer",
+            coach=self.other_coach,
+        )
+
+        body = self._queue().content.decode()
+
+        self.assertIn('data-call-queue-last="called"', body)
+        self.assertIn("No answer, by Dana", body)
+
+    def test_log_reached_and_no_answer(self):
+        from crush_lu.models import CallAttempt
+
+        member = self._callable("stuck@example.com", "incomplete", name="Stuck")
+        url = reverse("crush_lu:coach_unverified_log_call", args=[member.pk])
+        back = self._list_url() + "?signal=callable&sort=call"
+
+        resp = self.client.post(url, {"outcome": "no_answer", "next": back})
+        self.assertRedirects(resp, back, fetch_redirect_response=False)
+        self.client.post(url, {"outcome": "reached"})
+
+        attempts = CallAttempt.objects.filter(profile=member).order_by("pk")
+        self.assertEqual(
+            [(a.result, a.failure_reason, a.coach_id) for a in attempts],
+            [("failed", "no_answer", self.coach.pk), ("success", None, self.coach.pk)],
+        )
+
+    def test_log_refuses_unknown_outcome_and_unsafe_next(self):
+        member = self._callable("stuck@example.com", "incomplete", name="Stuck")
+        url = reverse("crush_lu:coach_unverified_log_call", args=[member.pk])
+
+        self.assertEqual(self.client.post(url, {"outcome": "x"}).status_code, 400)
+        resp = self.client.post(
+            url, {"outcome": "reached", "next": "https://evil.example/"}
+        )
+        self.assertEqual(resp["Location"], self._list_url())
+
+    def test_log_refused_for_member_without_phone(self):
+        member = self._profile("nophone@example.com", status="incomplete")
+        url = reverse("crush_lu:coach_unverified_log_call", args=[member.pk])
+
+        self.assertEqual(self.client.post(url, {"outcome": "reached"}).status_code, 404)

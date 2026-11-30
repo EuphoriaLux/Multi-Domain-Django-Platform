@@ -1,0 +1,41 @@
+{% load i18n crush_media %}
+{# Prepared or live presentation on the coach's call page. #}
+{% if presentation.status == 'prepared' %}
+<p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{% trans "Ready. Ask them to open the Crush.lu app, then go live. You'll get a code to read out." %}</p>
+<div class="grid grid-cols-3 gap-2 mb-3">
+    {% for candidate in cards %}
+    <div class="text-center text-xs">
+        {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full aspect-square rounded-md object-cover' public_view=True %}
+        <span class="mt-1 block font-semibold text-gray-800 dark:text-gray-100">{{ candidate.first_name }}</span>
+    </div>
+    {% endfor %}
+</div>
+<form method="post" action="{% url 'crush_lu:coach_presentation_action' presentation.pk %}" class="flex gap-2">
+    {% csrf_token %}
+    <button type="submit" name="action" value="live" class="flex-1 btn-crush-primary">{% trans "Go live" %}</button>
+    <a href="?change=1" class="btn-crush-outline btn-sm no-underline self-center">{% trans "Change" %}</a>
+</form>
+{% else %}
+<div class="flex items-center justify-between mb-2">
+    <span class="text-sm text-gray-600 dark:text-gray-300">{% blocktrans with code=presentation.code %}Code to read out: <b class="text-lg tracking-widest">{{ code }}</b>{% endblocktrans %}</span>
+    <span hx-get="{% url 'crush_lu:coach_presentation_status' presentation.pk %}" hx-trigger="load, every 3s" hx-swap="innerHTML"></span>
+</div>
+<p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{% blocktrans with name=member.first_name %}{{ name }} opens crush.lu/id/live in the app and types the code. They see the person you're on.{% endblocktrans %}</p>
+{% for candidate in cards %}
+{% if forloop.counter0 == presentation.current_index %}
+<div class="rounded-xl border-2 border-crush-purple overflow-hidden" data-coach-presentation-current="{{ candidate.pk }}">
+    {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full h-56 object-cover' public_view=True %}
+    <div class="p-3 text-sm">
+        <b class="text-gray-900 dark:text-white">{{ candidate.first_name }}{% if candidate.crushprofile.age %}, {{ candidate.crushprofile.age }}{% endif %}</b>
+        <span class="text-gray-500 dark:text-gray-400"> · {{ forloop.counter }} / {{ cards|length }}</span>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+<form method="post" action="{% url 'crush_lu:coach_presentation_action' presentation.pk %}" class="mt-3 grid grid-cols-2 gap-2">
+    {% csrf_token %}
+    <button type="submit" name="action" value="prev" class="btn-crush-outline btn-sm">← {% trans "Previous" %}</button>
+    <button type="submit" name="action" value="next" class="btn-crush-primary btn-sm">{% trans "Next" %} →</button>
+    <button type="submit" name="action" value="end" class="col-span-2 text-xs text-gray-500 underline">{% trans "End presentation" %}</button>
+</form>
+{% endif %}
