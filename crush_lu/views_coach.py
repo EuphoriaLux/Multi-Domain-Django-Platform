@@ -16,6 +16,10 @@ from django.db.models import (
     OuterRef,
     ExpressionWrapper,
     DurationField,
+    Case,
+    When,
+    Value,
+    IntegerField,
 )
 from django.db.models import prefetch_related_objects
 from django.http import Http404, JsonResponse, HttpResponse
@@ -810,10 +814,23 @@ def coach_settings(request):
     """Render and update the coach's hybrid-review preferences."""
     coach = request.coach
 
+    from crush_lu.models import CoachingOffer
+
+    # Offers staff switched on; the coach ticks the ones they give
+    # (Tom, 2026-11-30). Switched-off offers keep their coaches untouched.
+    coaching_offers = list(CoachingOffer.objects.filter(is_active=True))
+
     if request.method == "POST":
         form = CoachSettingsForm(request.POST, instance=coach)
         if form.is_valid():
             form.save()
+            if request.POST.get("coaching_offers_shown"):
+                picked = set(request.POST.getlist("coaching_offers"))
+                for offer in coaching_offers:
+                    if str(offer.pk) in picked:
+                        offer.coaches.add(coach)
+                    else:
+                        offer.coaches.remove(coach)
             messages.success(request, _("Settings updated."))
             return redirect("crush_lu:coach_settings")
     else:
@@ -822,74 +839,184 @@ def coach_settings(request):
     context = {
         "coach": coach,
         "form": form,
-        "availability_windows": coach.availability_windows or [],
-        "day_choices": DAY_CHOICES,
+        **_availability_context(coach),
+        "coaching_offers": coaching_offers,
+        "coaching_ready": coach.has_coaching_planning,
+        "my_coaching_offer_ids": set(
+            coach.coaching_offers.values_list("pk", flat=True)
+        ),
     }
     return render(request, "crush_lu/coach_settings.html", context)
 
 
-def _availability_partial(request, coach):
+_AVAILABILITY_ERRORS = {
+    # CodeQL: never echo the raw exception string; map each short code to a
+    # stable user-facing message.
+    "invalid_day": _("Please pick at least one day of the week."),
+    "invalid_time": _("Please enter valid start and end times (HH:MM)."),
+    "start_not_before_end": _("Start time must be before end time."),
+}
+
+
+def _minutes(hhmm):
+    hours, minutes = hhmm.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
+def _sort_windows(windows):
+    day_order = {d: i for i, (d, _label) in enumerate(DAY_CHOICES)}
+    windows.sort(key=lambda w: (day_order.get(w.get("day"), 99), w.get("start", "")))
+    return windows
+
+
+def _availability_context(coach, **extra):
+    """The weekly hours as a Monday-to-Sunday week, plus coaching warnings.
+
+    The same windows serve verification calls and coaching sessions (Tom,
+    2026-11-30), so the warnings about coaching live here and refresh with
+    every add, edit or remove.
+    """
+    windows = list(coach.availability_windows or [])
+    week = []
+    total = 0
+    for code, label in DAY_CHOICES:
+        day_windows = []
+        for index, window in enumerate(windows):
+            if window.get("day") != code:
+                continue
+            try:
+                length = _minutes(window["end"]) - _minutes(window["start"])
+            except (KeyError, ValueError):
+                length = 0
+            total += max(length, 0)
+            day_windows.append({"index": index, "window": window, "minutes": length})
+        week.append({"code": code, "label": label, "windows": day_windows})
+
+    longest_offer = (
+        coach.coaching_offers.filter(is_active=True)
+        .order_by("-duration_minutes")
+        .first()
+    )
+    too_short = []
+    if longest_offer is not None:
+        for day in week:
+            for item in day["windows"]:
+                if item["minutes"] < longest_offer.duration_minutes:
+                    too_short.append({"day": day["label"], **item})
+
+    context = {
+        "week": week,
+        "has_windows": bool(windows),
+        "total_hours": total // 60,
+        "total_minutes_rest": total % 60,
+        "longest_offer": longest_offer,
+        "too_short_windows": too_short,
+        "day_choices": DAY_CHOICES,
+    }
+    context.update(extra)
+    return context
+
+
+def _availability_partial(request, coach, **extra):
     """Shared renderer for HTMX partial responses."""
     return render(
         request,
         "crush_lu/partials/_availability_window_list.html",
-        {
-            "availability_windows": coach.availability_windows or [],
-            "day_choices": DAY_CHOICES,
-        },
+        _availability_context(coach, **extra),
     )
 
 
 @coach_required
 @require_http_methods(["POST"])
 def coach_settings_availability_add(request):
-    """HTMX: append a new availability window."""
+    """HTMX: add one window to one or several days at once.
+
+    ``days`` (repeated) picks several weekdays with the same hours; ``day``
+    alone still works (the undo of a remove posts it). All or nothing: if one
+    day overlaps an existing window, nothing is added.
+    """
     coach = request.coach
     windows = list(coach.availability_windows or [])
 
+    days = request.POST.getlist("days") or [request.POST.get("day", "")]
+    cleaned = []
     try:
-        cleaned = _validate_availability_window(request.POST)
+        for day in days:
+            payload = request.POST.copy()
+            payload["day"] = day
+            cleaned.append(_validate_availability_window(payload))
     except ValueError as exc:
-        # CodeQL: don't echo the raw exception string into the response — in
-        # practice `str(exc)` is always a safe short code, but we still map it
-        # to a stable user-facing message so no internal detail leaks if the
-        # validator ever gets extended with richer error text.
-        messages_by_code = {
-            "invalid_day": _("Please pick a valid day of the week."),
-            "invalid_time": _("Please enter valid start and end times (HH:MM)."),
-            "start_not_before_end": _("Start time must be before end time."),
-        }
         return HttpResponse(
-            messages_by_code.get(str(exc), _("Invalid window.")),
-            status=400,
+            _AVAILABILITY_ERRORS.get(str(exc), _("Invalid window.")), status=400
         )
 
-    if _windows_overlap(windows, cleaned):
-        return HttpResponse(
-            _("This window overlaps an existing one on the same day."),
-            status=400,
-        )
+    day_labels = dict(DAY_CHOICES)
+    for window in cleaned:
+        if _windows_overlap(windows, window):
+            return HttpResponse(
+                _("%(day)s: these hours overlap ones you already have.")
+                % {"day": day_labels.get(window["day"], window["day"])},
+                status=400,
+            )
+        windows.append(window)
 
-    windows.append(cleaned)
-    # Keep stable ordering: by weekday, then start time.
-    day_order = {d: i for i, (d, _label) in enumerate(DAY_CHOICES)}
-    windows.sort(key=lambda w: (day_order.get(w.get("day"), 99), w.get("start", "")))
-    coach.availability_windows = windows
+    coach.availability_windows = _sort_windows(windows)
     coach.save(update_fields=["availability_windows"])
-    return _availability_partial(request, coach)
+    return _availability_partial(request, coach, just_saved=True)
+
+
+@coach_required
+@require_http_methods(["POST"])
+def coach_settings_availability_update(request, index):
+    """HTMX: change the hours or label of one window, same day."""
+    coach = request.coach
+    windows = list(coach.availability_windows or [])
+    if not 0 <= index < len(windows):
+        return _availability_partial(request, coach)
+
+    payload = request.POST.copy()
+    payload["day"] = windows[index].get("day", "")
+    try:
+        window = _validate_availability_window(payload)
+    except ValueError as exc:
+        return HttpResponse(
+            _AVAILABILITY_ERRORS.get(str(exc), _("Invalid window.")), status=400
+        )
+    others = windows[:index] + windows[index + 1 :]
+    if _windows_overlap(others, window):
+        return HttpResponse(
+            _("These hours overlap other hours on the same day."), status=400
+        )
+    others.append(window)
+    coach.availability_windows = _sort_windows(others)
+    coach.save(update_fields=["availability_windows"])
+    return _availability_partial(request, coach, just_saved=True)
 
 
 @coach_required
 @require_http_methods(["POST"])
 def coach_settings_availability_remove(request, index):
-    """HTMX: remove availability window at the given index."""
+    """HTMX: remove one window; the response offers to undo it."""
     coach = request.coach
     windows = list(coach.availability_windows or [])
+    removed = None
     if 0 <= index < len(windows):
-        windows.pop(index)
+        removed = windows.pop(index)
         coach.availability_windows = windows
         coach.save(update_fields=["availability_windows"])
-    return _availability_partial(request, coach)
+    extra = {"just_saved": removed is not None}
+    if removed is not None:
+        extra["removed"] = removed
+        extra["removed_day"] = dict(DAY_CHOICES).get(removed.get("day"), "")
+        extra["undo_vals"] = json.dumps(
+            {
+                "day": removed.get("day", ""),
+                "start": removed.get("start", ""),
+                "end": removed.get("end", ""),
+                "label": removed.get("label", ""),
+            }
+        )
+    return _availability_partial(request, coach, **extra)
 
 
 @coach_required
@@ -1100,6 +1227,9 @@ def coach_profiles(request):
         "recontact_submissions": recontact_submissions,
         "revision_profiles": revision_profiles,
         "all_incomplete": all_incomplete,
+        "callable_incomplete_count": _callable(
+            coach_visible_unverified_profiles().filter(verification_status="incomplete")
+        ).count(),
         "pre_screening_enabled": getattr(_settings, "PRE_SCREENING_ENABLED", False),
     }
     return render(request, "crush_lu/coach_profiles.html", context)
@@ -1133,9 +1263,18 @@ UNVERIFIED_SIGNAL_FILTERS = (
     "luxid",  # LuxID on file: not submitted yet, or pending and not back since
     "premium",  # only their own assigned coach may verify them
     "unowned",  # no open submission: no coach is carrying this one
+    # Call queue (Tom, 2026-11-30): coaches proactively call everyone they
+    # can reach, the members waiting for their verification call first, then
+    # those with a verified phone who never finished their profile.
+    "callable",  # pending or incomplete, with a verified phone number
+    "not_called",  # callable and no coach has called them yet
 )
 
+#: Contact attempts that count as "a coach called this member".
+CALL_RESULTS = ("success", "failed")
+
 UNVERIFIED_SORT_CHOICES = {
+    "call": _("Call queue: not called, waiting longest"),
     "recent": _("Recently updated"),
     "waiting": _("Waiting longest"),
     "name": _("Name (A-Z)"),
@@ -1181,6 +1320,15 @@ def _unverified_signal_annotations(now, live_or_future_event_ids):
         # turned away by `coach_required` from every coach view — so neither
         # can act on the submission, and both are exactly what the "No coach
         # owns it" filter exists to surface.
+        # Calls logged on the profile itself or on one of its submissions.
+        # Connect real-person checks are their own flow and stay out.
+        "sig_called": Exists(
+            CallAttempt.objects.filter(
+                Q(profile_id=OuterRef("pk")) | Q(submission__profile_id=OuterRef("pk")),
+                real_person_check__isnull=True,
+                result__in=CALL_RESULTS,
+            )
+        ),
         "sig_owned": Exists(
             ProfileSubmission.objects.filter(
                 profile_id=OuterRef("pk"),
@@ -1206,7 +1354,22 @@ def _apply_unverified_signal_filter(profiles, signal):
         return profiles.filter(sig_premium=True)
     if signal == "unowned":
         return profiles.filter(sig_owned=False)
+    if signal in ("callable", "not_called"):
+        profiles = _callable(profiles)
+        if signal == "not_called":
+            profiles = profiles.filter(sig_called=False)
+        return profiles
     return profiles
+
+
+def _callable(profiles):
+    """Members a coach can phone: waiting for the call or stuck in the
+    profile steps, with a verified phone number."""
+    return profiles.filter(
+        verification_status__in=("pending", "incomplete"),
+        phone_verified=True,
+        phone_number__isnull=False,
+    ).exclude(phone_number="")
 
 
 def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
@@ -1254,7 +1417,21 @@ def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
     ):
         latest_submissions.setdefault(submission.profile_id, submission)
 
+    profile_ids = [p.id for p in profiles]
+    last_contact = {}
+    for attempt in (
+        CallAttempt.objects.filter(
+            Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids),
+            real_person_check__isnull=True,
+        )
+        .select_related("coach__user", "submission")
+        .order_by("-attempt_date")
+    ):
+        key = attempt.profile_id or attempt.submission.profile_id
+        last_contact.setdefault(key, attempt)
+
     for profile in profiles:
+        profile.last_contact = last_contact.get(profile.id)
         profile.upcoming_events = upcoming_by_user.get(profile.user_id, [])
         profile.attended_count = attended_by_user.get(profile.user_id, 0)
         profile.latest_submission = latest_submissions.get(profile.id)
@@ -1338,6 +1515,16 @@ def coach_unverified_profiles(request):
         profiles = profiles.order_by("user__first_name", "user__last_name", "id")
     elif sort_mode == "waiting":
         profiles = profiles.order_by("updated_at", "id")
+    elif sort_mode == "call":
+        # Not called first; among them the members waiting for their
+        # verification call before unfinished profiles; oldest first.
+        profiles = profiles.annotate(
+            status_rank=Case(
+                When(verification_status="pending", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        ).order_by("sig_called", "status_rank", "updated_at", "id")
     else:
         profiles = profiles.order_by("-updated_at", "-id")
 
@@ -1365,14 +1552,70 @@ def coach_unverified_profiles(request):
             {"value": "luxid", "label": _("LuxID linked")},
             {"value": "premium", "label": _("Premium")},
             {"value": "unowned", "label": _("No coach owns it")},
+            {"value": "callable", "label": _("Can be called")},
+            {"value": "not_called", "label": _("Not called yet")},
         ],
         "sort_mode": sort_mode,
         "sort_choices": UNVERIFIED_SORT_CHOICES,
         "query": query,
         "has_filters": bool(query or signal_filter or status_filter != "all"),
         "querystring": querystring.urlencode(),
+        "current_url": request.get_full_path(),
     }
     return render(request, "crush_lu/coach_unverified_profiles.html", context)
+
+
+@coach_required
+@require_http_methods(["POST"])
+def coach_unverified_log_call(request, profile_id):
+    """Log a proactive call from the call queue: reached, or no answer.
+
+    Works for members with no submission (most of the queue since the
+    verification pivot), so the attempt hangs on the profile itself.
+    """
+    from urllib.parse import urlencode, urlsplit
+
+    from django.http import QueryDict
+
+    coach = request.coach
+    profile = get_object_or_404(
+        _callable(coach_visible_unverified_profiles()), pk=profile_id
+    )
+    outcome = request.POST.get("outcome")
+    if outcome == "reached":
+        CallAttempt.objects.create(
+            profile=profile, result="success", coach=coach, logged_by=request.user
+        )
+        messages.success(
+            request,
+            _("Call with %(name)s logged.") % {"name": profile.display_name},
+        )
+    elif outcome == "no_answer":
+        CallAttempt.objects.create(
+            profile=profile,
+            result="failed",
+            failure_reason="no_answer",
+            coach=coach,
+            logged_by=request.user,
+        )
+        messages.info(
+            request,
+            _("No answer from %(name)s logged.") % {"name": profile.display_name},
+        )
+    else:
+        return HttpResponse(status=400)
+
+    # Back to the queue with the same filters. Only the query string of
+    # ``next`` is kept, re-encoded onto our own path, so no host or path from
+    # the form can be redirected to.
+    back = reverse("crush_lu:coach_unverified_profiles")
+    params = QueryDict(urlsplit(request.POST.get("next") or "").query)
+    allowed = {
+        k: params[k] for k in ("q", "status", "signal", "sort", "page") if params.get(k)
+    }
+    if allowed:
+        back = f"{back}?{urlencode(allowed)}"
+    return redirect(back)
 
 
 @coach_required

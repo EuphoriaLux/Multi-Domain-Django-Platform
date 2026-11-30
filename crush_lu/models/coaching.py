@@ -1,12 +1,14 @@
 """Coaching offers: what a member can book with a coach on /coaching/.
 
 Coaching is the third product line beside Events and Crush Connect (thread
-"Build coaching offers on crush.lu", 2026-11-29). An offer is one bookable
-1:1 session with one coach: video, phone or in person, a length and a price.
-A price of zero is allowed, so a free intro call is just another offer.
+"Build coaching offers on crush.lu", 2026-11-29). An offer is one kind of
+bookable 1:1 session: video, phone or in person, a length and a price. A
+price of zero is allowed, so a free intro call is just another offer.
 
-Staff create offers in the admin, one coach at a time (Tom, 2026-11-29);
-coaches editing their own offers comes later. Booking and Mollie payment are
+Staff create the offers in the admin (Tom, 2026-11-29). Several coaches can
+give the same offer (Tom, 2026-11-30): staff assign them, and each coach can
+tick the offers they give in Coach Settings. Only members with an active
+Premium membership see Coaching. Booking and Mollie payment are
 the next step: until then /coaching/ only lists the offers, behind
 ``COACHING_OFFERS_ENABLED``. Group workshops are not offers: they are events
 with the ``coaching_workshop`` type, so seats, payment and door check-in work
@@ -19,11 +21,36 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+# Working modes in which a coach plans their week (Tom, 2026-11-30).
+# Spontaneous coaches only call members on their own, so they never appear
+# on the Coaching page.
+COACHING_WORKING_MODES = ("hybrid", "booking")
+
+
+def bookable_coaches():
+    """Coaches a member can book a 1:1 coaching session with.
+
+    Active, not away, in hybrid or booking-first mode and with at least one
+    weekly hours window. Same rule as ``CrushCoach.has_coaching_planning``.
+    """
+    from crush_lu.models import CrushCoach
+
+    return (
+        CrushCoach.objects.filter(
+            is_active=True,
+            is_away=False,
+            working_mode__in=COACHING_WORKING_MODES,
+        )
+        .exclude(availability_windows__isnull=True)
+        .exclude(availability_windows=[])
+    )
+
 
 class CoachingOfferQuerySet(models.QuerySet):
     def visible(self):
-        """Offers a member may see: switched on, with an active coach."""
-        return self.filter(is_active=True, coach__is_active=True)
+        """Offers a member may see: switched on, with at least one bookable coach."""
+        coach = bookable_coaches().filter(coaching_offers=models.OuterRef("pk"))
+        return self.filter(is_active=True).filter(models.Exists(coach))
 
 
 class CoachingOffer(models.Model):
@@ -37,14 +64,24 @@ class CoachingOffer(models.Model):
 
     objects = CoachingOfferQuerySet.as_manager()
 
-    # PROTECT: once bookings and payments point at an offer, deleting the
-    # coach must not take the offer (and what was sold) with it. Switch the
-    # offer off instead.
-    coach = models.ForeignKey(
+    coaches = models.ManyToManyField(
         "crush_lu.CrushCoach",
-        on_delete=models.PROTECT,
+        blank=True,
         related_name="coaching_offers",
-        help_text=_("The coach who gives this session"),
+        help_text=_("Coaches who give this session"),
+    )
+    # Replaced by ``coaches`` (2026-11-30); copied there by migration 0310.
+    # Kept nullable for one release because production already ran the
+    # release that reads it: a rollback re-swap must still find the column.
+    # Drop it in a later migration. Do not read it.
+    legacy_coach = models.ForeignKey(
+        "crush_lu.CrushCoach",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="coach_id",
+        related_name="+",
+        editable=False,
     )
     title = models.CharField(
         max_length=120,
@@ -111,7 +148,7 @@ class CoachingOffer(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.title} ({self.coach})"
+        return self.title
 
     @property
     def is_free(self):
@@ -123,3 +160,67 @@ class CoachingOffer(models.Model):
         return (self.price * self.coach_share_percent / Decimal(100)).quantize(
             Decimal("0.01")
         )
+
+
+class CoachPresentation(models.Model):
+    """A coach presents a few Crush Connect members to a member during a call.
+
+    Tom, 2026-11-30: on a verification call (phone or video) the coach
+    prepares up to three of the ten best fits, then shows them live in the
+    member's Crush.lu app while they talk. The member sees each one once,
+    as other members see them; the cards are gone when the presentation
+    ends. Who may appear lives in ``services.coach_presentation``.
+    """
+
+    MAX_CANDIDATES = 3
+    LIVE_MINUTES = 60
+
+    class Status(models.TextChoices):
+        PREPARED = "prepared", _("Prepared")
+        LIVE = "live", _("Live")
+        ENDED = "ended", _("Ended")
+
+    coach = models.ForeignKey(
+        "crush_lu.CrushCoach", on_delete=models.CASCADE, related_name="presentations"
+    )
+    member = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="coach_presentations"
+    )
+    candidate_ids = models.JSONField(
+        default=list, help_text=_("User ids of the presented members, in order")
+    )
+    current_index = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PREPARED
+    )
+    code = models.CharField(max_length=4, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    joined_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["member", "status"])]
+
+    def __str__(self):
+        return f"Presentation {self.pk} for user {self.member_id}"
+
+    @property
+    def is_live(self):
+        """Live and not past the time limit (a forgotten one ends on its own)."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        return (
+            self.status == self.Status.LIVE
+            and self.started_at is not None
+            and timezone.now() - self.started_at < timedelta(minutes=self.LIVE_MINUTES)
+        )
+
+    @property
+    def current_candidate_id(self):
+        if not self.candidate_ids:
+            return None
+        return self.candidate_ids[min(self.current_index, len(self.candidate_ids) - 1)]

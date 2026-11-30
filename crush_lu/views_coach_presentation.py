@@ -1,0 +1,231 @@
+"""Verification call page and the live coach presentation (Tom, 2026-11-30).
+
+The coach opens a member from the call queue, follows the conversation
+guide, prepares up to three of the ten best Connect fits and presents them
+live in the member's app. Who may appear lives in
+``services.coach_presentation``.
+"""
+
+import logging
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_GET, require_POST
+
+from crush_lu.decorators import coach_required
+from crush_lu.models import CallAttempt, CoachPresentation, CrushProfile
+from crush_lu.services import coach_presentation as svc
+from crush_lu.services.profile_verification import coach_visible_unverified_profiles
+
+logger = logging.getLogger(__name__)
+
+GENDER_CHOICES = [c for c in CrushProfile.GENDER_CHOICES if c[0] != "P"]
+
+
+def _call_profile(profile_id):
+    """Members the team may call: not verified yet, with a verified phone."""
+    return get_object_or_404(
+        coach_visible_unverified_profiles()
+        .filter(phone_verified=True)
+        .exclude(phone_number="")
+        .select_related("user"),
+        pk=profile_id,
+    )
+
+
+def _int(value, default, low=18, high=99):
+    try:
+        return max(low, min(high, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _filters(request, profile):
+    """What the member is looking for: asked on the call, pre-filled from the
+    profile. GET for the shortlist, POST when preparing."""
+    data = request.POST if request.method == "POST" else request.GET
+    if "age_min" in data:
+        genders = [g for g in data.getlist("genders") if g in dict(GENDER_CHOICES)]
+    else:
+        genders = [g for g in (profile.preferred_genders or []) if g != "P"]
+    age_min = _int(data.get("age_min"), profile.preferred_age_min or 18)
+    age_max = _int(data.get("age_max"), profile.preferred_age_max or 99)
+    if age_min > age_max:
+        age_min, age_max = age_max, age_min
+    return {"genders": genders, "age_min": age_min, "age_max": age_max}
+
+
+def _open_presentation(member):
+    presentation = (
+        CoachPresentation.objects.filter(member=member, status__in=["prepared", "live"])
+        .select_related("coach__user")
+        .first()
+    )
+    if presentation and presentation.status == "live" and not presentation.is_live:
+        presentation.status = "ended"
+        presentation.ended_at = timezone.now()
+        presentation.save(update_fields=["status", "ended_at"])
+        return None
+    return presentation
+
+
+@coach_required
+@require_GET
+def coach_call(request, profile_id):
+    profile = _call_profile(profile_id)
+    member = profile.user
+    filters = _filters(request, profile)
+    presentation = _open_presentation(member)
+
+    shortlist = []
+    if presentation is None or "change" in request.GET:
+        pool = svc.presentation_pool(member, request.user, **filters)
+        shortlist = svc.rank_pool(member, pool)
+
+    last_calls = (
+        CallAttempt.objects.filter(profile=profile, real_person_check__isnull=True)
+        .select_related("coach__user")
+        .order_by("-attempt_date")[:3]
+    )
+    return render(
+        request,
+        "crush_lu/coach_call.html",
+        {
+            "profile": profile,
+            "member": member,
+            "filters": filters,
+            "gender_choices": GENDER_CHOICES,
+            "shortlist": shortlist,
+            "presentation": presentation,
+            "cards": svc.candidate_cards(presentation) if presentation else [],
+            "max_candidates": CoachPresentation.MAX_CANDIDATES,
+            "last_calls": last_calls,
+        },
+    )
+
+
+@coach_required
+@require_POST
+def coach_call_prepare(request, profile_id):
+    profile = _call_profile(profile_id)
+    member = profile.user
+    filters = _filters(request, profile)
+    allowed = {u.pk for u in svc.presentation_pool(member, request.user, **filters)}
+    picked = [
+        int(pk)
+        for pk in request.POST.getlist("candidates")
+        if pk.isdigit() and int(pk) in allowed
+    ]
+    if not picked:
+        messages.error(request, _("Pick at least one person to present."))
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    svc.prepare(request.coach, member, picked)
+    logger.info(
+        "Coach presentation prepared: coach=%s member=%s count=%s",
+        request.coach.pk,
+        member.pk,
+        len(picked[: CoachPresentation.MAX_CANDIDATES]),
+    )
+    return redirect("crush_lu:coach_call", profile_id=profile.pk)
+
+
+@coach_required
+@require_POST
+def coach_presentation_action(request, presentation_id):
+    presentation = get_object_or_404(
+        CoachPresentation.objects.select_related("member__crushprofile"),
+        pk=presentation_id,
+        coach=request.coach,
+    )
+    action = request.POST.get("action")
+    if action == "live" and presentation.status != "ended":
+        svc.go_live(presentation)
+    elif action in ("next", "prev") and presentation.is_live:
+        step = 1 if action == "next" else -1
+        last = len(presentation.candidate_ids) - 1
+        presentation.current_index = max(
+            0, min(last, presentation.current_index + step)
+        )
+        presentation.save(update_fields=["current_index"])
+    elif action == "end":
+        presentation.status = "ended"
+        presentation.ended_at = timezone.now()
+        presentation.save(update_fields=["status", "ended_at"])
+    else:
+        return HttpResponse(status=400)
+    return redirect(
+        "crush_lu:coach_call", profile_id=presentation.member.crushprofile.pk
+    )
+
+
+@coach_required
+@require_GET
+def coach_presentation_status(request, presentation_id):
+    """Polled by the coach's live panel: has the member joined yet?"""
+    presentation = get_object_or_404(
+        CoachPresentation, pk=presentation_id, coach=request.coach
+    )
+    return render(
+        request,
+        "crush_lu/partials/_coach_presentation_joined.html",
+        {"presentation": presentation},
+    )
+
+
+# --- Member side ---------------------------------------------------------
+
+
+@login_required
+def member_live(request):
+    """The member's live view: join with the code, then follow the coach."""
+    presentation = svc.live_presentation_for(request.user)
+    error = None
+    if request.method == "POST":
+        code = (request.POST.get("code") or "").strip()
+        if presentation and code and code == presentation.code:
+            if presentation.joined_at is None:
+                presentation.joined_at = timezone.now()
+                presentation.save(update_fields=["joined_at"])
+            return redirect("crush_lu:member_live")
+        error = _("That code doesn't match. Ask your coach to read it again.")
+    joined = bool(presentation and presentation.joined_at)
+    return render(
+        request,
+        "crush_lu/crush_id/live_presentation.html",
+        {
+            "presentation": presentation,
+            "joined": joined,
+            "error": error,
+            **(_card_context(presentation) if joined else {}),
+        },
+    )
+
+
+def _card_context(presentation):
+    candidate = svc.presentable_candidate(
+        presentation.member, presentation.current_candidate_id
+    )
+    return {
+        "candidate": candidate,
+        "position": presentation.current_index + 1,
+        "total": len(presentation.candidate_ids),
+        "coach_name": presentation.coach.user.first_name,
+    }
+
+
+@login_required
+@require_GET
+def member_live_card(request):
+    """Polled every few seconds by the member's live view."""
+    presentation = svc.live_presentation_for(request.user)
+    if not presentation or not presentation.joined_at:
+        return render(request, "crush_lu/crush_id/_live_presentation_ended.html")
+    return render(
+        request,
+        "crush_lu/crush_id/_live_presentation_card.html",
+        _card_context(presentation),
+    )

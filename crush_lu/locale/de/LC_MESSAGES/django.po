@@ -49803,9 +49803,6 @@ msgstr "Bring ein geladenes Handy mit. Nachdem dich der Coach eingecheckt hat, b
 
 # Coaching offers (/coaching/)
 
-msgid "Preview: only staff see this page. Members still see the “coming soon” page until coaching offers are switched on."
-msgstr "Vorschau: Nur das Team sieht diese Seite. Mitglieder sehen weiter die „Demnächst“-Seite, bis die Coaching-Angebote eingeschaltet sind."
-
 msgid "Get ready for dating with a coach"
 msgstr "Mit einem Coach bereit fürs Dating"
 
@@ -49840,3 +49837,296 @@ msgstr "Coaching-Workshop"
 msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Dating-Coaching-Workshop"
+
+# Coaching: several coaches per offer, Premium only
+
+msgid "Staff preview: members see this page only with Crush Premium, once coaching offers are switched on."
+msgstr "Vorschau für das Team: Mitglieder sehen diese Seite nur mit Crush Premium, sobald die Coaching-Angebote eingeschaltet sind."
+
+msgid "With"
+msgstr "Mit"
+
+msgid "Crush Premium"
+msgstr "Crush Premium"
+
+msgid "One-to-one sessions and workshops with our coaches are part of Crush Premium."
+msgstr "Einzelgespräche und Workshops mit unseren Coaches sind Teil von Crush Premium."
+
+msgid "Go Premium to see the coaching sessions and book one with a coach."
+msgstr "Werde Premium-Mitglied, um die Coaching-Termine zu sehen und einen bei einem Coach zu buchen."
+
+msgid "Discover Crush Premium"
+msgstr "Crush Premium entdecken"
+
+msgid "Coaching sessions you give"
+msgstr "Coaching-Termine, die du anbietest"
+
+msgid "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one."
+msgstr "Hake die Einzeltermine an, die du anbieten möchtest. Premium-Mitglieder sehen dich bei jedem davon auf der Coaching-Seite."
+
+# Coaching: offer page with coach choice
+
+msgid "Choose a coach"
+msgstr "Coach auswählen"
+
+msgid "All coaching sessions"
+msgstr "Alle Coaching-Termine"
+
+msgid "Pick the coach you would like to talk to. Next you choose a time."
+msgstr "Wähle den Coach, mit dem du sprechen möchtest. Danach suchst du eine Uhrzeit aus."
+
+msgid "No coach is available for this session right now. Please check back soon."
+msgstr "Für diesen Termin ist gerade kein Coach verfügbar. Schau bald wieder vorbei."
+
+#, python-format
+msgid "%(counter)s coach offers this"
+msgid_plural "%(counter)s coaches offer this"
+msgstr[0] "%(counter)s Coach bietet das an"
+msgstr[1] "%(counter)s Coaches bieten das an"
+
+# Coach Settings: weekly hours
+
+msgid "Please pick at least one day of the week."
+msgstr "Bitte wähle mindestens einen Wochentag."
+
+#, python-format
+msgid "%(day)s: these hours overlap ones you already have."
+msgstr "%(day)s: Diese Zeiten überschneiden sich mit vorhandenen."
+
+msgid "These hours overlap other hours on the same day."
+msgstr "Diese Zeiten überschneiden sich mit anderen am selben Tag."
+
+msgid "Saved. Your hours save on their own, no need to press Save settings."
+msgstr "Gespeichert. Deine Zeiten werden automatisch gespeichert, du musst nicht auf „Einstellungen speichern“ drücken."
+
+#, python-format
+msgid "Removed %(day)s %(start)s–%(end)s."
+msgstr "%(day)s %(start)s–%(end)s entfernt."
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#, python-format
+msgid "%(hours)s h %(minutes)s min per week"
+msgstr "%(hours)s Std. %(minutes)s Min. pro Woche"
+
+#, python-format
+msgid "%(hours)s h per week"
+msgstr "%(hours)s Std. pro Woche"
+
+msgid "Tap a time to edit or remove it."
+msgstr "Tippe auf eine Zeit, um sie zu ändern oder zu entfernen."
+
+msgid "No weekly hours yet."
+msgstr "Noch keine Wochenzeiten."
+
+msgid "Members can't book a coaching session with you yet: add your weekly hours."
+msgstr "Mitglieder können noch keinen Coaching-Termin bei dir buchen: Trage deine Wochenzeiten ein."
+
+#, python-format
+msgid "%(day)s %(start)s–%(end)s is shorter than “%(offer)s” (%(minutes)s min), so that session can't be booked then."
+msgstr "%(day)s %(start)s–%(end)s ist kürzer als „%(offer)s“ (%(minutes)s Min.), deshalb kann dieser Termin dann nicht gebucht werden."
+
+msgid "Your weekly hours"
+msgstr "Deine Wochenzeiten"
+
+msgid "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg."
+msgstr "Wann Mitglieder dich buchen können: Verifizierungsanrufe und Coaching-Termine. Zeiten in Europe/Luxembourg."
+
+msgid "Days"
+msgstr "Tage"
+
+msgid "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them."
+msgstr "Wähle einen oder mehrere Tage, dann die Uhrzeiten, und drücke auf Hinzufügen. Der Modus „Buchung zuerst“ braucht mindestens ein Zeitfenster. Der spontane Modus ignoriert sie nur für Verifizierungsanrufe, Coaching-Termine nutzen sie immer."
+
+# Coaching: only coaches with a planning
+
+msgid "Members can't book you for coaching yet: coaching sessions are for coaches who plan their week. Switch to Hybrid or Booking-first and add your weekly hours. In Spontaneous mode you keep calling members yourself."
+msgstr "Mitglieder können dich noch nicht für ein Coaching buchen: Coaching-Sitzungen gibt es nur bei Coaches, die ihre Woche planen. Wechsle zu „Hybrid“ oder „Booking-first“ und trage deine Wochenzeiten ein. Im spontanen Modus rufst du Mitglieder weiterhin selbst an."
+
+msgid "Members can't book you for coaching yet: add your weekly hours above."
+msgstr "Mitglieder können dich noch nicht für ein Coaching buchen: Trage oben deine Wochenzeiten ein."
+
+msgid "Coaching workshops are part of Crush Premium."
+msgstr "Coaching-Workshops sind Teil von Crush Premium."
+
+# Coach call queue
+
+msgid "Call queue: not called, waiting longest"
+msgstr "Anrufliste: noch nicht angerufen, längste Wartezeit zuerst"
+
+msgid "Can be called"
+msgstr "Telefonisch erreichbar"
+
+msgid "Not called yet"
+msgstr "Noch nicht angerufen"
+
+msgid "Call queue"
+msgstr "Anrufliste"
+
+msgid "Reached"
+msgstr "Erreicht"
+
+#, python-format
+msgid "Last contact: %(result)s, by %(who)s, %(age)s ago"
+msgstr "Letzter Kontakt: %(result)s, von %(who)s, vor %(age)s"
+
+#, python-format
+msgid "Call queue: all %(count)s with a verified phone"
+msgstr "Anrufliste: alle %(count)s mit bestätigter Telefonnummer"
+
+#, python-format
+msgid "Call with %(name)s logged."
+msgstr "Anruf mit %(name)s gespeichert."
+
+#, python-format
+msgid "No answer from %(name)s logged."
+msgstr "Keine Antwort von %(name)s gespeichert."
+
+# Verification call and live coach presentation
+
+msgid "Verification call"
+msgstr "Verifizierungsanruf"
+
+msgid "Waiting for the verification call"
+msgstr "Wartet auf den Verifizierungsanruf"
+
+msgid "Profile not finished yet"
+msgstr "Profil noch nicht fertig"
+
+msgid "Conversation guide"
+msgstr "Gesprächsleitfaden"
+
+msgid "Hello and time to talk"
+msgstr "Begrüßung und Zeit zum Reden"
+
+msgid "Which languages are they comfortable with at events?"
+msgstr "Welche Sprachen sind für sie bei Events angenehm?"
+
+msgid "Where they live"
+msgstr "Wo sie wohnen"
+
+msgid "Who they are looking for"
+msgstr "Wen sie suchen"
+
+msgid "Gender and age range. Set them in the presentation on the right."
+msgstr "Geschlecht und Altersspanne. Trag sie rechts bei der Vorstellung ein."
+
+msgid "Help them finish their profile"
+msgstr "Hilf beim Fertigstellen des Profils"
+
+msgid "What stopped them? Photo, a question, time? Offer to stay on while they finish it."
+msgstr "Was hat sie aufgehalten? Foto, eine Frage, Zeit? Biete an, dranzubleiben, während sie es fertigstellen."
+
+msgid "Show who they could meet"
+msgstr "Zeig, wen sie treffen könnten"
+
+msgid "Ask them to open the Crush.lu app, then go live with the presentation."
+msgstr "Bitte sie, die Crush.lu-App zu öffnen, und starte dann die Live-Vorstellung."
+
+msgid "Their questions and next event"
+msgstr "Ihre Fragen und nächstes Event"
+
+msgid "Invite them to an upcoming event, where they meet a coach in person."
+msgstr "Lade sie zu einem kommenden Event ein, wo sie einen Coach persönlich treffen."
+
+msgid "Outcome"
+msgstr "Ergebnis"
+
+msgid "Verify on their profile"
+msgstr "Im Profil verifizieren"
+
+msgid "Who they could meet"
+msgstr "Wen sie treffen könnten"
+
+msgid "Update list"
+msgstr "Liste aktualisieren"
+
+msgid "Nobody on Crush Connect fits these filters right now."
+msgstr "Gerade passt niemand auf Crush Connect zu diesen Filtern."
+
+#, python-format
+msgid "Last contact: %(result)s, %(age)s ago"
+msgstr "Letzter Kontakt: %(result)s, vor %(age)s"
+
+#, python-format
+msgid "“Hi %(name)s, it's %(coach)s from Crush.lu. Do you have ten minutes?”"
+msgstr "„Hallo %(name)s, hier ist %(coach)s von Crush.lu. Hast du zehn Minuten?“"
+
+#, python-format
+msgid "Profile says: %(place)s. Luxembourg or a neighbouring country?"
+msgstr "Im Profil steht: %(place)s. Luxemburg oder ein Nachbarland?"
+
+#, python-format
+msgid "The ten best fits on Crush Connect. Pick up to %(max)s to present during the call. They are shown as members see them, and only while you present."
+msgstr "Die zehn besten Treffer auf Crush Connect. Wähle bis zu %(max)s für den Anruf aus. Sie werden so gezeigt, wie Mitglieder sie sehen, und nur während du sie vorstellst."
+
+#, python-format
+msgid "Prepare these (up to %(max)s)"
+msgstr "Diese vorbereiten (bis zu %(max)s)"
+
+msgid "Ready. Ask them to open the Crush.lu app, then go live. You'll get a code to read out."
+msgstr "Bereit. Bitte sie, die Crush.lu-App zu öffnen, und geh dann live. Du bekommst einen Code zum Vorlesen."
+
+msgid "Go live"
+msgstr "Live gehen"
+
+msgid "End presentation"
+msgstr "Vorstellung beenden"
+
+#, python-format
+msgid "Code to read out: <b class=\"text-lg tracking-widest\">%(code)s</b>"
+msgstr "Code zum Vorlesen: <b class=\"text-lg tracking-widest\">%(code)s</b>"
+
+#, python-format
+msgid "%(name)s opens crush.lu/id/live in the app and types the code. They see the person you're on."
+msgstr "%(name)s öffnet crush.lu/id/live in der App und gibt den Code ein. Dann sieht %(name)s die Person, bei der du gerade bist."
+
+msgid "Live on their phone"
+msgstr "Live auf dem Handy"
+
+msgid "Waiting for them to join"
+msgstr "Wartet auf Beitritt"
+
+msgid "Live with your coach"
+msgstr "Live mit deinem Coach"
+
+msgid "Your coach wants to show you who you could meet"
+msgstr "Dein Coach möchte dir zeigen, wen du treffen könntest"
+
+msgid "Enter the 4-digit code your coach reads out."
+msgstr "Gib den 4-stelligen Code ein, den dein Coach dir vorliest."
+
+#, python-format
+msgid "Live with %(coach)s. Your coach picks who you see; talk it through together."
+msgstr "Live mit %(coach)s. Dein Coach wählt aus, wen du siehst; sprecht gemeinsam darüber."
+
+#, python-format
+msgid "%(position)s of %(total)s · Nothing stays on your phone after the call"
+msgstr "%(position)s von %(total)s · Nach dem Anruf bleibt nichts auf deinem Handy"
+
+msgid "Nothing live right now"
+msgstr "Gerade ist nichts live"
+
+msgid "When a coach calls you, they can show you here who you could meet on Crush Connect."
+msgstr "Wenn ein Coach dich anruft, kann er dir hier zeigen, wen du auf Crush Connect treffen könntest."
+
+msgid "Would you like your coach to keep presenting people to you? That's part of Crush Premium."
+msgstr "Möchtest du, dass dein Coach dir weiterhin Menschen vorstellt? Das ist Teil von Crush Premium."
+
+msgid "Pick at least one person to present."
+msgstr "Wähle mindestens eine Person zum Vorstellen."
+
+msgid "That code doesn't match. Ask your coach to read it again."
+msgstr "Der Code passt nicht. Bitte deinen Coach, ihn noch einmal vorzulesen."
+
+# Verification call guide: what a crush means
+msgid "What a crush means to them"
+msgstr "Was ein Crush für sie bedeutet"
+
+msgid "“What does a crush mean to you?” A relationship, someone to go out with, new friends? Listen, and tell them how Crush.lu can help."
+msgstr "„Was bedeutet ein Crush für dich?“ Eine Beziehung, jemand zum Ausgehen, neue Freunde? Hör zu und erzähl, wie Crush.lu dabei helfen kann."
+
+# Live presentation: candidate no longer available
+msgid "This person can't be shown right now. Your coach will move on."
+msgstr "Diese Person kann gerade nicht angezeigt werden. Dein Coach macht weiter."

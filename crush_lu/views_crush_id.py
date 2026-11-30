@@ -256,8 +256,15 @@ def crush_id_hub(request):
         "connect_onboarded": bool(membership and membership.is_onboarded),
         "public_badge": public_badge_card(user, profile),
         "connect_unlock": connect_unlock_card(user, profile),
+        "live_presentation": _live_presentation(user),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)
+
+
+def _live_presentation(user):
+    from crush_lu.services.coach_presentation import live_presentation_for
+
+    return live_presentation_for(user)
 
 
 @crush_login_required
@@ -323,13 +330,29 @@ def crush_id_data(request):
     return _edit_profile_section(request, section="account", sub="danger")
 
 
-def coaching_offers_visible(user):
-    """Members see offers once COACHING_OFFERS_ENABLED is on; staff always."""
+def _has_active_premium(user):
+    if not user.is_authenticated:
+        return False
+    profile = getattr(user, "crushprofile", None)
+    return bool(profile and profile.has_active_premium)
+
+
+def coaching_access(user):
+    """Who sees what on /coaching/ (Tom, 2026-11-29/30).
+
+    - "offers": staff always (preview), Premium members once
+      COACHING_OFFERS_ENABLED is on.
+    - "premium_only": switched on, but not Premium: Coaching is part of
+      Crush Premium, so the offers stay hidden.
+    - "soon": switched off: the "coming in 2027" teaser.
+    """
     from django.conf import settings
 
-    if getattr(settings, "COACHING_OFFERS_ENABLED", False):
-        return True
-    return bool(user.is_authenticated and user.is_staff)
+    if user.is_authenticated and user.is_staff:
+        return "offers"
+    if not getattr(settings, "COACHING_OFFERS_ENABLED", False):
+        return "soon"
+    return "offers" if _has_active_premium(user) else "premium_only"
 
 
 def _upcoming_coaching_workshops(user):
@@ -356,22 +379,69 @@ def _upcoming_coaching_workshops(user):
     return _filter_private_events(events, user)
 
 
-def coaching_coming_soon(request):
-    """/coaching/: the coaching offers, or the 2027 teaser while switched off."""
-    from django.conf import settings
-
-    if not coaching_offers_visible(request.user):
-        return render(request, "crush_lu/crush_id/coaching_soon.html")
+def _visible_offers_with_coaches():
+    """Visible offers, each with ``active_coaches``: the coaches a member can
+    book (active, not away, hybrid or booking mode, with weekly hours)."""
+    from django.db.models import Prefetch
 
     from crush_lu.models import CoachingOffer
+    from crush_lu.models.coaching import bookable_coaches
 
-    offers = CoachingOffer.objects.visible().select_related("coach__user")
+    return CoachingOffer.objects.visible().prefetch_related(
+        Prefetch(
+            "coaches",
+            queryset=bookable_coaches()
+            .select_related("user")
+            .order_by("user__first_name"),
+            to_attr="active_coaches",
+        )
+    )
+
+
+def _staff_preview(user):
+    from django.conf import settings
+
+    return not getattr(
+        settings, "COACHING_OFFERS_ENABLED", False
+    ) or not _has_active_premium(user)
+
+
+def coaching_coming_soon(request):
+    """/coaching/: the offers for Premium members, otherwise a teaser."""
+
+    access = coaching_access(request.user)
+    if access == "soon":
+        return render(request, "crush_lu/crush_id/coaching_soon.html")
+    if access == "premium_only":
+        return render(request, "crush_lu/crush_id/coaching_premium_only.html")
+
+    offers = _visible_offers_with_coaches()
     return render(
         request,
         "crush_lu/crush_id/coaching.html",
         {
             "offers": offers,
             "workshops": _upcoming_coaching_workshops(request.user),
-            "staff_preview": not getattr(settings, "COACHING_OFFERS_ENABLED", False),
+            "staff_preview": _staff_preview(request.user),
         },
+    )
+
+
+def coaching_offer_detail(request, offer_id):
+    """/coaching/<id>/: pick the coach for one offer (first booking step).
+
+    Same access as /coaching/: anyone who may not see the offers is sent
+    back there, which shows them the teaser or the Premium page.
+    """
+    from django.http import Http404
+
+    if coaching_access(request.user) != "offers":
+        return redirect("crush_lu:coaching")
+    offer = _visible_offers_with_coaches().filter(pk=offer_id).first()
+    if offer is None:
+        raise Http404("No such coaching offer")
+    return render(
+        request,
+        "crush_lu/crush_id/coaching_offer.html",
+        {"offer": offer, "staff_preview": _staff_preview(request.user)},
     )

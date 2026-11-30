@@ -1,0 +1,28 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Live with your coach" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Live with your coach" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-6" data-member-live>
+    {% if joined %}
+    <div hx-get="{% url 'crush_lu:member_live_card' %}" hx-trigger="every 3s" hx-swap="innerHTML">
+        {% include "crush_lu/crush_id/_live_presentation_card.html" %}
+    </div>
+    {% elif presentation %}
+    <div class="rounded-2xl border border-gray-100 bg-white p-6 text-center dark:border-gray-700 dark:bg-gray-800">
+        <h1 class="text-xl font-bold text-crush-dark dark:text-white">{% trans "Your coach wants to show you who you could meet" %}</h1>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{% trans "Enter the 4-digit code your coach reads out." %}</p>
+        <form method="post" class="mt-4 flex flex-col items-center gap-3">
+            {% csrf_token %}
+            <input type="text" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" class="input-crush w-40 text-center text-2xl tracking-[0.5em]" aria-label="{% trans 'Code' %}" autofocus>
+            {% if error %}<p class="text-sm text-red-600 dark:text-red-400" data-member-live-error>{{ error }}</p>{% endif %}
+            <button type="submit" class="btn-crush-primary px-6 py-2">{% trans "Join" %}</button>
+        </form>
+    </div>
+    {% else %}
+    {% include "crush_lu/crush_id/_live_presentation_ended.html" %}
+    {% endif %}
+</div>
+{% endblock %}
