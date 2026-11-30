@@ -84,6 +84,7 @@ class FounderContributionAdmin(admin.ModelAdmin):
         "tier",
         "amount",
         "payment_status",
+        "premium_coach",
         "show_on_wall",
         "wall_name",
     )
@@ -101,6 +102,8 @@ class FounderContributionAdmin(admin.ModelAdmin):
         "amount",
         "payment",
         "payment_status",
+        "premium_membership",
+        "premium_coach",
         "created_at",
     )
     # Staff may correct the wall entry (a typo, a member asking to be taken
@@ -117,9 +120,20 @@ class FounderContributionAdmin(admin.ModelAdmin):
     def payment_status(self, obj):
         return obj.payment.get_status_display()
 
+    @admin.display(description="Premium coach")
+    def premium_coach(self, obj):
+        membership = obj.premium_membership
+        if membership is None:
+            return "-"
+        if membership.coach_id is None:
+            return "Waiting for a coach"
+        return membership.coach
+
     def get_queryset(self, request):
         return (
             super()
             .get_queryset(request)
-            .select_related("user", "tier", "payment", "campaign")
+            .select_related(
+                "user", "tier", "payment", "campaign", "premium_membership__coach__user"
+            )
         )

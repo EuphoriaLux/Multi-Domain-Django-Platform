@@ -50285,3 +50285,33 @@ msgid ""
 msgstr ""
 "%(seller)s reçoit les contributions et fournit les récompenses de chaque "
 "palier."
+
+#, python-format
+msgid "Your founders' contribution covers Premium until %(end)s."
+msgstr "Votre contribution de fondateur couvre Premium jusqu'au %(end)s."
+
+#, python-format
+msgid ""
+"All coaches are full right now. Your Premium is already active, and you are "
+"number %(position)s on the waiting list for a personal coach. Check back "
+"here: you can choose a coach as soon as a place is free."
+msgstr ""
+"Tous les coachs sont complets pour le moment. Votre Premium est déjà actif "
+"et vous êtes numéro %(position)s sur la liste d'attente pour un coach "
+"personnel. Revenez ici : vous pourrez choisir un coach dès qu'une place se "
+"libère."
+
+msgid ""
+"Choose your personal coach to complete your Premium onboarding. Nothing more"
+" to pay."
+msgstr ""
+"Choisissez votre coach personnel pour terminer votre accueil Premium. Rien "
+"de plus à payer."
+
+#, python-format
+msgid "%(coach)s is now your personal coach. Welcome to Premium!"
+msgstr ""
+"%(coach)s est désormais votre coach personnel. Bienvenue dans Premium !"
+
+msgid "Choose your personal coach"
+msgstr "Choisissez votre coach personnel"

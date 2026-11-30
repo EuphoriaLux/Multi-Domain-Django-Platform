@@ -26,6 +26,9 @@
             <p class="inline-flex items-center gap-2 rounded-full bg-crush-purple/10 px-3 py-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-you-are-founder>
                 {% include "shared/icons/check-badge.html" with class="w-4 h-4" %} {% trans "You are a founder. Thank you!" %}
             </p>
+            {% if founder_waiting_coach %}
+            <p class="mb-0"><a href="{% url 'crush_lu:premium_choose_coach' %}" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-choose-coach>{% trans "Choose your personal coach" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a></p>
+            {% endif %}
             {% endif %}
         </div>
 

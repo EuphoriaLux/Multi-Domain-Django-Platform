@@ -426,7 +426,11 @@ class FounderSettlementTests(TestCase):
         receipt.assert_not_called()
         self.assertFalse(is_founder(self.user))
 
-    def test_the_return_page_goes_back_to_the_campaign(self):
+    def test_the_return_page_goes_back_to_the_campaign_without_premium(self):
+        # A partner tier starts no Premium, so there is no coach step.
+        partner = self.campaign.tiers.get(is_partner_tier=True)
+        self.contribution.tier = partner
+        self.contribution.save(update_fields=["tier"])
         client = Client(HTTP_HOST=HOST)
         client.force_login(self.user)
         with (
@@ -475,3 +479,188 @@ class FounderErasureAndMergeTests(TestCase):
         contribution.refresh_from_db()
         self.assertEqual(contribution.user, keeper)
         self.assertTrue(is_founder(keeper))
+
+
+def _coach(name, capacity=1):
+    from crush_lu.models.profiles import CrushCoach
+
+    user = User.objects.create_user(
+        username=f"{name}@coach.lu",
+        email=f"{name}@coach.lu",
+        password="pw12345678",
+        first_name=name.capitalize(),
+    )
+    return CrushCoach.objects.create(
+        user=user, is_active=True, accepting_premium=True, max_premium_members=capacity
+    )
+
+
+def _pay(contribution):
+    """Settle ``contribution`` the way the Mollie webhook does."""
+    from crush_lu.views_payments import _apply_paid_checkout
+
+    _apply_paid_checkout(contribution.payment, {"status": "paid"})
+    contribution.refresh_from_db()
+    return contribution
+
+
+@override_settings(**ON)
+class FounderPremiumTests(TestCase):
+    """Slice 2: founders get normal Premium at once, then choose a coach or
+    wait for a coach place in order of contribution (Tom, 2026-11-30)."""
+
+    def setUp(self):
+        cache.clear()
+        self.campaign = _open_campaign()
+        self.tiers = {t.price: t for t in self.campaign.tiers.all()}
+        self.client = Client(HTTP_HOST=HOST)
+
+    def _founder(self, email, price="10", ref=None):
+        user = _member(email)
+        c = _contribution(user, self.tiers[Decimal(price)], "pending", ref or email)
+        with mock.patch(RECEIPT):
+            _pay(c)
+        return user, c
+
+    def test_paying_starts_premium_without_a_coach(self):
+        from crush_lu.services.premium_billing import add_months
+
+        user, c = self._founder("a@crush.lu", price="25")
+        membership = c.premium_membership
+        self.assertIsNotNone(membership)
+        self.assertEqual(membership.status, "active")
+        self.assertIsNone(membership.coach_id)
+        self.assertTrue(membership.cancel_at_period_end)
+        self.assertEqual(
+            membership.current_period_end, add_months(self.campaign.ends_at, 3)
+        )
+        user.crushprofile.refresh_from_db()
+        self.assertTrue(user.crushprofile.has_active_premium)
+
+    def test_a_second_contribution_extends_the_same_membership(self):
+        from crush_lu.services.premium_billing import add_months
+
+        user, first = self._founder("a@crush.lu", price="10")
+        second = _contribution(user, self.tiers[Decimal("100")], "pending", "R2")
+        with mock.patch(RECEIPT):
+            _pay(second)
+        self.assertEqual(second.premium_membership_id, first.premium_membership_id)
+        second.premium_membership.refresh_from_db()
+        self.assertEqual(
+            second.premium_membership.current_period_end,
+            add_months(self.campaign.ends_at, 12),
+        )
+
+    def test_partner_tier_starts_no_premium(self):
+        _, c = self._founder("venue@crush.lu", price="500")
+        self.assertIsNone(c.premium_membership_id)
+
+    def test_founder_chooses_a_coach_at_onboarding(self):
+        coach = _coach("cora", capacity=1)
+        user, c = self._founder("a@crush.lu")
+        self.client.force_login(user)
+
+        page = self.client.get("/en/premium/coaches/")
+        self.assertContains(page, "data-founder-coach-step")
+        self.assertContains(page, "Choose Cora")
+
+        response = self.client.post(f"/en/premium/coaches/{coach.pk}/select/")
+        self.assertEqual(response.status_code, 302)
+        c.premium_membership.refresh_from_db()
+        self.assertEqual(c.premium_membership.coach, coach)
+        user.crushprofile.refresh_from_db()
+        self.assertEqual(user.crushprofile.assigned_coach, coach)
+
+    def test_coaches_full_means_waitlist_in_contribution_order(self):
+        coach = _coach("cora", capacity=1)
+        first, _ = self._founder("first@crush.lu", ref="F1")
+        second, _ = self._founder("second@crush.lu", ref="F2")
+
+        # One place: the first founder may choose, the second waits.
+        self.client.force_login(second)
+        page = self.client.get("/en/premium/coaches/")
+        self.assertContains(page, "data-founder-waitlist")
+        self.assertNotContains(page, "Choose Cora")
+        refused = self.client.post(f"/en/premium/coaches/{coach.pk}/select/")
+        self.assertEqual(refused.status_code, 302)
+
+        # A regular Premium buyer cannot take the place founders wait for.
+        from crush_lu.views_premium import _available_coaches
+
+        self.assertEqual(_available_coaches(), [])
+
+        self.client.force_login(first)
+        self.client.post(f"/en/premium/coaches/{coach.pk}/select/")
+        from crush_lu.services.founder_premium import founder_membership
+
+        self.assertEqual(founder_membership(first).coach, coach)
+        self.assertIsNone(founder_membership(second).coach_id)
+        # Premium is active for the waiting founder all along.
+        second.crushprofile.refresh_from_db()
+        self.assertTrue(second.crushprofile.has_active_premium)
+
+    def test_the_return_page_leads_to_the_coach_step(self):
+        user = _member("a@crush.lu")
+        c = _contribution(
+            user,
+            self.tiers[Decimal("10")],
+            "pending",
+            "CRUSH-FND-9",
+            payment_id="tr_7UhSN1zuXS",
+        )
+        c.payment.amount = Decimal("10.00")
+        c.payment.save()
+        self.client.force_login(user)
+        with (
+            mock.patch(REQUEST, return_value=_payment("paid", value="10.00")),
+            mock.patch(RECEIPT),
+        ):
+            response = self.client.get(f"{RETURN}?ref=CRUSH-FND-9")
+        self.assertIn("/premium/coaches/", response["Location"])
+
+    def test_a_full_refund_ends_the_premium_and_frees_the_coach(self):
+        coach = _coach("cora", capacity=1)
+        user = _member("a@crush.lu")
+        c = _contribution(
+            user,
+            self.tiers[Decimal("10")],
+            "pending",
+            "R1",
+            payment_id="tr_7UhSN1zuXS",
+        )
+        with mock.patch(RECEIPT):
+            _pay(c)
+        c.premium_membership.assign_coach(coach)
+        refunded = _payment(
+            "paid",
+            value="10.00",
+            embedded={
+                "refunds": [
+                    {
+                        "amount": {"value": "10.00", "currency": "EUR"},
+                        "status": "refunded",
+                    }
+                ]
+            },
+        )
+        with mock.patch(REQUEST, return_value=refunded):
+            Client(HTTP_HOST=HOST).post(WEBHOOK, {"id": "tr_7UhSN1zuXS"})
+        c.premium_membership.refresh_from_db()
+        self.assertEqual(c.premium_membership.status, "cancelled")
+        user.crushprofile.refresh_from_db()
+        self.assertIsNone(user.crushprofile.assigned_coach)
+        self.assertFalse(user.crushprofile.has_active_premium)
+
+    def test_a_paying_premium_member_keeps_their_subscription(self):
+        from crush_lu.models.profiles import PremiumMembership
+
+        coach = _coach("cora", capacity=3)
+        user = _member("a@crush.lu")
+        own = PremiumMembership.objects.create(user=user, coach=coach)
+        own.confirm()
+        c = _contribution(user, self.tiers[Decimal("25")], "pending", "R1")
+        with mock.patch(RECEIPT):
+            _pay(c)
+        self.assertIsNone(c.premium_membership_id)
+        own.refresh_from_db()
+        self.assertFalse(own.cancel_at_period_end)

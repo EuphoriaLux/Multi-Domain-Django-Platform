@@ -16,6 +16,17 @@
       </p>
     </section>
 
+    {% if founder_membership %}
+    <div class="mb-6 rounded-xl border border-purple-200 bg-purple-50 px-5 py-4 dark:border-purple-800 dark:bg-purple-900/20" data-founder-coach-step>
+      <p class="mb-1 text-sm font-semibold text-purple-900 dark:text-purple-100">{% blocktrans with end=founder_membership.current_period_end|date:"j F Y" %}Your founders' contribution covers Premium until {{ end }}.{% endblocktrans %}</p>
+      {% if founder_waiting %}
+      <p class="mb-0 text-xs text-purple-800 dark:text-purple-200" data-founder-waitlist>{% blocktrans with position=founder_waitlist_position %}All coaches are full right now. Your Premium is already active, and you are number {{ position }} on the waiting list for a personal coach. Check back here: you can choose a coach as soon as a place is free.{% endblocktrans %}</p>
+      {% else %}
+      <p class="mb-0 text-xs text-purple-800 dark:text-purple-200">{% trans "Choose your personal coach to complete your Premium onboarding. Nothing more to pay." %}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
     {% if pending_membership %}
     <div class="mb-6 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 dark:border-emerald-800 dark:bg-emerald-900/20">
       <div class="flex items-center gap-3">
@@ -155,11 +166,13 @@
         </form>
       </div>
       {% empty %}
+      {% if not founder_waiting %}
       <div class="col-span-full rounded-2xl border border-gray-100 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
         <p class="mb-0 text-sm text-gray-500 dark:text-gray-400">
           {% trans "No coaches are taking on new premium members right now. Please check back soon." %}
         </p>
       </div>
+      {% endif %}
       {% endfor %}
     </section>
     {% endif %}

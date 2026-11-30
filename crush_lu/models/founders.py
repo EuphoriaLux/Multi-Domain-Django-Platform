@@ -269,6 +269,19 @@ class FounderContribution(models.Model):
         blank=True,
         help_text=_("Name shown on the wall (first name, or the business name)"),
     )
+    # The Premium this contribution paid for (Tom, 2026-11-30: founders get
+    # normal Premium as soon as they pay, and choose their personal coach at
+    # the Premium onboarding step, or wait for a coach place in order of
+    # contribution). Several contributions of one member share one
+    # membership; it runs to the latest end they pay for.
+    premium_membership = models.ForeignKey(
+        "crush_lu.PremiumMembership",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="founder_contributions",
+        help_text=_("The Premium membership this contribution pays for"),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -283,6 +296,12 @@ class FounderContribution(models.Model):
     def is_paid(self):
         return self.payment.status == _paid()
 
+    def premium_ends_at(self):
+        """Premium runs to the campaign end plus the tier's months after launch."""
+        from crush_lu.services.premium_billing import add_months
+
+        return add_months(self.campaign.ends_at, self.tier.premium_months_after_launch)
+
 
 def is_founder(user):
     """The founder badge: the member has at least one paid contribution."""
@@ -291,3 +310,25 @@ def is_founder(user):
     return FounderContribution.objects.filter(
         user=user, payment__status=_paid()
     ).exists()
+
+
+def founder_waitlist():
+    """Founders with Premium and no coach yet, first contributor first."""
+    from crush_lu.models.profiles import PremiumMembership
+    from crush_lu.services.premium_billing import entitled_q
+
+    first_paid = (
+        FounderContribution.objects.filter(
+            premium_membership=models.OuterRef("pk"), payment__status=_paid()
+        )
+        .order_by("payment__paid_at")
+        .values("payment__paid_at")[:1]
+    )
+    return (
+        PremiumMembership.objects.filter(
+            entitled_q(), coach__isnull=True, founder_contributions__isnull=False
+        )
+        .distinct()
+        .annotate(first_paid_at=models.Subquery(first_paid))
+        .order_by("first_paid_at", "pk")
+    )

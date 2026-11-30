@@ -38,6 +38,7 @@ from crush_lu.models.founders import (
 )
 from crush_lu.models.payments import PaymentTransaction
 from crush_lu.services import mollie
+from crush_lu.services.founder_premium import waiting_for_coach
 from crush_lu.utils.i18n import get_onscreen_language
 
 logger = logging.getLogger(__name__)
@@ -141,6 +142,7 @@ def founders_campaign(request):
             "more_founders": max(0, len(wall) - WALL_LIMIT),
             "partners": partners,
             "is_founder": is_founder(user),
+            "founder_waiting_coach": waiting_for_coach(user) is not None,
             "is_open": campaign.is_open(now),
             "can_pay": campaign_enabled() and campaign.is_open(now),
             "staff_preview": not campaign_enabled(),

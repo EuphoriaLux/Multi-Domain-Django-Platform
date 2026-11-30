@@ -2645,6 +2645,20 @@ def _apply_paid_checkout(tx_obj, data):
                             tier.places_limit,
                             locked.transaction_reference,
                         )
+                # Premium starts now; the coach comes at the onboarding step
+                # or from the waitlist (services/founder_premium). A failure
+                # here must not undo the captured payment.
+                from crush_lu.services.founder_premium import start_founder_premium
+
+                try:
+                    with transaction.atomic():
+                        start_founder_premium(contribution)
+                except Exception:
+                    logger.exception(
+                        "Founder payment %s captured but Premium could not be "
+                        "started; staff follow-up required.",
+                        locked.transaction_reference,
+                    )
             transaction.on_commit(
                 lambda payment=locked: _send_founder_receipt_safely(payment)
             )

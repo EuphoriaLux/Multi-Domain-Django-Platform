@@ -1235,6 +1235,25 @@ def _end_refunded_premium(tx):
     premium_recovery.record_refund_on_case(tx)
 
 
+def _end_refunded_founder_premium(tx):
+    """All of a founder's payment went back: take off the Premium it paid for."""
+    from crush_lu.models.founders import FounderContribution
+    from crush_lu.services.founder_premium import end_founder_premium
+
+    contribution = (
+        FounderContribution.objects.select_related(
+            "premium_membership", "campaign", "tier"
+        )
+        .filter(payment=tx)
+        .first()
+    )
+    if contribution is not None:
+        end_founder_premium(
+            contribution,
+            reason=f"Mollie refund or chargeback of {tx.transaction_reference}",
+        )
+
+
 def _record_unpaid(tx, mollie_status, payment):
     """Close a still-pending row whose Mollie payment can no longer be paid."""
     with transaction.atomic():
@@ -1403,6 +1422,11 @@ def _settle_paid(tx, payment):
             and locked.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP
         ):
             _end_refunded_premium(locked)
+        if (
+            locked.status == PaymentTransaction.Status.REFUNDED
+            and locked.purpose == PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION
+        ):
+            _end_refunded_founder_premium(locked)
         transaction.on_commit(
             lambda reference=locked.transaction_reference, state=locked.status, kind=(
                 locked.purpose
@@ -1518,6 +1542,11 @@ def mollie_payment_return(request):
                 messages.success(
                     request, _("Thank you! You are now one of the Crush.lu founders.")
                 )
+                from crush_lu.services.founder_premium import waiting_for_coach
+
+                if waiting_for_coach(request.user) is not None:
+                    # Premium has started: next is the onboarding step.
+                    return redirect("crush_lu:premium_choose_coach")
             else:
                 messages.warning(request, _("Payment is pending or was not completed."))
             return redirect("crush_lu:founders_campaign")
