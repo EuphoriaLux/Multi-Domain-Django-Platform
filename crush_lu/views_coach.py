@@ -16,6 +16,10 @@ from django.db.models import (
     OuterRef,
     ExpressionWrapper,
     DurationField,
+    Case,
+    When,
+    Value,
+    IntegerField,
 )
 from django.db.models import prefetch_related_objects
 from django.http import Http404, JsonResponse, HttpResponse
@@ -1223,6 +1227,9 @@ def coach_profiles(request):
         "recontact_submissions": recontact_submissions,
         "revision_profiles": revision_profiles,
         "all_incomplete": all_incomplete,
+        "callable_incomplete_count": _callable(
+            coach_visible_unverified_profiles().filter(verification_status="incomplete")
+        ).count(),
         "pre_screening_enabled": getattr(_settings, "PRE_SCREENING_ENABLED", False),
     }
     return render(request, "crush_lu/coach_profiles.html", context)
@@ -1256,9 +1263,18 @@ UNVERIFIED_SIGNAL_FILTERS = (
     "luxid",  # LuxID on file: not submitted yet, or pending and not back since
     "premium",  # only their own assigned coach may verify them
     "unowned",  # no open submission: no coach is carrying this one
+    # Call queue (Tom, 2026-11-30): coaches proactively call everyone they
+    # can reach, the members waiting for their verification call first, then
+    # those with a verified phone who never finished their profile.
+    "callable",  # pending or incomplete, with a verified phone number
+    "not_called",  # callable and no coach has called them yet
 )
 
+#: Contact attempts that count as "a coach called this member".
+CALL_RESULTS = ("success", "failed")
+
 UNVERIFIED_SORT_CHOICES = {
+    "call": _("Call queue: not called, waiting longest"),
     "recent": _("Recently updated"),
     "waiting": _("Waiting longest"),
     "name": _("Name (A-Z)"),
@@ -1304,6 +1320,15 @@ def _unverified_signal_annotations(now, live_or_future_event_ids):
         # turned away by `coach_required` from every coach view — so neither
         # can act on the submission, and both are exactly what the "No coach
         # owns it" filter exists to surface.
+        # Calls logged on the profile itself or on one of its submissions.
+        # Connect real-person checks are their own flow and stay out.
+        "sig_called": Exists(
+            CallAttempt.objects.filter(
+                Q(profile_id=OuterRef("pk")) | Q(submission__profile_id=OuterRef("pk")),
+                real_person_check__isnull=True,
+                result__in=CALL_RESULTS,
+            )
+        ),
         "sig_owned": Exists(
             ProfileSubmission.objects.filter(
                 profile_id=OuterRef("pk"),
@@ -1329,7 +1354,22 @@ def _apply_unverified_signal_filter(profiles, signal):
         return profiles.filter(sig_premium=True)
     if signal == "unowned":
         return profiles.filter(sig_owned=False)
+    if signal in ("callable", "not_called"):
+        profiles = _callable(profiles)
+        if signal == "not_called":
+            profiles = profiles.filter(sig_called=False)
+        return profiles
     return profiles
+
+
+def _callable(profiles):
+    """Members a coach can phone: waiting for the call or stuck in the
+    profile steps, with a verified phone number."""
+    return profiles.filter(
+        verification_status__in=("pending", "incomplete"),
+        phone_verified=True,
+        phone_number__isnull=False,
+    ).exclude(phone_number="")
 
 
 def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
@@ -1377,7 +1417,21 @@ def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
     ):
         latest_submissions.setdefault(submission.profile_id, submission)
 
+    profile_ids = [p.id for p in profiles]
+    last_contact = {}
+    for attempt in (
+        CallAttempt.objects.filter(
+            Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids),
+            real_person_check__isnull=True,
+        )
+        .select_related("coach__user", "submission")
+        .order_by("-attempt_date")
+    ):
+        key = attempt.profile_id or attempt.submission.profile_id
+        last_contact.setdefault(key, attempt)
+
     for profile in profiles:
+        profile.last_contact = last_contact.get(profile.id)
         profile.upcoming_events = upcoming_by_user.get(profile.user_id, [])
         profile.attended_count = attended_by_user.get(profile.user_id, 0)
         profile.latest_submission = latest_submissions.get(profile.id)
@@ -1461,6 +1515,16 @@ def coach_unverified_profiles(request):
         profiles = profiles.order_by("user__first_name", "user__last_name", "id")
     elif sort_mode == "waiting":
         profiles = profiles.order_by("updated_at", "id")
+    elif sort_mode == "call":
+        # Not called first; among them the members waiting for their
+        # verification call before unfinished profiles; oldest first.
+        profiles = profiles.annotate(
+            status_rank=Case(
+                When(verification_status="pending", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        ).order_by("sig_called", "status_rank", "updated_at", "id")
     else:
         profiles = profiles.order_by("-updated_at", "-id")
 
@@ -1488,14 +1552,63 @@ def coach_unverified_profiles(request):
             {"value": "luxid", "label": _("LuxID linked")},
             {"value": "premium", "label": _("Premium")},
             {"value": "unowned", "label": _("No coach owns it")},
+            {"value": "callable", "label": _("Can be called")},
+            {"value": "not_called", "label": _("Not called yet")},
         ],
         "sort_mode": sort_mode,
         "sort_choices": UNVERIFIED_SORT_CHOICES,
         "query": query,
         "has_filters": bool(query or signal_filter or status_filter != "all"),
         "querystring": querystring.urlencode(),
+        "current_url": request.get_full_path(),
     }
     return render(request, "crush_lu/coach_unverified_profiles.html", context)
+
+
+@coach_required
+@require_http_methods(["POST"])
+def coach_unverified_log_call(request, profile_id):
+    """Log a proactive call from the call queue: reached, or no answer.
+
+    Works for members with no submission (most of the queue since the
+    verification pivot), so the attempt hangs on the profile itself.
+    """
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    coach = request.coach
+    profile = get_object_or_404(
+        _callable(coach_visible_unverified_profiles()), pk=profile_id
+    )
+    outcome = request.POST.get("outcome")
+    if outcome == "reached":
+        CallAttempt.objects.create(
+            profile=profile, result="success", coach=coach, logged_by=request.user
+        )
+        messages.success(
+            request,
+            _("Call with %(name)s logged.") % {"name": profile.display_name},
+        )
+    elif outcome == "no_answer":
+        CallAttempt.objects.create(
+            profile=profile,
+            result="failed",
+            failure_reason="no_answer",
+            coach=coach,
+            logged_by=request.user,
+        )
+        messages.info(
+            request,
+            _("No answer from %(name)s logged.") % {"name": profile.display_name},
+        )
+    else:
+        return HttpResponse(status=400)
+
+    next_url = request.POST.get("next") or ""
+    if not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = reverse("crush_lu:coach_unverified_profiles")
+    return redirect(next_url)
 
 
 @coach_required

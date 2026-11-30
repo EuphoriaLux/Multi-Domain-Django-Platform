@@ -49949,3 +49949,36 @@ msgstr "Mitglieder können dich noch nicht für ein Coaching buchen: Trage oben 
 
 msgid "Coaching workshops are part of Crush Premium."
 msgstr "Coaching-Workshops sind Teil von Crush Premium."
+
+# Coach call queue
+
+msgid "Call queue: not called, waiting longest"
+msgstr "Anrufliste: noch nicht angerufen, längste Wartezeit zuerst"
+
+msgid "Can be called"
+msgstr "Telefonisch erreichbar"
+
+msgid "Not called yet"
+msgstr "Noch nicht angerufen"
+
+msgid "Call queue"
+msgstr "Anrufliste"
+
+msgid "Reached"
+msgstr "Erreicht"
+
+#, python-format
+msgid "Last contact: %(result)s, by %(who)s, %(age)s ago"
+msgstr "Letzter Kontakt: %(result)s, von %(who)s, vor %(age)s"
+
+#, python-format
+msgid "Call queue: all %(count)s with a verified phone"
+msgstr "Anrufliste: alle %(count)s mit bestätigter Telefonnummer"
+
+#, python-format
+msgid "Call with %(name)s logged."
+msgstr "Anruf mit %(name)s gespeichert."
+
+#, python-format
+msgid "No answer from %(name)s logged."
+msgstr "Keine Antwort von %(name)s gespeichert."

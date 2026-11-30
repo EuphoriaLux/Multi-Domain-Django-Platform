@@ -1164,6 +1164,11 @@ urlpatterns = [
         name="coach_unverified_profiles",
     ),
     path(
+        "coach/unverified/<int:profile_id>/log-call/",
+        views.coach_unverified_log_call,
+        name="coach_unverified_log_call",
+    ),
+    path(
         "coach/photo-review/",
         views_coach_photos.coach_photo_review_deck,
         name="coach_photo_review_deck",

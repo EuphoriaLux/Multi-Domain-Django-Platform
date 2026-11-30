@@ -50062,3 +50062,36 @@ msgstr "Les membres ne peuvent pas encore réserver de coaching avec toi : ajout
 
 msgid "Coaching workshops are part of Crush Premium."
 msgstr "Les ateliers de coaching font partie de Crush Premium."
+
+# Coach call queue
+
+msgid "Call queue: not called, waiting longest"
+msgstr "Liste d’appels : pas encore appelés, attente la plus longue d’abord"
+
+msgid "Can be called"
+msgstr "Joignable par téléphone"
+
+msgid "Not called yet"
+msgstr "Pas encore appelé"
+
+msgid "Call queue"
+msgstr "Liste d’appels"
+
+msgid "Reached"
+msgstr "Joint"
+
+#, python-format
+msgid "Last contact: %(result)s, by %(who)s, %(age)s ago"
+msgstr "Dernier contact : %(result)s, par %(who)s, il y a %(age)s"
+
+#, python-format
+msgid "Call queue: all %(count)s with a verified phone"
+msgstr "Liste d’appels : les %(count)s avec un numéro vérifié"
+
+#, python-format
+msgid "Call with %(name)s logged."
+msgstr "Appel avec %(name)s enregistré."
+
+#, python-format
+msgid "No answer from %(name)s logged."
+msgstr "Pas de réponse de %(name)s enregistrée."

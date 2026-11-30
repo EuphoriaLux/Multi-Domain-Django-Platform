@@ -155,6 +155,7 @@ from .views_coach import (  # noqa: F401
     coach_member_overview,
     coach_verify_member,
     coach_unverified_profiles,
+    coach_unverified_log_call,
     coach_reassign_submission,
     coach_verification_history,
     coach_connections,

@@ -165,6 +165,9 @@
                 <span class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 text-xs font-semibold bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-full">{{ all_incomplete|length }}</span>
             </h6>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{% trans "Profiles stuck in creation steps (most recent 50)." %}</p>
+            <a href="{% url 'crush_lu:coach_unverified_profiles' %}?status=incomplete&amp;signal=callable&amp;sort=call" class="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-crush-purple hover:underline" data-call-queue-link>
+                {% blocktrans with count=callable_incomplete_count %}Call queue: all {{ count }} with a verified phone{% endblocktrans %} →
+            </a>
         </div>
         <div class="p-6">
             <div class="divide-y divide-gray-100 dark:divide-gray-700">
