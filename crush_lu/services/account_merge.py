@@ -171,6 +171,21 @@ def merge_accounts(keeper_user, duplicate_user, admin_user=None):
             "wait for the checkout to be closed first."
         )
 
+    # Founders' campaign: Premium a founder contribution pays for is a
+    # membership of the duplicate. Moving the contribution (below) without it
+    # would leave the keeper with the badge but not the Premium it bought, and
+    # memberships do not move in a merge. Staff end or settle it first.
+    from crush_lu.services.premium_billing import entitled_q
+
+    if PremiumMembership.objects.filter(
+        entitled_q(), user=duplicate_user, founder_contributions__isnull=False
+    ).exists():
+        raise ValueError(
+            "Cannot merge these accounts while the duplicate has Premium paid "
+            "by a founders' campaign contribution. Settle that membership "
+            "first (or merge the other way round)."
+        )
+
     if EventCheckoutCreationClaim.objects.filter(
         registration_id__in=locked_registration_ids
     ).exists():

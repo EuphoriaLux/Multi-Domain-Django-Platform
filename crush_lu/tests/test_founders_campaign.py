@@ -702,3 +702,21 @@ class PremiumPageLinkTests(TestCase):
             response = client.get("/en/premium/")
             self.assertContains(response, "premium-founders-link")
             self.assertContains(client.get(PAGE), "data-founders-premium-link")
+
+
+@override_settings(**ON)
+class FounderMergeGuardTests(TestCase):
+    def test_merge_refused_while_the_duplicate_has_founder_premium(self):
+        from crush_lu.services.account_merge import merge_accounts
+
+        campaign = _open_campaign()
+        tier = campaign.tiers.get(price=Decimal("10"))
+        keeper = _member("keep@crush.lu")
+        duplicate = _member("dup@crush.lu")
+        c = _contribution(duplicate, tier, "pending", "G1")
+        with mock.patch(RECEIPT):
+            _pay(c)
+        with self.assertRaises(ValueError):
+            merge_accounts(keeper, duplicate)
+        c.refresh_from_db()
+        self.assertEqual(c.user, duplicate)
