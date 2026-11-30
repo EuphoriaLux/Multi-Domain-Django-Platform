@@ -63,9 +63,9 @@
 <div class="alert alert-info mb-4 sm:mb-5 flex-row justify-between items-center gap-3" role="status" data-swipe-campaign-banner>
     <div class="flex items-center min-w-0">
         {% include "shared/icons/heart.html" with class="w-5 h-5 mr-2 flex-shrink-0" %}
-        <span class="text-xs sm:text-base">{% blocktrans with end=swipe_campaign.ends_at|date:"MONTH_DAY_FORMAT" %}Swipe the people from your past events, until {{ end }}.{% endblocktrans %}</span>
+        <span class="text-xs sm:text-base">{% blocktrans with end=swipe_campaign.ends_at|date:"MONTH_DAY_FORMAT" %}Say yes or no to the people from your past events, until {{ end }}.{% endblocktrans %}</span>
     </div>
-    <a href="{% url 'crush_lu:past_event_swipes' %}" class="btn-crush-solid btn-sm flex-shrink-0">{% trans "Swipe" %}</a>
+    <a href="{% url 'crush_lu:past_event_swipes' %}" class="btn-crush-solid btn-sm flex-shrink-0">{% trans "My Crush" %}</a>
 </div>
 {% endif %}
 
@@ -197,7 +197,7 @@
             <p class="mb-0 text-sm font-semibold text-crush-purple dark:text-purple-200">{{ action.event.title }}</p>
             {% if action.show_my_crush %}
             <p class="mb-0 mt-0.5 text-xs text-crush-purple/70 dark:text-purple-300/70">
-                {% blocktrans with remaining=action.event.connection_window_deadline|timeuntil %}Recap closes in {{ remaining }}{% endblocktrans %}
+                {% blocktrans with remaining=action.event.connection_window_deadline|timeuntil %}My Crush closes in {{ remaining }}{% endblocktrans %}
             </p>
             {% endif %}
             <div class="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -360,7 +360,7 @@
     <div class="status-card-body p-4 sm:p-5">
         <h2 class="font-semibold text-base sm:text-lg mb-3.5 flex items-center gap-2">
             {% include "shared/icons/heart.html" with class="w-5 h-5 text-crush-purple" %}
-            {% trans "Your Crush Coach" %}
+            {% if is_premium %}{% trans "Your Crush Coach" %}{% else %}{% trans "The coach who met you" %}{% endif %}
         </h2>
         <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5">
             <div class="shrink-0">
@@ -385,7 +385,7 @@
                     </div>
                 {% endif %}
                 {% if coach.bio %}<p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mb-2.5">{{ coach.bio|truncatewords:30 }}</p>{% endif %}
-                <p class="text-xs sm:text-sm text-muted-fg mb-3">{% trans "Your personal coach is here to help you get the most out of Crush.lu. Event preparation, dating advice, and more — don't hesitate to reach out!" %}</p>
+                {% if is_premium %}<p class="text-xs sm:text-sm text-muted-fg mb-3">{% trans "Your personal coach is here to help you get the most out of Crush.lu. Event preparation, dating advice, and more — don't hesitate to reach out!" %}</p>{% else %}<p class="text-xs sm:text-sm text-muted-fg mb-3" data-testid="coach-card-free">{% trans "This coach welcomed you at an event and is your contact for questions about Crush.lu. Personal coaching is part of Premium." %} <a href="{% url 'crush_lu:premium_overview' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "Discover Premium" %}</a></p>{% endif %}
                 <a href="mailto:{{ coach.user.email }}" class="btn-crush-solid inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm">
                     {% include "shared/icons/envelope.html" with class="w-4 h-4" %}
                     {% trans "Contact Coach" %}

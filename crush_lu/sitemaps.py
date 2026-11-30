@@ -68,6 +68,7 @@ class CrushStaticViewSitemap(LocalizedSitemap):
             "crush_lu:crush_coach",
             "crush_lu:crush_connect_teaser",
             "crush_lu:membership",
+            "crush_lu:premium_overview",
             "crush_lu:privacy_policy",
             "crush_lu:terms_of_service",
         ]
@@ -134,10 +135,15 @@ class CrushEventSitemap(LocalizedSitemap):
             ).only("pk", "date_time", "duration_minutes")
             if event.end_time >= now
         ]
-        return MeetupEvent.objects.filter(
-            Q(date_time__gte=now) | Q(pk__in=live_event_ids),
-            **event_filter,
-        ).order_by("date_time")
+        # Coaching workshops are Premium only: their page redirects visitors.
+        return (
+            MeetupEvent.objects.filter(
+                Q(date_time__gte=now) | Q(pk__in=live_event_ids),
+                **event_filter,
+            )
+            .exclude(event_type="coaching_workshop")
+            .order_by("date_time")
+        )
 
     def location(self, obj):
         return reverse("crush_lu:event_detail", kwargs={"event_id": obj.id})

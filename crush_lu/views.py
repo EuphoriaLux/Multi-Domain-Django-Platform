@@ -155,6 +155,7 @@ from .views_coach import (  # noqa: F401
     coach_member_overview,
     coach_verify_member,
     coach_unverified_profiles,
+    coach_unverified_log_call,
     coach_reassign_submission,
     coach_verification_history,
     coach_connections,
@@ -171,6 +172,7 @@ from .views_coach import (  # noqa: F401
     coach_settings,
     coach_settings_availability_add,
     coach_settings_availability_remove,
+    coach_settings_availability_update,
 )
 
 # Hybrid Coach Review System — Phase 5 (self-booking flow)
@@ -291,7 +293,7 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
             "kind": "luxid",
             "name": "LuxID",
             "subtitle": _("Your digital verifier"),
-            "detail": _("Government-grade identity verification"),
+            "detail": _("Verified with LuxID"),
         }
 
     if profile.verification_method in ("coach_event", "premium_coach") and review_coach:

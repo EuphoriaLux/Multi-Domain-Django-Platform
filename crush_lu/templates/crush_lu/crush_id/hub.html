@@ -13,6 +13,14 @@
         <p class="text-gray-500 dark:text-gray-400">{% trans "Your verification, your profile and your personal data, in one place." %}</p>
     </div>
 
+    {% if live_presentation %}
+    <a href="{% url 'crush_lu:member_live' %}" class="flex items-center gap-3 rounded-2xl border border-crush-purple/30 bg-crush-purple/5 p-4 no-underline hover:bg-crush-purple/10" data-crush-id-live>
+        <span class="h-2.5 w-2.5 rounded-full bg-green-500" aria-hidden="true"></span>
+        <span class="flex-1 text-sm font-semibold text-crush-dark dark:text-white">{% trans "Your coach wants to show you who you could meet" %}</span>
+        <span class="text-sm font-semibold text-crush-purple">{% trans "Join" %} →</span>
+    </a>
+    {% endif %}
+
     {# Status card: one level, one next action #}
     <section class="section-edit-card flex-col items-stretch gap-4" aria-labelledby="crush-id-status">
         <div class="flex items-center gap-3">
@@ -25,7 +33,7 @@
             {% endif %}
             <div>
                 <p id="crush-id-status" role="heading" aria-level="2" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">
-                    {% if level == 3 %}{% trans "Verified and identity confirmed" %}
+                    {% if level == 3 %}{% trans "Verified in person" context "member status" %}
                     {% elif level == 2 %}{% trans "Verified and approved" %}
                     {% elif crush_profile and crush_profile.verification_status == "rejected" %}{% trans "Not approved" %}
                     {% elif crush_profile and crush_profile.verification_status != "incomplete" %}{% trans "Profile submitted, not verified yet" %}
@@ -48,7 +56,7 @@
             </li>
             <li class="flex items-start gap-2" data-level="3">
                 {% if level >= 3 %}<span class="crush-id-mark crush-id-mark-done">{% include "shared/icons/check.html" with class="w-3 h-3" %}</span>{% else %}<span class="crush-id-mark crush-id-mark-todo"></span>{% endif %}
-                <span><strong class="text-gray-900 dark:text-white">{% trans "Level 3 · Identity confirmed" %}</strong><span class="block text-gray-500 dark:text-gray-400">{% trans "A coach met you: an event check-in or a coach video check. Opens Connect Week." %}</span></span>
+                <span><strong class="text-gray-900 dark:text-white">{% trans "Level 3 · Verified in person" %}</strong><span class="block text-gray-500 dark:text-gray-400">{% trans "A coach met you: an event check-in or a coach video check. Opens Connect Week." %}</span></span>
             </li>
         </ol>
 

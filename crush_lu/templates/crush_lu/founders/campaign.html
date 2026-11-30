@@ -22,6 +22,7 @@
             <span class="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">{% trans "Founders' campaign" %}</span>
             <h1 id="founders-heading" class="text-3xl sm:text-4xl font-bold leading-tight dark:text-white">{% trans "Help us turn Crush.lu into a real company." %}</h1>
             <p class="text-gray-600 dark:text-gray-300">{% trans "Become a founding member from €10. Crush Premium unlocks for you the moment you contribute." %}</p>
+            <p class="mb-0"><a href="{% url 'crush_lu:premium_overview' %}" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-premium-link>{% trans "What is in Crush Premium?" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a></p>
             {% if is_founder %}
             <p class="inline-flex items-center gap-2 rounded-full bg-crush-purple/10 px-3 py-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-you-are-founder>
                 {% include "shared/icons/check-badge.html" with class="w-4 h-4" %} {% trans "You are a founder. Thank you!" %}

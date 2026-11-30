@@ -142,7 +142,7 @@ def seed_campaign(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("crush_lu", "0309_coaching_offers"),
+        ("crush_lu", "0311_coach_presentation"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

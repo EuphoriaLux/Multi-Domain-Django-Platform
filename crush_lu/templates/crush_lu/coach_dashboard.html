@@ -86,6 +86,12 @@
                 </span>
                 <span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-200">{% trans "Unverified" %}</span>
             </a>
+            <a href="{% url 'crush_lu:coach_unverified_profiles' %}?signal=not_called&amp;sort=call" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group" data-call-queue-link>
+                <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 group-hover:scale-110 transition-transform">
+                    {% include "shared/icons/phone.html" with class="w-4 h-4" %}
+                </span>
+                <span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-200">{% trans "Call queue" %}</span>
+            </a>
             <a href="{% url 'crush_lu:coach_photo_review_deck' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
                 <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
                     {% include "shared/icons/camera.html" with class="w-4 h-4" %}

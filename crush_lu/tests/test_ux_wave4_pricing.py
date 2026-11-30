@@ -208,10 +208,10 @@ class PricingPageTests(TestCase):
         self.assertNotIn("trial", html.lower())
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
-    def test_beta_cta_points_to_connect_waitlist(self):
+    def test_beta_cta_points_to_premium_page(self):
         card = _premium_card(self.client.get("/en/membership/").content.decode())
         self.assertIn("Premium is invite-only during the beta.", card)
-        self.assertIn('href="/en/crush-connect/"', card)
+        self.assertIn('href="/en/premium/"', card)
         self.assertNotIn("/premium/coaches/", card)
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=False)
@@ -425,13 +425,13 @@ class PricingPageMemberTests(TestCase):
         self.assertNotIn("Finalisez votre inscription Premium", card)
 
     @override_settings(PREMIUM_REDIRECTS_TO_BETA=True)
-    def test_selected_beta_tester_without_request_sees_waitlist(self):
+    def test_selected_beta_tester_without_request_sees_premium_page(self):
         from crush_lu.models import CrushConnectWaitlist
 
         CrushConnectWaitlist.objects.create(user=self.user, selected_as_tester=True)
         card = _premium_card(self.client.get("/en/membership/").content.decode())
         self.assertIn("Premium is invite-only during the beta.", card)
-        self.assertIn('href="/en/crush-connect/"', card)
+        self.assertIn('href="/en/premium/"', card)
         self.assertNotIn("Complete your Premium signup", card)
 
     @override_settings(

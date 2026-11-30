@@ -383,6 +383,20 @@ class CrushCoach(models.Model):
         return f"Coach: {self.user.get_full_name() or self.user.username}"
 
     @property
+    def has_coaching_planning(self):
+        """True when members can book this coach for a 1:1 coaching session.
+
+        Hybrid or booking-first mode plus at least one weekly hours window
+        (Tom, 2026-11-30). Spontaneous coaches only call members on their
+        own. Same rule as ``crush_lu.models.coaching.bookable_coaches``.
+        """
+        from crush_lu.models.coaching import COACHING_WORKING_MODES
+
+        return self.working_mode in COACHING_WORKING_MODES and bool(
+            self.availability_windows
+        )
+
+    @property
     def get_spoken_languages_display(self):
         """Return list of dicts with code/name/flag for each spoken language."""
         if not self.spoken_languages:

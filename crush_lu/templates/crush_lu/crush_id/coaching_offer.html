@@ -1,0 +1,83 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+{% load crush_price %}
+
+{% block title %}{{ offer.title }} - {% trans "Coaching - Crush.lu" %}{% endblock %}
+{% block mobile_page_title %}{% trans "Coaching" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 space-y-8" data-coaching-offer-detail="{{ offer.pk }}">
+
+    {% if staff_preview %}
+    <div class="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300" data-coaching-staff-preview>
+        {% trans "Staff preview: members see this page only with Crush Premium, once coaching offers are switched on." %}
+    </div>
+    {% endif %}
+
+    <a href="{% url 'crush_lu:coaching' %}" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple hover:underline">
+        <span aria-hidden="true">←</span> {% trans "All coaching sessions" %}
+    </a>
+
+    <header class="rounded-2xl border border-gray-100 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0 flex-1">
+                <h1 class="text-2xl font-bold text-crush-dark dark:text-white">{{ offer.title }}</h1>
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <span>{{ offer.get_format_display }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{% blocktrans with minutes=offer.duration_minutes %}{{ minutes }} min{% endblocktrans %}</span>
+                </div>
+            </div>
+            <span class="text-2xl font-bold text-crush-purple" data-coaching-offer-price>{% if offer.is_free %}{% trans "Free" %}{% else %}{{ offer.price|price }}{% endif %}</span>
+        </div>
+        {% if offer.description %}
+        <p class="mt-4 mb-0 text-gray-600 dark:text-gray-300">{{ offer.description|linebreaksbr }}</p>
+        {% endif %}
+    </header>
+
+    <section aria-labelledby="choose-coach-heading" class="space-y-4">
+        <div>
+            <h2 id="choose-coach-heading" class="text-xl font-bold dark:text-white">{% trans "Choose your coach" %}</h2>
+            <p class="mb-0 text-sm text-gray-500 dark:text-gray-400">{% trans "Pick the coach you would like to talk to. Next you choose a time." %}</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {% for coach in offer.active_coaches %}
+            <article class="flex flex-col rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800" data-coaching-offer-coach="{{ coach.pk }}">
+                <div class="flex items-center gap-4">
+                    {% if coach.photo %}
+                    <img src="{% url 'crush_lu:serve_coach_photo' coach.id %}" alt="" class="h-16 w-16 rounded-full object-cover">
+                    {% else %}
+                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-crush-purple/10 text-xl font-semibold text-crush-purple">
+                        {{ coach.user.first_name|slice:":1"|default:"?" }}
+                    </div>
+                    {% endif %}
+                    <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-crush-dark dark:text-white">{{ coach.user.first_name|default:coach.user.username }}</div>
+                        {% if coach.specializations %}
+                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ coach.specializations }}</div>
+                        {% endif %}
+                        {% if coach.get_spoken_languages_display %}
+                        <div class="mt-1 flex flex-wrap gap-1">
+                            {% for lang in coach.get_spoken_languages_display %}
+                            <span class="inline-flex items-center gap-0.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300">{{ lang.flag }} {{ lang.name }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if coach.bio %}
+                <p class="mt-4 flex-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{{ coach.bio }}</p>
+                {% else %}
+                <div class="flex-1"></div>
+                {% endif %}
+                <span class="mt-4 block w-full rounded-xl bg-gray-100 px-5 py-3 text-center text-sm font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-300">{% trans "Booking opens soon" %}</span>
+            </article>
+            {% empty %}
+            <div class="col-span-full rounded-2xl border border-gray-100 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
+                <p class="mb-0 text-sm text-gray-500 dark:text-gray-400">{% trans "No coach is available for this session right now. Please check back soon." %}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

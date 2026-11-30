@@ -691,3 +691,14 @@ class FounderRefundOfOneOfTwoTests(TestCase):
         end_founder_premium(small, reason="test")
         membership.refresh_from_db()
         self.assertEqual(membership.status, "cancelled")
+
+
+class PremiumPageLinkTests(TestCase):
+    def test_premium_page_links_the_campaign_only_when_visible(self):
+        _open_campaign()
+        client = Client(HTTP_HOST=HOST)
+        self.assertNotContains(client.get("/en/premium/"), "premium-founders-link")
+        with override_settings(FOUNDERS_CAMPAIGN_ENABLED=True):
+            response = client.get("/en/premium/")
+            self.assertContains(response, "premium-founders-link")
+            self.assertContains(client.get(PAGE), "data-founders-premium-link")

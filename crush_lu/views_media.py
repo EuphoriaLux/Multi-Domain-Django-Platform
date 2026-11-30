@@ -69,6 +69,15 @@ def can_view_profile_photo(viewer, profile_owner, photo_field="photo_1"):
     if not profile_owner.get_public_photo(photo_field):
         return False
 
+    # A coach is presenting this member live in the viewer's app (verification
+    # call). Only the primary photo, only while that card is on screen, and
+    # only for members who gave Connect photo-sharing consent (the pool).
+    if photo_field == "photo_1":
+        from .services.coach_presentation import is_presented_to
+
+        if is_presented_to(viewer, owner.pk):
+            return True
+
     # Profile must be approved for others to see
     if not profile_owner.is_approved:
         return False
