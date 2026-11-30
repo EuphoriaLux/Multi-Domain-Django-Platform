@@ -49883,3 +49883,58 @@ msgid "%(counter)s coach offers this"
 msgid_plural "%(counter)s coaches offer this"
 msgstr[0] "%(counter)s Coach bietet das an"
 msgstr[1] "%(counter)s Coaches bieten das an"
+
+# Coach Settings: weekly hours
+
+msgid "Please pick at least one day of the week."
+msgstr "Bitte wähle mindestens einen Wochentag."
+
+#, python-format
+msgid "%(day)s: these hours overlap ones you already have."
+msgstr "%(day)s: Diese Zeiten überschneiden sich mit vorhandenen."
+
+msgid "These hours overlap other hours on the same day."
+msgstr "Diese Zeiten überschneiden sich mit anderen am selben Tag."
+
+msgid "Saved. Your hours save on their own, no need to press Save settings."
+msgstr "Gespeichert. Deine Zeiten werden automatisch gespeichert, du musst nicht auf „Einstellungen speichern“ drücken."
+
+#, python-format
+msgid "Removed %(day)s %(start)s–%(end)s."
+msgstr "%(day)s %(start)s–%(end)s entfernt."
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#, python-format
+msgid "%(hours)s h %(minutes)s min per week"
+msgstr "%(hours)s Std. %(minutes)s Min. pro Woche"
+
+#, python-format
+msgid "%(hours)s h per week"
+msgstr "%(hours)s Std. pro Woche"
+
+msgid "Tap a time to edit or remove it."
+msgstr "Tippe auf eine Zeit, um sie zu ändern oder zu entfernen."
+
+msgid "No weekly hours yet."
+msgstr "Noch keine Wochenzeiten."
+
+msgid "Members can't book a coaching session with you yet: add your weekly hours."
+msgstr "Mitglieder können noch keinen Coaching-Termin bei dir buchen: Trage deine Wochenzeiten ein."
+
+#, python-format
+msgid "%(day)s %(start)s–%(end)s is shorter than “%(offer)s” (%(minutes)s min), so that session can't be booked then."
+msgstr "%(day)s %(start)s–%(end)s ist kürzer als „%(offer)s“ (%(minutes)s Min.), deshalb kann dieser Termin dann nicht gebucht werden."
+
+msgid "Your weekly hours"
+msgstr "Deine Wochenzeiten"
+
+msgid "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg."
+msgstr "Wann Mitglieder dich buchen können: Verifizierungsanrufe und Coaching-Termine. Zeiten in Europe/Luxembourg."
+
+msgid "Days"
+msgstr "Tage"
+
+msgid "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them."
+msgstr "Wähle einen oder mehrere Tage, dann die Uhrzeiten, und drücke auf Hinzufügen. Der Modus „Buchung zuerst“ braucht mindestens ein Zeitfenster. Der spontane Modus ignoriert sie nur für Verifizierungsanrufe, Coaching-Termine nutzen sie immer."

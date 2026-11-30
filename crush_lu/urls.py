@@ -1346,6 +1346,11 @@ urlpatterns = [
         views.coach_settings_availability_remove,
         name="coach_settings_availability_remove",
     ),
+    path(
+        "coach/settings/availability/<int:index>/update/",
+        views.coach_settings_availability_update,
+        name="coach_settings_availability_update",
+    ),
     # Hybrid Coach Review System — self-booking (Phase 5)
     # Token is the credential; views are unauthenticated.
     path(

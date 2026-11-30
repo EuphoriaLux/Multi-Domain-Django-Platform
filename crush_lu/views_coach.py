@@ -835,8 +835,7 @@ def coach_settings(request):
     context = {
         "coach": coach,
         "form": form,
-        "availability_windows": coach.availability_windows or [],
-        "day_choices": DAY_CHOICES,
+        **_availability_context(coach),
         "coaching_offers": coaching_offers,
         "my_coaching_offer_ids": set(
             coach.coaching_offers.values_list("pk", flat=True)
@@ -845,68 +844,174 @@ def coach_settings(request):
     return render(request, "crush_lu/coach_settings.html", context)
 
 
-def _availability_partial(request, coach):
+_AVAILABILITY_ERRORS = {
+    # CodeQL: never echo the raw exception string; map each short code to a
+    # stable user-facing message.
+    "invalid_day": _("Please pick at least one day of the week."),
+    "invalid_time": _("Please enter valid start and end times (HH:MM)."),
+    "start_not_before_end": _("Start time must be before end time."),
+}
+
+
+def _minutes(hhmm):
+    hours, minutes = hhmm.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
+def _sort_windows(windows):
+    day_order = {d: i for i, (d, _label) in enumerate(DAY_CHOICES)}
+    windows.sort(key=lambda w: (day_order.get(w.get("day"), 99), w.get("start", "")))
+    return windows
+
+
+def _availability_context(coach, **extra):
+    """The weekly hours as a Monday-to-Sunday week, plus coaching warnings.
+
+    The same windows serve verification calls and coaching sessions (Tom,
+    2026-11-30), so the warnings about coaching live here and refresh with
+    every add, edit or remove.
+    """
+    windows = list(coach.availability_windows or [])
+    week = []
+    total = 0
+    for code, label in DAY_CHOICES:
+        day_windows = []
+        for index, window in enumerate(windows):
+            if window.get("day") != code:
+                continue
+            try:
+                length = _minutes(window["end"]) - _minutes(window["start"])
+            except (KeyError, ValueError):
+                length = 0
+            total += max(length, 0)
+            day_windows.append({"index": index, "window": window, "minutes": length})
+        week.append({"code": code, "label": label, "windows": day_windows})
+
+    longest_offer = (
+        coach.coaching_offers.filter(is_active=True)
+        .order_by("-duration_minutes")
+        .first()
+    )
+    too_short = []
+    if longest_offer is not None:
+        for day in week:
+            for item in day["windows"]:
+                if item["minutes"] < longest_offer.duration_minutes:
+                    too_short.append({"day": day["label"], **item})
+
+    context = {
+        "week": week,
+        "has_windows": bool(windows),
+        "total_hours": total // 60,
+        "total_minutes_rest": total % 60,
+        "longest_offer": longest_offer,
+        "too_short_windows": too_short,
+        "day_choices": DAY_CHOICES,
+    }
+    context.update(extra)
+    return context
+
+
+def _availability_partial(request, coach, **extra):
     """Shared renderer for HTMX partial responses."""
     return render(
         request,
         "crush_lu/partials/_availability_window_list.html",
-        {
-            "availability_windows": coach.availability_windows or [],
-            "day_choices": DAY_CHOICES,
-        },
+        _availability_context(coach, **extra),
     )
 
 
 @coach_required
 @require_http_methods(["POST"])
 def coach_settings_availability_add(request):
-    """HTMX: append a new availability window."""
+    """HTMX: add one window to one or several days at once.
+
+    ``days`` (repeated) picks several weekdays with the same hours; ``day``
+    alone still works (the undo of a remove posts it). All or nothing: if one
+    day overlaps an existing window, nothing is added.
+    """
     coach = request.coach
     windows = list(coach.availability_windows or [])
 
+    days = request.POST.getlist("days") or [request.POST.get("day", "")]
+    cleaned = []
     try:
-        cleaned = _validate_availability_window(request.POST)
+        for day in days:
+            payload = request.POST.copy()
+            payload["day"] = day
+            cleaned.append(_validate_availability_window(payload))
     except ValueError as exc:
-        # CodeQL: don't echo the raw exception string into the response — in
-        # practice `str(exc)` is always a safe short code, but we still map it
-        # to a stable user-facing message so no internal detail leaks if the
-        # validator ever gets extended with richer error text.
-        messages_by_code = {
-            "invalid_day": _("Please pick a valid day of the week."),
-            "invalid_time": _("Please enter valid start and end times (HH:MM)."),
-            "start_not_before_end": _("Start time must be before end time."),
-        }
         return HttpResponse(
-            messages_by_code.get(str(exc), _("Invalid window.")),
-            status=400,
+            _AVAILABILITY_ERRORS.get(str(exc), _("Invalid window.")), status=400
         )
 
-    if _windows_overlap(windows, cleaned):
-        return HttpResponse(
-            _("This window overlaps an existing one on the same day."),
-            status=400,
-        )
+    day_labels = dict(DAY_CHOICES)
+    for window in cleaned:
+        if _windows_overlap(windows, window):
+            return HttpResponse(
+                _("%(day)s: these hours overlap ones you already have.")
+                % {"day": day_labels.get(window["day"], window["day"])},
+                status=400,
+            )
+        windows.append(window)
 
-    windows.append(cleaned)
-    # Keep stable ordering: by weekday, then start time.
-    day_order = {d: i for i, (d, _label) in enumerate(DAY_CHOICES)}
-    windows.sort(key=lambda w: (day_order.get(w.get("day"), 99), w.get("start", "")))
-    coach.availability_windows = windows
+    coach.availability_windows = _sort_windows(windows)
     coach.save(update_fields=["availability_windows"])
-    return _availability_partial(request, coach)
+    return _availability_partial(request, coach, just_saved=True)
+
+
+@coach_required
+@require_http_methods(["POST"])
+def coach_settings_availability_update(request, index):
+    """HTMX: change the hours or label of one window, same day."""
+    coach = request.coach
+    windows = list(coach.availability_windows or [])
+    if not 0 <= index < len(windows):
+        return _availability_partial(request, coach)
+
+    payload = request.POST.copy()
+    payload["day"] = windows[index].get("day", "")
+    try:
+        window = _validate_availability_window(payload)
+    except ValueError as exc:
+        return HttpResponse(
+            _AVAILABILITY_ERRORS.get(str(exc), _("Invalid window.")), status=400
+        )
+    others = windows[:index] + windows[index + 1 :]
+    if _windows_overlap(others, window):
+        return HttpResponse(
+            _("These hours overlap other hours on the same day."), status=400
+        )
+    others.append(window)
+    coach.availability_windows = _sort_windows(others)
+    coach.save(update_fields=["availability_windows"])
+    return _availability_partial(request, coach, just_saved=True)
 
 
 @coach_required
 @require_http_methods(["POST"])
 def coach_settings_availability_remove(request, index):
-    """HTMX: remove availability window at the given index."""
+    """HTMX: remove one window; the response offers to undo it."""
     coach = request.coach
     windows = list(coach.availability_windows or [])
+    removed = None
     if 0 <= index < len(windows):
-        windows.pop(index)
+        removed = windows.pop(index)
         coach.availability_windows = windows
         coach.save(update_fields=["availability_windows"])
-    return _availability_partial(request, coach)
+    extra = {"just_saved": removed is not None}
+    if removed is not None:
+        extra["removed"] = removed
+        extra["removed_day"] = dict(DAY_CHOICES).get(removed.get("day"), "")
+        extra["undo_vals"] = json.dumps(
+            {
+                "day": removed.get("day", ""),
+                "start": removed.get("start", ""),
+                "end": removed.get("end", ""),
+                "label": removed.get("label", ""),
+            }
+        )
+    return _availability_partial(request, coach, **extra)
 
 
 @coach_required

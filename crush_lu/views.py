@@ -171,6 +171,7 @@ from .views_coach import (  # noqa: F401
     coach_settings,
     coach_settings_availability_add,
     coach_settings_availability_remove,
+    coach_settings_availability_update,
 )
 
 # Hybrid Coach Review System — Phase 5 (self-booking flow)

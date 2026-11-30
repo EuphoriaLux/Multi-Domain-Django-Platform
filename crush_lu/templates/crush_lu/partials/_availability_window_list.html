@@ -1,27 +1,94 @@
 {% load i18n %}
-{# HTMX target: renders the list of availability windows. Swapped in after add/remove POSTs from coach_settings.html. #}
-<ul id="availability-list" class="space-y-2">
-    {% for window in availability_windows %}
-    <li class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-        <span class="text-sm font-semibold text-gray-700 dark:text-gray-200 capitalize">{{ window.day }}</span>
-        <span class="text-sm text-gray-500 dark:text-gray-400">{{ window.start }}&nbsp;–&nbsp;{{ window.end }}</span>
-        {% if window.label %}
-            <span class="text-xs text-gray-400 dark:text-gray-500 italic">{{ window.label }}</span>
+{# HTMX target: the coach's weekly hours as a Monday-to-Sunday week. Swapped in after add/edit/remove POSTs from coach_settings.html. #}
+{# No <form> anywhere in here: this partial sits inside the outer Save form, and HTML forbids nested forms. Buttons use hx-include instead. #}
+<div id="availability-list" class="space-y-3" data-weekly-hours>
+
+    {% if just_saved %}
+    <p class="text-xs font-medium text-green-700 dark:text-green-400" data-weekly-hours-saved>✓ {% trans "Saved. Your hours save on their own, no need to press Save settings." %}</p>
+    {% endif %}
+
+    {% if removed %}
+    <div class="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-300" data-weekly-hours-undo>
+        <span>{% blocktrans with day=removed_day start=removed.start end=removed.end %}Removed {{ day }} {{ start }}–{{ end }}.{% endblocktrans %}</span>
+        <button type="button"
+                class="font-semibold text-crush-purple hover:underline"
+                hx-post="{% url 'crush_lu:coach_settings_availability_add' %}"
+                hx-vals='{{ undo_vals }}'
+                hx-target="#availability-list"
+                hx-swap="outerHTML"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% trans "Undo" %}</button>
+    </div>
+    {% endif %}
+
+    {% if has_windows %}
+    <ul class="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+        {% for day in week %}
+        <li class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-start" data-weekly-hours-day="{{ day.code }}">
+            <span class="w-28 shrink-0 pt-1 text-sm font-semibold {% if day.windows %}text-gray-800 dark:text-gray-100{% else %}text-gray-400 dark:text-gray-500{% endif %}">{{ day.label }}</span>
+            <div class="flex flex-1 flex-wrap gap-2">
+                {% for item in day.windows %}
+                <details class="group relative" data-weekly-hours-window="{{ item.index }}">
+                    <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-crush-purple/30 bg-crush-purple/5 px-3 py-1 text-sm text-crush-purple dark:border-crush-purple/50 dark:bg-crush-purple/10 dark:text-purple-200">
+                        <span class="font-semibold">{{ item.window.start }}–{{ item.window.end }}</span>
+                        {% if item.window.label %}<span class="text-xs italic text-gray-500 dark:text-gray-400">{{ item.window.label }}</span>{% endif %}
+                        <span class="text-xs text-gray-400" aria-hidden="true">✎</span>
+                        <span class="sr-only">{% trans "Edit" %}</span>
+                    </summary>
+                    <div id="aw-edit-{{ item.index }}" class="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:w-80">
+                        <label class="text-xs text-gray-500 dark:text-gray-400">{% trans "Start" %}
+                            <input type="time" name="start" value="{{ item.window.start }}" class="form-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800">
+                        </label>
+                        <label class="text-xs text-gray-500 dark:text-gray-400">{% trans "End" %}
+                            <input type="time" name="end" value="{{ item.window.end }}" class="form-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800">
+                        </label>
+                        <label class="col-span-2 text-xs text-gray-500 dark:text-gray-400">{% trans "Label" %} <span class="text-gray-400">({% trans "optional" %})</span>
+                            <input type="text" name="label" value="{{ item.window.label }}" maxlength="60" class="form-input mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800">
+                        </label>
+                        <button type="button"
+                                class="inline-flex items-center justify-center rounded-lg bg-crush-purple px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110"
+                                hx-post="{% url 'crush_lu:coach_settings_availability_update' item.index %}"
+                                hx-include="#aw-edit-{{ item.index }} input"
+                                hx-target="#availability-list"
+                                hx-swap="outerHTML"
+                                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% trans "Save" %}</button>
+                        <button type="button"
+                                class="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                                hx-post="{% url 'crush_lu:coach_settings_availability_remove' item.index %}"
+                                hx-target="#availability-list"
+                                hx-swap="outerHTML"
+                                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% trans "Remove" %}</button>
+                    </div>
+                </details>
+                {% empty %}
+                <span class="pt-1 text-xs italic text-gray-400 dark:text-gray-500">{% trans "Not available" %}</span>
+                {% endfor %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="text-xs text-gray-500 dark:text-gray-400" data-weekly-hours-total>
+        {% if total_minutes_rest %}
+        {% blocktrans with hours=total_hours minutes=total_minutes_rest %}{{ hours }} h {{ minutes }} min per week{% endblocktrans %}
+        {% else %}
+        {% blocktrans with hours=total_hours %}{{ hours }} h per week{% endblocktrans %}
         {% endif %}
-        <button
-            type="button"
-            class="ml-auto text-xs font-medium text-red-600 dark:text-red-400 hover:underline"
-            hx-post="{% url 'crush_lu:coach_settings_availability_remove' forloop.counter0 %}"
-            hx-target="#availability-list"
-            hx-swap="outerHTML"
-            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-        >
-            {% trans "Remove" %}
-        </button>
-    </li>
-    {% empty %}
-    <li class="px-3 py-4 text-center text-sm text-gray-400 dark:text-gray-500 italic border border-dashed border-gray-200 dark:border-gray-700 rounded-lg">
-        {% trans "No availability windows yet." %}
-    </li>
+        · {% trans "Tap a time to edit or remove it." %}
+    </p>
+    {% else %}
+    <p class="rounded-lg border border-dashed border-gray-200 px-3 py-4 text-center text-sm italic text-gray-400 dark:border-gray-700 dark:text-gray-500">
+        {% trans "No weekly hours yet." %}
+    </p>
+    {% endif %}
+
+    {# Coaching warnings: they depend on these hours, so they refresh with them. #}
+    {% if longest_offer and not has_windows %}
+    <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200" data-weekly-hours-warning="none">
+        {% trans "Members can't book a coaching session with you yet: add your weekly hours." %}
+    </p>
+    {% endif %}
+    {% for item in too_short_windows %}
+    <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200" data-weekly-hours-warning="short">
+        {% blocktrans with day=item.day start=item.window.start end=item.window.end offer=longest_offer.title minutes=longest_offer.duration_minutes %}{{ day }} {{ start }}–{{ end }} is shorter than “{{ offer }}” ({{ minutes }} min), so that session can't be booked then.{% endblocktrans %}
+    </p>
     {% endfor %}
-</ul>
+</div>

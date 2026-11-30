@@ -49996,3 +49996,58 @@ msgid "%(counter)s coach offers this"
 msgid_plural "%(counter)s coaches offer this"
 msgstr[0] "%(counter)s coach propose cette séance"
 msgstr[1] "%(counter)s coachs proposent cette séance"
+
+# Coach Settings: weekly hours
+
+msgid "Please pick at least one day of the week."
+msgstr "Choisis au moins un jour de la semaine."
+
+#, python-format
+msgid "%(day)s: these hours overlap ones you already have."
+msgstr "%(day)s : ces horaires chevauchent ceux que tu as déjà."
+
+msgid "These hours overlap other hours on the same day."
+msgstr "Ces horaires chevauchent d’autres horaires le même jour."
+
+msgid "Saved. Your hours save on their own, no need to press Save settings."
+msgstr "Enregistré. Tes horaires s’enregistrent tout seuls, pas besoin d’appuyer sur « Enregistrer les paramètres »."
+
+#, python-format
+msgid "Removed %(day)s %(start)s–%(end)s."
+msgstr "%(day)s %(start)s–%(end)s supprimé."
+
+msgid "Not available"
+msgstr "Pas disponible"
+
+#, python-format
+msgid "%(hours)s h %(minutes)s min per week"
+msgstr "%(hours)s h %(minutes)s min par semaine"
+
+#, python-format
+msgid "%(hours)s h per week"
+msgstr "%(hours)s h par semaine"
+
+msgid "Tap a time to edit or remove it."
+msgstr "Touche un horaire pour le modifier ou le supprimer."
+
+msgid "No weekly hours yet."
+msgstr "Pas encore d’horaires hebdomadaires."
+
+msgid "Members can't book a coaching session with you yet: add your weekly hours."
+msgstr "Les membres ne peuvent pas encore réserver de séance de coaching avec toi : ajoute tes horaires hebdomadaires."
+
+#, python-format
+msgid "%(day)s %(start)s–%(end)s is shorter than “%(offer)s” (%(minutes)s min), so that session can't be booked then."
+msgstr "%(day)s %(start)s–%(end)s est plus court que « %(offer)s » (%(minutes)s min), cette séance ne peut donc pas être réservée à ce moment-là."
+
+msgid "Your weekly hours"
+msgstr "Tes horaires hebdomadaires"
+
+msgid "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg."
+msgstr "Quand les membres peuvent te réserver : appels de vérification et séances de coaching. Heures en Europe/Luxembourg."
+
+msgid "Days"
+msgstr "Jours"
+
+msgid "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them."
+msgstr "Choisis un ou plusieurs jours, puis les horaires, et appuie sur Ajouter. Le mode « réservation d’abord » demande au moins un créneau. Le mode spontané les ignore seulement pour les appels de vérification, les séances de coaching les utilisent toujours."

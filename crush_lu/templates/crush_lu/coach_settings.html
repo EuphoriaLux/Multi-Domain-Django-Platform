@@ -61,9 +61,9 @@
 
         {# ---------- Availability windows (HTMX-managed) ---------- #}
         <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Weekly availability" %}</h3>
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Your weekly hours" %}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                {% trans "When users can book a screening call with you. Times in Europe/Luxembourg." %}
+                {% trans "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg." %}
             </p>
 
             {% include "crush_lu/partials/_availability_window_list.html" %}
@@ -75,23 +75,26 @@
                 {# No `required` on these inputs: the row lives inside the outer save form, #}
                 {# so browser HTML5 validation would block Save when the row is empty. #}
                 {# The Add endpoint (_validate_availability_window) enforces presence server-side. #}
-                <div class="sm:col-span-3">
-                    <label for="aw-day" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{% trans "Day" %}</label>
-                    <select id="aw-day" name="day" class="form-select w-full">
+                <fieldset class="sm:col-span-12">
+                    <legend class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{% trans "Days" %}</legend>
+                    <div class="flex flex-wrap gap-1.5">
                         {% for code, label in day_choices %}
-                        <option value="{{ code }}">{{ label }}</option>
+                        <label class="cursor-pointer" title="{{ label }}">
+                            <input type="checkbox" name="days" value="{{ code }}" class="peer sr-only">
+                            <span class="inline-flex h-9 min-w-[2.75rem] items-center justify-center rounded-full border border-gray-300 px-2 text-sm font-medium text-gray-600 transition peer-checked:border-crush-purple peer-checked:bg-crush-purple peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-crush-purple dark:border-gray-600 dark:text-gray-300">{{ label|slice:":2" }}</span>
+                        </label>
                         {% endfor %}
-                    </select>
-                </div>
-                <div class="sm:col-span-2">
+                    </div>
+                </fieldset>
+                <div class="sm:col-span-3">
                     <label for="aw-start" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{% trans "Start" %}</label>
                     <input id="aw-start" type="time" name="start" class="form-input w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800">
                 </div>
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-3">
                     <label for="aw-end" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{% trans "End" %}</label>
                     <input id="aw-end" type="time" name="end" class="form-input w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800">
                 </div>
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-4">
                     <label for="aw-label" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{% trans "Label" %} <span class="text-gray-400">({% trans "optional" %})</span></label>
                     <input id="aw-label" type="text" name="label" maxlength="60" class="form-input w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800" placeholder="{% trans 'e.g. Evenings' %}">
                 </div>
@@ -101,8 +104,8 @@
                         hx-post="{% url 'crush_lu:coach_settings_availability_add' %}"
                         hx-target="#availability-list"
                         hx-swap="outerHTML"
-                        hx-include="#aw-add-row select, #aw-add-row input[name]"
-                        hx-on::after-request="if(event.detail.successful){['aw-start','aw-end','aw-label'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});}"
+                        hx-include="#aw-add-row input[name]"
+                        hx-on::after-request="if(event.detail.successful){['aw-start','aw-end','aw-label'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('#aw-add-row input[name=days]').forEach(function(el){el.checked=false;});}"
                         class="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-crush-purple text-white text-sm font-semibold hover:brightness-110 transition"
                     >
                         {% trans "Add" %}
@@ -110,7 +113,7 @@
                 </div>
             </div>
             <p class="mt-3 text-xs text-gray-400 dark:text-gray-500">
-                {% trans "Booking-first mode requires at least one window. Spontaneous mode ignores these." %}
+                {% trans "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them." %}
             </p>
         </section>
 
