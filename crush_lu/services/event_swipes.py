@@ -380,6 +380,45 @@ def profiles_left(user, campaign) -> bool:
 # ---------------------------------------------------------------------------
 
 
+# Fewer cards than this and a "people liked you" count could point at someone.
+LIKES_WAITING_MIN_CARDS = 3
+
+
+def likes_waiting(user, campaign) -> int:
+    """Members still in ``user``'s campaign decks who already liked her there.
+
+    Read for the women-only Friday push (decision 2026-12-01, Tom): it says
+    how many people are waiting for her swipe, never who. Returns 0 when her
+    decks hold fewer than ``LIKES_WAITING_MIN_CARDS`` cards in total, so a
+    small deck never lets the count point at one person.
+    """
+    covered = (
+        with_event_end(EventRegistration.objects.filter(user=user, status="attended"))
+        .filter(_event_end__lt=campaign.starts_at)
+        .values_list("event_id", flat=True)
+    )
+    liked_by = set(
+        EventSwipe.objects.filter(
+            target=user, liked=True, event_id__in=list(covered)
+        ).values_list("swiper_id", "event_id")
+    )
+    if not liked_by:
+        return 0
+    rows = past_event_decks(user, campaign)
+    if sum(row["remaining"] for row in rows) < LIKES_WAITING_MIN_CARDS:
+        return 0
+    events_with_likes = {event_id for _swiper, event_id in liked_by}
+    waiting = set()
+    for row in rows:
+        event = row["event"]
+        if event.pk not in events_with_likes:
+            continue
+        for card in swipe_deck(user, event):
+            if (card["user"].pk, event.pk) in liked_by:
+                waiting.add(card["user"].pk)
+    return len(waiting)
+
+
 def record_swipe(swiper, event, target, liked: bool, request=None) -> dict:
     """Record a final like/pass and create the match when it is mutual.
 

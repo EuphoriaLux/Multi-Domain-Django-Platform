@@ -440,6 +440,86 @@ class TestDispatcher:
         assert dispatcher.dispatch()["campaign"] is None
         assert mail.outbox == []
 
+    def _reminder_1_due(self):
+        now = timezone.now()
+        return _campaign(
+            starts_at=now - timedelta(days=3),
+            reminder_1_at=now - timedelta(minutes=5),
+        )
+
+    def _pushes(self, monkeypatch):
+        sent = []
+
+        def fake_push(**kwargs):
+            sent.append(kwargs)
+            return {"success": True}
+
+        monkeypatch.setattr(
+            "crush_lu.push_notifications.send_push_notification", fake_push
+        )
+        return sent
+
+    def _big_room(self, old_room):
+        """Add two more men so anna's deck holds four cards."""
+        for name in ("eli", "finn"):
+            old_room[name] = _member(name, "M")
+            _attend(old_room[name], old_room["event"])
+
+    def test_likes_waiting_counts_people_still_in_her_deck(self, old_room):
+        campaign = self._reminder_1_due()
+        self._big_room(old_room)
+        event = old_room["event"]
+        event_swipes.record_swipe(old_room["carl"], event, old_room["anna"], True)
+        event_swipes.record_swipe(old_room["dan"], event, old_room["anna"], True)
+        assert event_swipes.likes_waiting(old_room["anna"], campaign) == 2
+        # Once she swiped him, he no longer waits.
+        event_swipes.record_swipe(old_room["anna"], event, old_room["carl"], False)
+        assert event_swipes.likes_waiting(old_room["anna"], campaign) == 1
+
+    def test_likes_waiting_stays_silent_in_a_small_deck(self, old_room):
+        # Two men only: a count could point at one of them.
+        campaign = self._reminder_1_due()
+        event = old_room["event"]
+        event_swipes.record_swipe(old_room["carl"], event, old_room["anna"], True)
+        assert event_swipes.likes_waiting(old_room["anna"], campaign) == 0
+
+    def test_reminder_1_tells_women_how_many_liked_them(self, old_room, monkeypatch):
+        campaign = self._reminder_1_due()
+        self._big_room(old_room)
+        event = old_room["event"]
+        # anna swiped since the start (would get no plain reminder) and two
+        # men liked her.
+        event_swipes.record_swipe(old_room["anna"], event, old_room["carl"], False)
+        event_swipes.record_swipe(old_room["dan"], event, old_room["anna"], True)
+        event_swipes.record_swipe(old_room["eli"], event, old_room["anna"], True)
+        for user in event.eventregistration_set.values_list("user", flat=True):
+            for channel in ("email", "push"):
+                SwipeCampaignMessage.objects.create(
+                    campaign=campaign,
+                    user_id=user,
+                    step="start",
+                    channel=channel,
+                    status="sent",
+                )
+        sent = self._pushes(monkeypatch)
+        dispatcher.dispatch()
+        by_user = {push["user"].username: push for push in sent}
+        assert "2 people" in by_user["anna"]["body"]
+        assert by_user["anna"]["title"].startswith("People liked you")
+        # bea: no likes, never swiped -> the plain reminder.
+        assert by_user["bea"]["title"].startswith("Your weekend plan")
+        # Men who swiped get nothing; men who did not get the plain one.
+        assert "dan" not in by_user and "eli" not in by_user
+        assert by_user["carl"]["title"].startswith("Your weekend plan")
+        assert (
+            SwipeCampaignMessage.objects.filter(
+                campaign=campaign, user=old_room["anna"], step="reminder_1"
+            )
+            .get()
+            .status
+            == "sent"
+        )
+
     def test_dispatch_endpoint_needs_the_admin_key(self, old_room):
         _campaign()
         url = reverse("api_admin_swipe_campaign_dispatch")
@@ -502,7 +582,10 @@ class TestCloseOpenCrushLeads:
 @pytest.mark.parametrize(
     "lang,expected",
     [
-        ("de", ["My Crush: deine vergangenen Events", "Noch 2 Profile", "Sichtbarkeit"]),
+        (
+            "de",
+            ["My Crush: deine vergangenen Events", "Noch 2 Profile", "Sichtbarkeit"],
+        ),
         ("fr", ["My Crush : vos soirées passées", "Encore 2 profils", "Visibilité"]),
     ],
 )
