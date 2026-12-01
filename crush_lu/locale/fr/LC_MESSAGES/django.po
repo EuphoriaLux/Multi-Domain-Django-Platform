@@ -48785,6 +48785,17 @@ msgstr "Encore des profils à swiper"
 msgid "You still have people from your past events to swipe, until %(end)s."
 msgstr "Il vous reste des personnes de vos soirées passées à swiper, jusqu'au %(end)s."
 
+msgid "People liked you 💜"
+msgstr "On vous a liké 💜"
+
+#, python-format
+msgid "Someone from your Crush.lu events liked you. Swipe to see if it's mutual, until %(end)s."
+msgstr "Quelqu'un de vos soirées Crush.lu vous a liké. Swipez pour voir si c'est réciproque, jusqu'au %(end)s."
+
+#, python-format
+msgid "%(count)s people from your Crush.lu events liked you. Swipe to see if it's mutual, until %(end)s."
+msgstr "%(count)s personnes de vos soirées Crush.lu vous ont liké. Swipez pour voir si c'est réciproque, jusqu'au %(end)s."
+
 msgid "There is no past-event swiping right now. Your matches stay available in your connections."
 msgstr "Il n'y a pas de swipe des soirées passées en ce moment. Vos matchs restent disponibles dans vos connexions."
 
