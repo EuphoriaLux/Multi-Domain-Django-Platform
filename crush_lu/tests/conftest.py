@@ -6,6 +6,29 @@ scoping guard in ``pytest_collection_modifyitems`` below.
 
 import pytest
 
+# Name of the real campaign that migration 0301 seeds (1-13 Dec 2026).
+_SEEDED_SWIPE_CAMPAIGN = "December 2026: swipe your past events"
+
+
+@pytest.fixture(autouse=True)
+def _drop_seeded_swipe_campaign(request):
+    """Remove the swipe campaign that migration 0301 writes into the test DB.
+
+    From 1 Dec 2026 that campaign is running, which reopens every old event
+    for swiping and changed the outcome of window tests overnight. Tests that
+    need a campaign create their own. Only DB tests are touched, so pure-unit
+    modules still never set up a database.
+    """
+    marker = request.node.get_closest_marker("django_db")
+    if marker is None or marker.kwargs.get("transaction"):
+        yield
+        return
+    request.getfixturevalue("db")
+    from crush_lu.models import SwipeCampaign
+
+    SwipeCampaign.objects.filter(name=_SEEDED_SWIPE_CAMPAIGN).delete()
+    yield
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _import_lobby_views_before_any_patch():

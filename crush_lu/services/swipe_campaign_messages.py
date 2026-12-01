@@ -13,7 +13,8 @@ Steps (times on the ``SwipeCampaign`` row):
 step           when             channels          who
 =============  ===============  ================  ===============================
 start          ``starts_at``    email + push      the whole audience
-reminder_1     ``reminder_1_at`` push             has not swiped since the start
+reminder_1     ``reminder_1_at`` push             has not swiped since the start,
+                                                  or a woman with likes waiting
 reminder_2     ``reminder_2_at`` push             still has profiles left
 last_call      ``last_call_at`` email             still has profiles left
 =============  ===============  ================  ===============================
@@ -24,6 +25,13 @@ only marketing opt-ins. They still never get one when they unsubscribed from
 all email or turned off event emails (``can_send_email(.., "event_reminders")``,
 the same gate as the event recap), when they are on a break, opted out of
 past-event decks, deleted or banned.
+
+Reminder 1 for women (decision 2026-12-01, Tom): a woman whose decks hold
+people who already liked her gets "N people from your events liked you"
+instead of the plain reminder, even when she has swiped since the start. Men
+liked far more than women on day one, so matches waited on women. The push
+gives a count only, never a name, and only when her decks hold at least
+``event_swipes.LIKES_WAITING_MIN_CARDS`` cards.
 
 ``SwipeCampaignMessage`` is both the log and the idempotency key: a row is
 claimed before the send, so a repeated or overlapping call never sends twice.
@@ -55,7 +63,7 @@ DEFAULT_BUDGET_SECONDS = 75
 # (step, campaign field holding its time, channels, who)
 STEPS = (
     (Msg.STEP_START, "starts_at", (Msg.CHANNEL_EMAIL, Msg.CHANNEL_PUSH), "all"),
-    (Msg.STEP_REMINDER_1, "reminder_1_at", (Msg.CHANNEL_PUSH,), "not_swiped"),
+    (Msg.STEP_REMINDER_1, "reminder_1_at", (Msg.CHANNEL_PUSH,), "reminder_1"),
     (Msg.STEP_REMINDER_2, "reminder_2_at", (Msg.CHANNEL_PUSH,), "profiles_left"),
     (Msg.STEP_LAST_CALL, "last_call_at", (Msg.CHANNEL_EMAIL,), "profiles_left"),
 )
@@ -102,8 +110,26 @@ def _latest_event(user, campaign):
     return reg.event if reg else None
 
 
+def _likes_waiting_for_push(user, campaign) -> int:
+    """How many likes wait for a woman's swipe (0 for everyone else).
+
+    Cached on the user object: the dispatcher asks once to decide and once
+    to word the push.
+    """
+    cache_key = f"_swipe_likes_waiting_{campaign.pk}"
+    if not hasattr(user, cache_key):
+        profile = getattr(user, "crushprofile", None)
+        count = 0
+        if profile is not None and profile.gender == "F":
+            count = event_swipes.likes_waiting(user, campaign)
+        setattr(user, cache_key, count)
+    return getattr(user, cache_key)
+
+
 def _wants_step(user, campaign, who) -> bool:
-    if who == "not_swiped":
+    if who == "reminder_1" and _likes_waiting_for_push(user, campaign):
+        return True
+    if who in ("not_swiped", "reminder_1"):
         return not EventSwipe.objects.filter(
             swiper=user, created_at__gte=campaign.starts_at
         ).exists()
@@ -185,6 +211,19 @@ def send_campaign_push(user, campaign, step) -> bool:
                 "Until %(end)s: swipe the people from %(event)s and your other "
                 "Crush.lu events. A mutual like opens your chat."
             ) % {"end": end, "event": event.title}
+        elif step == Msg.STEP_REMINDER_1 and _likes_waiting_for_push(user, campaign):
+            count = _likes_waiting_for_push(user, campaign)
+            title = _("People liked you 💜")
+            if count == 1:
+                body = _(
+                    "Someone from your Crush.lu events liked you. Swipe to see "
+                    "if it's mutual, until %(end)s."
+                ) % {"end": end}
+            else:
+                body = _(
+                    "%(count)s people from your Crush.lu events liked you. "
+                    "Swipe to see if it's mutual, until %(end)s."
+                ) % {"count": count, "end": end}
         elif step == Msg.STEP_REMINDER_1:
             title = _("Your weekend plan 💜")
             body = _("People from %(event)s are waiting for your swipe.") % {
