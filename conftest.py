@@ -285,6 +285,14 @@ def django_db_setup(django_db_setup, django_db_blocker):
             domain="127.0.0.1", defaults={"name": "Live Server"}
         )
 
+        # Migration 0301 seeds the real December 2026 swipe campaign, switched
+        # on. Once its dates arrive, every test that expects a past event's
+        # swipe/photo window to be closed would see "campaign mode" instead.
+        # Tests that need a campaign create their own.
+        from crush_lu.models import SwipeCampaign
+
+        SwipeCampaign.objects.all().delete()
+
 
 @pytest.fixture
 def live_server_url(live_server):
