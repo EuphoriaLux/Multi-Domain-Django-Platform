@@ -58,9 +58,11 @@ class FounderCampaignAdmin(TranslationAdmin):
             {
                 "fields": ("is_published", "accepting_contributions"),
                 "description": (
-                    "The page also needs FOUNDERS_CAMPAIGN_ENABLED. Do not "
-                    "accept contributions on production before Tom has "
-                    "approved the campaign terms."
+                    "Published: members see /founders/ (unpublished, only "
+                    "staff see a preview). Accepting contributions: members "
+                    "can pay, once a seller is named and between the dates. "
+                    "Do not accept contributions on production before Tom "
+                    "has approved the campaign terms."
                 ),
             },
         ),

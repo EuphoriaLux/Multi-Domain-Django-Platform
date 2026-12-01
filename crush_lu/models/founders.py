@@ -15,9 +15,10 @@ the goal is reached (no all-or-nothing).
   its payment is PAID, and stops counting the moment Mollie reports it
   refunded or charged back. Nothing else needs undoing on a refund.
 
-The page and the checkout sit behind ``FOUNDERS_CAMPAIGN_ENABLED`` (off). The
-Premium unlock for founders is a separate step: a contribution does not
-create a ``PremiumMembership`` yet.
+The switches are campaign fields in the admin, off as seeded (Tom,
+2026-12-01: no app setting): ``is_published`` shows the page to members,
+``accepting_contributions`` lets them pay. A paid contribution starts Premium
+(crush_lu/services/founder_premium.py).
 
 Shares are NOT sold here: an S.à r.l. cannot offer shares to the public. The
 page only carries a "talk to us" line for patrons and partners.
@@ -67,15 +68,15 @@ class FounderCampaign(models.Model):
     is_published = models.BooleanField(
         default=False,
         help_text=_(
-            "Show this campaign on the founders' page. The page itself also "
-            "needs FOUNDERS_CAMPAIGN_ENABLED."
+            "Show this campaign to members on the founders' page. Off: only "
+            "staff see a preview."
         ),
     )
     accepting_contributions = models.BooleanField(
         default=False,
         help_text=_(
-            "Members can pay. Needs a seller name, and the page needs "
-            "FOUNDERS_CAMPAIGN_ENABLED."
+            "Members can pay. Needs the campaign published, a seller name "
+            "and the dates."
         ),
     )
     # Who sells. Tom, 2026-11-30: a new S.à r.l.-S founded from January 2027

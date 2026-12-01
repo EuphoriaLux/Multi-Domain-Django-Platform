@@ -197,7 +197,7 @@ class Migration(migrations.Migration):
                     "is_published",
                     models.BooleanField(
                         default=False,
-                        help_text="Show this campaign on the founders' page. The page itself also needs FOUNDERS_CAMPAIGN_ENABLED.",
+                        help_text="Show this campaign to members on the founders' page. Off: only staff see a preview.",
                     ),
                 ),
                 (
@@ -514,7 +514,7 @@ class Migration(migrations.Migration):
             name="accepting_contributions",
             field=models.BooleanField(
                 default=False,
-                help_text="Members can pay. Needs a seller name, and the page needs FOUNDERS_CAMPAIGN_ENABLED.",
+                help_text="Members can pay. Needs the campaign published, a seller name and the dates.",
             ),
         ),
         migrations.AlterField(

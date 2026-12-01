@@ -32,7 +32,7 @@ WEBHOOK = "/payments/mollie/webhook/"
 RETURN = "/payments/mollie/return/"
 CHECKOUT_HREF = "https://www.mollie.com/checkout/select-method/7UhSN1zuXS"
 MOLLIE_ON = {"MOLLIE_API_KEY": "test_xxxxxxxxxxxxxxxxxxxxxxxx"}
-ON = {"FOUNDERS_CAMPAIGN_ENABLED": True, **MOLLIE_ON}
+ON = MOLLIE_ON
 REQUEST = "crush_lu.services.mollie.requests.request"
 RECEIPT = "crush_lu.email_helpers.send_founder_contribution_receipt"
 
@@ -136,6 +136,18 @@ class SeededTiersTests(TestCase):
         # Nobody named as seller yet: the new company does not exist.
         self.assertEqual(campaign.seller_name, "")
 
+    @override_settings(**MOLLIE_ON)
+    def test_as_seeded_the_page_is_hidden_and_nobody_can_pay(self):
+        client = Client(HTTP_HOST=HOST)
+        self.assertEqual(client.get(PAGE).status_code, 404)
+        client.force_login(_member("m@crush.lu"))
+        self.assertEqual(client.get(PAGE).status_code, 404)
+        tier = FounderCampaign.objects.get().tiers.first()
+        with mock.patch(REQUEST) as call:
+            response = client.post(CHECKOUT, {"tier": tier.pk})
+        self.assertEqual(response.status_code, 404)
+        call.assert_not_called()
+
 
 class CampaignPageTests(TestCase):
     def setUp(self):
@@ -143,7 +155,9 @@ class CampaignPageTests(TestCase):
         self.campaign = _open_campaign()
         self.client = Client(HTTP_HOST=HOST)
 
-    def test_switched_off_members_get_404_and_staff_a_preview(self):
+    def test_unpublished_members_get_404_and_staff_a_preview(self):
+        self.campaign.is_published = False
+        self.campaign.save()
         member = _member("m@crush.lu")
         self.client.force_login(member)
         self.assertEqual(self.client.get(PAGE).status_code, 404)
@@ -250,8 +264,10 @@ class FounderCheckoutTests(TestCase):
         self.assertFalse(contribution.show_on_wall)
         self.assertEqual(contribution.wall_name, "")
 
-    @override_settings(FOUNDERS_CAMPAIGN_ENABLED=False)
-    def test_switched_off_nobody_pays_not_even_staff(self):
+    def test_unpublished_nobody_pays_not_even_staff(self):
+        # Still accepting contributions with a seller: unpublished wins.
+        self.campaign.is_published = False
+        self.campaign.save()
         self.user.is_staff = True
         self.user.save()
         with mock.patch(REQUEST) as call:
@@ -695,13 +711,16 @@ class FounderRefundOfOneOfTwoTests(TestCase):
 
 class PremiumPageLinkTests(TestCase):
     def test_premium_page_links_the_campaign_only_when_visible(self):
-        _open_campaign()
+        campaign = _open_campaign()
+        campaign.is_published = False
+        campaign.save()
         client = Client(HTTP_HOST=HOST)
         self.assertNotContains(client.get("/en/premium/"), "premium-founders-link")
-        with override_settings(FOUNDERS_CAMPAIGN_ENABLED=True):
-            response = client.get("/en/premium/")
-            self.assertContains(response, "premium-founders-link")
-            self.assertContains(client.get(PAGE), "data-founders-premium-link")
+        campaign.is_published = True
+        campaign.save()
+        response = client.get("/en/premium/")
+        self.assertContains(response, "premium-founders-link")
+        self.assertContains(client.get(PAGE), "data-founders-premium-link")
 
 
 @override_settings(**ON)

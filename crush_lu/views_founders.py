@@ -1,10 +1,12 @@
 """The founders' campaign page (/founders/) and its Mollie checkout.
 
-See crush_lu/models/founders.py for the campaign itself. The page and the
-checkout are behind ``FOUNDERS_CAMPAIGN_ENABLED`` (off by default): with it
-off, staff see the page with a preview banner and nobody can pay, staff
-included, so no real money is taken on production before Tom approves the
-terms. The seller is not fixed in code: Tom decided on 2026-11-30 that a new
+See crush_lu/models/founders.py for the campaign itself. The switches are
+on the campaign in the admin, never an app setting (Tom, 2026-12-01):
+``is_published`` shows the page to members, ``accepting_contributions`` (with
+a seller name and the dates) lets them pay. Both are off as seeded, so the
+page is a 404 for members and nobody can pay. While a campaign is
+unpublished, staff see it with a preview banner and cannot pay either. The
+seller is not fixed in code: Tom decided on 2026-11-30 that a new
 S.à r.l.-S, founded from January 2027, runs the campaign. Its name, details
 and VAT line are campaign fields, and the checkout refuses while the seller
 name is empty (``FounderCampaign.is_open``).
@@ -19,7 +21,6 @@ payment is PAID.
 import logging
 import uuid
 
-from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.db import transaction
@@ -48,15 +49,18 @@ WALL_LIMIT = 60
 WALL_NAME_MAX = 60
 
 
-def campaign_enabled():
-    return bool(getattr(settings, "FOUNDERS_CAMPAIGN_ENABLED", False))
+def visible_campaign(user):
+    """The campaign the page shows ``user``, or None.
 
-
-def campaign_visible(user):
-    """Members see the page once the switch is on; staff always."""
-    if campaign_enabled():
-        return True
-    return bool(user.is_authenticated and user.is_staff)
+    Members see the published campaign. Staff also see the newest unpublished
+    one as a preview, so the page can be checked before it is switched on.
+    """
+    campaign = FounderCampaign.objects.current()
+    if campaign is not None:
+        return campaign
+    if user.is_authenticated and user.is_staff:
+        return FounderCampaign.objects.order_by("-starts_at", "-id").first()
+    return None
 
 
 def _wall(campaign):
@@ -94,9 +98,7 @@ def _tier_cards(campaign, now):
 
 
 def founders_campaign(request):
-    if not campaign_visible(request.user):
-        raise Http404
-    campaign = FounderCampaign.objects.current()
+    campaign = visible_campaign(request.user)
     if campaign is None:
         raise Http404
 
@@ -144,8 +146,8 @@ def founders_campaign(request):
             "is_founder": is_founder(user),
             "founder_waiting_coach": waiting_for_coach(user) is not None,
             "is_open": campaign.is_open(now),
-            "can_pay": campaign_enabled() and campaign.is_open(now),
-            "staff_preview": not campaign_enabled(),
+            "can_pay": campaign.is_published and campaign.is_open(now),
+            "staff_preview": not campaign.is_published,
             "default_wall_name": (user.first_name if user.is_authenticated else "")[
                 :WALL_NAME_MAX
             ],
@@ -171,10 +173,8 @@ def create_founder_checkout(request):
     from crush_lu.views_mollie import RETURN_PATH, _webhook_url
     from crush_lu.views_payments import _native_commerce_suppressed
 
-    # Nobody pays while the switch is off, staff included: production holds
-    # the live Mollie key.
-    if not campaign_enabled():
-        raise Http404
+    # Only a published campaign takes money, staff included: production
+    # holds the live Mollie key.
     campaign = FounderCampaign.objects.current()
     if campaign is None:
         raise Http404

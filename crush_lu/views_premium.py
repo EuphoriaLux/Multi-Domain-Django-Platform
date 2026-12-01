@@ -321,10 +321,9 @@ def premium_overview(request):
 
 def _founders_campaign_link(user):
     """Point /premium/ at /founders/ while the campaign page is visible."""
-    from .models.founders import FounderCampaign
-    from .views_founders import campaign_visible
+    from .views_founders import visible_campaign
 
-    return campaign_visible(user) and FounderCampaign.objects.current() is not None
+    return visible_campaign(user) is not None
 
 
 @login_required
