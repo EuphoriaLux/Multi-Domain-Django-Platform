@@ -1711,15 +1711,25 @@ class TestSeedCrushCacheCommand:
         assert hunt.status == "live"
         assert hunt.event.location == "Volmerange-les-Mines"
 
-        station = hunt.ordered_stations().get()
-        assert station.unlock_mode == "gps"
-        assert station.radius_meters == 75
-        assert str(station.latitude) == "49.439060"
-        assert str(station.longitude) == "6.081810"
-        challenge = station.challenges.get()
-        assert challenge.check_answer("mauger") is True
-        assert challenge.check_answer("Gerard Mauger") is True
-        assert challenge.check_answer("Hesperange") is False
+        stations = list(hunt.ordered_stations())
+        assert len(stations) == 4
+        assert all(s.unlock_mode == "gps" for s in stations)
+        assert stations[0].radius_meters == 75
+        assert all(s.radius_meters == 40 for s in stations[1:])
+        assert str(stations[0].latitude) == "49.438573"
+        assert str(stations[3].longitude) == "6.081136"
+        # Stops stay inside the village, between the stadium and the church.
+        for station in stations:
+            assert 49.438 <= float(station.latitude) <= 49.443, station.name
+            assert 6.080 <= float(station.longitude) <= 6.083, station.name
+
+        first = stations[0].challenges.get()
+        assert first.check_answer("mauger") is True
+        assert first.check_answer("Gerard Mauger") is True
+        assert first.check_answer("Hesperange") is False
+        assert stations[1].challenges.get().accepts_any_answer
+        assert stations[2].challenges.get().check_answer("39/45") is True
+        assert stations[3].challenges.get().check_answer("st denis") is True
 
     def test_seed_lux_city_default_preset(self):
         from django.core.management import call_command
