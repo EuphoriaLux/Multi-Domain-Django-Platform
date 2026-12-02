@@ -29,7 +29,13 @@
             {% trans "Events and Crush Connect let you meet people on your own. Premium adds a real coach who gets to know you, meets you in person and introduces you to people who fit." %}
         </p>
         <p class="mt-6">
+            {% if is_premium %}
+            {# Already Premium: no "How to join" (thread 2026-12-02). #}
+            <span class="block mb-3 font-semibold text-crush-purple-dark dark:text-purple-300">✓ {% trans "You are Premium" %}</span>
+            <a href="{% url 'crush_lu:dashboard' %}" class="btn-crush-solid">{% trans "Go to my dashboard" %}</a>
+            {% else %}
             <a href="#join" class="btn-crush-solid">{% trans "How to join" %}</a>
+            {% endif %}
         </p>
     </header>
 

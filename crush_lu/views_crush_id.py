@@ -257,6 +257,7 @@ def crush_id_hub(request):
     profile = CrushProfile.objects.filter(user=user).first()
     level = verification_level(user, profile)
     membership = getattr(user, "crush_connect_membership", None)
+    is_premium = bool(profile and profile.has_active_premium)
     method_labels = {
         "luxid": _("LuxID"),
         "coach_event": _("Event check-in"),
@@ -289,6 +290,12 @@ def crush_id_hub(request):
         "connect_unlock": connect_unlock_card(user, profile),
         "is_founder": is_founder(user),
         "live_presentation": _live_presentation(user),
+        "is_premium": is_premium,
+        "premium_coach_name": (
+            profile.assigned_coach.user.first_name
+            if is_premium and profile.assigned_coach_id
+            else ""
+        ),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)
 

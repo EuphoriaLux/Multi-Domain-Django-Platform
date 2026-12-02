@@ -5,7 +5,7 @@
 
   Expects: has_luxid_connected, has_attended_event, is_identity_verified,
            luxid_connect_url, connect_onboarded, connect_excluded, connect_paused,
-           connect_photo_consent, user.
+           connect_photo_consent, connect_has_questions, user.
   All supplied by ``views.dashboard``'s context.
 
   The strip answers one question — "what can I do in Connect right now?" —
@@ -90,6 +90,22 @@
     <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="flex-shrink-0 inline-flex items-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
         {% trans "Turn on photo sharing" %}
     </a>
+</div>
+{% elif connect_onboarded and has_attended_event and not connect_has_questions %}
+{# ─── State 2b-: event-verified, but the 3 questions are missing → not dealt in the Week ─── #}
+{# Members onboarded before the questions existed. Crush ID shows this as step 5 of 5; #}
+{# "Your Connect Week is open ✓" here contradicted it (thread 2026-12-02). #}
+<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
+    <div class="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
+        {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5 text-amber-600 dark:text-amber-400" %}
+    </div>
+    <div class="flex-1 min-w-0">
+        <p class="font-semibold text-amber-900 dark:text-amber-200 text-sm mb-0">{% trans "Your three Connect questions" %}</p>
+        <p class="text-amber-800 dark:text-amber-300 text-xs mb-2">{% trans "Pick 3 yes/no questions about you. Members who get your profile guess your answers. Without them, your profile isn't shown in Connect Week." %}</p>
+        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="inline-flex items-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+            {% trans "Choose my questions" %}
+        </a>
+    </div>
 </div>
 {% elif connect_onboarded and has_attended_event %}
 {# ─── State 2b: event-verified (incl. dual) → the active Connect Week ─── #}

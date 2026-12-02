@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from crush_lu.models import CrushConnectMembership
+from crush_lu.tests.test_crush_connect import _set_gate_questions
 from crush_lu.tests.test_profile_edit_connect_card import _make_coach, _make_member
 
 
@@ -292,6 +293,8 @@ class DashboardConnectStatusStripTests(TestCase):
         CrushConnectMembership.objects.create(
             user=self.user, onboarded_at=timezone.now(), photo_share_consent=True
         )
+        # The Week strip needs the 3 questions; without them it asks for them.
+        _set_gate_questions(self.user)
         response = self._get()
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["has_attended_event"])
@@ -308,6 +311,8 @@ class DashboardConnectStatusStripTests(TestCase):
         CrushConnectMembership.objects.create(
             user=self.user, onboarded_at=timezone.now(), photo_share_consent=True
         )
+        # The Week strip needs the 3 questions; without them it asks for them.
+        _set_gate_questions(self.user)
         response = self._get()
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["has_luxid_connected"])
@@ -371,6 +376,8 @@ class DashboardConnectStatusStripTests(TestCase):
         CrushConnectMembership.objects.create(
             user=self.user, onboarded_at=timezone.now(), photo_share_consent=True
         )
+        # The Week strip needs the 3 questions; without them it asks for them.
+        _set_gate_questions(self.user)
 
         german = self.client.get("/de/dashboard/", HTTP_HOST="crush.lu")
         self.assertEqual(german.status_code, 200)

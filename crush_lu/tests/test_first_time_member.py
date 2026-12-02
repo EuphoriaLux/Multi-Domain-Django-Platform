@@ -185,3 +185,76 @@ class FrenchMonthNamesTests(TestCase):
         with translation.override("fr"):
             text = dateformat.format(date(2026, 12, 7), "j F Y")
         self.assertEqual(text, "7 décembre 2026")
+
+
+def _connect_member(user):
+    from crush_lu.models.crush_connect import CrushConnectMembership
+
+    return CrushConnectMembership.objects.create(
+        user=user,
+        onboarded_at=timezone.now(),
+        onboarding_step=8,
+        photo_share_consent=True,
+    )
+
+
+@override_settings(CRUSH_CONNECT_CANDIDATE_OPEN=True)
+class ConnectWeekStripNeedsTheQuestionsTests(_Base):
+    def test_missing_questions_are_asked_for_instead_of_week_open(self):
+        user, _ = _member("noq@example.com", luxid=True, method="luxid")
+        _attend(user)
+        _connect_member(user)
+        self.client.force_login(user)
+        response = self._get("/en/dashboard/")
+        self.assertFalse(response.context["connect_has_questions"])
+        self.assertNotContains(response, "Your Connect Week is open")
+        self.assertContains(response, "Choose my questions")
+
+
+class PremiumMemberViewTests(_Base):
+    def setUp(self):
+        super().setUp()
+        from crush_lu.models import PremiumMembership
+
+        self.user, self.profile = _member("prem@example.com", luxid=True)
+        coach_user = User.objects.create_user(
+            username="coach-marie@example.com", first_name="Marie"
+        )
+        coach = CrushCoach.objects.create(user=coach_user, is_active=True)
+        self.profile.assigned_coach = coach
+        self.profile.assigned_coach_at = timezone.now()
+        self.profile.save(update_fields=["assigned_coach", "assigned_coach_at"])
+        PremiumMembership.objects.create(
+            user=self.user,
+            coach=coach,
+            status="active",
+            payment_confirmed=True,
+            payment_date=timezone.now(),
+        )
+        self.client.force_login(self.user)
+
+    def test_premium_page_does_not_ask_a_member_to_join(self):
+        response = self._get("/en/premium/")
+        self.assertNotContains(response, "How to join")
+        self.assertContains(response, "Go to my dashboard")
+
+    def test_crush_id_says_premium_and_names_the_coach(self):
+        response = self._get("/en/id/")
+        self.assertContains(response, "data-crush-id-premium")
+        self.assertContains(response, "Your personal coach: Marie")
+
+    def test_free_member_sees_neither(self):
+        user, _ = _member("free@example.com")
+        self.client.force_login(user)
+        self.assertContains(self._get("/en/premium/"), "How to join")
+        self.assertNotContains(self._get("/en/id/"), "data-crush-id-premium")
+
+
+class FrenchLabelsTests(TestCase):
+    def test_product_and_connect_labels_are_translated(self):
+        from django.utils.translation import gettext
+
+        with translation.override("fr"):
+            self.assertEqual(gettext("LuxID Verify"), "Vérification LuxID")
+            self.assertEqual(gettext("Read the Photo"), "Lire la photo")
+            self.assertEqual(gettext("Active — In the Mix"), "Actif — dans le Mix")

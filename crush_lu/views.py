@@ -706,6 +706,10 @@ def dashboard(request):
             "connect_photo_consent": bool(
                 connect_membership and connect_membership.photo_share_consent
             ),
+            # Same check as the Crush ID unlock card's "questions" step.
+            "connect_has_questions": bool(
+                connect_membership and connect_membership.has_gate_questions
+            ),
             "verifier": verifier,
             "next_event": next_event,
             "greeting": greeting,
