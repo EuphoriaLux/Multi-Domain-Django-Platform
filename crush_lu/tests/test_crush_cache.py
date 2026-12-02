@@ -1695,6 +1695,32 @@ class TestSeedCrushCacheCommand:
         assert final_challenge.check_answer("Alzette") is True
         assert final_challenge.check_answer("Uelzecht") is True
 
+    def test_seed_volmerange_stade_preset(self):
+        from django.core.management import call_command
+        from crush_lu.models.crush_cache import CacheHunt
+
+        call_command(
+            "seed_crush_cache",
+            preset="volmerange_stade",
+            reset=True,
+            live=True,
+            force=True,
+        )
+
+        hunt = CacheHunt.objects.get(event__title__contains="Volmerange")
+        assert hunt.status == "live"
+        assert hunt.event.location == "Volmerange-les-Mines"
+
+        station = hunt.ordered_stations().get()
+        assert station.unlock_mode == "gps"
+        assert station.radius_meters == 75
+        assert str(station.latitude) == "49.439060"
+        assert str(station.longitude) == "6.081810"
+        challenge = station.challenges.get()
+        assert challenge.check_answer("mauger") is True
+        assert challenge.check_answer("Gerard Mauger") is True
+        assert challenge.check_answer("Hesperange") is False
+
     def test_seed_lux_city_default_preset(self):
         from django.core.management import call_command
         from crush_lu.models.crush_cache import CacheHunt

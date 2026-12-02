@@ -10,6 +10,7 @@ adding one is data rather than another branch:
     echternach_lake   Echternach lake, GPS-only solo field-test prototype
     echternach_um_see Echternach lake, German icebreakers + QR, team hunt
     hesperange_parc   Parc de Hesperange (Hesperpark), GPS-only icebreaker loop
+    volmerange_stade  Stade Gérard Mauger (Volmerange-les-Mines), 1-station GPS test
 
 The debug presets create a `crush_cache` MeetupEvent + CacheHunt with landmark
 stations, challenges and demo users. `echternach_lake` instead reuses one
@@ -701,6 +702,33 @@ STATIONS_HESPERANGE_PARC = [
     },
 ]
 
+# Stade Gérard Mauger, Volmerange-les-Mines (France, ~2.5 km from the
+# Luxembourg border at Dudelange). Single-station GPS test cache for walking
+# up with a phone. Coordinates are the RES (Recensement des équipements
+# sportifs) point for the installation's training pitch, 27 Rue des Écoles —
+# not a surveyed gate, hence the wider radius on the station.
+STATIONS_VOLMERANGE_STADE = [
+    {
+        "order": 1,
+        "name": "Stade Gérard Mauger",
+        "lat": "49.439060",
+        "lng": "6.081810",
+        "unlock_mode": "gps",
+        "radius_meters": 75,
+        "intro": (
+            "Walk to the Stade Gérard Mauger football ground on Rue des "
+            "Écoles in Volmerange-les-Mines. The station unlocks once you "
+            "are next to the pitches."
+        ),
+        "challenge_type": "riddle",
+        "question": "Whose name does this stadium carry? (family name is enough)",
+        "answer": "Mauger",
+        "alternatives": ["Gérard Mauger", "Gerard Mauger", "Stade Gérard Mauger"],
+        "hint_1": "It is written on the sign at the entrance: Stade Gérard ...",
+        "points": 100,
+    },
+]
+
 # Applied to every preset that does not override them, so each entry below
 # shows only its real deltas.
 PRESET_DEFAULTS = {
@@ -810,6 +838,27 @@ PRESETS = {
             "adjust radius in admin if needed."
         ),
     },
+    "volmerange_stade": {
+        "event_title": "🧭 [TEST] Volmerange Stade Gérard Mauger Crush Cache",
+        "event_description": (
+            "Test cache: one GPS station at Stade Gérard Mauger in "
+            "Volmerange-les-Mines, for field-testing arrival on a phone."
+        ),
+        "location": "Volmerange-les-Mines",
+        "address": "27 Rue des Écoles, 57330 Volmerange-les-Mines, France",
+        "hunt_title": "Volmerange Stadium Test Cache",
+        "hunt_description": (
+            "One station: walk to the Stade Gérard Mauger football ground "
+            "and answer one question once the GPS check passes."
+        ),
+        "team_name": "Volmerange Testers",
+        "stations": STATIONS_VOLMERANGE_STADE,
+        "coords_note": (
+            "Coordinates are the RES point for the training pitch, not a "
+            "surveyed gate. If arrival does not trigger on site, correct the "
+            "pin or radius in the admin (Cache Stations)."
+        ),
+    },
 }
 
 REQUIRED_PRESET_KEYS = {
@@ -865,8 +914,9 @@ class Command(BaseCommand):
             help=(
                 "Which hunt preset to seed: 'lux_city' (default), 'minette' "
                 "(Fond-de-Gras), 'echternach_lake' (solo GPS prototype), "
-                "'echternach_um_see' (Echternach team hunt), or 'hesperange_parc' "
-                "(Parc de Hesperange loop)."
+                "'echternach_um_see' (Echternach team hunt), 'hesperange_parc' "
+                "(Parc de Hesperange loop), or 'volmerange_stade' (one-station "
+                "test at Stade Gérard Mauger)."
             ),
         )
         parser.add_argument(
