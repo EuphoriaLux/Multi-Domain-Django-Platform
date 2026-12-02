@@ -834,6 +834,7 @@ VERIFICATION_COACH_CALL_REQUESTS_ENABLED = _env_bool(
 # Slot-sticky (infra/resources.bicep): set it on the staging slot only.
 COACHING_OFFERS_ENABLED = _env_bool("COACHING_OFFERS_ENABLED", default=False)
 
+
 # Event Check-In Configuration
 EVENT_CHECKIN_WINDOW_HOURS = int(os.getenv("EVENT_CHECKIN_WINDOW_HOURS", "12"))
 

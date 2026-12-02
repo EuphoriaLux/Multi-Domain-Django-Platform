@@ -49962,6 +49962,368 @@ msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Atelier de coaching amoureux"
 
+msgid "Founders' campaign - Crush.lu"
+msgstr "Campagne des fondateurs - Crush.lu"
+
+msgid "Founders"
+msgstr "Fondateurs"
+
+msgid ""
+"Help us turn Crush.lu into a real company. Become a founding member from "
+"€10."
+msgstr ""
+"Aidez-nous à faire de Crush.lu une vraie entreprise. Devenez membre "
+"fondateur dès 10 €."
+
+msgid ""
+"Preview: only staff see this page, and nobody can pay yet. Members get a "
+"“page not found” until the founders' campaign is switched on."
+msgstr ""
+"Aperçu : seule l'équipe voit cette page et personne ne peut encore payer. "
+"Les membres voient « page introuvable » tant que la campagne des fondateurs "
+"n'est pas activée."
+
+msgid "Founders' campaign"
+msgstr "Campagne des fondateurs"
+
+msgid "Help us turn Crush.lu into a real company."
+msgstr "Aidez-nous à faire de Crush.lu une vraie entreprise."
+
+msgid ""
+"Become a founding member from €10. Crush Premium unlocks for you the moment "
+"you contribute."
+msgstr ""
+"Devenez membre fondateur dès 10 €. Crush Premium se débloque pour vous dès "
+"votre contribution."
+
+msgid "You are a founder. Thank you!"
+msgstr "Vous êtes fondateur. Merci !"
+
+msgid "founders"
+msgstr "fondateurs"
+
+msgid "days left"
+msgstr "jours restants"
+
+msgid "coach places left"
+msgstr "places coach restantes"
+
+msgid "Become a founding member"
+msgstr "Devenir membre fondateur"
+
+msgid "Your reward starts at once, whether or not the goal is reached."
+msgstr ""
+"Votre récompense commence tout de suite, que l'objectif soit atteint ou non."
+
+msgid "1. You contribute"
+msgstr "1. Vous contribuez"
+
+msgid "Choose a tier from €10. Pay by card or bank, like an event ticket."
+msgstr ""
+"Choisissez un palier dès 10 €. Payez par carte ou par banque, comme un "
+"billet d'événement."
+
+msgid "2. Premium unlocks"
+msgstr "2. Premium se débloque"
+
+msgid ""
+"Crush Connect stays open for you, with Premium workshops and reserved event "
+"seats."
+msgstr ""
+"Crush Connect reste ouvert pour vous, avec les ateliers Premium et des "
+"places réservées aux événements."
+
+msgid "Crush.lu becomes an S.à r.l. and the €10 entry closes."
+msgstr "Crush.lu devient une S.à r.l. et l'entrée à 10 € se ferme."
+
+msgid "Choose your tier"
+msgstr "Choisissez votre palier"
+
+msgid ""
+"One-time contributions. Each tier includes everything in the tiers before "
+"it."
+msgstr ""
+"Contributions uniques. Chaque palier comprend tout ce que comprennent les "
+"précédents."
+
+msgid "Sold out"
+msgstr "Complet"
+
+msgid "Show my name on the founders' wall"
+msgstr "Afficher mon nom sur le mur des fondateurs"
+
+msgid "Name on the wall (your first name, or your business for Partners)"
+msgstr ""
+"Nom sur le mur (votre prénom, ou votre entreprise pour les partenaires)"
+
+msgid "Continue to payment"
+msgstr "Continuer vers le paiement"
+
+msgid "Log in to contribute"
+msgstr "Se connecter pour contribuer"
+
+msgid "Contributions open soon."
+msgstr "Les contributions ouvrent bientôt."
+
+msgid ""
+"Coach time is limited. Personal coach places are given in the order people "
+"contribute."
+msgstr ""
+"Le temps des coachs est limité. Les places chez un coach personnel sont "
+"attribuées dans l'ordre des contributions."
+
+msgid "Where the money goes"
+msgstr "Où va l'argent"
+
+msgid ""
+"Founding a company in Luxembourg has a fixed price. That price is our goal, "
+"nothing more."
+msgstr ""
+"Créer une société au Luxembourg a un prix fixe. Ce prix est notre objectif, "
+"rien de plus."
+
+msgid "Share capital of the S.à r.l."
+msgstr "Capital social de la S.à r.l."
+
+msgid "Notary and registration"
+msgstr "Notaire et immatriculation"
+
+msgid "Goal"
+msgstr "Objectif"
+
+msgid ""
+"Every month until launch, founders get a short report: what came in, what "
+"was spent, what comes next."
+msgstr ""
+"Chaque mois jusqu'au lancement, les fondateurs reçoivent un court rapport : "
+"ce qui est entré, ce qui a été dépensé, ce qui vient ensuite."
+
+msgid "The company is founded"
+msgstr "La société est créée"
+
+msgid "Crush.lu S.à r.l., at the notary in Luxembourg."
+msgstr "Crush.lu S.à r.l., chez le notaire au Luxembourg."
+
+msgid "The €10 entry closes"
+msgstr "L'entrée à 10 € se ferme"
+
+msgid ""
+"Premium moves to its regular price. Founders keep their months and their "
+"badge."
+msgstr ""
+"Premium passe à son prix normal. Les fondateurs gardent leurs mois et leur "
+"badge."
+
+msgid "Premium launches in full"
+msgstr "Premium est lancé en entier"
+
+msgid "Personal coach, 1:1 coaching, workshops and Crush Connect."
+msgstr "Coach personnel, coaching individuel, ateliers et Crush Connect."
+
+msgid "You see the plan"
+msgstr "Vous voyez le plan"
+
+msgid ""
+"Founders receive the business plan: income, costs and how Crush.lu stays "
+"sustainable."
+msgstr ""
+"Les fondateurs reçoivent le business plan : revenus, coûts et comment "
+"Crush.lu reste durable."
+
+msgid "Founders' wall"
+msgstr "Mur des fondateurs"
+
+msgid ""
+"Everyone who contributes can add their first name here. It is optional."
+msgstr ""
+"Toute personne qui contribue peut ajouter son prénom ici. C'est facultatif."
+
+msgid "Be the first name on the wall."
+msgstr "Soyez le premier nom sur le mur."
+
+msgid "Partners"
+msgstr "Partenaires"
+
+msgid "Want to become a shareholder?"
+msgstr "Vous voulez devenir associé ?"
+
+msgid ""
+"A small number of patrons and partners can join the company itself. This is "
+"agreed in person, not bought online."
+msgstr ""
+"Un petit nombre de mécènes et de partenaires peuvent entrer dans la société "
+"elle-même. Cela se convient en personne, cela ne s'achète pas en ligne."
+
+msgid "Talk to us"
+msgstr "Parlez-nous"
+
+msgid "What if the goal is not reached?"
+msgstr "Et si l'objectif n'est pas atteint ?"
+
+msgid ""
+"Your reward is yours from the day you contribute. If we are short at the end"
+" date, we extend the campaign once and tell every founder what happens next."
+msgstr ""
+"Votre récompense est à vous dès le jour de votre contribution. S'il manque "
+"de l'argent à la date de fin, nous prolongeons la campagne une fois et "
+"disons à chaque fondateur ce qui se passe ensuite."
+
+msgid "Do I get shares for my contribution?"
+msgstr "Est-ce que j'obtiens des parts pour ma contribution ?"
+
+msgid ""
+"No. A contribution buys the rewards of its tier. Shares are only possible "
+"through a personal agreement with a few patrons and partners."
+msgstr ""
+"Non. Une contribution achète les récompenses de son palier. Des parts ne "
+"sont possibles que par un accord personnel avec quelques mécènes et "
+"partenaires."
+
+msgid "Who receives my money?"
+msgstr "Qui reçoit mon argent ?"
+
+msgid "Do I need to contribute to come to events?"
+msgstr "Dois-je contribuer pour venir aux événements ?"
+
+msgid "No. Events and My Crush stay open to every approved member."
+msgstr ""
+"Non. Les événements et My Crush restent ouverts à chaque membre approuvé."
+
+msgid "I am in the Crush Connect open beta. What changes?"
+msgstr "Je suis dans la bêta ouverte de Crush Connect. Qu'est-ce qui change ?"
+
+msgid ""
+"The open beta stays open until Premium opens in early 2027. After that, "
+"Crush Connect stays open for founding members, from €10."
+msgstr ""
+"La bêta ouverte reste ouverte jusqu'au lancement de Premium début 2027. "
+"Ensuite, Crush Connect reste ouvert aux membres fondateurs, dès 10 €."
+
+msgid "Campaign progress"
+msgstr "Progression de la campagne"
+
+#, python-format
+msgid "of %(goal)s"
+msgstr "sur %(goal)s"
+
+#, python-format
+msgid "%(pct)s%% funded. %(remaining)s to go."
+msgstr "%(pct)s %% financé. Encore %(remaining)s."
+
+#, python-format
+msgid "3. At %(goal)s we found the company"
+msgstr "3. À %(goal)s, nous créons la société"
+
+#, python-format
+msgid "%(left)s of %(limit)s left"
+msgstr "%(left)s sur %(limit)s restantes"
+
+#, python-format
+msgid "Contributions open on %(start)s."
+msgstr "Les contributions ouvrent le %(start)s."
+
+#, python-format
+msgid "What happens at %(goal)s"
+msgstr "Ce qui se passe à %(goal)s"
+
+msgid "Founders' campaign receipt"
+msgstr "Reçu de la campagne des fondateurs"
+
+msgid "Welcome to the founders"
+msgstr "Bienvenue parmi les fondateurs"
+
+msgid ""
+"We have received your contribution to the Crush.lu founders' campaign. You "
+"are now one of the people who help turn Crush.lu into a real company."
+msgstr ""
+"Nous avons bien reçu votre contribution à la campagne des fondateurs de "
+"Crush.lu. Vous faites désormais partie des personnes qui font de Crush.lu "
+"une vraie entreprise."
+
+msgid ""
+"Every month until the company is founded, we send founders a short report: "
+"what came in, what was spent and what comes next."
+msgstr ""
+"Chaque mois jusqu'à la création de la société, nous envoyons aux fondateurs "
+"un court rapport : ce qui est entré, ce qui a été dépensé et ce qui vient "
+"ensuite."
+
+msgid "Crush.lu founder"
+msgstr "Fondateur de Crush.lu"
+
+msgid "You helped found Crush.lu. Thank you!"
+msgstr "Vous avez aidé à fonder Crush.lu. Merci !"
+
+msgid "The campaign is not taking contributions."
+msgstr "La campagne n'accepte pas de contributions pour le moment."
+
+msgid "Please choose a tier."
+msgstr "Veuillez choisir un palier."
+
+msgid "This tier is sold out. Please choose another one."
+msgstr "Ce palier est complet. Veuillez en choisir un autre."
+
+msgid "Unable to open the payment page. Please try again later."
+msgstr ""
+"Impossible d'ouvrir la page de paiement. Veuillez réessayer plus tard."
+
+msgid "Thank you! You are now one of the Crush.lu founders."
+msgstr "Merci ! Vous faites désormais partie des fondateurs de Crush.lu."
+
+msgid "Welcome to the Crush.lu founders"
+msgstr "Bienvenue parmi les fondateurs de Crush.lu"
+
+#, python-format
+msgid "and %(counter)s more"
+msgid_plural "and %(counter)s more"
+msgstr[0] "et %(counter)s autre"
+msgstr[1] "et %(counter)s autres"
+
+#, python-format
+msgid "Seller: %(seller)s"
+msgstr "Vendeur : %(seller)s"
+
+msgid "Seller:"
+msgstr "Vendeur :"
+
+#, python-format
+msgid ""
+"%(seller)s receives the contributions and provides the rewards of every "
+"tier."
+msgstr ""
+"%(seller)s reçoit les contributions et fournit les récompenses de chaque "
+"palier."
+
+#, python-format
+msgid "Your founders' contribution covers Premium until %(end)s."
+msgstr "Votre contribution de fondateur couvre Premium jusqu'au %(end)s."
+
+#, python-format
+msgid ""
+"All coaches are full right now. Your Premium is already active, and you are "
+"number %(position)s on the waiting list for a personal coach. Check back "
+"here: you can choose a coach as soon as a place is free."
+msgstr ""
+"Tous les coachs sont complets pour le moment. Votre Premium est déjà actif "
+"et vous êtes numéro %(position)s sur la liste d'attente pour un coach "
+"personnel. Revenez ici : vous pourrez choisir un coach dès qu'une place se "
+"libère."
+
+msgid ""
+"Choose your personal coach to complete your Premium onboarding. Nothing more"
+" to pay."
+msgstr ""
+"Choisissez votre coach personnel pour terminer votre accueil Premium. Rien "
+"de plus à payer."
+
+#, python-format
+msgid "%(coach)s is now your personal coach. Welcome to Premium!"
+msgstr ""
+"%(coach)s est désormais votre coach personnel. Bienvenue dans Premium !"
+
+msgid "Choose your personal coach"
+msgstr "Choisissez votre coach personnel"
+
 #. Premium presentation page and wording alignment (LuxID, My Crush, coach)
 
 msgid "In the Mix — open beta"
@@ -50517,3 +50879,9 @@ msgstr "« Qu'est-ce qu'un crush pour toi ? » Une relation, quelqu'un avec qui 
 # Live presentation: candidate no longer available
 msgid "This person can't be shown right now. Your coach will move on."
 msgstr "Cette personne ne peut pas être affichée pour le moment. Ton coach passe à la suite."
+
+msgid "See the founders' campaign"
+msgstr "Voir la campagne des fondateurs"
+
+msgid "What is in Crush Premium?"
+msgstr "Que comprend Crush Premium ?"

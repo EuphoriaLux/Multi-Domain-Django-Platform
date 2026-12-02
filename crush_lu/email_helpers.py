@@ -1023,6 +1023,16 @@ def send_donation_payment_receipt(payment, request=None):
     )
 
 
+def send_founder_contribution_receipt(payment, request=None):
+    """Thank and receipt a member whose founders' campaign payment was captured."""
+    return _send_payment_receipt(
+        payment,
+        subject_message=gettext_noop("Welcome to the Crush.lu founders"),
+        template_name="crush_lu/emails/founder_contribution_receipt.html",
+        request=request,
+    )
+
+
 def send_event_waitlist_notification(registration, request):
     """
     Notify user they've been added to event waitlist.

@@ -69,6 +69,17 @@
         {% endif %}
     </section>
 
+    {# Founders' campaign: a paid contribution earns the founder badge. #}
+    {% if is_founder %}
+    <section class="section-edit-card items-center gap-3" data-crush-id-founder>
+        <span class="w-10 h-10 rounded-full bg-crush-purple text-white flex items-center justify-center flex-shrink-0">{% include "shared/icons/check-badge.html" with class="w-6 h-6" %}</span>
+        <div>
+            <p class="font-semibold text-gray-900 dark:text-white">{% trans "Crush.lu founder" %}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "You helped found Crush.lu. Thank you!" %}</p>
+        </div>
+    </section>
+    {% endif %}
+
     {# Unlock Crush Connect: every Connect readiness step, as a path. #}
     {% if connect_unlock %}{% include "crush_lu/crush_id/_unlock_connect.html" with unlock=connect_unlock %}{% endif %}
 

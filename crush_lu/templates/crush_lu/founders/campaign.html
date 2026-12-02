@@ -1,0 +1,232 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+{% load crush_price %}
+
+{% block title %}{% trans "Founders' campaign - Crush.lu" %}{% endblock %}
+{% block mobile_page_title %}{% trans "Founders" %}{% endblock %}
+{% block meta_description %}{% trans "Help us turn Crush.lu into a real company. Become a founding member from €10." %}{% endblock %}
+{% block meta_robots %}{% if staff_preview %}noindex, nofollow{% else %}index, follow{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10 space-y-12" data-founders-campaign>
+
+    {% if staff_preview %}
+    <div class="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300" data-founders-staff-preview>
+        {% trans "Preview: only staff see this page, and nobody can pay yet. Members get a “page not found” until the founders' campaign is switched on." %}
+    </div>
+    {% endif %}
+
+    {# Hero and progress #}
+    <section class="grid gap-8 lg:grid-cols-5 lg:items-center" aria-labelledby="founders-heading">
+        <div class="space-y-4 lg:col-span-3">
+            <span class="inline-block text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">{% trans "Founders' campaign" %}</span>
+            <h1 id="founders-heading" class="text-3xl sm:text-4xl font-bold leading-tight dark:text-white">{% trans "Help us turn Crush.lu into a real company." %}</h1>
+            <p class="text-gray-600 dark:text-gray-300">{% trans "Become a founding member from €10. Crush Premium unlocks for you the moment you contribute." %}</p>
+            <p class="mb-0"><a href="{% url 'crush_lu:premium_overview' %}" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-premium-link>{% trans "What is in Crush Premium?" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a></p>
+            {% if is_founder %}
+            <p class="inline-flex items-center gap-2 rounded-full bg-crush-purple/10 px-3 py-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-you-are-founder>
+                {% include "shared/icons/check-badge.html" with class="w-4 h-4" %} {% trans "You are a founder. Thank you!" %}
+            </p>
+            {% if founder_waiting_coach %}
+            <p class="mb-0"><a href="{% url 'crush_lu:premium_choose_coach' %}" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-founders-choose-coach>{% trans "Choose your personal coach" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a></p>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:col-span-2" data-founders-progress>
+            <p class="text-3xl font-bold text-crush-purple dark:text-crush-pink" data-founders-raised>{{ raised|price }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{% blocktrans with goal=goal|price %}of {{ goal }}{% endblocktrans %}</p>
+            <div class="mt-4 h-3 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="{% trans 'Campaign progress' %}">
+                <div class="h-full rounded-full bg-crush-purple" style="width: {{ pct }}%"></div>
+            </div>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{% blocktrans with pct=pct remaining=remaining|price %}{{ pct }}% funded. {{ remaining }} to go.{% endblocktrans %}</p>
+            <dl class="mt-5 grid grid-cols-3 gap-2 text-center">
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{% trans "founders" %}</dt>
+                    <dd class="text-xl font-bold text-crush-dark dark:text-white" data-founders-count>{{ founder_count }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{% trans "days left" %}</dt>
+                    <dd class="text-xl font-bold text-crush-dark dark:text-white">{{ days_left }}</dd>
+                </div>
+                {% if has_coach_tiers %}
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{% trans "coach places left" %}</dt>
+                    <dd class="text-xl font-bold text-crush-dark dark:text-white" data-founders-coach-places>{{ coach_places_left }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+            <a href="#tiers" class="btn-crush-primary mt-5 flex w-full items-center justify-center gap-2 px-5 py-3">{% trans "Become a founding member" %}</a>
+            <p class="mt-2 mb-0 text-center text-xs text-gray-500 dark:text-gray-400">{% trans "Your reward starts at once, whether or not the goal is reached." %}</p>
+        </div>
+    </section>
+
+    {# How it works #}
+    <section class="grid gap-4 sm:grid-cols-3" aria-label="{% trans 'How it works' %}">
+        <div class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <h2 class="text-base font-semibold text-crush-dark dark:text-white">{% trans "1. You contribute" %}</h2>
+            <p class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Choose a tier from €10. Pay by card or bank, like an event ticket." %}</p>
+        </div>
+        <div class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <h2 class="text-base font-semibold text-crush-dark dark:text-white">{% trans "2. Premium unlocks" %}</h2>
+            <p class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Crush Connect stays open for you, with Premium workshops and reserved event seats." %}</p>
+        </div>
+        <div class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <h2 class="text-base font-semibold text-crush-dark dark:text-white">{% blocktrans with goal=goal|price %}3. At {{ goal }} we found the company{% endblocktrans %}</h2>
+            <p class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Crush.lu becomes an S.à r.l. and the €10 entry closes." %}</p>
+        </div>
+    </section>
+
+    {# Tiers and checkout #}
+    <section id="tiers" class="space-y-4 scroll-mt-24" aria-labelledby="founders-tiers-heading">
+        <div>
+            <h2 id="founders-tiers-heading" class="text-2xl font-bold dark:text-white">{% trans "Choose your tier" %}</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "One-time contributions. Each tier includes everything in the tiers before it." %}</p>
+        </div>
+
+        <form method="post" action="{% url 'crush_lu:founders_checkout' %}" class="space-y-6" data-founders-form>
+            {% csrf_token %}
+            <fieldset>
+                <legend class="sr-only">{% trans "Tier" %}</legend>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {% for card in tiers %}
+                    {% with tier=card.tier %}
+                    <label class="relative flex cursor-pointer flex-col rounded-2xl border-2 border-white bg-white p-5 shadow-sm transition has-[:checked]:border-crush-purple has-[:checked]:shadow-md dark:border-gray-800 dark:bg-gray-800 {% if card.sold_out %}cursor-not-allowed opacity-60{% endif %}" data-founders-tier="{{ tier.pk }}">
+                        <input type="radio" name="tier" value="{{ tier.pk }}" class="sr-only" {% if tier.pk == selected_tier %}checked{% endif %} {% if card.sold_out %}disabled{% endif %}>
+                        <span class="flex items-start justify-between gap-2">
+                            <span class="text-lg font-semibold text-crush-dark dark:text-white">{{ tier.name }}</span>
+                            <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-founders-places>
+                                {% if card.places_left is None %}{% trans "Open" %}{% elif card.sold_out %}{% trans "Sold out" %}{% else %}{% blocktrans with left=card.places_left limit=tier.places_limit %}{{ left }} of {{ limit }} left{% endblocktrans %}{% endif %}
+                            </span>
+                        </span>
+                        <span class="mt-2 text-2xl font-bold text-crush-purple dark:text-crush-pink">{{ tier.price|price }}</span>
+                        <ul class="mt-3 flex-1 space-y-1.5 text-sm text-gray-600 dark:text-gray-300">
+                            {% for perk in card.perks %}
+                            <li class="flex items-start gap-2">{% include "shared/icons/check.html" with class="mt-0.5 w-4 h-4 shrink-0 text-crush-purple" %}<span>{{ perk }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </label>
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800 space-y-4">
+                {% if can_pay %}
+                {% if user.is_authenticated %}
+                <label class="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-200">
+                    <input type="checkbox" name="show_on_wall" value="1" class="mt-1 h-4 w-4 rounded border-gray-300 text-crush-purple" checked>
+                    <span>{% trans "Show my name on the founders' wall" %}</span>
+                </label>
+                <div>
+                    <label for="founders-wall-name" class="block text-sm font-medium text-gray-700 dark:text-gray-200">{% trans "Name on the wall (your first name, or your business for Partners)" %}</label>
+                    <input id="founders-wall-name" type="text" name="wall_name" maxlength="60" value="{{ default_wall_name }}" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                </div>
+                <button type="submit" class="btn-crush-primary flex w-full items-center justify-center gap-2 px-5 py-3 sm:w-auto" data-founders-submit>{% trans "Continue to payment" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</button>
+                {% else %}
+                <a href="{% url 'crush_lu:login' %}?next={{ request.path|urlencode }}%23tiers" class="btn-crush-primary inline-flex items-center gap-2 px-5 py-3">{% trans "Log in to contribute" %}</a>
+                {% endif %}
+                {% elif is_open %}
+                <p class="mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Contributions open soon." %}</p>
+                {% else %}
+                <p class="mb-0 text-sm text-gray-600 dark:text-gray-300" data-founders-closed>{% blocktrans with start=campaign.starts_at|date:"j F Y" %}Contributions open on {{ start }}.{% endblocktrans %}</p>
+                {% endif %}
+                <p class="mb-0 text-xs text-gray-500 dark:text-gray-400">{% trans "Coach time is limited. Personal coach places are given in the order people contribute." %}</p>
+                {% if campaign.seller_name %}
+                <p class="mb-0 text-xs text-gray-500 dark:text-gray-400" data-founders-seller>{% blocktrans with seller=campaign.seller_name %}Seller: {{ seller }}{% endblocktrans %}{% if campaign.seller_details %}, {{ campaign.seller_details }}{% endif %}.{% if campaign.vat_note %} {{ campaign.vat_note }}{% endif %}</p>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+
+    {# Where the money goes #}
+    <section class="grid gap-6 lg:grid-cols-2" aria-labelledby="founders-money-heading">
+        <div class="rounded-2xl border border-gray-100 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
+            <h2 id="founders-money-heading" class="text-xl font-bold dark:text-white">{% trans "Where the money goes" %}</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "Founding a company in Luxembourg has a fixed price. That price is our goal, nothing more." %}</p>
+            <dl class="mt-4 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+                <div class="flex justify-between py-2"><dt class="text-gray-600 dark:text-gray-300">{% trans "Share capital of the S.à r.l." %}</dt><dd class="font-semibold dark:text-white">{{ 12000|price }}</dd></div>
+                <div class="flex justify-between py-2"><dt class="text-gray-600 dark:text-gray-300">{% trans "Notary and registration" %}</dt><dd class="font-semibold dark:text-white">{{ 1000|price }}</dd></div>
+                <div class="flex justify-between py-2"><dt class="font-semibold text-crush-dark dark:text-white">{% trans "Goal" %}</dt><dd class="font-bold text-crush-purple dark:text-crush-pink">{{ goal|price }}</dd></div>
+            </dl>
+            <p class="mt-4 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Every month until launch, founders get a short report: what came in, what was spent, what comes next." %}</p>
+        </div>
+        <div class="rounded-2xl border border-gray-100 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
+            <h2 class="text-xl font-bold dark:text-white">{% blocktrans with goal=goal|price %}What happens at {{ goal }}{% endblocktrans %}</h2>
+            <ol class="mt-4 space-y-3 text-sm">
+                <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-crush-purple/10 font-semibold text-crush-purple">1</span><span><strong class="dark:text-white">{% trans "The company is founded" %}</strong><span class="block text-gray-600 dark:text-gray-300">{% trans "Crush.lu S.à r.l., at the notary in Luxembourg." %}</span></span></li>
+                <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-crush-purple/10 font-semibold text-crush-purple">2</span><span><strong class="dark:text-white">{% trans "The €10 entry closes" %}</strong><span class="block text-gray-600 dark:text-gray-300">{% trans "Premium moves to its regular price. Founders keep their months and their badge." %}</span></span></li>
+                <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-crush-purple/10 font-semibold text-crush-purple">3</span><span><strong class="dark:text-white">{% trans "Premium launches in full" %}</strong><span class="block text-gray-600 dark:text-gray-300">{% trans "Personal coach, 1:1 coaching, workshops and Crush Connect." %}</span></span></li>
+                <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-crush-purple/10 font-semibold text-crush-purple">4</span><span><strong class="dark:text-white">{% trans "You see the plan" %}</strong><span class="block text-gray-600 dark:text-gray-300">{% trans "Founders receive the business plan: income, costs and how Crush.lu stays sustainable." %}</span></span></li>
+            </ol>
+        </div>
+    </section>
+
+    {# Founders' wall #}
+    <section class="space-y-4" aria-labelledby="founders-wall-heading" data-founders-wall>
+        <div>
+            <h2 id="founders-wall-heading" class="text-2xl font-bold dark:text-white">{% trans "Founders' wall" %}</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "Everyone who contributes can add their first name here. It is optional." %}</p>
+        </div>
+        {% if wall %}
+        <ul class="flex flex-wrap gap-2">
+            {% for name in wall %}
+            <li class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-crush-dark shadow-sm dark:bg-gray-800 dark:text-white">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-crush-purple/10 text-xs font-semibold text-crush-purple" aria-hidden="true">{{ name|slice:":1"|upper }}</span>{{ name }}
+            </li>
+            {% endfor %}
+            {% if more_founders %}
+            <li class="inline-flex items-center px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400">{% blocktrans count counter=more_founders %}and {{ counter }} more{% plural %}and {{ counter }} more{% endblocktrans %}</li>
+            {% endif %}
+        </ul>
+        {% else %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Be the first name on the wall." %}</p>
+        {% endif %}
+
+        {% if partners %}
+        <div class="pt-2">
+            <h3 class="text-base font-semibold dark:text-white">{% trans "Partners" %}</h3>
+            <ul class="mt-2 flex flex-wrap gap-2" data-founders-partners>
+                {% for name in partners %}
+                <li class="rounded-xl border border-gray-100 bg-white px-4 py-2 text-sm font-semibold text-crush-dark dark:border-gray-700 dark:bg-gray-800 dark:text-white">{{ name }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </section>
+
+    {# Shares: not sold here #}
+    <section class="rounded-2xl border border-dashed border-purple-200 bg-purple-50/50 p-6 dark:border-purple-800 dark:bg-purple-900/10">
+        <h2 class="text-lg font-semibold dark:text-white">{% trans "Want to become a shareholder?" %}</h2>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{% trans "A small number of patrons and partners can join the company itself. This is agreed in person, not bought online." %}</p>
+        <a href="mailto:hello@crush.lu" class="inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink">{% trans "Talk to us" %} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
+    </section>
+
+    {# Questions #}
+    <section class="space-y-3" aria-labelledby="founders-faq-heading">
+        <h2 id="founders-faq-heading" class="text-2xl font-bold dark:text-white">{% trans "Questions" %}</h2>
+        <details class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <summary class="cursor-pointer font-semibold text-crush-dark dark:text-white">{% trans "What if the goal is not reached?" %}</summary>
+            <p class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "Your reward is yours from the day you contribute. If we are short at the end date, we extend the campaign once and tell every founder what happens next." %}</p>
+        </details>
+        <details class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <summary class="cursor-pointer font-semibold text-crush-dark dark:text-white">{% trans "Do I get shares for my contribution?" %}</summary>
+            <p class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "No. A contribution buys the rewards of its tier. Shares are only possible through a personal agreement with a few patrons and partners." %}</p>
+        </details>
+        {% if campaign.seller_name %}
+        <details class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <summary class="cursor-pointer font-semibold text-crush-dark dark:text-white">{% trans "Who receives my money?" %}</summary>
+            <p class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-300">{% blocktrans with seller=campaign.seller_name %}{{ seller }} receives the contributions and provides the rewards of every tier.{% endblocktrans %}</p>
+        </details>
+        {% endif %}
+        <details class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <summary class="cursor-pointer font-semibold text-crush-dark dark:text-white">{% trans "Do I need to contribute to come to events?" %}</summary>
+            <p class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "No. Events and My Crush stay open to every approved member." %}</p>
+        </details>
+        <details class="rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+            <summary class="cursor-pointer font-semibold text-crush-dark dark:text-white">{% trans "I am in the Crush Connect open beta. What changes?" %}</summary>
+            <p class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-300">{% trans "The open beta stays open until Premium opens in early 2027. After that, Crush Connect stays open for founding members, from €10." %}</p>
+        </details>
+    </section>
+</div>
+{% endblock %}

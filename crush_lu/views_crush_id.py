@@ -75,14 +75,16 @@ def _next_step(user, profile, level):
     if not profile.is_approved:
         return (
             _("Get approved"),
-            _(
-                "Pick one way to get verified: LuxID, coming to an event, or a "
-                "call with a coach. You only need one."
-            )
-            if _coach_call_offered(profile)
-            else _(
-                "Pick one way to get verified: LuxID or coming to an event. "
-                "You only need one."
+            (
+                _(
+                    "Pick one way to get verified: LuxID, coming to an event, or a "
+                    "call with a coach. You only need one."
+                )
+                if _coach_call_offered(profile)
+                else _(
+                    "Pick one way to get verified: LuxID or coming to an event. "
+                    "You only need one."
+                )
             ),
             reverse("crush_lu:crush_id_verify"),
             _("Choose how to get verified"),
@@ -249,6 +251,7 @@ def connect_unlock_card(user, profile):
 @never_cache
 def crush_id_hub(request):
     from crush_lu.models import CrushProfile
+    from crush_lu.models.founders import is_founder
 
     user = request.user
     profile = CrushProfile.objects.filter(user=user).first()
@@ -272,6 +275,7 @@ def crush_id_hub(request):
         "connect_onboarded": bool(membership and membership.is_onboarded),
         "public_badge": public_badge_card(user, profile),
         "connect_unlock": connect_unlock_card(user, profile),
+        "is_founder": is_founder(user),
         "live_presentation": _live_presentation(user),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)

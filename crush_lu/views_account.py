@@ -836,6 +836,8 @@ ACCOUNT_ERASURE_RETAINED = {
     "CrushCredit": "refund rights; voided or kept by delete_crushlu_profile_only",
     "PremiumMembership": "financial record",
     "PremiumPaymentRecoveryCase": "financial record",
+    # A sale; its wall name is cleared by _erase_crushlu_profile.
+    "FounderContribution": "financial record, wall name cleared",
     # Merge alias: what ties a merged duplicate's retained history (and the
     # payments it bought) to the keeper. Holds no data of its own beyond the
     # two accounts, the time and the staff actor.
@@ -1409,6 +1411,14 @@ def _erase_crushlu_profile(user, full_account=False):
         raise StorageErasureError(f"Could not sweep users/{user.id}/ storage")
     if deleted_count > 0:
         logger.info(f"Deleted {deleted_count} blob(s) from storage for user {user.id}")
+
+    # The founders' wall shows a name the member chose. The contribution
+    # itself is a financial record and stays.
+    from crush_lu.models.founders import FounderContribution
+
+    FounderContribution.objects.filter(user=user).update(
+        show_on_wall=False, wall_name=""
+    )
 
     # Delete ProfileSubmissions (in case profile was deleted manually)
     ProfileSubmission.objects.filter(profile__user=user).delete()
