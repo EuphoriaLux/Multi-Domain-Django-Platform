@@ -268,6 +268,7 @@ class ProductsPremiumCtaPaddingTests(TestCase):
             html,
         )
 
+    @override_settings(PREMIUM_REDIRECTS_TO_BETA=False)
     def test_premium_cta_label_translates_in_french(self):
         response = self._get(lang="fr")
         self.assertContains(response, "Passez à Premium")

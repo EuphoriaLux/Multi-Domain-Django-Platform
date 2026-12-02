@@ -216,5 +216,7 @@
 
 {# Support card moved below the member's own registrations (#4-10): asking for #}
 {# money above what someone already paid for, or an empty state, read as pushy. #}
+{% if has_attended_event or profile.is_community_supporter %}
 {% include "crush_lu/components/support_card.html" %}
+{% endif %}
 {% endblock %}

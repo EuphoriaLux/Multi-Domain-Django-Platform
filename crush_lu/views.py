@@ -268,12 +268,23 @@ def _coach_card(coach, subtitle):
     }
 
 
+def _premium_invite_only_for(user):
+    """True while Premium is not on open sale for this member."""
+    from django.conf import settings as _settings
+
+    from .connect_phase import is_selected_beta_tester
+
+    return getattr(_settings, "PREMIUM_REDIRECTS_TO_BETA", False) and not (
+        is_selected_beta_tester(user)
+    )
+
+
 def _build_dashboard_verifier(profile, review_coach, is_premium):
     """Return the adaptive verifier card for the dashboard, or None.
 
     - Premium members → their real personal (assigned) coach.
-    - LuxID-verified → a *virtual* LuxID coach (never a real assigned_coach,
-      which would wrongly flip them to premium).
+    - LuxID-verified → None: the verified bar already says "Verified with
+      LuxID".
     - Coach-verified (in person) → the verifying/reviewing coach if known.
     - Not yet verified → None. Pending users already get the "Get verified to
       join" hero (_verification_journey.html) plus the pending banner, so the
@@ -289,12 +300,10 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
         return _coach_card(profile.assigned_coach, _("Your personal coach"))
 
     if profile.verification_method == "luxid":
-        return {
-            "kind": "luxid",
-            "name": "LuxID",
-            "subtitle": _("Your digital verifier"),
-            "detail": _("Verified with LuxID"),
-        }
+        # The verified bar right above already carries a "Verified with LuxID"
+        # pill; a second card saying the same thing only pushed the member's
+        # next step (book an event) further down (thread 2026-12-02).
+        return None
 
     if profile.verification_method in ("coach_event", "premium_coach") and review_coach:
         return _coach_card(review_coach, _("Verified by your coach"))
@@ -705,6 +714,10 @@ def dashboard(request):
             # #925: a case can block a fresh purchase without a notice (a
             # staff-only one): no "Go Premium" the chooser would refuse.
             "premium_purchase_blocked": blocks_new_charge(request.user),
+            # Same predicate premium_choose_coach uses: while Premium is
+            # invite-only, the plan card must not promise "one month free" and
+            # send the member to a chooser that bounces them to /premium/.
+            "premium_invite_only": _premium_invite_only_for(request.user),
             "swipe_campaign": _swipe_campaign_banner(request.user),
             **_verification_path_context(profile, request.user),
         }

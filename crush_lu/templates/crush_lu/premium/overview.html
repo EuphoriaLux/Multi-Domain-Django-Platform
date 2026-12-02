@@ -61,7 +61,7 @@
             <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "1:1 coaching" %}</h3>
                 <p class="text-sm text-gray-600 dark:text-gray-300 mb-2">{% trans "Private sessions with your coach: your profile, your first dates, what keeps getting in the way." %}</p>
-                {% if user.is_authenticated %}<p class="text-sm mb-0"><a href="{% url 'crush_lu:coaching' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "See coaching" %}</a></p>{% endif %}
+                {% if user.is_authenticated and coaching_open %}<p class="text-sm mb-0"><a href="{% url 'crush_lu:coaching' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "See coaching" %}</a></p>{% endif %}
             </div>
             <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-crush-sm p-6">
                 <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">{% trans "Coach-curated workshops" %}</h3>

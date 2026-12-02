@@ -6,7 +6,9 @@
            has_attended_event (bool), next_event (optional),
            connect_onboarded (bool), connect_excluded (bool), connect_paused (bool),
            connect_photo_consent (bool), has_luxid_connected (bool),
-           connect_strip_shown (bool, optional, default False).
+           connect_strip_shown (bool, optional, default False),
+           premium_invite_only (bool, optional): Premium is not on open sale
+           for this viewer, so the CTA leads to /premium/ without a free month.
   The "Active — In the Mix" footer mirrors _connect_status_strip.html's green
   gate (services.crush_connect.is_catalogue_eligible): onboarded + photo consent
   + LuxID + not coach-excluded + Connect visible. Any gap falls back to "Active".
@@ -107,7 +109,7 @@
           <span class="text-[11px] font-bold uppercase tracking-wide text-white/80">{% trans "Premium" %}</span>
         </div>
         <h4 class="font-bold text-white text-lg mb-0.5">{% trans "Premium Package" %}</h4>
-        <p class="text-sm font-bold text-white mb-1">{% trans "One month free" %}</p>
+        {% if not premium_invite_only %}<p class="text-sm font-bold text-white mb-1">{% trans "One month free" %}</p>{% endif %}
         <p class="text-xs text-white/80 mb-4">{% trans "Ticket + your personal coach + the community." %}</p>
 
         <ul class="space-y-2 text-sm mb-5 flex-1">
@@ -134,6 +136,13 @@
           </span>
         {% elif premium_recovery_case or premium_purchase_blocked %}
           {# #925: the dashboard's D1 notice replaces the pay CTA; a staff-only case blocks it without one. #}
+        {% elif premium_invite_only %}
+          {# Premium is not on open sale: premium_choose_coach would bounce to /premium/, #}
+          {# which says "invite only". Promise nothing here and go straight there. #}
+          <a href="{% url 'crush_lu:premium_overview' %}" class="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-xl bg-white text-crush-purple-dark text-sm font-bold text-center leading-snug hover:bg-purple-50 transition-colors">
+            {% trans "Discover Premium" %}
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+          </a>
         {% else %}
           <a href="{% url 'crush_lu:premium_choose_coach' %}" class="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-xl bg-white text-crush-purple-dark text-sm font-bold text-center leading-snug hover:bg-purple-50 transition-colors">
             {% trans "Go Premium — one month free" %}

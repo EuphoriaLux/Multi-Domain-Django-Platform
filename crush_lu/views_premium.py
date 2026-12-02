@@ -315,8 +315,17 @@ def premium_overview(request):
         "on_interest_list": authenticated
         and CrushConnectWaitlist.objects.filter(user=user).exists(),
         "founders_campaign_link": _founders_campaign_link(user),
+        # /coaching/ is only the "available in 2027" teaser while the offers
+        # are switched off: no "See coaching" link to a page with nothing on it.
+        "coaching_open": _coaching_open(user),
     }
     return render(request, "crush_lu/premium/overview.html", context)
+
+
+def _coaching_open(user):
+    from .views_crush_id import coaching_access
+
+    return coaching_access(user) != "soon"
 
 
 def _founders_campaign_link(user):

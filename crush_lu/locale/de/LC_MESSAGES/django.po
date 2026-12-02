@@ -50762,3 +50762,8 @@ msgstr "Zur Gründerkampagne"
 
 msgid "What is in Crush Premium?"
 msgstr "Was steckt in Crush Premium?"
+
+#: views_crush_id.py:278
+#, python-format
+msgid "%(method)s, then a coach in person"
+msgstr "%(method)s, danach ein Coach persönlich"

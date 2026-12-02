@@ -6999,7 +6999,7 @@ msgstr "ID de contact Microsoft Graph pour la synchronisation Outlook"
 
 #: models/profiles.py:722 views.py:2342 views_coach.py:270
 msgid "Basic"
-msgstr "Infos de base"
+msgstr "Basique"
 
 #: models/profiles.py:723 views.py:2353 views_coach.py:276
 msgid "Bronze"
@@ -8306,7 +8306,7 @@ msgstr "Vérifier le numéro"
 
 #: onboarding.py:38
 msgid "Meet the Coaches"
-msgstr "Découvre nos coachs"
+msgstr "Découvrez nos coachs"
 
 #: onboarding.py:39
 msgid "Build profile"
@@ -20235,51 +20235,51 @@ msgstr "Aller à la vérification du téléphone"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "January"
-msgstr "Janvier"
+msgstr "janvier"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "February"
-msgstr "Février"
+msgstr "février"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "March"
-msgstr "Mars"
+msgstr "mars"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "April"
-msgstr "Avril"
+msgstr "avril"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "May"
-msgstr "Mai"
+msgstr "mai"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "June"
-msgstr "Juin"
+msgstr "juin"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "July"
-msgstr "Juillet"
+msgstr "juillet"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "August"
-msgstr "Août"
+msgstr "août"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "September"
-msgstr "Septembre"
+msgstr "septembre"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "October"
-msgstr "Octobre"
+msgstr "octobre"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "November"
-msgstr "Novembre"
+msgstr "novembre"
 
 #: templates/crush_lu/create_profile.html:326
 msgid "December"
-msgstr "Décembre"
+msgstr "décembre"
 
 #: templates/crush_lu/create_profile.html:375
 msgid "What's your age range?"
@@ -30694,7 +30694,7 @@ msgstr ""
 #: templates/crush_lu/partials/_verification_options.html:66
 msgid "Not available right now — come to an event to get verified instead."
 msgstr ""
-"Pas disponible pour le moment — viens plutôt à un événement pour te faire "
+"Pas disponible pour le moment — venez plutôt à un événement pour vous faire "
 "vérifier."
 
 #: templates/crush_lu/partials/_verification_options.html:76
@@ -50885,3 +50885,8 @@ msgstr "Voir la campagne des fondateurs"
 
 msgid "What is in Crush Premium?"
 msgstr "Que comprend Crush Premium ?"
+
+#: views_crush_id.py:278
+#, python-format
+msgid "%(method)s, then a coach in person"
+msgstr "%(method)s, puis un coach en personne"
