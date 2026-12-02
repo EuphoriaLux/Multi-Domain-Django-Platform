@@ -50890,3 +50890,8 @@ msgstr "Que comprend Crush Premium ?"
 #, python-format
 msgid "%(method)s, then a coach in person"
 msgstr "%(method)s, puis un coach en personne"
+
+#: templates/crush_lu/crush_id/hub.html:80
+#, python-format
+msgid "Your personal coach: %(name)s"
+msgstr "Votre coach personnel : %(name)s"

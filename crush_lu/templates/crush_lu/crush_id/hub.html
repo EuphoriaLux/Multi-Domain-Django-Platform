@@ -87,7 +87,7 @@
             <span class="w-10 h-10 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center flex-shrink-0">★</span>
             <div>
                 <p class="font-semibold text-gray-900 dark:text-white">{% trans "You are Premium" %}</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400">{% if premium_coach_name %}{% trans "Your personal coach" %}: {{ premium_coach_name }} · {% endif %}{% trans "Your coach is on your dashboard." %}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{% if premium_coach_name %}{% blocktrans with name=premium_coach_name %}Your personal coach: {{ name }}{% endblocktrans %} · {% endif %}{% trans "Your coach is on your dashboard." %}</p>
             </div>
         </div>
         {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-gray-400 flex-shrink-0" %}
