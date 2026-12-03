@@ -1533,6 +1533,12 @@ def coach_unverified_profiles(request):
     page_obj = paginator.get_page(request.GET.get("page"))
     page_profiles = list(page_obj.object_list)
     _annotate_unverified_page(page_profiles, now, live_or_future_event_ids)
+    from .services.verification_claim import claim_states
+
+    for p, state in zip(
+        page_profiles, claim_states(coach, page_profiles, now).values()
+    ):
+        p.claim = state
 
     # Every filter except `page`, so the pager can carry the current view.
     querystring = request.GET.copy()
@@ -1582,10 +1588,33 @@ def coach_unverified_log_call(request, profile_id):
     profile = get_object_or_404(
         _callable(coach_visible_unverified_profiles()), pk=profile_id
     )
+    from .services.verification_claim import claim_state
+
+    # Another coach's live claim, or a Premium member's own coach, owns the
+    # contact: logging over them would put two coaches on one member.
+    claim = claim_state(coach, profile)
+    if claim.kind in ("taken", "premium_other"):
+        messages.error(
+            request,
+            _("%(name)s is on this member.") % {"name": claim.coach.user.first_name},
+        )
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    # Attach to the coach's own claim so the attempt keeps the claim alive.
+    target = {"submission": claim.submission} if claim.mine else {"profile": profile}
+
     outcome = request.POST.get("outcome")
-    if outcome == "reached":
+    back_to_call = request.POST.get("back") == "call"
+    if outcome in ("sms_sent", "whatsapp_sent"):
         CallAttempt.objects.create(
-            profile=profile, result="success", coach=coach, logged_by=request.user
+            result=outcome, coach=coach, logged_by=request.user, **target
+        )
+        messages.success(
+            request,
+            _("SMS logged.") if outcome == "sms_sent" else _("WhatsApp logged."),
+        )
+    elif outcome == "reached":
+        CallAttempt.objects.create(
+            result="success", coach=coach, logged_by=request.user, **target
         )
         messages.success(
             request,
@@ -1593,11 +1622,11 @@ def coach_unverified_log_call(request, profile_id):
         )
     elif outcome == "no_answer":
         CallAttempt.objects.create(
-            profile=profile,
             result="failed",
             failure_reason="no_answer",
             coach=coach,
             logged_by=request.user,
+            **target,
         )
         messages.info(
             request,
@@ -1605,6 +1634,9 @@ def coach_unverified_log_call(request, profile_id):
         )
     else:
         return HttpResponse(status=400)
+
+    if back_to_call:
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
 
     # Back to the queue with the same filters. Only the query string of
     # ``next`` is kept, re-encoded onto our own path, so no host or path from
@@ -1958,13 +1990,18 @@ def coach_review_profile(request, submission_id):
                     return render(
                         request, "crush_lu/coach_review_profile.html", context
                     )
+                # The screening call is required above, so this is a
+                # verification on a call.
                 claimed = claim_profile_verification(
                     submission.profile,
-                    method="admin",
+                    method="coach_call",
                     approved_at=reviewed_at,
                     claim_from=("incomplete", "pending", "rejected"),
                 )
                 if claimed:
+                    from .services.verification_claim import grant_verifying_coach
+
+                    grant_verifying_coach(submission.profile, coach, reviewed_at)
                     messages.success(request, _("Profile approved!"))
 
                     # Only the winning verification path owns referral and
@@ -4930,6 +4967,10 @@ def coach_verify_member(request, user_id):
             return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
         _record_panel_verification(profile, coach, now, reason)
+        # The coach who verified becomes the member's coach (as at the door).
+        from .services.verification_claim import grant_verifying_coach
+
+        grant_verifying_coach(profile, coach, now)
 
     logger.info(
         "Coach %s verified user %s from the coach panel (method=%s)",

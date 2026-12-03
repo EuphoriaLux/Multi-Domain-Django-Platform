@@ -306,7 +306,10 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
         # next step (book an event) further down (thread 2026-12-02).
         return None
 
-    if profile.verification_method in ("coach_event", "premium_coach") and review_coach:
+    if (
+        profile.verification_method in ("coach_event", "premium_coach", "coach_call")
+        and review_coach
+    ):
         return _coach_card(review_coach, _("Verified by your coach"))
 
     return None
