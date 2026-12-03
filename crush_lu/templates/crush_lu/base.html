@@ -353,16 +353,12 @@
                                             {% endif %}
                                         </a>
                                     {% endif %}
-                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_verification_channel' %}">
-                                        {% include "shared/icons/clipboard.html" with class="w-4 h-4 inline mr-2" %}
-                                        {% trans "Verification Channel" %}
+                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_verify_hub' %}">
+                                        {% include "shared/icons/shield-check.html" with class="w-4 h-4 inline mr-2" %}
+                                        {% trans "Verify" %}
                                         {% if verification_assignment_count > 0 %}
                                             <span class="badge badge-warning ml-2">{{ verification_assignment_count }}</span>
                                         {% endif %}
-                                    </a>
-                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_unverified_profiles' %}">
-                                        {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
-                                        {% trans "Unverified Profiles" %}
                                     </a>
                                     <a class="dropdown-item" href="{% url 'crush_lu:coach_matches' %}">
                                         {% include "shared/icons/heart.html" with class="w-4 h-4 inline mr-2" %}
@@ -853,16 +849,12 @@
                                     {% endif %}
                                 </a>
                             {% endif %}
-                            <a class="nav-link block" href="{% url 'crush_lu:coach_verification_channel' %}">
-                                {% include "shared/icons/clipboard.html" with class="w-4 h-4 inline mr-2" %}
-                                {% trans "Verification Channel" %}
+                            <a class="nav-link block" href="{% url 'crush_lu:coach_verify_hub' %}">
+                                {% include "shared/icons/shield-check.html" with class="w-4 h-4 inline mr-2" %}
+                                {% trans "Verify" %}
                                 {% if verification_assignment_count > 0 %}
                                     <span class="badge badge-warning ml-1">{{ verification_assignment_count }}</span>
                                 {% endif %}
-                            </a>
-                            <a class="nav-link block" href="{% url 'crush_lu:coach_unverified_profiles' %}">
-                                {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
-                                {% trans "Unverified Profiles" %}
                             </a>
                             <a class="nav-link block" href="{% url 'crush_lu:coach_matches' %}">
                                 {% include "shared/icons/heart.html" with class="w-4 h-4 inline mr-2" %}

@@ -1374,6 +1374,7 @@ urlpatterns = [
         name="coach_verification_history",
     ),
     path("coach/team-stats/", views.coach_team_stats, name="coach_team_stats"),
+    path("coach/verify/", views.coach_verify_hub, name="coach_verify_hub"),
     path(
         "coach/channel/",
         views.coach_verification_channel,

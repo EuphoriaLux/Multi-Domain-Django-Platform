@@ -250,7 +250,7 @@
                         <div>
                             <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{% trans "Verify this member" %}</h4>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {% trans "Records a manual verification by Crush.lu. It does not count as in-person attendance." %}
+                                {% trans "Records a verification by a coach. It does not count as in-person attendance." %}
                             </p>
                         </div>
                         {% comment %}Bare method and getter names only: the CSP
@@ -276,6 +276,17 @@
                                    class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
                             <span>{% trans "I have checked this member's identity and their photo matches." %}</span>
                         </label>
+                        <fieldset class="space-y-1">
+                            <legend class="block text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "How did you check?" %}</legend>
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                <input type="radio" name="how" value="call" {% if verify_via_call %}checked{% endif %} required class="border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
+                                <span>{% trans "On a call (phone or video)" %}</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                <input type="radio" name="how" value="other" {% if not verify_via_call %}checked{% endif %} class="border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
+                                <span>{% trans "Another way (ID shown, known to the team)" %}</span>
+                            </label>
+                        </fieldset>
                         <div>
                             <label for="verify-reason" class="block text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">
                                 {% trans "Note (optional)" %}

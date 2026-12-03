@@ -50772,3 +50772,128 @@ msgstr "%(method)s, danach ein Coach persönlich"
 #, python-format
 msgid "Your personal coach: %(name)s"
 msgstr "Dein persönlicher Coach: %(name)s"
+
+msgid ""
+"Pick the kind of verification you want to do now. Each card says what it "
+"gives the member."
+msgstr ""
+"Wähle, welche Art von Verifizierung du jetzt machen möchtest. Jede Karte "
+"zeigt, was sie dem Mitglied bringt."
+
+msgid "In your hands"
+msgstr "In deinen Händen"
+
+msgid "your claim ends in %(d)s"
+msgstr "deine Übernahme endet in %(d)s"
+
+msgid "Call members who are waiting"
+msgstr "Wartende Mitglieder anrufen"
+
+msgid "Not verified yet, phone verified, and no coach has called them."
+msgstr ""
+"Noch nicht verifiziert, Telefon bestätigt, und kein Coach hat sie angerufen."
+
+msgid "Can verify the profile"
+msgstr "Kann das Profil verifizieren"
+
+msgid "Live match presentation"
+msgstr "Live-Match-Präsentation"
+
+msgid "Oldest waiting %(d)s"
+msgstr "Am längsten wartend seit %(d)s"
+
+msgid "Start calling"
+msgstr "Anrufe starten"
+
+msgid ""
+"Members who asked for a call with a coach or a Connect Week video check."
+msgstr ""
+"Mitglieder, die einen Anruf mit einem Coach oder einen Connect-Week-"
+"Videocheck angefragt haben."
+
+msgid "Can open Connect Week"
+msgstr "Kann die Connect Week freischalten"
+
+msgid "Open requests"
+msgstr "Anfragen öffnen"
+
+msgid "Unverified members booked on the next event: %(title)s, %(date)s."
+msgstr ""
+"Nicht verifizierte Mitglieder, die für das nächste Event angemeldet sind: "
+"%(title)s, %(date)s."
+
+msgid "No upcoming event right now."
+msgstr "Gerade kein bevorstehendes Event."
+
+msgid "Seen in person"
+msgstr "Persönlich gesehen"
+
+msgid "Opens Connect Week"
+msgstr "Schaltet die Connect Week frei"
+
+msgid "Scan their QR code at the door"
+msgstr "Scanne ihren QR-Code am Eingang"
+
+msgid "Open check-in"
+msgstr "Check-in öffnen"
+
+msgid "Photo review"
+msgstr "Fotoprüfung"
+
+msgid "Members with new or changed photos waiting for a coach."
+msgstr ""
+"Mitglieder mit neuen oder geänderten Fotos, die auf einen Coach warten."
+
+msgid "Needed for Crush Connect"
+msgstr "Nötig für Crush Connect"
+
+msgid "Review photos"
+msgstr "Fotos prüfen"
+
+msgid "Verified Crush Connect members no coach has met in person yet."
+msgstr ""
+"Verifizierte Crush-Connect-Mitglieder, die noch kein Coach persönlich "
+"getroffen hat."
+
+msgid "Badge only, no access"
+msgstr "Nur ein Abzeichen, kein Zugang"
+
+msgid "Members can't see the badge yet"
+msgstr "Mitglieder sehen das Abzeichen noch nicht"
+
+msgid "Open badges"
+msgstr "Abzeichen öffnen"
+
+msgid "Find a member"
+msgstr "Mitglied finden"
+
+msgid ""
+"Everyone not verified yet. Open their profile to check their identity and "
+"photo, then verify."
+msgstr ""
+"Alle, die noch nicht verifiziert sind. Öffne ihr Profil, prüfe Identität und"
+" Foto und verifiziere dann."
+
+msgid "Members can also verify themselves with LuxID."
+msgstr "Mitglieder können sich auch selbst mit LuxID verifizieren."
+
+msgid ""
+"Records a verification by a coach. It does not count as in-person "
+"attendance."
+msgstr ""
+"Speichert eine Verifizierung durch einen Coach. Sie zählt nicht als "
+"persönliche Anwesenheit."
+
+msgid "How did you check?"
+msgstr "Wie hast du geprüft?"
+
+msgid "On a call (phone or video)"
+msgstr "Bei einem Anruf (Telefon oder Video)"
+
+msgid "Another way (ID shown, known to the team)"
+msgstr "Auf andere Weise (Ausweis gezeigt, dem Team bekannt)"
+
+msgid "%(n)s waiting over 48 h"
+msgid_plural "%(n)s waiting over 48 h"
+msgstr[0] "%(n)s wartet seit über 48 Std."
+msgstr[1] "%(n)s warten seit über 48 Std."
