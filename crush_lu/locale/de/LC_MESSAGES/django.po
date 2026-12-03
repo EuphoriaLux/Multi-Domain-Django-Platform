@@ -50897,3 +50897,156 @@ msgid "%(n)s waiting over 48 h"
 msgid_plural "%(n)s waiting over 48 h"
 msgstr[0] "%(n)s wartet seit über 48 Std."
 msgstr[1] "%(n)s warten seit über 48 Std."
+
+msgid "%(name)s is on this member."
+msgstr "%(name)s kümmert sich um dieses Mitglied."
+
+msgid "%(name)s is yours. Reach out and arrange the call."
+msgstr "%(name)s gehört jetzt dir. Nimm Kontakt auf und vereinbare den Anruf."
+
+msgid "SMS logged."
+msgstr "SMS gespeichert."
+
+msgid "Take this member first."
+msgstr "Übernimm dieses Mitglied zuerst."
+
+msgid "WhatsApp could not deliver the message."
+msgstr "WhatsApp konnte die Nachricht nicht zustellen."
+
+msgid "WhatsApp logged."
+msgstr "WhatsApp gespeichert."
+
+msgid "Premium · %(name)s"
+msgstr "Premium · %(name)s"
+
+msgid "%(name)s is on it"
+msgstr "%(name)s kümmert sich darum"
+
+msgid "Ask for a different coach"
+msgstr "Einen anderen Coach anfragen"
+
+msgid "Take this member"
+msgstr "Mitglied übernehmen"
+
+msgid ""
+"This coach is your contact for questions about Crush.lu. Personal coaching "
+"is part of Premium."
+msgstr ""
+"Dieser Coach ist deine Ansprechperson für Fragen zu Crush.lu. Persönliches "
+"Coaching ist Teil von Premium."
+
+msgid "Yours"
+msgstr "Deins"
+
+msgid "Premium member of %(name)s"
+msgstr "Premium-Mitglied von %(name)s"
+
+msgid ""
+"Premium members choose their own coach, so only their coach contacts and "
+"verifies them."
+msgstr ""
+"Premium-Mitglieder wählen ihren Coach selbst, daher kontaktiert und "
+"verifiziert sie nur ihr Coach."
+
+msgid "%(name)s is on this member"
+msgstr "%(name)s kümmert sich um dieses Mitglied"
+
+msgid ""
+"Pick someone else from the call queue. If nobody contacts this member for a "
+"week, you can take them over."
+msgstr ""
+"Wähle jemand anderen aus der Anrufliste. Wenn sich eine Woche lang niemand "
+"meldet, kannst du das Mitglied übernehmen."
+
+msgid ""
+"They become yours: other coaches see you are on it, and you get the contact "
+"tools to arrange the call. If you verify them, you become their coach."
+msgstr ""
+"Das Mitglied gehört dann dir: Andere Coaches sehen, dass du dich kümmerst, "
+"und du bekommst die Kontaktwerkzeuge für den Anruf. Wenn du es verifizierst,"
+" wirst du sein Coach."
+
+msgid "Reach out and arrange the call"
+msgstr "Kontakt aufnehmen und Anruf vereinbaren"
+
+msgid ""
+"Messages are written in the member's language. Open them on your own phone, "
+"then log what you sent."
+msgstr ""
+"Die Nachrichten sind in der Sprache des Mitglieds geschrieben. Öffne sie auf"
+" deinem Handy und halte dann fest, was du gesendet hast."
+
+msgid "SMS template"
+msgstr "SMS-Vorlage"
+
+msgid "Log"
+msgstr "Festhalten"
+
+msgid "We don't speak the same language well"
+msgstr "Wir sprechen nicht gut dieselbe Sprache"
+
+msgid "We didn't get along"
+msgstr "Wir haben uns nicht verstanden"
+
+msgid "I felt uncomfortable"
+msgstr "Ich habe mich unwohl gefühlt"
+
+msgid "Something else"
+msgstr "Etwas anderes"
+
+msgid "You don't have a coach yet."
+msgstr "Du hast noch keinen Coach."
+
+msgid "Choose a reason."
+msgstr "Wähle einen Grund."
+
+msgid ""
+"Thanks, we got your request. The Crush.lu team will pick another coach for "
+"you and let you know."
+msgstr ""
+"Danke, wir haben deine Anfrage erhalten. Das Crush.lu-Team sucht dir einen "
+"anderen Coach aus und meldet sich bei dir."
+
+msgid "Different coach"
+msgstr "Anderer Coach"
+
+msgid ""
+"Your coach is %(name)s. If it doesn't feel right, tell us and the Crush.lu "
+"team will pick someone else for you. This is free."
+msgstr ""
+"Dein Coach ist %(name)s. Wenn es sich nicht richtig anfühlt, sag es uns und "
+"das Crush.lu-Team sucht dir jemand anderen aus. Das ist kostenlos."
+
+msgid "Your request is with the team"
+msgstr "Deine Anfrage liegt beim Team"
+
+msgid "Sent %(d)s ago. We'll let you know when you have a new coach."
+msgstr ""
+"Vor %(d)s gesendet. Wir sagen dir Bescheid, sobald du einen neuen Coach "
+"hast."
+
+msgid "Anything you want us to know (optional)"
+msgstr "Möchtest du uns noch etwas sagen? (optional)"
+
+msgid "Only the Crush.lu team reads this. Your coach doesn't see it."
+msgstr "Nur das Crush.lu-Team liest das. Dein Coach sieht es nicht."
+
+msgid "Send request"
+msgstr "Anfrage senden"
+
+msgid "With Premium you choose your coach yourself."
+msgstr "Mit Premium wählst du deinen Coach selbst."
+
+msgid "You cannot take your own profile."
+msgstr "Du kannst nicht dein eigenes Profil übernehmen."
+
+msgid "This Premium member chose %(name)s as their coach."
+msgstr "Dieses Premium-Mitglied hat %(name)s als Coach gewählt."
+
+msgid "%(name)s is already on this member."
+msgstr "%(name)s kümmert sich bereits um dieses Mitglied."
+
+msgid "You are at capacity. Finish a member before taking another."
+msgstr ""
+"Du bist ausgelastet. Schließe ein Mitglied ab, bevor du ein weiteres "
+"übernimmst."

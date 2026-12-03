@@ -103,7 +103,8 @@ class CoachReviewAtomicVerificationTests(TestCase):
         self.submission.refresh_from_db()
         self.assertTrue(self.profile.is_approved)
         self.assertEqual(self.profile.verification_status, "verified")
-        self.assertEqual(self.profile.verification_method, "admin")
+        # The review requires the screening call, so it is a call verification.
+        self.assertEqual(self.profile.verification_method, "coach_call")
         self.assertEqual(self.submission.status, "approved")
         reward.assert_called_once()
         notify.assert_called_once()
@@ -131,7 +132,8 @@ class CoachReviewAtomicVerificationTests(TestCase):
         self.profile.refresh_from_db()
         self.submission.refresh_from_db()
         self.assertEqual(self.profile.verification_status, "verified")
-        self.assertEqual(self.profile.verification_method, "admin")
+        # The review requires the screening call, so it is a call verification.
+        self.assertEqual(self.profile.verification_method, "coach_call")
         self.assertEqual(self.submission.status, "approved")
         reward.assert_called_once()
         notify.assert_called_once()

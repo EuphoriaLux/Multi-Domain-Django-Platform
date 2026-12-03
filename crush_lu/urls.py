@@ -32,6 +32,7 @@ from . import views_coach_whatsapp
 from . import views_real_person_call
 from . import views_verification_funnel
 from . import views_crush_id
+from . import views_coach_change
 from . import views_video_call
 from . import views_connect_showcase
 from . import views_coach_presentation
@@ -676,6 +677,11 @@ urlpatterns = [
     ),
     # Crush ID: verification, approval and personal data (fourth pillar).
     path("id/", views_crush_id.crush_id_hub, name="crush_id"),
+    path(
+        "my-coach/change/",
+        views_coach_change.coach_change_request,
+        name="coach_change_request",
+    ),
     # Old path; the /id/ path with the same name is listed below.
     path("profile/edit/", views.edit_profile, name="edit_profile"),
     # One verification page for every route (LuxID, event door, coach call,
@@ -1187,6 +1193,16 @@ urlpatterns = [
         "coach/call/<int:profile_id>/",
         views_coach_presentation.coach_call,
         name="coach_call",
+    ),
+    path(
+        "coach/call/<int:profile_id>/claim/",
+        views_coach_presentation.coach_call_claim,
+        name="coach_call_claim",
+    ),
+    path(
+        "coach/call/<int:profile_id>/whatsapp/",
+        views_coach_presentation.coach_call_whatsapp,
+        name="coach_call_whatsapp",
     ),
     path(
         "coach/call/<int:profile_id>/prepare/",

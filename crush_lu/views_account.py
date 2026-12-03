@@ -536,6 +536,7 @@ ACCOUNT_ERASURE_PURGE = (
     ("ConnectWeekSession", ("user",)),
     ("ConnectCoachPick", ("member", "candidate")),
     ("CoachPresentation", ("member",)),
+    ("CoachChangeRequest", ("user",)),
     ("ConnectPairExclusion", ("user_a", "user_b")),
     ("CrushConnectMembership", ("user",)),
     ("CrushConnectWaitlist", ("user",)),

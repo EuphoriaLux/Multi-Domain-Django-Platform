@@ -86,11 +86,25 @@ def coach_call(request, profile_id):
         pool = svc.presentation_pool(member, request.user, **filters)
         shortlist = svc.rank_pool(member, pool)
 
+    from django.conf import settings as _settings
+    from django.db.models import Q
+
+    from crush_lu.services.verification_claim import claim_state
+
+    claim = claim_state(request.coach, profile)
     last_calls = (
-        CallAttempt.objects.filter(profile=profile, real_person_check__isnull=True)
+        CallAttempt.objects.filter(
+            Q(profile=profile) | Q(submission__profile=profile),
+            real_person_check__isnull=True,
+        )
         .select_related("coach__user")
-        .order_by("-attempt_date")[:3]
+        .order_by("-attempt_date")[:5]
     )
+    outreach = {}
+    if claim.mine:
+        from crush_lu.views_coach import _screening_outreach_context
+
+        outreach = _screening_outreach_context(request.coach, profile)
     return render(
         request,
         "crush_lu/coach_call.html",
@@ -104,8 +118,71 @@ def coach_call(request, profile_id):
             "cards": svc.candidate_cards(presentation) if presentation else [],
             "max_candidates": CoachPresentation.MAX_CANDIDATES,
             "last_calls": last_calls,
+            "claim": claim,
+            "submission": claim.submission if claim.mine else None,
+            "booking_offer_enabled": claim.mine
+            and getattr(_settings, "HYBRID_COACH_SYSTEM_ENABLED", False),
+            **outreach,
         },
     )
+
+
+@coach_required
+@require_POST
+def coach_call_claim(request, profile_id):
+    """Take a member from the call queue before arranging the call."""
+    from crush_lu.services.verification_claim import ClaimError, claim_member
+
+    profile = _call_profile(profile_id)
+    try:
+        claim_member(request.coach, profile)
+    except ClaimError as exc:
+        messages.error(request, exc.message)
+    else:
+        messages.success(
+            request,
+            _("%(name)s is yours. Reach out and arrange the call.")
+            % {"name": profile.display_name},
+        )
+    return redirect("crush_lu:coach_call", profile_id=profile.pk)
+
+
+@coach_required
+@require_POST
+def coach_call_whatsapp(request, profile_id):
+    """Send the follow-up template from the coach's Crush WhatsApp number."""
+    from hub.models import WhatsAppMessage
+    from crush_lu.services import coach_whatsapp
+    from crush_lu.services.verification_claim import claim_state
+
+    profile = _call_profile(profile_id)
+    claim = claim_state(request.coach, profile)
+    if not claim.mine:
+        messages.error(request, _("Take this member first."))
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    try:
+        message = coach_whatsapp.send_followup(request.coach, profile, request.user)
+    except coach_whatsapp.CoachWhatsAppError as exc:
+        messages.error(request, str(exc))
+    else:
+        if message.status == WhatsAppMessage.Status.FAILED:
+            messages.error(request, _("WhatsApp could not deliver the message."))
+        else:
+            CallAttempt.objects.create(
+                submission=claim.submission,
+                result="whatsapp_sent",
+                coach=request.coach,
+                logged_by=request.user,
+                notes=_("WhatsApp template sent from the coach's Crush number"),
+            )
+            messages.success(
+                request,
+                _(
+                    "Sent from your Crush number. Their reply will show in your "
+                    "WhatsApp inbox."
+                ),
+            )
+    return redirect("crush_lu:coach_call", profile_id=profile.pk)
 
 
 @coach_required

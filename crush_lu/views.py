@@ -306,7 +306,10 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
         # next step (book an event) further down (thread 2026-12-02).
         return None
 
-    if profile.verification_method in ("coach_event", "premium_coach") and review_coach:
+    if (
+        profile.verification_method in ("coach_event", "premium_coach", "coach_call")
+        and review_coach
+    ):
         return _coach_card(review_coach, _("Verified by your coach"))
 
     return None
@@ -504,7 +507,11 @@ def dashboard(request):
         referral_code = ReferralCode.get_or_create_for_profile(profile)
         referral_url = build_referral_url(referral_code.code, request=request)
 
-        coach = latest_submission.coach if latest_submission else None
+        # The member's coach: the one assigned to them (door check-in,
+        # verification, Premium choice), else the coach on their review.
+        coach = profile.assigned_coach or (
+            latest_submission.coach if latest_submission else None
+        )
 
         def _event_is_visible(event):
             """Whether the member is still shown this event anywhere.
