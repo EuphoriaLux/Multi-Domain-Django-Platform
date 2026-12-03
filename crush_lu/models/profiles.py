@@ -386,15 +386,28 @@ class CrushCoach(models.Model):
     def has_coaching_planning(self):
         """True when members can book this coach for a 1:1 coaching session.
 
-        Hybrid or booking-first mode plus at least one weekly hours window
-        (Tom, 2026-11-30). Spontaneous coaches only call members on their
-        own. Same rule as ``crush_lu.models.coaching.bookable_coaches``.
+        Spontaneous coaches always can: the member sends a request and the
+        coach calls back to set a time (Tom, 2026-12-03). Hybrid and
+        booking-first coaches need at least one weekly hours window. Same
+        rule as ``crush_lu.models.coaching.bookable_coaches``.
         """
-        from crush_lu.models.coaching import COACHING_WORKING_MODES
+        from crush_lu.models.coaching import (
+            COACHING_CALLBACK_MODE,
+            COACHING_WORKING_MODES,
+        )
 
+        if self.working_mode == COACHING_CALLBACK_MODE:
+            return True
         return self.working_mode in COACHING_WORKING_MODES and bool(
             self.availability_windows
         )
+
+    @property
+    def coaching_by_callback(self):
+        """Members request a coaching session and this coach calls back."""
+        from crush_lu.models.coaching import COACHING_CALLBACK_MODE
+
+        return self.working_mode == COACHING_CALLBACK_MODE
 
     @property
     def get_spoken_languages_display(self):
