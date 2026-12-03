@@ -154,9 +154,9 @@ class Command(BaseCommand):
                 name = coach.user.first_name or coach.user.username
                 self.stdout.write(
                     self.style.WARNING(
-                        f"  {name} is not listed on /coaching/ yet: set "
-                        "Hybrid or Booking-first and add weekly hours in "
-                        "Coach Settings."
+                        f"  {name} is not listed on /coaching/ yet: add "
+                        "weekly hours in Coach Settings, or switch to "
+                        "Spontaneous (members request, the coach calls back)."
                     )
                 )
 

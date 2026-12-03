@@ -21,28 +21,31 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-# Working modes in which a coach plans their week (Tom, 2026-11-30).
-# Spontaneous coaches only call members on their own, so they never appear
-# on the Coaching page.
+# Working modes in which a coach plans their week (Tom, 2026-11-30). These
+# coaches need weekly hours before members can book them.
 COACHING_WORKING_MODES = ("hybrid", "booking")
+# Spontaneous coaches give coaching too (Tom, 2026-12-03): the member sends a
+# request and the coach calls back to set a time, so no weekly hours needed.
+COACHING_CALLBACK_MODE = "spontaneous"
 
 
 def bookable_coaches():
     """Coaches a member can book a 1:1 coaching session with.
 
-    Active, not away, in hybrid or booking-first mode and with at least one
-    weekly hours window. Same rule as ``CrushCoach.has_coaching_planning``.
+    Active and not away. Spontaneous coaches always qualify: they call the
+    member back to set a time (Tom, 2026-12-03). Hybrid and booking-first
+    coaches need at least one weekly hours window. Same rule as
+    ``CrushCoach.has_coaching_planning``.
     """
     from crush_lu.models import CrushCoach
 
-    return (
-        CrushCoach.objects.filter(
-            is_active=True,
-            is_away=False,
-            working_mode__in=COACHING_WORKING_MODES,
-        )
-        .exclude(availability_windows__isnull=True)
-        .exclude(availability_windows=[])
+    planned = (
+        models.Q(working_mode__in=COACHING_WORKING_MODES)
+        & models.Q(availability_windows__isnull=False)
+        & ~models.Q(availability_windows=[])
+    )
+    return CrushCoach.objects.filter(is_active=True, is_away=False).filter(
+        models.Q(working_mode=COACHING_CALLBACK_MODE) | planned
     )
 
 
