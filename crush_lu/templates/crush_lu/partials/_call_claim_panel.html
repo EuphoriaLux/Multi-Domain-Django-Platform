@@ -1,0 +1,75 @@
+{% load i18n %}
+{% comment %}
+Call page: who is on this member, and the contact tools once it is you.
+Expects: claim (services.verification_claim.ClaimState), profile, member,
+submission, last_calls, sms_template_encoded, whatsapp_url,
+crush_number_followup, booking_offer_enabled.
+{% endcomment %}
+<section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5 mb-5" data-call-claim="{{ claim.kind }}" aria-labelledby="call-claim-heading">
+    {% if claim.kind == 'premium_other' %}
+        <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% blocktrans with name=claim.coach.user.first_name %}Premium member of {{ name }}{% endblocktrans %}</h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Premium members choose their own coach, so only their coach contacts and verifies them." %}</p>
+    {% elif claim.kind == 'taken' %}
+        <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% blocktrans with name=claim.coach.user.first_name %}{{ name }} is on this member{% endblocktrans %}</h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Pick someone else from the call queue. If nobody contacts this member for a week, you can take them over." %}</p>
+    {% elif claim.kind == 'free' %}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+                <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Take this member" %}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "They become yours: other coaches see you are on it, and you get the contact tools to arrange the call. If you verify them, you become their coach." %}</p>
+            </div>
+            <form method="post" action="{% url 'crush_lu:coach_call_claim' profile.pk %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn-crush-solid btn-sm" data-call-claim-button>{% trans "Take this member" %}</button>
+            </form>
+        </div>
+    {% else %}
+        <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Reach out and arrange the call" %}</h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{% trans "Messages are written in the member's language. Open them on your own phone, then log what you sent." %}</p>
+
+        <div class="flex flex-wrap items-center gap-2" data-call-toolbox>
+            <a href="tel:{{ profile.phone_number }}" class="inline-flex items-center gap-1.5 rounded-lg bg-crush-purple px-3 py-2 text-sm font-semibold text-white no-underline hover:brightness-110">{% include "shared/icons/phone.html" with class="w-4 h-4" %}{% trans "Call" %}</a>
+            {% if sms_template_encoded %}
+            <a href="sms:{{ profile.phone_number }}?body={{ sms_template_encoded }}" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-blue-700">{% include "shared/icons/chat-bubble-left.html" with class="w-4 h-4" %}{% trans "SMS template" %}</a>
+            {% endif %}
+            {% if whatsapp_url %}
+            <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-[#1a8f47] px-3 py-2 text-sm font-semibold text-white no-underline hover:brightness-110">{% include "shared/icons/whatsapp.html" with class="w-4 h-4" %}{% trans "WhatsApp" %}</a>
+            {% endif %}
+            {% if crush_number_followup.ready %}
+            <form method="post" action="{% url 'crush_lu:coach_call_whatsapp' profile.pk %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-[#1a8f47] px-3 py-2 text-sm font-semibold text-white hover:brightness-110">{% include "shared/icons/whatsapp.html" with class="w-4 h-4" %}{% trans "Send from your Crush WhatsApp" %}</button>
+            </form>
+            {% elif crush_number_followup.reason %}
+            <span class="text-xs text-gray-500 dark:text-gray-400">{{ crush_number_followup.reason }}</span>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'crush_lu:coach_unverified_log_call' profile.pk %}" class="mt-3 flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="back" value="call">
+            <span class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mr-1">{% trans "Log" %}</span>
+            {% if sms_template_encoded %}<button type="submit" name="outcome" value="sms_sent" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">{% trans "I sent an SMS" %}</button>{% endif %}
+            {% if whatsapp_url %}<button type="submit" name="outcome" value="whatsapp_sent" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">{% trans "I sent a WhatsApp message" %}</button>{% endif %}
+            <button type="submit" name="outcome" value="no_answer" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">{% trans "No answer" %}</button>
+            <button type="submit" name="outcome" value="reached" class="rounded-lg border border-green-300 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900/30">{% trans "Reached" %}</button>
+        </form>
+
+        {% if booking_offer_enabled and submission %}
+        <div class="mt-4">
+            {% include "crush_lu/_self_booking_offer.html" %}
+        </div>
+        {% endif %}
+    {% endif %}
+
+    {% if last_calls %}
+    <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
+        <p class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-2">{% trans "Contact attempts" %}</p>
+        <ul class="space-y-1 text-sm text-gray-600 dark:text-gray-300" data-call-attempts>
+            {% for call in last_calls %}
+            <li>{{ call.attempt_date|date:"j M, H:i" }} · {% if call.result == 'failed' and call.failure_reason %}{{ call.get_failure_reason_display }}{% else %}{{ call.get_result_display }}{% endif %}{% if call.coach %} · {{ call.coach.user.first_name }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</section>

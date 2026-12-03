@@ -48,3 +48,4 @@ from .founders import (  # noqa: F401
     FounderContribution,
     FounderTier,
 )
+from .coach_change import CoachChangeRequest  # noqa: F401

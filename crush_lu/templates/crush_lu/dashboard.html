@@ -364,7 +364,7 @@
     <div class="status-card-body p-4 sm:p-5">
         <h2 class="font-semibold text-base sm:text-lg mb-3.5 flex items-center gap-2">
             {% include "shared/icons/heart.html" with class="w-5 h-5 text-crush-purple" %}
-            {% if is_premium %}{% trans "Your Crush Coach" %}{% else %}{% trans "The coach who met you" %}{% endif %}
+            {% if is_premium or profile.verification_method != 'coach_event' %}{% trans "Your Crush Coach" %}{% else %}{% trans "The coach who met you" %}{% endif %}
         </h2>
         <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5">
             <div class="shrink-0">
@@ -389,7 +389,7 @@
                     </div>
                 {% endif %}
                 {% if coach.bio %}<p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mb-2.5">{{ coach.bio|truncatewords:30 }}</p>{% endif %}
-                {% if is_premium %}<p class="text-xs sm:text-sm text-muted-fg mb-3">{% trans "Your personal coach is here to help you get the most out of Crush.lu. Event preparation, dating advice, and more — don't hesitate to reach out!" %}</p>{% else %}<p class="text-xs sm:text-sm text-muted-fg mb-3" data-testid="coach-card-free">{% trans "This coach welcomed you at an event and is your contact for questions about Crush.lu. Personal coaching is part of Premium." %} <a href="{% url 'crush_lu:premium_overview' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "Discover Premium" %}</a></p>{% endif %}
+                {% if is_premium %}<p class="text-xs sm:text-sm text-muted-fg mb-3">{% trans "Your personal coach is here to help you get the most out of Crush.lu. Event preparation, dating advice, and more — don't hesitate to reach out!" %}</p>{% else %}<p class="text-xs sm:text-sm text-muted-fg mb-3" data-testid="coach-card-free">{% if profile.verification_method == 'coach_event' %}{% trans "This coach welcomed you at an event and is your contact for questions about Crush.lu. Personal coaching is part of Premium." %}{% else %}{% trans "This coach is your contact for questions about Crush.lu. Personal coaching is part of Premium." %}{% endif %} <a href="{% url 'crush_lu:premium_overview' %}" class="font-semibold text-crush-purple-dark dark:text-purple-300">{% trans "Discover Premium" %}</a></p>{% endif %}
                 <a href="mailto:{{ coach.user.email }}" class="btn-crush-solid inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm">
                     {% include "shared/icons/envelope.html" with class="w-4 h-4" %}
                     {% trans "Contact Coach" %}
@@ -397,6 +397,7 @@
                 {% if coach_whatsapp and coach_whatsapp.coach_id == coach.id %}
                     {% include "crush_lu/partials/_premium_coach_whatsapp.html" %}
                 {% endif %}
+                <p class="mt-3 mb-0 text-xs"><a href="{% url 'crush_lu:coach_change_request' %}" class="text-muted-fg underline hover:text-crush-purple" data-coach-change-link>{% trans "Ask for a different coach" %}</a></p>
             </div>
         </div>
     </div>
