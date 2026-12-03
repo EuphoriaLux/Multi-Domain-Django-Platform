@@ -51171,3 +51171,4 @@ msgstr "%(name)s s'occupe déjà de ce membre."
 msgid "You are at capacity. Finish a member before taking another."
 msgstr ""
 "Tu as atteint ta capacité. Termine un membre avant d'en prendre un autre."
+
