@@ -76,10 +76,8 @@ def presentation_pool(member, coach_user, *, genders=(), age_min=18, age_max=99)
     member_age = profile.age
     if member_age is not None:
         qs = qs.filter(
-            crush_connect_membership__preferred_age_min__lte=member_age
-            + AGE_TOLERANCE,
-            crush_connect_membership__preferred_age_max__gte=member_age
-            - AGE_TOLERANCE,
+            crush_connect_membership__preferred_age_min__lte=member_age + AGE_TOLERANCE,
+            crush_connect_membership__preferred_age_max__gte=member_age - AGE_TOLERANCE,
         )
 
     pool = []
