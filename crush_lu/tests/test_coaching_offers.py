@@ -391,7 +391,7 @@ class TestSeedCommand:
             "crush_lu.management.commands.seed_coaching_samples.playground_enabled",
             lambda: True,
         )
-        _get_coach()  # spontaneous, no weekly hours
+        _plan(_get_coach(), mode="hybrid", windows=[])  # no weekly hours
         out = StringIO()
         call_command("seed_coaching_samples", stdout=out)
 
@@ -469,15 +469,18 @@ def test_migration_copies_the_single_coach():
 
 @pytest.mark.django_db
 class TestCoachPlanning:
-    """Only coaches who plan their week give 1:1 coaching (Tom, 2026-11-30)."""
+    """Planning coaches need weekly hours (Tom, 2026-11-30); spontaneous
+    coaches give coaching by calling the member back (Tom, 2026-12-03)."""
 
     @pytest.mark.parametrize(
         "mode,windows,ready",
         [
             ("hybrid", WEEKLY_HOURS, True),
             ("booking", WEEKLY_HOURS, True),
-            ("spontaneous", WEEKLY_HOURS, False),
+            ("spontaneous", WEEKLY_HOURS, True),
+            ("spontaneous", [], True),
             ("hybrid", [], False),
+            ("booking", [], False),
         ],
     )
     def test_rule(self, mode, windows, ready):
@@ -487,10 +490,23 @@ class TestCoachPlanning:
         offer = _offer(coaches=[coach], plan=False)
         assert CoachingOffer.objects.visible().filter(pk=offer.pk).exists() is ready
 
-    def test_spontaneous_coach_left_out_of_count_and_choice(self, client, offers_on):
+    def test_spontaneous_coach_offered_with_callback(self, client, offers_on):
         sarah = _second_coach()
         offer = _offer(coaches=[_get_coach(), sarah])
-        _plan(sarah, mode="spontaneous")
+        _plan(sarah, mode="spontaneous", windows=[])
+        _premium_member(client)
+
+        listing = _body(client.get(URL))
+        detail = _body(client.get(f"/en/coaching/{offer.pk}/"))
+
+        assert 'data-coaching-offer-coach-count="2"' in listing
+        assert f'data-coaching-offer-coach="{sarah.pk}"' in detail
+        assert detail.count("data-coaching-callback") == 1
+
+    def test_hybrid_coach_without_hours_left_out(self, client, offers_on):
+        sarah = _second_coach()
+        offer = _offer(coaches=[_get_coach(), sarah])
+        _plan(sarah, mode="hybrid", windows=[])
         _premium_member(client)
 
         listing = _body(client.get(URL))
@@ -498,12 +514,11 @@ class TestCoachPlanning:
 
         assert 'data-coaching-offer-coach-count="1"' in listing
         assert f'data-coaching-offer-coach="{sarah.pk}"' not in detail
-        assert f'data-coaching-offer-coach="{_get_coach().pk}"' in detail
 
     @pytest.mark.parametrize(
         "mode,windows,notice",
         [
-            ("spontaneous", WEEKLY_HOURS, "mode"),
+            ("spontaneous", [], "callback"),
             ("hybrid", [], "hours"),
             ("hybrid", WEEKLY_HOURS, None),
         ],
@@ -520,10 +535,14 @@ class TestCoachPlanning:
 
         body = _body(client.get("/en/coach/settings/"))
 
-        if notice:
+        if notice == "callback":
+            assert "data-coach-coaching-callback" in body
+            assert "data-coach-coaching-not-ready" not in body
+        elif notice:
             assert f'data-coach-coaching-not-ready="{notice}"' in body
         else:
             assert "data-coach-coaching-not-ready" not in body
+            assert "data-coach-coaching-callback" not in body
 
 
 @pytest.mark.django_db
