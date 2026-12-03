@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.utils import timezone
+from datetime import timedelta
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -4771,6 +4772,18 @@ def coach_member_overview(request, user_id):
         "coach_sessions": coach_sessions,
         "user_activity": user_activity,
         "crush_sparks": crush_sparks,
+        # Preselects "On a call" in the verify form: the coach came from the
+        # call page, or someone on the team reached the member lately.
+        "verify_via_call": profile is not None
+        and (
+            request.GET.get("via") == "call"
+            or CallAttempt.objects.filter(
+                Q(profile=profile) | Q(submission__profile=profile),
+                real_person_check__isnull=True,
+                result="success",
+                attempt_date__gte=timezone.now() - timedelta(days=14),
+            ).exists()
+        ),
         # Behind the flag, and only for a member who has a profile.
         "real_person_card": (
             _real_person_overview_card(request.coach, member, profile)
@@ -4894,11 +4907,15 @@ def coach_verify_member(request, user_id):
         return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
     reason = (request.POST.get("reason") or "").strip()[:500]
+    # How the coach checked. "On a call" is saved as its own method so the
+    # team can see how many members the call queue verifies; anything else
+    # stays "Verified by Crush.lu". Neither counts as seen in person.
+    method = "coach_call" if request.POST.get("how") == "call" else "admin"
 
     with transaction.atomic():
         claimed = claim_profile_verification(
             profile,
-            method="admin",
+            method=method,
             approved_at=now,
             claim_from=("incomplete", "pending", "rejected"),
         )
@@ -4915,9 +4932,10 @@ def coach_verify_member(request, user_id):
         _record_panel_verification(profile, coach, now, reason)
 
     logger.info(
-        "Coach %s verified user %s from the coach panel (method=admin)",
+        "Coach %s verified user %s from the coach panel (method=%s)",
         coach.pk,
         member.pk,
+        method,
     )
 
     try:
@@ -6993,6 +7011,93 @@ def _score_submission_for_coach(coach, submission, hours_waiting):
         reasons.append("complete")
 
     return round(score), reasons
+
+
+@coach_required
+def coach_verify_hub(request):
+    """One "Verify" page: the coach picks which kind of verification to do.
+
+    Every card opens a page that already exists (call queue, member requests,
+    event door, photo review, optional badges, the unverified list), so this
+    view only counts. A channel whose switch is off gets no card, so coaches
+    never land on an empty tab.
+    """
+    from crush_lu.services.photo_review import _reviewable_profiles
+    from crush_lu.services.real_person_check import (
+        real_person_badge_visible,
+        real_person_check_enabled,
+        real_person_check_queue,
+    )
+    from crush_lu.services.verification_channel import assigned_channel_items
+    from crush_lu.services.verification_funnel import video_channel_requests
+
+    coach = request.coach
+    now = timezone.now()
+    unverified = coach_visible_unverified_profiles()
+
+    # Call queue: the same rows as ?signal=not_called on the unverified page.
+    not_called = _apply_unverified_signal_filter(
+        unverified.annotate(
+            sig_called=_unverified_signal_annotations(now, [])["sig_called"]
+        ),
+        "not_called",
+    )
+    call_count = not_called.count()
+    oldest_call = (
+        not_called.order_by("updated_at").values_list("updated_at", flat=True).first()
+    )
+
+    # Member requests: what the Member requests tab lists before its filters.
+    submissions = ProfileSubmission.objects.filter(status="pending", coach__isnull=True)
+    request_times = list(submissions.values_list("submitted_at", flat=True))
+    request_times += [
+        check.requested_at or check.claimed_at
+        for check in video_channel_requests(coach)
+    ]
+    request_times = [t for t in request_times if t]
+    requests_overdue = sum(
+        1 for t in request_times if (now - t).total_seconds() > 48 * 3600
+    )
+
+    # Event door: the next event that has not ended, and its unverified seats.
+    next_event = None
+    door_count = 0
+    event_ids = _live_or_future_event_ids(now)
+    if event_ids:
+        next_event = (
+            MeetupEvent.objects.filter(pk__in=event_ids).order_by("date_time").first()
+        )
+    if next_event is not None:
+        door_count = (
+            EventRegistration.objects.filter(
+                event=next_event,
+                status__in=DOOR_VISIBLE_REGISTRATION_STATUSES,
+                user__crushprofile__in=unverified,
+            )
+            .values("user_id")
+            .distinct()
+            .count()
+        )
+
+    badges_enabled = real_person_check_enabled()
+    badge_count = real_person_check_queue(coach).count() if badges_enabled else 0
+
+    context = {
+        "coach": coach,
+        "assigned": assigned_channel_items(coach),
+        "call_count": call_count,
+        "oldest_call": oldest_call,
+        "request_count": len(request_times),
+        "requests_overdue": requests_overdue,
+        "next_event": next_event,
+        "door_count": door_count,
+        "photo_count": _reviewable_profiles(coach, "all").count(),
+        "badges_enabled": badges_enabled,
+        "badge_visible": real_person_badge_visible(),
+        "badge_count": badge_count,
+        "unverified_count": unverified.count(),
+    }
+    return render(request, "crush_lu/coach_verify_hub.html", context)
 
 
 @coach_required

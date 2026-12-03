@@ -157,18 +157,14 @@
                             {% endif %}
                         </a>
                     {% endif %}
-                    <a href="{% url 'crush_lu:coach_verification_channel' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm justify-between">
+                    <a href="{% url 'crush_lu:coach_verify_hub' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm justify-between">
                         <div class="flex items-center gap-3">
-                            {% include "shared/icons/clipboard.html" with class="w-5 h-5 text-purple-500 dark:text-purple-400" %}
-                            <span>{% trans "Verification Channel" %}</span>
+                            {% include "shared/icons/shield-check.html" with class="w-5 h-5 text-purple-500 dark:text-purple-400" %}
+                            <span>{% trans "Verify" %}</span>
                         </div>
                         {% if verification_assignment_count > 0 %}
                             <span class="min-w-5 h-5 px-1.5 inline-flex items-center justify-center text-xs font-bold bg-amber-500 text-white rounded-full">{{ verification_assignment_count }}</span>
                         {% endif %}
-                    </a>
-                    <a href="{% url 'crush_lu:coach_unverified_profiles' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm">
-                        {% include "shared/icons/user-check.html" with class="w-5 h-5 text-purple-500 dark:text-purple-400" %}
-                        <span>{% trans "Unverified Profiles" %}</span>
                     </a>
                     <a href="{% url 'crush_lu:coach_matches' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm">
                         {% include "shared/icons/heart.html" with class="w-5 h-5 text-purple-500 dark:text-purple-400" %}

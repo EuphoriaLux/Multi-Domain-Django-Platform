@@ -164,6 +164,7 @@ from .views_coach import (  # noqa: F401
     coach_profiles,
     coach_team_stats,
     coach_verification_channel,
+    coach_verify_hub,
     api_coach_claim_submission,
     coach_members,
     coach_member_matches,
