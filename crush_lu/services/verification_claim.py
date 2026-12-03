@@ -123,7 +123,7 @@ def claim_member(coach, profile):
     now = timezone.now()
     with transaction.atomic():
         locked = (
-            CrushProfile.objects.select_for_update()
+            CrushProfile.objects.select_for_update(of=("self",))
             .select_related("user", "assigned_coach__user")
             .get(pk=profile.pk)
         )
