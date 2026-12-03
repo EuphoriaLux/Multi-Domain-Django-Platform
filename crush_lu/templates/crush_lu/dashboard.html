@@ -328,7 +328,11 @@
 {% endif %}
 
 {# ─── 7. Support Crush.lu Card ─── #}
+{# Only after a first event (or for existing supporters): asking a brand-new #}
+{# member for money before they have met anyone read as pushy (2026-12-02). #}
+{% if has_attended_event or profile.is_community_supporter %}
 {% include "crush_lu/components/support_card.html" %}
+{% endif %}
 
 {# ─── 8. Premium Hero / Crush Connect Unlocked ─── #}
 {% if profile.verification_status == 'verified' and is_premium %}

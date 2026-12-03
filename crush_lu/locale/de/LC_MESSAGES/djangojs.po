@@ -362,3 +362,19 @@ msgid "vote cast"
 msgid_plural "votes cast"
 msgstr[0] "Stimme abgegeben"
 msgstr[1] "Stimmen abgegeben"
+
+#. verification wait badge (core.js)
+msgid "Just submitted"
+msgstr "Gerade eingereicht"
+
+#. verification wait badge (core.js)
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#. verification wait badge (core.js)
+msgid "Taking a bit longer"
+msgstr "Dauert etwas länger"
+
+#. verification wait badge (core.js)
+msgid "Extended wait"
+msgstr "Längere Wartezeit"

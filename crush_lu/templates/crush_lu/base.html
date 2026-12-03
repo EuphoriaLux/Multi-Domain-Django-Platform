@@ -1202,7 +1202,7 @@
                         <li><a href="{% url 'crush_lu:about' %}" class="text-white/75 hover:text-white transition-colors">{% trans "About Us" %}</a></li>
                         <li><a href="{% url 'crush_lu:how_it_works' %}" class="text-white/75 hover:text-white transition-colors">{% trans "How It Works" %}</a></li>
                         <li><a href="{% url 'crush_lu:event_list' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Events" %}</a></li>
-                        <li><a href="{% url 'crush_lu:crush_connect_teaser' %}" class="text-white/75 hover:text-white transition-colors">Crush Connect</a></li>
+                        <li><a href="{% if user|crush_connect_nav_visible %}{% url 'crush_lu:crush_connect_hub' %}{% else %}{{ user|crush_connect_locked_url }}{% endif %}" class="text-white/75 hover:text-white transition-colors">Crush Connect</a></li>
                         <li><a href="{% url 'crush_lu:membership' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Membership" %}</a></li>
                         <li><a href="{% url 'crush_lu:crush_coach' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Become a Coach" %}</a></li>
                     </ul>

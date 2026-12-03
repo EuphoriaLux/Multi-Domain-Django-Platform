@@ -20931,7 +20931,7 @@ msgstr ""
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:16
 #: views_crush_connect.py:1387
 msgid "Read the Photo"
-msgstr "Read the Photo"
+msgstr "Das Foto lesen"
 
 #: templates/crush_lu/crush_connect.html:121
 msgid ""
@@ -20953,7 +20953,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect.html:147
 msgid "In the Mix — free"
-msgstr "In the Mix — kostenlos"
+msgstr "Der Mix — kostenlos"
 
 #: templates/crush_lu/crush_connect.html:149
 msgid ""
@@ -21025,7 +21025,7 @@ msgstr ""
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:16
 #: views_crush_connect.py:1395
 msgid "In the Mix"
-msgstr "In the Mix"
+msgstr "Der Mix"
 
 #: templates/crush_lu/crush_connect.html:223
 #: templates/crush_lu/event_detail.html:235
@@ -21533,7 +21533,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:4
 msgid "In the Mix — Crush Connect"
-msgstr "In the Mix — Crush Connect"
+msgstr "Der Mix — Crush Connect"
 
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:19
 #: views_crush_connect.py:1396
@@ -21548,7 +21548,7 @@ msgid ""
 "subscription — LuxID verification is what keeps Crush Connect real people "
 "only."
 msgstr ""
-"In the Mix ist der kostenlose Weg in Crush Connect. Verifiziere Dich einmal "
+"Der Mix ist der kostenlose Weg in Crush Connect. Verifiziere Dich einmal "
 "mit LuxID, beantworte Deine 3 Fragen, und Du bist auffindbar: Coaches können"
 " Dich für die Woche eines Premium-Mitglieds auswählen, Drops können Dich "
 "zeigen, Sparks können Dich finden. Kein Abo — die LuxID-Verifizierung sorgt "
@@ -21598,7 +21598,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:4
 msgid "Read the Photo — Crush Connect"
-msgstr "Read the Photo — Crush Connect"
+msgstr "Das Foto lesen — Crush Connect"
 
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:19
 #: views_crush_connect.py:1388
@@ -21775,7 +21775,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/todays-drop.html:69
 msgid "Learn about In the Mix"
-msgstr "Mehr über In the Mix"
+msgstr "Mehr über den Mix"
 
 #: templates/crush_lu/crush_connect/experiences/todays-drop.html:75
 msgid ""
@@ -30291,7 +30291,7 @@ msgstr ""
 
 #: templates/crush_lu/partials/_products.html:34
 msgid "LuxID Verify"
-msgstr "LuxID Verify"
+msgstr "LuxID-Verifizierung"
 
 #: templates/crush_lu/partials/_products.html:35
 msgid "Prove it's really you, instantly."
@@ -30307,7 +30307,7 @@ msgstr "Event-Tickets ansehen & kaufen"
 
 #: templates/crush_lu/partials/_products.html:40
 msgid "In the Mix — discoverable in Crush Connect"
-msgstr "In the Mix — auffindbar in Crush Connect"
+msgstr "Im Mix — auffindbar in Crush Connect"
 
 #: templates/crush_lu/partials/_products.html:41
 msgid "No personal coach"
@@ -30315,7 +30315,7 @@ msgstr "Kein persönlicher Coach"
 
 #: templates/crush_lu/partials/_products.html:45
 msgid "Active — In the Mix"
-msgstr "Aktiv — In the Mix"
+msgstr "Aktiv — im Mix"
 
 #: templates/crush_lu/partials/_products.html:51
 msgid "Verify free"
@@ -39556,7 +39556,7 @@ msgid ""
 "Sparks can find you. No subscription — identity verification is what keeps "
 "Crush Connect real people only."
 msgstr ""
-"In the Mix ist der kostenlose Bereich von Crush Connect. Einmalig mit LuxID "
+"Der Mix ist der kostenlose Bereich von Crush Connect. Einmalig mit LuxID "
 "oder persönlicher Event-Teilnahme verifizieren, 3 Fragen beantworten und du "
 "bist auffindbar: Coaches können dich für die Woche eines Premium-Mitglieds "
 "auswählen, Drops können dich anzeigen, Sparks können dich finden. Kein "
@@ -40269,7 +40269,7 @@ msgid "Once a week, their pick appears with a note explaining why this person ma
 msgstr "Einmal pro Woche erscheint die Auswahl mit einer Notiz, warum diese Person zu dir passen könnte."
 
 msgid "In the Mix is Crush Connect's free track. Verify once with LuxID or in-person event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. No subscription — identity verification keeps Crush Connect for real people only."
-msgstr "In the Mix ist der kostenlose Bereich von Crush Connect. Verifiziere dich einmal mit LuxID oder durch die Teilnahme an einem Event vor Ort, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kein Abo – die Identitätsprüfung sorgt dafür, dass Crush Connect echten Menschen vorbehalten bleibt."
+msgstr "Der Mix ist der kostenlose Bereich von Crush Connect. Verifiziere dich einmal mit LuxID oder durch die Teilnahme an einem Event vor Ort, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kein Abo – die Identitätsprüfung sorgt dafür, dass Crush Connect echten Menschen vorbehalten bleibt."
 
 msgid "You're in the mix. Connect Week members can see your card, and you see only anonymous totals for your questions."
 msgstr "Du bist im Mix. Mitglieder der Connect Week können deine Karte sehen, und du siehst für deine Fragen nur anonyme Gesamtergebnisse."
@@ -50204,7 +50204,7 @@ msgstr "Wähle deinen persönlichen Coach"
 #. Premium presentation page and wording alignment (LuxID, My Crush, coach)
 
 msgid "In the Mix — open beta"
-msgstr "In the Mix — offene Beta"
+msgstr "Der Mix — offene Beta"
 
 msgid "Verified and discoverable during the open beta."
 msgstr "Verifiziert und sichtbar während der offenen Beta."
@@ -50762,3 +50762,13 @@ msgstr "Zur Gründerkampagne"
 
 msgid "What is in Crush Premium?"
 msgstr "Was steckt in Crush Premium?"
+
+#: views_crush_id.py:278
+#, python-format
+msgid "%(method)s, then a coach in person"
+msgstr "%(method)s, danach ein Coach persönlich"
+
+#: templates/crush_lu/crush_id/hub.html:80
+#, python-format
+msgid "Your personal coach: %(name)s"
+msgstr "Dein persönlicher Coach: %(name)s"

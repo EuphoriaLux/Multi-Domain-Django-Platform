@@ -80,6 +80,20 @@
     </section>
     {% endif %}
 
+    {# Premium: Crush ID is the member's status page, so it says so (thread 2026-12-02). #}
+    {% if is_premium %}
+    <a href="{% url 'crush_lu:dashboard' %}" class="section-edit-card card-tappable" data-crush-id-premium>
+        <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center flex-shrink-0">★</span>
+            <div>
+                <p class="font-semibold text-gray-900 dark:text-white">{% trans "You are Premium" %}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{% if premium_coach_name %}{% blocktrans with name=premium_coach_name %}Your personal coach: {{ name }}{% endblocktrans %} · {% endif %}{% trans "Your coach is on your dashboard." %}</p>
+            </div>
+        </div>
+        {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-gray-400 flex-shrink-0" %}
+    </a>
+    {% endif %}
+
     {# Unlock Crush Connect: every Connect readiness step, as a path. #}
     {% if connect_unlock %}{% include "crush_lu/crush_id/_unlock_connect.html" with unlock=connect_unlock %}{% endif %}
 

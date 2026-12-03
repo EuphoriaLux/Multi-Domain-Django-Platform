@@ -663,7 +663,8 @@ class DonationCtaMsgidTests(TestCase):
 
     def test_my_events_renders_the_german_donation_verb(self):
         cache.clear()
-        user, _ = _member("donor@crush.lu")
+        # The card waits for a first attended event; supporters keep it.
+        user, _ = _member("donor@crush.lu", is_community_supporter=True)
         client = Client(HTTP_HOST="crush.lu")
         client.force_login(user)
         response = client.get("/de/my-events/")

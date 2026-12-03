@@ -8911,10 +8911,10 @@ document.addEventListener("alpine:init", function () {
                 return "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300";
             },
             get waitBadgeText() {
-                if (this.waitStatus === "fresh") return "Just submitted";
-                if (this.waitStatus === "normal") return "In progress";
-                if (this.waitStatus === "extended") return "Taking a bit longer";
-                return "Extended wait";
+                if (this.waitStatus === "fresh") return gettext("Just submitted");
+                if (this.waitStatus === "normal") return gettext("In progress");
+                if (this.waitStatus === "extended") return gettext("Taking a bit longer");
+                return gettext("Extended wait");
             },
             get noteIconBgClass() {
                 return this.noteSent

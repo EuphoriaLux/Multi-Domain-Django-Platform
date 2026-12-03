@@ -964,6 +964,9 @@ def my_events(request):
     context = {
         "upcoming_registrations": upcoming_with_meta,
         "past_registrations": past_with_meta,
+        # The support (donation) card waits for a first attended event.
+        "has_attended_event": bool(attended_event_ids),
+        "profile": getattr(request.user, "crushprofile", None),
     }
     return render(request, "crush_lu/my_events.html", context)
 
