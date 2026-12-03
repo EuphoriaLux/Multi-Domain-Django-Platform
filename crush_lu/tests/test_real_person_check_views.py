@@ -1204,8 +1204,13 @@ class NavigationTests(RealPersonViewTestCase):
 
     def test_the_link_appears_in_each_menu_and_the_dashboard(self):
         html = self.client.get("/en/coach/dashboard/").content.decode()
-        # dropdown + collapsed nav + mobile drawer + dashboard tile
-        self.assertEqual(html.count('href="/en/coach/verify/"'), 4)
+        # dropdown + collapsed nav + mobile drawer + dashboard row + the
+        # "Awaiting Verification" stat tile
+        self.assertEqual(html.count('href="/en/coach/verify/"'), 5)
+        # The verification pages are reached through the hub only.
+        self.assertNotIn('href="/en/coach/photo-review/"', html)
+        self.assertNotIn("data-call-queue-link", html)
+        self.assertNotIn('href="/en/coach/verifications/"', html)
 
 
 class ActionQueueTests(RealPersonViewTestCase):

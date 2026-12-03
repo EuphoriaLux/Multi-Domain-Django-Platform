@@ -51051,3 +51051,9 @@ msgstr ""
 "Du bist ausgelastet. Schließe ein Mitglied ab, bevor du ein weiteres "
 "übernimmst."
 
+
+msgid "Verification"
+msgstr "Verifizierung"
+
+msgid "Calls, photos, badges, door check-in, history"
+msgstr "Anrufe, Fotos, Badges, Einlass, Verlauf"
