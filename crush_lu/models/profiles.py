@@ -492,7 +492,7 @@ class CrushProfile(models.Model):
         ("luxid", _("LuxID identity")),  # government OIDC self-serve
         ("coach_event", _("Coach at event")),  # any coach verified a walk-in in person
         ("premium_coach", _("Premium coach")),  # member's assigned premium coach
-        ("coach_call", _("Coach call")),  # coach checked identity on a call, not in person
+        ("coach_call", _("Coach call")),  # checked on a call, not in person
         ("admin", _("Verified by Crush.lu")),  # manual approval by staff/admin
         ("legacy", _("Legacy")),  # grandfathered / pre-method approvals
     ]
