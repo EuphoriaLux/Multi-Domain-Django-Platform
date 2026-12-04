@@ -77,6 +77,11 @@ class CoachVerifyHubTests(CoachUnverifiedBase):
         self.assertIn(reverse("crush_lu:coach_verify_hub"), content)
         self.assertNotIn("Unverified Profiles</", content)
 
+    def test_hub_links_the_verification_history(self):
+        resp = self._hub()
+        self.assertContains(resp, "data-verify-history-link")
+        self.assertContains(resp, reverse("crush_lu:coach_verification_history"))
+
     def test_non_coach_is_turned_away(self):
         member = self._user("member@example.com")
         self.client.force_login(member)
