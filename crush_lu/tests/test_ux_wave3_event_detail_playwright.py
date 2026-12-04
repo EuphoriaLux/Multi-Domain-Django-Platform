@@ -19,6 +19,8 @@ from django.test import Client
 from django.utils import timezone
 from playwright.sync_api import expect
 
+from crush_lu.tests.test_contrast_tokens_playwright import CONTRAST_JS, _SRGB_JS
+
 pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
 
 PHONE = {"width": 390, "height": 844}
@@ -389,3 +391,49 @@ def test_guest_sticky_cta_preserves_event_signup_on_mobile(
         decline.click()
     link.click()
     expect(page).to_have_url(re.compile(rf"/en/signup/\?event={upcoming_event.id}$"))
+
+
+_GUEST_GRADIENT_CONTRAST_JS = "(el) => {" + _SRGB_JS + """
+    const css = getComputedStyle(el);
+    if (!css.backgroundImage.includes("gradient") ||
+        !["none", "brightness(1)"].includes(css.filter)) return 0;
+    const fg = lum(parse(css.color));
+    return Math.min(...["--tw-gradient-from", "--tw-gradient-to"].map((stop) => {
+        const bg = parse(css.getPropertyValue(stop).trim());
+        if (bg[3] !== 1) return 0;
+        const b = lum(bg);
+        return (Math.max(fg, b) + 0.05) / (Math.min(fg, b) + 0.05);
+    }));
+}
+"""
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_guest_booking_links_have_aa_contrast(page, live_server, upcoming_event, theme):
+    page.set_viewport_size(PHONE)
+    page.emulate_media(color_scheme=theme, reduced_motion="reduce")
+    page.add_init_script(f"localStorage.setItem('theme', '{theme}');")
+    page.goto(f"{live_server.url}/en/events/{upcoming_event.id}/")
+    expect(page.locator("html")).to_have_class(
+        re.compile(r"\bdark\b" if theme == "dark" else r"^(?!.*\bdark\b).*$")
+    )
+
+    decline = page.locator("#cookie-btn-decline")
+    if decline.is_visible():
+        decline.click()
+
+    panel = page.locator("#event-cta-panel")
+    sticky = page.locator("#event-sticky-cta")
+    expect(sticky).to_be_visible()
+    for primary in (
+        panel.get_by_role("link", name="Register for Event"),
+        sticky.get_by_role("link", name="Register for Event"),
+    ):
+        assert primary.evaluate(_GUEST_GRADIENT_CONTRAST_JS) >= 4.5
+
+    login = panel.get_by_role("link", name="Log in", exact=True)
+    assert login.evaluate(CONTRAST_JS) >= 4.5
+    login.hover()
+    expect(login).to_have_css("background-image", "none")
+    expect(login).to_have_css("background-color", "rgb(125, 60, 155)")
+    assert login.evaluate(CONTRAST_JS) >= 4.5

@@ -1043,11 +1043,11 @@
                         <p class="text-sm text-gray-700 dark:text-gray-200">{% trans "Apply for a place. There is no payment now, and selection is not guaranteed." %}</p>
                         {% endif %}
                         <div class="flex flex-wrap items-center gap-3">
-                            <a href="{% if event.uses_curated_registration %}{% url 'crush_lu:login' %}?next={{ request.path }}{% else %}{% url 'crush_lu:signup' %}?event={{ event.id }}{% endif %}" class="btn-crush-primary inline-flex justify-center min-h-12">
+                            <a href="{% if event.uses_curated_registration %}{% url 'crush_lu:login' %}?next={{ request.path }}{% else %}{% url 'crush_lu:signup' %}?event={{ event.id }}{% endif %}" class="btn-crush-primary inline-flex justify-center min-h-12 from-purple-700 to-pink-700 dark:brightness-100">
                                 {% if event.uses_curated_registration %}{% trans "Log in to apply" %}{% else %}{% trans "Register for Event" %}{% endif %}
                             </a>
                             {% if not event.uses_curated_registration %}
-                            <a href="{% url 'crush_lu:login' %}?next={{ request.path }}" class="btn-crush-outline inline-flex justify-center min-h-12">
+                            <a href="{% url 'crush_lu:login' %}?next={{ request.path }}" class="btn-crush-outline event-guest-login inline-flex justify-center min-h-12">
                                 {% trans "Log in" %}
                             </a>
                             {% endif %}
@@ -1092,7 +1092,7 @@ respects the home-bar safe area.
         <p class="text-xs text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</p>
         {% endif %}
     </div>
-    <a :href="ctaHref" x-show="isLink" class="btn-crush-primary btn-sm min-h-12 max-w-[65%] text-center" x-text="ctaLabel"></a>
+    <a :href="ctaHref" x-show="isLink" class="btn-crush-primary btn-sm min-h-12 max-w-[65%] text-center from-purple-700 to-pink-700 dark:brightness-100" x-text="ctaLabel"></a>
     <button type="button" x-show="isPayment" x-cloak @click="onCtaClick" class="btn-crush-primary btn-sm whitespace-nowrap" x-text="ctaLabel"></button>
 </div>
 

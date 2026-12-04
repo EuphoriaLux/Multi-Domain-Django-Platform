@@ -410,10 +410,23 @@ class ComponentTemplatePinTests(SimpleTestCase):
         self.assertIn("text-purple-700 dark:text-purple-300", text)
         self.assertNotIn("text-crush-purple-dark dark:text-purple-300", text)
 
-    def test_event_detail_info_banner_links_are_dark_blue_with_a_dark_variant(self):
+    def test_event_detail_guest_actions_use_contrast_safe_button_styles(self):
         text = self._read("crush_lu", "event_detail.html")
-        self.assertIn("text-blue-800 hover:text-blue-900", text)
-        self.assertIn("dark:text-blue-200 dark:hover:text-blue-100", text)
+        guest, sticky = text.split('{# /#event-cta-panel #}', 1)
+        for markup in (guest, sticky):
+            self.assertRegex(
+                markup,
+                r'class="btn-crush-primary [^"]*from-purple-700 to-pink-700 '
+                r'dark:brightness-100"',
+            )
+        self.assertIn('class="btn-crush-outline event-guest-login ', guest)
+        self.assertEqual(
+            _rule_body(INPUT_CSS, ".btn-crush-outline.event-guest-login:hover"),
+            "background:var(--color-purple-700);",
+        )
+        self.assertIn(
+            "color:white;", _rule_body(INPUT_CSS, "html.dark .btn-crush-outline:hover")
+        )
 
     def test_login_signup_link_has_a_dark_variant(self):
         text = self._read("account", "login_crush.html")
