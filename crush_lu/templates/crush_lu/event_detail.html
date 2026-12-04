@@ -1,6 +1,6 @@
 {% extends 'crush_lu/base.html' %}
 {% load static analytics %}
-{% load i18n %}
+{% load i18n crush_price %}
 {% load registration_status_tags %}
 
 {# Search wording (format, canton, date) is built in services/event_seo.py; the creative event name stays the heading and leads the share title. #}
@@ -152,7 +152,7 @@
                         {% include "shared/icons/map-pin.html" with class="w-4 h-4 text-crush-purple flex-shrink-0" %}
                         {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}
                     </span>
-                    {% if not is_past %}
+                    {% if not is_past and not event_menu_showcase.count %}
                     <span class="inline-flex items-center gap-1.5 font-semibold">
                         {% if event.registration_fee > 0 %}€{{ event.registration_fee }}{% else %}<span class="text-green-600 dark:text-green-300">{% trans "Free" %}</span>{% endif %}
                     </span>
@@ -169,6 +169,40 @@
                     </span>
                     {% endif %}
                 </div>
+
+                {% if event_languages_display %}
+                <div class="mb-4 sm:mb-6">
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">{% trans "Event languages:" %}</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for lang in event_languages_display %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full">
+                            {{ lang.flag }} {{ lang.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if not is_past and event_menu_showcase.count %}
+                <div data-event-price-summary class="mb-6 rounded-xl border border-purple-200 bg-purple-50 p-4 text-gray-900 dark:border-purple-800 dark:bg-purple-900/20 dark:text-white">
+                    <p class="mb-2 flex flex-wrap items-baseline gap-x-2">
+                        <span class="font-semibold">{% trans "Registration" %}</span>
+                        <strong class="text-xl">{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</strong>
+                    </p>
+                    <p class="mb-1 text-sm">
+                        <span class="font-medium">{% trans "Tasting formulas" %}</span>
+                        <span class="text-gray-600 dark:text-gray-300">· {% trans "per person, paid on site" %}</span>
+                    </p>
+                    <ul class="space-y-1 text-sm text-gray-700 dark:text-gray-200">
+                        {% if event_menu_showcase.featured %}
+                        <li>{{ event_menu_showcase.featured.name }} · {{ event_menu_showcase.featured.price|price }}</li>
+                        {% endif %}
+                        {% for option in event_menu_showcase.others %}
+                        <li>{{ option.name }} · {{ option.price|price }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
 
                 {# Curated speed dating: the open range says who may apply, not who you date. Explained right under the fact that raised the question. #}
                 {% if curated_age_range and not is_past %}
@@ -341,18 +375,6 @@
                         {% if event.min_age > 18 or event.max_age < 99 %}{% if curated_age_range %}{% blocktrans with min=event.min_age max=event.max_age %}Open to ages {{ min }}-{{ max }}{% endblocktrans %}{% else %}{% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}<br>{% endif %}
                         <span class="text-gray-500 dark:text-gray-400">{% blocktrans with deadline=event.registration_deadline|date:"DATETIME_FORMAT" %}Registration deadline: {{ deadline }}{% endblocktrans %}</span>
                     </p>
-                    {% if event_languages_display %}
-                    <div class="ml-7 mt-3">
-                        <p class="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">{% trans "Event languages:" %}</p>
-                        <div class="flex flex-wrap gap-1.5">
-                            {% for lang in event_languages_display %}
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full">
-                                {{ lang.flag }} {{ lang.name }}
-                            </span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
                 </div>
 
                 {% if event_coaches %}
@@ -1015,27 +1037,26 @@
                         {% endif %}
                     {% endif %}
                 {% else %}
-                    {% if event.uses_curated_registration and event.is_registration_accepting %}
+                    {% if event.is_registration_accepting %}
                     <div class="space-y-3">
+                        {% if event.uses_curated_registration %}
                         <p class="text-sm text-gray-700 dark:text-gray-200">{% trans "Apply for a place. There is no payment now, and selection is not guaranteed." %}</p>
-                        <a href="{% url 'crush_lu:login' %}?next={{ request.path }}" class="btn-crush-primary btn-block text-center">{% trans "Log in to apply" %}</a>
-                        <p class="text-sm text-gray-700 dark:text-gray-200">{% trans "New to Crush.lu?" %} <a href="{% url 'crush_lu:signup' %}?event={{ event.id }}" class="font-semibold text-crush-purple dark:text-purple-400 underline">{% trans "Sign up" %}</a></p>
-                    </div>
-                    {% else %}
-                    <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-3 sm:p-4">
-                        <div class="flex items-start gap-2">
-                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-3a2 2 0 11-4 0 2 2 0 014 0zm-2 4a5 5 0 00-4.546 2.916A5.986 5.986 0 0010 16a5.986 5.986 0 004.546-2.084A5 5 0 0010 11z" clip-rule="evenodd"/>
-                            </svg>
-                            <div class="flex-1">
-                                <p class="text-xs sm:text-sm">
-                                    <a href="{% url 'crush_lu:login' %}?next={{ request.path }}" class="font-semibold underline text-blue-800 hover:text-blue-900 dark:text-blue-200 dark:hover:text-blue-100">{% trans "Log in" %}</a> {% trans "or" %}
-                                    <a href="{% url 'crush_lu:signup' %}?event={{ event.id }}" class="font-semibold underline text-blue-800 hover:text-blue-900 dark:text-blue-200 dark:hover:text-blue-100">{% trans "sign up" %}</a>
-                                    {% if event.uses_curated_registration %}{% trans "to apply for this event." %}{% else %}{% trans "to register for this event." %}{% endif %}
-                                </p>
-                            </div>
+                        {% endif %}
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a href="{% if event.uses_curated_registration %}{% url 'crush_lu:login' %}?next={{ request.path }}{% else %}{% url 'crush_lu:signup' %}?event={{ event.id }}{% endif %}" class="btn-crush-primary inline-flex justify-center min-h-12 from-purple-700 to-pink-700 dark:brightness-100">
+                                {% if event.uses_curated_registration %}{% trans "Log in to apply" %}{% else %}{% trans "Register for Event" %}{% endif %}
+                            </a>
+                            {% if not event.uses_curated_registration %}
+                            <a href="{% url 'crush_lu:login' %}?next={{ request.path }}" class="btn-crush-outline event-guest-login inline-flex justify-center min-h-12">
+                                {% trans "Log in" %}
+                            </a>
+                            {% endif %}
                         </div>
                     </div>
+                    {% else %}
+                    <p class="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+                        {% trans "Registration is closed for this event." %}
+                    </p>
                     {% endif %}
                 {% endif %}
                 </div>{# /#event-cta-panel #}
@@ -1061,14 +1082,17 @@ respects the home-bar safe area.
      x-data="eventStickyCta"
      x-show="visible"
      x-cloak
-     data-price-label="{% if not is_past %}{% if event.registration_fee > 0 %}€{{ event.registration_fee }}{% else %}{% trans "Free" %}{% endif %}{% endif %}"
+     data-price-label="{% if not is_past %}{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}{% endif %}"
      data-facts-text="{{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }} &middot; {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}"
-     class="md:hidden fixed inset-x-0 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))] z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-crush-lg px-4 pt-3 pb-3 flex items-center gap-3">
+     class="md:hidden fixed inset-x-0 {% if user.is_authenticated %}bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))]{% else %}bottom-[env(safe-area-inset-bottom,0px)]{% endif %} z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-crush-lg px-4 pt-3 pb-3 flex items-center gap-3">
     <div class="flex-1 min-w-0">
         <p class="text-xs text-gray-500 dark:text-gray-400 truncate" x-text="factsText"></p>
         <p class="font-semibold text-gray-900 dark:text-white" x-text="priceText"></p>
+        {% if not is_past and event_menu_showcase.count %}
+        <p class="text-xs text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</p>
+        {% endif %}
     </div>
-    <a :href="ctaHref" x-show="isLink" class="btn-crush-primary btn-sm whitespace-nowrap" x-text="ctaLabel"></a>
+    <a :href="ctaHref" x-show="isLink" class="btn-crush-primary btn-sm min-h-12 max-w-[65%] text-center from-purple-700 to-pink-700 dark:brightness-100" x-text="ctaLabel"></a>
     <button type="button" x-show="isPayment" x-cloak @click="onCtaClick" class="btn-crush-primary btn-sm whitespace-nowrap" x-text="ctaLabel"></button>
 </div>
 
