@@ -51189,3 +51189,9 @@ msgid "You are at capacity. Finish a member before taking another."
 msgstr ""
 "Tu as atteint ta capacité. Termine un membre avant d'en prendre un autre."
 
+
+msgid "Verification"
+msgstr "Vérification"
+
+msgid "Calls, photos, badges, door check-in, history"
+msgstr "Appels, photos, badges, accueil, historique"
