@@ -1,0 +1,60 @@
+{% extends 'crush_lu/base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Single Parents Night in Luxembourg | Crush.lu" %}{% endblock %}
+{% block meta_description %}{% trans "A relaxed night out for single parents in Luxembourg. Join a small table, break the ice with a prompt and meet new people as the tables rotate." %}{% endblock %}
+{% block og_title %}{% trans "Single Parents Night in Luxembourg | Crush.lu" %}{% endblock %}
+{% block og_description %}{% trans "A relaxed night out for single parents in Luxembourg. Join a small table, break the ice with a prompt and meet new people as the tables rotate." %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'crush_lu/css/marketing.css' %}">{% endblock %}
+{% block content %}
+<div class="event-guide event-guide--single-parents">
+    <header class="guide-hero">
+        <div class="guide-hero__copy">
+            <p class="guide-eyebrow"><span aria-hidden="true"></span>{% trans "Real Events" %}</p>
+            <h1 class="guide-hero__title font-display">{% trans "Single Parents Night" %}<br><em>{% trans "An evening to yourself." %}</em></h1>
+            <p class="guide-hero__intro">{% trans "A relaxed night out for single parents in Luxembourg. Join a small table, break the ice with a prompt and meet new people as the tables rotate." %}</p>
+            <div class="guide-hero__actions">
+                <a href="{% if next_event %}{% url 'crush_lu:event_detail' next_event.pk %}{% else %}{% url 'crush_lu:event_list' %}{% endif %}" class="btn-crush-primary" data-parents-guide-cta>
+                    {% if next_event %}{% trans "See the next Single Parents Night" %}{% else %}{% trans "Browse Events" %}{% endif %} <span aria-hidden="true">↗</span>
+                </a>
+                <a href="#parents-evening-heading" class="guide-text-link">{% trans "How the evening works" %} <span aria-hidden="true">↓</span></a>
+            </div>
+            {% if next_event %}
+            <p class="mt-3 text-sm text-muted-fg"><time datetime="{{ next_event.date_time|date:'c' }}">{{ next_event.date_time|date:"DATE_FORMAT" }} · {{ next_event.date_time|date:"TIME_FORMAT" }}</time></p>
+            {% else %}
+            <p class="mt-3 text-sm text-muted-fg">{% trans "No new date is open for booking yet." %}</p>
+            {% endif %}
+        </div>
+        {% include 'crush_lu/components/event_guide_scene.html' with kind='single-parents' %}
+    </header>
+    <ul class="guide-highlights" aria-label="{% trans 'Single Parents Night' %}">
+        <li><span aria-hidden="true">✓</span>{% trans "Come on your own" %}</li>
+        <li><span aria-hidden="true">✓</span>{% trans "Small tables" %}</li>
+        <li><span aria-hidden="true">✓</span>{% trans "No scores, no competition" %}</li>
+    </ul>
+    <section class="guide-flow" aria-labelledby="parents-evening-heading">
+        <div class="guide-section-heading"><h2 id="parents-evening-heading" class="font-display">{% trans "How the evening works" %}</h2></div>
+        <ol class="guide-timeline">
+            <li>
+                <span class="guide-timeline__number" aria-hidden="true">01</span>
+                <div><h3>{% trans "Check in and find your table" %}</h3><p>{% trans "A Crush Coach welcomes you and helps you find your first table. You don't need to bring a partner or a team." %}</p></div>
+                <div class="guide-timeline__art" aria-hidden="true">{% include 'crush_lu/components/event_guide_ghost.html' with illustration='crush_lu/includes/ghost-story-approved.html' %}</div>
+            </li>
+            <li>
+                <span class="guide-timeline__number" aria-hidden="true">02</span>
+                <div><h3>{% trans "Start with a conversation prompt" %}</h3><p>{% trans "Each round gives your table something to talk about. Topics can range from first dates to the funny realities of parenting. There are no right answers." %}</p></div>
+                <div class="guide-timeline__art" aria-hidden="true">{% include 'crush_lu/components/event_guide_ghost.html' with illustration='crush_lu/includes/ghost-story-laughing.html' %}</div>
+            </li>
+            <li>
+                <span class="guide-timeline__number" aria-hidden="true">03</span>
+                <div><h3>{% trans "Change tables and meet new people" %}</h3><p>{% trans "The coach cues the rotations so you get to meet more people. It's a group conversation, not one-to-one speed dating." %}</p></div>
+                <div class="guide-timeline__art" aria-hidden="true">{% include 'crush_lu/components/event_guide_ghost.html' with illustration='crush_lu/includes/ghost-story-chatting-pair.html' %}</div>
+            </li>
+        </ol>
+    </section>
+    <section class="guide-note" aria-labelledby="parents-preparation-heading">
+        <div><h2 id="parents-preparation-heading">{% trans "Who is it for?" %}</h2>
+        <p>{% trans "It's for single parents who want to meet other single parents in a relaxed setting. Check the event listing for the language, timing and any requirements for that edition." %}</p></div>
+    </section>
+    {% include 'crush_lu/components/event_arrival_guidance.html' %}
+</div>
+{% endblock %}

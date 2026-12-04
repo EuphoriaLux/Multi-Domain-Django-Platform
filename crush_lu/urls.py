@@ -333,6 +333,11 @@ urlpatterns = [
     path("how-it-works/", views.how_it_works, name="how_it_works"),
     path("speed-dating/", views_static.speed_dating_guide, name="speed_dating_guide"),
     path("quiz-night/", views_static.quiz_night_guide, name="quiz_night_guide"),
+    path(
+        "single-parents-night/",
+        views_static.single_parents_night_guide,
+        name="single_parents_night_guide",
+    ),
     path("crush-coach/", views.crush_coach, name="crush_coach"),
     path("crush-connect/", views.crush_connect_teaser, name="crush_connect_teaser"),
     # Experience explainers — one member-facing landing page per Connect

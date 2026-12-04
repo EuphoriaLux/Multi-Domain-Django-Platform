@@ -4,7 +4,7 @@
 @reference "../tailwind-input.css";
 
 /* Event guides: editorial heroes, decorative scenes and a readable journey.
-   Shared by the two format pages, voting-demo and How It Works. */
+   Shared by the format pages, voting-demo and How It Works. */
 .event-guide {
     --guide-accent: var(--crush-purple-dark);
     --guide-tint: var(--color-purple-50);
@@ -15,6 +15,11 @@
     max-width: 1120px;
     margin: 0 auto;
     padding: 1rem 0 2rem;
+}
+.event-guide--single-parents {
+    --guide-accent: var(--color-rose-800);
+    --guide-tint: var(--color-rose-50);
+    --guide-line: var(--color-rose-200);
 }
 .event-guide--quiz {
     --guide-accent: var(--color-teal-800);
@@ -28,6 +33,11 @@ html.dark .event-guide {
     --guide-surface: var(--color-gray-800);
     --guide-ink: var(--color-gray-100);
     --guide-muted: var(--color-gray-300);
+}
+html.dark .event-guide--single-parents {
+    --guide-accent: var(--color-rose-300);
+    --guide-tint: var(--color-rose-950);
+    --guide-line: var(--color-rose-800);
 }
 html.dark .event-guide--quiz {
     --guide-accent: var(--color-teal-300);
@@ -224,6 +234,7 @@ html.dark .guide-text-link, html.dark .guide-eyebrow { color: var(--guide-accent
     box-shadow: var(--shadow-crush-sm);
 }
 .format-card--quiz { --guide-accent: var(--color-teal-800); --format-tint: var(--color-teal-100); }
+.format-card--parents { --guide-accent: var(--color-rose-800); --format-tint: var(--color-rose-100); }
 .format-card--social { --guide-accent: var(--color-amber-800); --format-tint: var(--color-amber-100); }
 .format-card__art { height: 160px; position: relative; padding: 1rem; display: flex; align-items: center; justify-content: center; background: var(--format-tint); }
 .format-card__art svg { max-width: 135px; }
@@ -239,6 +250,7 @@ html.dark .guide-text-link, html.dark .guide-eyebrow { color: var(--guide-accent
 .format-card .guide-text-link { margin-top: auto; justify-content: space-between; }
 html.dark .format-card { background: var(--color-gray-800); border-color: var(--color-gray-700); --guide-accent: var(--color-purple-300); --format-tint: var(--color-purple-950); }
 html.dark .format-card--quiz { --guide-accent: var(--color-teal-300); --format-tint: var(--color-teal-950); }
+html.dark .format-card--parents { --guide-accent: var(--color-rose-300); --format-tint: var(--color-rose-950); }
 html.dark .format-card--social { --guide-accent: var(--color-amber-300); --format-tint: var(--color-amber-950); }
 html.dark .format-card h3 { color: var(--color-gray-100); }
 html.dark .format-card__body > p:not(.format-card__eyebrow) { color: var(--color-gray-300); }
