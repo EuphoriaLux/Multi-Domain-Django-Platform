@@ -367,3 +367,25 @@ def test_sticky_cta_hides_when_real_cta_enters_bottom_of_viewport(
     y = target.bounding_box()["y"]
     assert PHONE["height"] * 0.8 < y < PHONE["height"] * 0.9
     expect(sticky).to_be_hidden()
+
+
+def test_guest_sticky_cta_preserves_event_signup_on_mobile(
+    page, live_server, upcoming_event
+):
+    page.set_viewport_size(PHONE)
+    page.goto(f"{live_server.url}/en/events/{upcoming_event.id}/")
+
+    decline_cookies = page.locator("#cookie-btn-decline")
+    if decline_cookies.is_visible():
+        decline_cookies.click()
+
+    sticky = page.locator("#event-sticky-cta")
+    expect(sticky).to_be_visible()
+    link = sticky.get_by_role("link", name="Register for Event")
+    expect(link).to_have_attribute("href", f"/en/signup/?event={upcoming_event.id}")
+
+    decline = page.get_by_role("button", name="Decline All")
+    if decline.is_visible():
+        decline.click()
+    link.click()
+    expect(page).to_have_url(re.compile(rf"/en/signup/\?event={upcoming_event.id}$"))

@@ -1,7 +1,7 @@
 {% load i18n %}
 {% load math_filters %}
 {% load crush_price %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 h-full overflow-hidden {% if event.is_private_invitation %}vip-event-card relative{% endif %} {% if is_past %}opacity-75{% endif %}" data-event-type="{{ event.event_type }}">
+<div class="flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 h-full overflow-hidden {% if event.is_private_invitation %}vip-event-card relative{% endif %} {% if is_past %}opacity-75{% endif %}" data-event-type="{{ event.event_type }}">
     {# Event banner image or gradient placeholder #}
     {% if event.image %}
     <div class="w-full relative">
@@ -21,7 +21,7 @@
     </div>
     {% else %}
     {% comment %}
-    No-image header: a short decorative band only — type + live/price. The
+    No-image header: a short decorative band only — format and live status. The
     title, date, time, location and ages already live in the body below;
     repeating them here (as before) roughly doubled card height on mobile
     (finding 4-07). event_detail.html made the same call for its own
@@ -48,15 +48,9 @@
             </span>
             {% endif %}
         </span>
-        <span class="relative z-10">
-            {% if is_past %}
-            <span class="inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-gray-700/80 text-white rounded-full backdrop-blur-sm">{% trans "Past Event" %}</span>
-            {% elif event.registration_fee > 0 %}
-            <span class="text-white font-bold text-sm">{{ event.registration_fee|price }}</span>
-            {% else %}
-            <span class="text-white/90 font-semibold text-xs bg-white/15 px-2 py-0.5 rounded-full">{% trans "Free" %}</span>
-            {% endif %}
-        </span>
+        {% if is_past %}
+        <span class="relative z-10 inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-gray-700/80 text-white rounded-full backdrop-blur-sm">{% trans "Past Event" %}</span>
+        {% endif %}
     </div>
     {% endif %}
 
@@ -90,7 +84,10 @@
         </div>
         {% endif %}
         {% with reg_status_chip=event_status_chip|get_item:event.id is_eligible=event_eligibility|get_item:event.id %}
-        <div class="flex justify-between items-start gap-2 mb-2">
+        <p data-event-card-date class="mb-2 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-crush-purple-dark dark:text-purple-300">
+            {% include "shared/icons/calendar.html" with class="w-3.5 h-3.5" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"j M Y" }} · {{ event.date_time|date:"TIME_FORMAT" }}
+        </p>
+        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
             <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
             <span class="badge-crush-soft shrink-0">{{ event.get_event_type_display }}</span>
         </div>
@@ -132,7 +129,6 @@
         inside their own chosen range, so "Ages 20-70" alone scared people off.
         {% endcomment %}
         <div class="text-gray-500 dark:text-gray-400 mb-3 text-sm flex flex-col gap-1">
-            <span class="inline-flex items-center gap-1.5">{% include "shared/icons/calendar.html" with class="w-3.5 h-3.5 text-crush-purple" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"j M Y" }} · {{ event.date_time|date:"TIME_FORMAT" }}</span>
             <span class="inline-flex items-center gap-1.5">{% include "shared/icons/map-pin.html" with class="w-3.5 h-3.5 text-crush-purple" %} {% if user.is_authenticated and user_profile %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}{% if not event.uses_curated_registration %}{% if event.min_age > 18 or event.max_age < 99 %} · {% include "shared/icons/users.html" with class="w-3.5 h-3.5 text-crush-purple inline" %} {% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}{% endif %}</span>
             {% if event.uses_curated_registration %}
             {# The range sits in a nowrap span so a narrow card never splits "20-" from "70". #}
@@ -153,7 +149,7 @@
         <p class="mb-4 dark:text-gray-300">{{ event.description|truncatewords:15 }}</p>
 
         <div class="mt-auto">
-            <div class="flex justify-between items-center mb-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                 <small class="text-gray-500 dark:text-gray-400">
                     {% if event.uses_curated_registration %}
                         {# Applications hold no seat, so a seat count would sit frozen at the venue ceiling while the pool grows. #}
@@ -167,11 +163,16 @@
                         {% blocktrans count counter=event.spots_remaining %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
                     {% endif %}
                 </small>
-                {% if event.registration_fee > 0 %}
-                    <strong class="dark:text-white">{{ event.registration_fee|price }}</strong>
-                {% else %}
-                    <strong class="text-green-600 dark:text-green-300">{% trans "Free" %}</strong>
-                {% endif %}
+                <div>
+                    {% if event.registration_fee > 0 %}
+                        <strong class="dark:text-white">{{ event.registration_fee|price }}</strong>
+                    {% else %}
+                        <strong class="text-green-600 dark:text-green-300">{% trans "Free" %}</strong>
+                    {% endif %}
+                    {% if event.has_tasting_options %}
+                        <span class="text-sm text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</span>
+                    {% endif %}
+                </div>
             </div>
 
             {% if reg_status_chip.tone == "success" %}

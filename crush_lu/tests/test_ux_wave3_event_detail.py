@@ -566,11 +566,18 @@ class FactStripReviewRoundTwoTests(EventDetailWave3TestBase):
         self.assertNotIn("spots left", html)
         self.assertNotIn("spot left", html)
 
-    def test_sticky_cta_sits_above_nav_height_plus_safe_area(self):
-        html = self._get_detail(self._make_event())
+    def test_sticky_cta_offsets_for_tab_bar_only_when_signed_in(self):
+        event = self._make_event()
+        guest_bar = self._get_detail(event).split('id="event-sticky-cta"', 1)[1]
+        guest_classes = guest_bar.split("x-text=", 1)[0]
+        self.assertIn("bottom-[env(safe-area-inset-bottom,0px)]", guest_classes)
+        self.assertNotIn("--bottom-nav-height", guest_classes)
+
+        self.client.force_login(self._create_user("sticky-offset@example.com"))
+        member_bar = self._get_detail(event).split('id="event-sticky-cta"', 1)[1]
         self.assertIn(
             "bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))]",
-            html,
+            member_bar.split("x-text=", 1)[0],
         )
 
     def test_copy_failure_toast_is_translated_in_french(self):
