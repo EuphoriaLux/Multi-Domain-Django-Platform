@@ -51195,3 +51195,96 @@ msgstr "Vérification"
 
 msgid "Calls, photos, badges, door check-in, history"
 msgstr "Appels, photos, badges, accueil, historique"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Single Parents Night in Luxembourg | Crush.lu"
+msgstr "Soirée pour parents solos au Luxembourg | Crush.lu"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "An evening to yourself."
+msgstr "Une soirée rien que pour vous."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"A relaxed night out for single parents in Luxembourg. Join a small table, "
+"break the ice with a prompt and meet new people as the tables rotate."
+msgstr ""
+"Une soirée conviviale pour les parents solos au Luxembourg. Prenez place à "
+"une petite table, brisez la glace avec une question et faites de nouvelles "
+"rencontres au fil des rotations."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Discover Single Parents Night"
+msgstr "Découvrir la soirée pour parents solos"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "See the next Single Parents Night"
+msgstr "Voir la prochaine soirée"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "How the evening works"
+msgstr "Comment se déroule la soirée"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "No new date is open for booking yet."
+msgstr "Aucune nouvelle date n’est encore ouverte aux inscriptions."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Small tables"
+msgstr "Petites tables"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "No scores, no competition"
+msgstr "Sans points ni compétition"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Small tables and easy conversation for single parents."
+msgstr ""
+"Des petites tables et des échanges sans pression pour les parents solos."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"A Crush Coach welcomes you and helps you find your first table. You don't "
+"need to bring a partner or a team."
+msgstr ""
+"Un coach Crush vous accueille et vous indique votre première table. Vous "
+"pouvez venir seul, sans partenaire ni équipe."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Start with a conversation prompt"
+msgstr "Lancez la discussion avec une question"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"Each round gives your table something to talk about. Topics can range from "
+"first dates to the funny realities of parenting. There are no right answers."
+msgstr ""
+"À chaque tour, votre table reçoit un sujet de discussion, des premiers "
+"rendez-vous aux situations drôles du quotidien de parent. Il n’y a pas de "
+"bonne ou de mauvaise réponse."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Change tables and meet new people"
+msgstr "Changez de table et faites de nouvelles rencontres"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"The coach cues the rotations so you get to meet more people. It's a group "
+"conversation, not one-to-one speed dating."
+msgstr ""
+"Le coach annonce les changements de table pour que vous puissiez rencontrer "
+"plus de monde. On discute en groupe, sans tête-à-tête façon speed dating."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Who is it for?"
+msgstr "À qui s’adresse la soirée ?"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"It's for single parents who want to meet other single parents in a relaxed "
+"setting. Check the event listing for the language, timing and any "
+"requirements for that edition."
+msgstr ""
+"Cette soirée s’adresse aux parents solos qui souhaitent rencontrer d’autres "
+"parents solos dans un cadre détendu. Consultez la fiche de l’événement pour "
+"connaître la langue, les horaires et les conditions propres à cette édition."
