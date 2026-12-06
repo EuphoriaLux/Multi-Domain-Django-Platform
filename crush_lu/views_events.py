@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.http import Http404, HttpResponse
 from django.views.decorators.http import require_http_methods, require_POST
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from datetime import timedelta
 import json
 import logging
@@ -26,6 +26,7 @@ from .models.events import (
     SEAT_HOLDING_STATUSES,
     CuratedEventGroup,
     CuratedEventGroupMembership,
+    EventMenuOption,
 )
 from .models.payments import PaymentTransaction
 from .models.credits import CrushCredit
@@ -601,6 +602,11 @@ def event_list(request):
         MeetupEvent.objects.with_registration_counts()
         .filter(is_published=True, is_cancelled=False, date_time__gte=generous_cutoff)
         .prefetch_related("coaches__user")
+        .annotate(
+            has_tasting_options=Exists(
+                EventMenuOption.objects.filter(event_id=OuterRef("pk"), is_active=True)
+            )
+        )
         .order_by("date_time")
     )
     upcoming_events = [e for e in upcoming_events if e.end_time >= now]
@@ -1656,6 +1662,7 @@ def event_detail(request, event_id):
         "premium_reserved_seat_available": premium_reserved_seat_available,
         "language_requirement_met": language_requirement_met,
         "event_languages_display": event.get_languages_display,
+        "event_menu_showcase": event.menu_showcase,
         "event_coaches": event_coaches,
         "event_jsonld": event_jsonld,
         "breadcrumb_jsonld": breadcrumb_jsonld,

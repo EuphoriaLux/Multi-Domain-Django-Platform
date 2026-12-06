@@ -51190,6 +51190,12 @@ msgstr ""
 "Tu as atteint ta capacité. Termine un membre avant d'en prendre un autre."
 
 
+msgid "Verification"
+msgstr "Vérification"
+
+msgid "Calls, photos, badges, door check-in, history"
+msgstr "Appels, photos, badges, accueil, historique"
+
 #: crush_lu/templates/crush_lu/single_parents_night_guide.html
 msgid "Single Parents Night in Luxembourg | Crush.lu"
 msgstr "Soirée pour parents solos au Luxembourg | Crush.lu"

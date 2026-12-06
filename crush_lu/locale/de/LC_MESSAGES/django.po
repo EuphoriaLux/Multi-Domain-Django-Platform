@@ -51069,6 +51069,12 @@ msgstr ""
 "übernimmst."
 
 
+msgid "Verification"
+msgstr "Verifizierung"
+
+msgid "Calls, photos, badges, door check-in, history"
+msgstr "Anrufe, Fotos, Badges, Einlass, Verlauf"
+
 #: crush_lu/templates/crush_lu/single_parents_night_guide.html
 msgid "Single Parents Night in Luxembourg | Crush.lu"
 msgstr "Abend für Alleinerziehende in Luxemburg | Crush.lu"
