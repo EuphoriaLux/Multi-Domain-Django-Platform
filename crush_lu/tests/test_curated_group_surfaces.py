@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from crush_lu.models import (
@@ -213,6 +213,7 @@ class CuratedGroupSurfaceTests(TestCase):
         self.assertNotIn("next_group_at", outlook)
         self.assertNotIn("by_pool", outlook)
 
+    @override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
     def test_direct_mode_keeps_capacity_pool_and_registration_copy(self):
         response = self._detail(self.direct)
 
@@ -334,6 +335,7 @@ class CuratedGroupSurfaceTests(TestCase):
                 for phrase in phrases:
                     self.assertContains(response, phrase)
 
+    @override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
     def test_event_card_never_prints_a_seat_count_for_a_curated_event(self):
         """Applications hold no seat, so a seat count would sit frozen at the
         venue ceiling however large the pool grew — the curated card must

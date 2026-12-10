@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from crush_lu.models import CrushProfile, MeetupEvent, UserDataConsent
@@ -551,6 +551,7 @@ class FactStripPremiumAwareCapacityTests(EventDetailWave3TestBase):
 class FactStripReviewRoundTwoTests(EventDetailWave3TestBase):
     """Codex round 2 on #1062."""
 
+    @override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
     def test_one_remaining_seat_is_singular(self):
         event = self._make_event(max_participants=1)
         html = self._get_detail(event)

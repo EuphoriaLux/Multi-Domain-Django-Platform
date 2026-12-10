@@ -158,9 +158,9 @@
                         </span>
                     {% elif event.is_full %}
                         <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-red-600 text-white rounded-full">{% trans "Full" %}</span>
-                    {% elif event.spots_remaining <= 10 %}
-                        {# Only surface urgency, not raw demand — a big number reads as low interest, not a reason to hurry (finding 1-05). #}
-                        {% blocktrans count counter=event.spots_remaining %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
+                    {% elif event.public_spots_remaining is not None and event.public_spots_remaining <= 10 %}
+                        {# Only surface urgency, not raw demand — a big number reads as low interest, not a reason to hurry (finding 1-05). public_spots_remaining is None below CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, so a small event with few sign-ups never reads "Only 9 spots left". #}
+                        {% blocktrans count counter=event.public_spots_remaining %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
                     {% endif %}
                 </small>
                 <div>

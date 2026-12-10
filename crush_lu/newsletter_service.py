@@ -738,7 +738,7 @@ def render_event_announcement(event, user, lang):
             "event_description": event.description,
             "event_image_url": event_image_url,
             "event_url": event_url,
-            "spots_remaining": event.spots_remaining,
+            "spots_remaining": event.public_spots_remaining,
             "unsubscribe_url": unsubscribe_url,
             "home_url": build_absolute_url("crush_lu:home", lang=lang),
             "about_url": build_absolute_url("crush_lu:about", lang=lang),

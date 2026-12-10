@@ -1194,6 +1194,20 @@ MOLLIE_PREMIUM_METHOD = os.environ.get("MOLLIE_PREMIUM_METHOD", "creditcard").st
 # Pin it slot-sticky before setting it on one slot (see slotConfigNames in
 # infra/resources.bicep), or a staging value swaps into production.
 EVENT_GUESTS_ENABLED = _env_bool("EVENT_GUESTS_ENABLED", default=False)
+# Public seat counts on event pages, cards, announcement emails and JSON-LD.
+# A low sign-up count puts people off registering (coaches, 2026-12-10), so
+# "Only X spots left" appears only once an event is at least this full
+# (percent of max_participants). 0 = always show, 100 = only when full.
+# Coach and admin views always show the real numbers.
+CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT = max(
+    0, min(100, int(os.environ.get("CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT", "50")))
+)
+# A gender-capped event shows "Women: 2 spots left" for a pool only once that
+# pool is at least this full (or has 2 seats or fewer left). Pools with room
+# show nothing, so the page never reveals that one side is still empty.
+CRUSH_EVENT_POOL_ALMOST_FULL_PERCENT = max(
+    0, min(100, int(os.environ.get("CRUSH_EVENT_POOL_ALMOST_FULL_PERCENT", "80")))
+)
 SUMUP_MERCHANT_CODE = os.environ.get("SUMUP_MERCHANT_CODE", "")
 # Only used when no merchant code is set — SumUp then resolves the payee from
 # the merchant account e-mail instead.
