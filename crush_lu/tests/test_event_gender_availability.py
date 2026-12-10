@@ -355,25 +355,37 @@ class CapacitySnapshotTests(GenderPoolAvailabilityTestBase):
 class GenderPoolAvailabilityPageTests(GenderPoolAvailabilityTestBase):
     """What the member actually reads on /events/<id>/."""
 
+    @override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
     def test_uncapped_event_keeps_total_only_display(self):
         response = self._get_detail()
         self.assertContains(response, "Spots remaining: 10")
         self.assertEqual(response.context["gender_pool_availability"], [])
         self.assertIsNone(response.context["user_gender_pool"])
 
-    def test_capped_event_shows_per_pool_counts_to_anonymous_visitors(self):
-        """Gender is unknown for an anonymous visitor, so they get every pool
-        and no personal line."""
+    def test_capped_event_hides_pools_that_still_have_room(self):
+        """Pools with room show no count (coaches, 2026-12-10): a visitor must
+        not read that one side of the room is still empty. Even a small empty
+        pool ("Other genders", cap 2) is not advertised as scarce."""
         self._set_caps(4, 4, 2)
         self._register(self._create_user_with_profile("m1@test.com", "M"))
 
         response = self._get_detail()
         self.assertNotContains(response, "Spots remaining:")
-        self.assertContains(response, "Men: 3 spots left")
-        self.assertContains(response, "Women: 4 spots left")
-        self.assertContains(response, "Other genders: 2 spots left")
+        self.assertNotContains(response, "Men: 3 spots left")
+        self.assertNotContains(response, "Women: 4 spots left")
+        self.assertNotContains(response, "Other genders: 2 spots left")
         self.assertIsNone(response.context["user_gender_pool"])
         self.assertNotContains(response, "spots left for you")
+
+    def test_almost_full_pool_shows_its_count_and_the_other_pool_does_not(self):
+        self._set_caps(4, 4, 0)
+        for i in range(3):
+            self._register(self._create_user_with_profile(f"f{i}@test.com", "F"))
+
+        response = self._get_detail()
+        self.assertContains(response, "Women: 1 spot left")
+        self.assertNotContains(response, "Men: 4 spots left")
+        self.assertNotContains(response, "Men:")
 
     def test_full_pool_is_labelled_full_not_counted_down(self):
         self._set_caps(1, 4, 1)
@@ -383,7 +395,8 @@ class GenderPoolAvailabilityPageTests(GenderPoolAvailabilityTestBase):
         response = self._get_detail()
         self.assertContains(response, "Men: full")
         self.assertContains(response, "Other genders: full")
-        self.assertContains(response, "Women: 4 spots left")
+        # The empty pool beside them is not counted down.
+        self.assertNotContains(response, "Women: 4 spots left")
 
     def test_zero_cap_pool_suppressed_when_empty(self):
         """When a gender pool is allocated 0 spots (e.g. Other genders = 0),
@@ -391,8 +404,8 @@ class GenderPoolAvailabilityPageTests(GenderPoolAvailabilityTestBase):
         self._set_caps(4, 4, 0)
 
         response = self._get_detail()
-        self.assertContains(response, "Men: 4 spots left")
-        self.assertContains(response, "Women: 4 spots left")
+        self.assertNotContains(response, "Men: 4 spots left")
+        self.assertNotContains(response, "Women: 4 spots left")
         self.assertNotContains(response, "Other genders")
 
     def test_member_sees_their_own_pool_state(self):
@@ -402,9 +415,21 @@ class GenderPoolAvailabilityPageTests(GenderPoolAvailabilityTestBase):
         self.client.force_login(viewer)
 
         response = self._get_detail()
-        self.assertContains(response, "3 spots left for you.")
+        # A pool with room keeps its count to itself, personal line included.
+        self.assertNotContains(response, "spots left for you.")
         self.assertEqual(response.context["user_gender_pool"]["key"], "m")
         self.assertFalse(response.context["user_gender_pool"]["pool_full"])
+
+    def test_member_sees_their_own_pool_count_once_almost_full(self):
+        self._set_caps(4, 4, 2)
+        for i in range(3):
+            self._register(self._create_user_with_profile(f"m{i}@test.com", "M"))
+        viewer = self._create_user_with_profile("viewer@test.com", "M")
+        self.client.force_login(viewer)
+
+        response = self._get_detail()
+        self.assertContains(response, "1 spot left for you.")
+        self.assertTrue(response.context["user_gender_pool"]["almost_full"])
 
     def test_member_with_full_pool_is_told_so_and_gets_waitlist_cta(self):
         """The incident: total capacity still had room, the member's pool did
@@ -946,6 +971,7 @@ class WaitlistReasonNamesTheRightCauseTests(GenderPoolAvailabilityTestBase):
 
         response = self._get_detail()
         self.assertIsNone(response.context["registration_waitlist_reason"])
-        self.assertContains(response, "spots left for you.")
+        # Empty pool: no count either (public display rule, 2026-12-10).
+        self.assertNotContains(response, "spots left for you.")
         self.assertNotContains(response, self.TOTAL_LINE)
         self.assertNotContains(response, self.GENDER_LINE)

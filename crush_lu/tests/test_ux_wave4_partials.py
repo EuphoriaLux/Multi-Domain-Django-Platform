@@ -411,6 +411,8 @@ class MyEventsImageLinkTests(TestCase):
             )
 
 
+# Threshold 0: these check the tone colours, not when counts appear.
+@override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
 class EventDetailAvailabilityContrastTests(TestCase):
     def setUp(self):
         cache.clear()

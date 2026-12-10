@@ -1513,8 +1513,12 @@ def event_detail(request, event_id):
     # remaining-seat figure would therefore be both stale and misleading while
     # applications are open. Keep the established schema unchanged for direct
     # events, where this number is genuine bookable capacity.
+    # Below the public threshold the remaining figure would reveal a low
+    # sign-up count to search engines (CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT).
     if not event.uses_curated_registration:
-        event_jsonld_data["remainingAttendeeCapacity"] = event.spots_remaining
+        public_remaining = event.public_spots_remaining
+        if public_remaining is not None:
+            event_jsonld_data["remainingAttendeeCapacity"] = public_remaining
     if event_languages:
         event_jsonld_data["inLanguage"] = (
             event_languages if len(event_languages) > 1 else event_languages[0]
@@ -1655,6 +1659,19 @@ def event_detail(request, event_id):
             viewer_spots_remaining
             if viewer_spots_remaining is not None
             else event.spots_remaining
+        ),
+        # What the public fact strip and capacity card may show: the same
+        # viewer-aware figure, or None while the event is below
+        # CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, so a low count never shows.
+        "public_spots_left": event.public_spots_left(
+            viewer_spots_remaining
+            if viewer_spots_remaining is not None
+            else event.spots_remaining
+        ),
+        "registration_closes_soon": (
+            not is_past
+            and event.registration_deadline > now
+            and event.registration_deadline - now <= timedelta(days=3)
         ),
         "gender_pool_availability": gender_pool_availability,
         "user_gender_pool": user_gender_pool,

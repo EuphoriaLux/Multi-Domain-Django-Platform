@@ -35,6 +35,12 @@ Args:
              CTA and the flash after POST -- naming the same cause, and "total"
              wins a tie there for the same reason it does here: when the whole
              event is full, that is the plainer thing to tell someone.
+
+Public display rule (coaches, 2026-12-10): a pool with room shows nothing.
+Only a full pool ("Men: full") or one that is almost full (`pool.almost_full`,
+see MeetupEvent.pool_almost_full) gets a chip, so the page never tells a
+visitor that the other side of the room is still empty. The personal
+"spots left for you" line follows the same rule.
 {% endcomment %}
 {% load i18n %}
 <div class="flex items-center gap-1.5 flex-wrap">
@@ -43,12 +49,9 @@ Args:
             {% if pool.is_full %}
                 {% blocktrans asvar pool_label with name=pool.label %}{{ name }}: full{% endblocktrans %}
                 {% include "crush_lu/components/status_badge.html" with tone="danger" label=pool_label %}
-            {% elif pool.remaining <= 2 %}
+            {% elif pool.almost_full %}
                 {% blocktrans asvar pool_label with name=pool.label count spots=pool.remaining %}{{ name }}: {{ spots }} spot left{% plural %}{{ name }}: {{ spots }} spots left{% endblocktrans %}
                 {% include "crush_lu/components/status_badge.html" with tone="warning" label=pool_label %}
-            {% else %}
-                {% blocktrans asvar pool_label with name=pool.label count spots=pool.remaining %}{{ name }}: {{ spots }} spot left{% plural %}{{ name }}: {{ spots }} spots left{% endblocktrans %}
-                {% include "crush_lu/components/status_badge.html" with tone="success" label=pool_label %}
             {% endif %}
         {% endif %}
     {% endfor %}
@@ -62,7 +65,7 @@ Args:
         <p class="mt-2 text-sm font-semibold text-rose-600 dark:text-rose-400">
             {% trans "All spots for your gender group are taken — you can still join the waitlist." %}
         </p>
-    {% else %}
+    {% elif user_pool.almost_full %}
         <p class="mt-2 text-sm font-medium text-gray-600 dark:text-gray-300">
             {% blocktrans count spots=user_pool.remaining %}{{ spots }} spot left for you.{% plural %}{{ spots }} spots left for you.{% endblocktrans %}
         </p>

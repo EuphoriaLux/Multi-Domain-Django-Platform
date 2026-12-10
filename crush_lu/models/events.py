@@ -789,9 +789,32 @@ class MeetupEvent(models.Model):
                     "pool_full": confirmed >= limit,
                     "remaining": remaining,
                     "is_full": remaining == 0,
+                    # Public display only shows a pool's count once it is
+                    # nearly gone, so a page never reveals that one side of
+                    # the room is still empty (see pool_almost_full).
+                    "almost_full": remaining > 0
+                    and self.pool_almost_full(limit, confirmed, remaining),
                 }
             )
         return pools
+
+    @staticmethod
+    def pool_almost_full(limit, confirmed, remaining):
+        """Whether a gender pool is scarce enough to show its seats publicly.
+
+        True once the pool is at least ``CRUSH_EVENT_POOL_ALMOST_FULL_PERCENT``
+        full, or when two seats or fewer are left for it and that scarcity is
+        real: someone already holds a seat in it, or the total cap is what
+        squeezes it. An empty pool with a small cap ("Other genders: 2") is
+        not urgent and stays hidden, as it would reveal the empty side.
+        """
+        from django.conf import settings
+
+        pct = getattr(settings, "CRUSH_EVENT_POOL_ALMOST_FULL_PERCENT", 80)
+        if limit and confirmed * 100 >= pct * limit:
+            return True
+        own_room = max(0, (limit or 0) - confirmed)
+        return remaining <= 2 and (confirmed > 0 or remaining < own_room)
 
     def registration_capacity(self, is_premium=False):
         """``(total_full, capacity_remaining, pools)`` -- the whole picture, one read.
@@ -1103,6 +1126,37 @@ class MeetupEvent(models.Model):
     @property
     def spots_remaining(self):
         return max(0, self.max_participants - self.get_confirmed_count())
+
+    def public_seat_counts_visible(self):
+        """Whether seat counts may be shown to visitors and members.
+
+        A low sign-up count puts people off registering, so public surfaces
+        (event page, event cards, announcement emails, JSON-LD) only say
+        "Only X spots left" once the event is at least
+        ``CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT`` full. Coach and admin views
+        never call this and always show the real numbers.
+        """
+        from django.conf import settings
+
+        if self.max_participants <= 0:
+            return True
+        pct = getattr(settings, "CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT", 50)
+        return self.get_confirmed_count() * 100 >= pct * self.max_participants
+
+    def public_spots_left(self, remaining=None):
+        """Seats left to advertise publicly, or ``None`` while below threshold.
+
+        ``remaining`` lets the event page pass its viewer-aware figure
+        (reserved premium seats excluded); default is :attr:`spots_remaining`.
+        """
+        if not self.public_seat_counts_visible():
+            return None
+        return self.spots_remaining if remaining is None else remaining
+
+    @property
+    def public_spots_remaining(self):
+        """Template-friendly :meth:`public_spots_left` (``None`` = hide)."""
+        return self.public_spots_left()
 
     @property
     def public_capacity(self):

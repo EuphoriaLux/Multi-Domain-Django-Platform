@@ -163,9 +163,18 @@
                         {% if curated_age_range %}{% blocktrans with min=event.min_age max=event.max_age %}Open to ages {{ min }}-{{ max }}{% endblocktrans %}{% else %}{% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}
                     </span>
                     {% endif %}
-                    {% if not is_past and event.is_registration_accepting and not curated_group_outlook and not gender_pool_availability %}
-                    <span class="inline-flex items-center gap-1.5 {% if viewer_spots_remaining <= 5 %}text-rose-600 dark:text-rose-400 font-semibold{% endif %}">
-                        {% blocktrans count spots=viewer_spots_remaining %}{{ spots }} spot left{% plural %}{{ spots }} spots left{% endblocktrans %}
+                    {% comment %}
+                    Seats left only once the event is past CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT:
+                    a low count puts people off signing up (coaches, 2026-12-10). Below it the
+                    strip names the real urgency instead, a deadline within three days.
+                    {% endcomment %}
+                    {% if not is_past and event.is_registration_accepting and not curated_group_outlook and not gender_pool_availability and public_spots_left is not None %}
+                    <span class="inline-flex items-center gap-1.5 {% if public_spots_left <= 5 %}text-rose-600 dark:text-rose-400 font-semibold{% endif %}" data-public-spots-left>
+                        {% blocktrans count counter=public_spots_left %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
+                    </span>
+                    {% elif not is_past and event.is_registration_accepting and registration_closes_soon %}
+                    <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold" data-registration-closes-soon>
+                        {% blocktrans with deadline=event.registration_deadline|date:"DATETIME_FORMAT" %}Registration closes {{ deadline }}{% endblocktrans %}
                     </span>
                     {% endif %}
                 </div>
@@ -316,7 +325,8 @@
                             <div class="ml-7 mt-1.5">
                                 {% include "crush_lu/components/gender_pool_availability.html" with pools=gender_pool_availability user_pool=user_gender_pool viewer_registration=user_registration waitlist_reason=registration_waitlist_reason %}
                             </div>
-                        {% else %}
+                        {% elif public_spots_left is not None %}
+                        {# Hidden below CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, same rule as the fact strip. #}
                         <div class="ml-7 mt-1.5 flex items-center gap-2 flex-wrap">
                             {% if event.spots_remaining <= 5 %}
                                 <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600 dark:text-rose-400">

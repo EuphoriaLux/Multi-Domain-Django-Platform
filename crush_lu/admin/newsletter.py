@@ -437,7 +437,7 @@ class NewsletterAdmin(AutoTranslateMixin, TranslationAdmin):
                 "event_description": event.description,
                 "event_image_url": event_image_url,
                 "event_url": f"https://crush.lu/{lang}/events/{event.pk}/",
-                "spots_remaining": event.spots_remaining,
+                "spots_remaining": event.public_spots_remaining,
                 "unsubscribe_url": "#unsubscribe",
                 "home_url": "https://crush.lu",
                 "about_url": "https://crush.lu/about/",
