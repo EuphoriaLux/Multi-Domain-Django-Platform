@@ -308,6 +308,11 @@ class CrushLuAdminSite(admin.AdminSite):
             # GROUP 2: Events & Meetups (Event management)
             # ═══════════════════════════════════════════════════════════════════
             "meetupevent": {"order": 1, "icon": "🎉", "group": "Events & Meetups"},
+            "eventtypebanner": {
+                "order": 1.5,
+                "icon": "🖼️",
+                "group": "Events & Meetups",
+            },  # default banner per event type
             "eventregistration": {
                 "order": 2,
                 "icon": "✅",

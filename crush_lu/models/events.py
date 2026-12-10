@@ -862,6 +862,34 @@ class MeetupEvent(models.Model):
                 {"offer": "Select an offer belonging to the event's partner."}
             )
 
+    def apply_default_banner(self):
+        """Fill an empty banner with the event type's default banner.
+
+        The default's stored file is referenced, not copied, so every place
+        that reads ``event.image`` (page, cards, social preview, emails,
+        Wallet, echo.lu, Google Business Profile) shows it without knowing
+        defaults exist. A banner uploaded on the event always wins. Returns
+        True when a banner was filled in.
+        """
+        if self.image or not self.event_type:
+            return False
+        name = (
+            EventTypeBanner.objects.filter(event_type=self.event_type)
+            .exclude(image="")
+            .values_list("image", flat=True)
+            .first()
+        )
+        if not name:
+            return False
+        self.image.name = name
+        return True
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "image" in update_fields:
+            self.apply_default_banner()
+        super().save(*args, **kwargs)
+
     def clean(self):
         """Validate event data before saving"""
         from django.core.exceptions import ValidationError
@@ -1713,6 +1741,54 @@ class MeetupEvent(models.Model):
             ) % {"languages": ", ".join(lang_names)}
 
         return True, ""
+
+
+class EventTypeBanner(models.Model):
+    """Default banner for one event type.
+
+    Organisers reuse the same banner for every edition of a format, so a new
+    event without its own upload picks this one up on save
+    (``MeetupEvent.apply_default_banner``).
+    """
+
+    event_type = models.CharField(
+        max_length=20,
+        choices=MeetupEvent.EVENT_TYPE_CHOICES,
+        unique=True,
+    )
+    image = models.ImageField(
+        upload_to=crush_upload_path("events/banners"),
+        storage=crush_media_storage,
+        help_text=_(
+            "Used for new events of this type that have no banner of their own "
+            "(recommended: 1200x600px, 2:1 ratio)."
+        ),
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["event_type"]
+        verbose_name = _("Event type banner")
+        verbose_name_plural = _("Event type banners")
+
+    def __str__(self):
+        return str(self.get_event_type_display())
+
+    def events_missing_banner(self):
+        """Events of this type that have not ended and have no banner yet."""
+        return MeetupEvent.objects.filter(
+            event_type=self.event_type,
+            date_time__gte=MeetupEvent.live_lookback_cutoff(timezone.now()),
+        ).filter(models.Q(image="") | models.Q(image__isnull=True))
+
+    def fill_missing_events(self):
+        """Give this banner to upcoming events of the type that lack one."""
+        filled = 0
+        for event in self.events_missing_banner():
+            if event.apply_default_banner():
+                event.save(update_fields=["image"])
+                filled += 1
+        return filled
 
 
 class EventMenuOption(models.Model):
