@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Provisions an Android tablet over ADB for Restophone Kiosk mode.
+    Provisions and optimizes an Android tablet over ADB for Restophone Kiosk mode.
 .EXAMPLE
-    .\provision-tablet.ps1 -TableId "Table 1" -StartUrl "https://power-up.lu/atmos/restophone/?table=1"
+    .\provision-tablet.ps1 -TableId "Table 1" -StartUrl "https://power-up.lu/restophone/t/<token>/"
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -15,7 +15,9 @@ param(
 
     [string]$ApkPath = "",
 
-    [switch]$SetDeviceOwner
+    [switch]$SetDeviceOwner,
+
+    [switch]$SkipOptimize
 )
 
 $ErrorActionPreference = "Stop"
@@ -41,7 +43,7 @@ if ($adbCmd) {
 
 if (-not $Serial) {
     $lines = & $adb devices
-    $Serial = ($lines | Select-String "^(\S+)\s+device$" | ForEach-Object { $_.Matches.Groups[1].Value } | Select-Object -First 1)
+    $Serial = ($lines | Select-String "^(\S+)\s+device\s*$" | ForEach-Object { $_.Matches.Groups[1].Value } | Select-Object -First 1)
 }
 if (-not $Serial) {
     throw "No online ADB device found. Connect via USB or Wireless ADB and pass -Serial if multiple devices are attached."
@@ -67,15 +69,67 @@ if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 & $adb -s $Serial shell "settings put global wifi_sleep_policy 2"
 & $adb -s $Serial shell "settings put global adaptive_battery_management_enabled 0"
 
-# 3. Optional zero-escape Device Owner Lock Task Mode (requires no active accounts on tablet)
+# 3. Optional debloat + radio/animation optimization (reversible via pm enable)
+if (-not $SkipOptimize) {
+    Write-Host "Optimizing tablet (removing OEM bloat, disabling unused background apps, tuning radios/animations)..."
+
+    $installedThirdParty = & $adb -s $Serial shell "pm list packages -3"
+    $bloatThirdParty = @(
+        "com.aeezo.ai.magicscreen",
+        "com.efercro.os.kids",
+        "com.ludigames.ms.fullPortal",
+        "de.ozerov.fully"
+    )
+    foreach ($pkg in $bloatThirdParty) {
+        if ($installedThirdParty -match ("package:" + [regex]::Escape($pkg) + "\b")) {
+            Write-Host "  Uninstalling $pkg..."
+            & $adb -s $Serial uninstall $pkg | Out-Null
+        }
+    }
+
+    $enabledPkgs = & $adb -s $Serial shell "pm list packages -e"
+    $disablePkgs = @(
+        "com.google.android.apps.searchlite",
+        "com.google.android.calendar",
+        "com.android.providers.calendar",
+        "com.google.android.apps.wellbeing",
+        "com.google.android.youtube",
+        "com.google.android.apps.youtube.music",
+        "com.google.android.gm",
+        "com.google.android.apps.maps",
+        "com.google.android.videos",
+        "com.google.android.apps.docs",
+        "com.google.android.apps.photosgo",
+        "com.google.android.apps.tachyon",
+        "com.google.android.apps.assistant",
+        "com.google.android.apps.messaging",
+        "com.google.android.printservice.recommendation",
+        "com.android.printspooler",
+        "com.yhk.qeota"
+    )
+    foreach ($pkg in $disablePkgs) {
+        if ($enabledPkgs -match ("package:" + [regex]::Escape($pkg) + "\b")) {
+            Write-Host "  Disabling $pkg..."
+            & $adb -s $Serial shell "pm disable-user --user 0 $pkg" | Out-Null
+        }
+    }
+
+    # Disable unused radios (Bluetooth + GPS) & set animations to 0
+    & $adb -s $Serial shell "cmd bluetooth_manager disable >/dev/null 2>&1 || true; settings put global bluetooth_on 0; settings put secure location_mode 0"
+    & $adb -s $Serial shell "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0"
+}
+
+# 4. Optional zero-escape Device Owner Lock Task Mode (requires no active accounts on tablet)
 if ($SetDeviceOwner) {
     Write-Host "Setting Device Owner for Lock Task Mode..."
     & $adb -s $Serial shell "dpm set-device-owner $PackageName/.KioskDeviceAdminReceiver"
     if ($LASTEXITCODE -ne 0) { throw "dpm set-device-owner failed (remove existing Google accounts first)" }
 }
 
-# 4. Launch app with Table ID and Start URL
-& $adb -s $Serial shell am start -n "$PackageName/.MainActivity" --es url "$StartUrl" --es table_id "$TableId"
+# 5. Launch app with Table ID and Start URL
+$safeUrl = $StartUrl.Replace("'", "")
+$safeTable = $TableId.Replace("'", "")
+& $adb -s $Serial shell "am start -n $PackageName/.MainActivity --es url '$safeUrl' --es table_id '$safeTable'"
 if ($LASTEXITCODE -ne 0) { throw "Failed to launch MainActivity" }
 
 Write-Host "Provisioned '$TableId' -> $StartUrl"
