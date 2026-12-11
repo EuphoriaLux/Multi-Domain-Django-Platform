@@ -6,6 +6,7 @@
   const CFG = JSON.parse(cfgEl.textContent);
 
   const tableGrid = document.getElementById("tableGrid");
+  const roomSummary = document.getElementById("roomSummary");
   const wsPill = document.getElementById("wsPill");
   const handsetPill = document.getElementById("handsetPill");
   const dndBtn = document.getElementById("dndBtn");
@@ -14,19 +15,20 @@
   const pausedBanner = document.getElementById("pausedBanner");
   const toastEl = document.getElementById("toast");
 
-  const ringOverlay = document.getElementById("ringOverlay");
+  const ringDialog = document.getElementById("ringDialog");
+  const ringEyebrow = document.getElementById("ringEyebrow");
   const ringTitle = document.getElementById("ringTitle");
   const ringSub = document.getElementById("ringSub");
   const answerBtn = document.getElementById("answerBtn");
   const declineBtn = document.getElementById("declineBtn");
 
-  const activeOverlay = document.getElementById("activeOverlay");
+  const activeDialog = document.getElementById("activeDialog");
   const activeTitle = document.getElementById("activeTitle");
   const activeSub = document.getElementById("activeSub");
   const callTimerEl = document.getElementById("callTimer");
   const hangupBtn = document.getElementById("hangupBtn");
 
-  const icebreakerOverlay = document.getElementById("icebreakerOverlay");
+  const icebreakerDialog = document.getElementById("icebreakerDialog");
   const icebreakerTargetLabel = document.getElementById("icebreakerTargetLabel");
   const icebreakerChoices = document.getElementById("icebreakerChoices");
   const icebreakerCloseBtn = document.getElementById("icebreakerCloseBtn");
@@ -53,11 +55,63 @@
     return typeof window.RestophoneDevice !== "undefined";
   }
 
-  function showToast(msg, ms) {
-    toastEl.textContent = msg;
+  function openModal(dialog) {
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  function closeModal(dialog) {
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+  }
+
+  // Fallback light-dismiss for browsers lacking dialog[closedby="any"]
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = outside(e, dialog);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && outside(e, dialog)) dialog.close();
+      });
+    });
+  }
+
+  // Prevent stray Esc/Back from dismissing live call modals without choosing an action
+  [ringDialog, activeDialog].forEach((dialog) => {
+    if (dialog) {
+      dialog.addEventListener("cancel", (ev) => ev.preventDefault());
+    }
+  });
+
+  function showToast(msg, ms, actionLabel, onAction) {
+    toastEl.innerHTML = "";
+    const span = document.createElement("span");
+    span.textContent = msg;
+    toastEl.appendChild(span);
+
+    if (actionLabel && typeof onAction === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sm green";
+      btn.textContent = actionLabel;
+      btn.addEventListener("click", () => {
+        toastEl.classList.remove("show");
+        onAction();
+      });
+      toastEl.appendChild(btn);
+    }
+
     toastEl.classList.add("show");
     clearTimeout(toastHandle);
-    toastHandle = setTimeout(() => toastEl.classList.remove("show"), ms || 4000);
+    toastHandle = setTimeout(() => toastEl.classList.remove("show"), ms || 4500);
   }
 
   function sendWs(payload) {
@@ -91,16 +145,16 @@
   }
 
   function startRingUi(fromLabel, isIncoming) {
-    ringTitle.textContent = isIncoming
-      ? `📞 ${fromLabel} is calling!`
-      : `📞 Calling ${fromLabel}...`;
+    ringEyebrow.textContent = isIncoming ? "Incoming Call" : "Ringing";
+    ringTitle.textContent = fromLabel;
     ringSub.textContent = isIncoming
-      ? (hasNativeBridge() ? "Press the red handset button or tap Answer" : "Tap Answer to connect")
-      : "Waiting for them to pick up...";
+      ? (hasNativeBridge()
+        ? "Pick up the red handset & press the button, or tap Answer"
+        : "Tap Answer Call to connect")
+      : `Waiting for ${fromLabel} to pick up...`;
     answerBtn.classList.toggle("hidden", !isIncoming);
-    declineBtn.textContent = isIncoming ? "❌ Decline" : "Cancel Call";
-    ringOverlay.classList.add("active");
-    ringOverlay.classList.toggle("ringing", isIncoming);
+    declineBtn.textContent = isIncoming ? "Not Now" : "Cancel Call";
+    openModal(ringDialog);
 
     if (isIncoming) {
       if (hasNativeBridge()) {
@@ -115,7 +169,7 @@
   }
 
   function stopRingUi() {
-    ringOverlay.classList.remove("active", "ringing");
+    closeModal(ringDialog);
     stopBrowserFallbackBeep();
     if (hasNativeBridge()) {
       try { window.RestophoneDevice.stopRing(); } catch (_) {}
@@ -144,7 +198,7 @@
   function cleanupCall() {
     stopRingUi();
     stopTimer();
-    activeOverlay.classList.remove("active");
+    closeModal(activeDialog);
     if (hasNativeBridge()) {
       try {
         window.RestophoneDevice.setCallActive(false);
@@ -255,9 +309,9 @@
     if (phase !== "incoming" || !activeCallId) return;
     stopRingUi();
     phase = "active";
-    activeTitle.textContent = `Connected — ${peerLabel}`;
+    activeTitle.textContent = peerLabel;
     activeSub.textContent = "Connecting audio...";
-    activeOverlay.classList.add("active");
+    openModal(activeDialog);
     try {
       await ensurePeerConnection();
       sendWs({ action: "answer", call_id: activeCallId });
@@ -278,7 +332,7 @@
 
   function openIcebreakerPicker(targetId, targetLabel) {
     icebreakerTargetId = targetId;
-    icebreakerTargetLabel.textContent = `Send an icebreaker to ${targetLabel}`;
+    icebreakerTargetLabel.textContent = `Send a conversation starter to ${targetLabel}`;
     icebreakerChoices.innerHTML = "";
     (CFG.icebreakers || []).forEach((prompt, idx) => {
       const btn = document.createElement("button");
@@ -290,28 +344,79 @@
           target_table_id: icebreakerTargetId,
           prompt_index: idx,
         });
-        icebreakerOverlay.classList.remove("active");
+        closeModal(icebreakerDialog);
       });
       icebreakerChoices.appendChild(btn);
     });
-    icebreakerOverlay.classList.add("active");
+    openModal(icebreakerDialog);
+  }
+
+  function createIconSvg(kind) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "btn-icon");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    if (kind === "phone") {
+      path.setAttribute(
+        "d",
+        "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+      );
+    } else {
+      path.setAttribute(
+        "d",
+        "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+      );
+    }
+    svg.appendChild(path);
+    return svg;
   }
 
   function statusBadge(status) {
     const map = {
-      available: { cls: "ok", label: "Available" },
+      available: { cls: "ok", label: "Ready to Talk" },
       ringing: { cls: "warn", label: "Ringing" },
-      in_call: { cls: "warn", label: "On a call" },
-      dnd: { cls: "warn", label: "Do Not Disturb" },
+      in_call: { cls: "warn", label: "On a Call" },
+      dnd: { cls: "warn", label: "Quiet Mode" },
       blocked: { cls: "bad", label: "Unavailable" },
-      offline: { cls: "bad", label: "Offline" },
+      offline: { cls: "is-offline", label: "Offline" },
     };
     return map[status] || { cls: "bad", label: status };
   }
 
+  function statusRank(status) {
+    const order = {
+      available: 0,
+      ringing: 1,
+      in_call: 2,
+      dnd: 3,
+      offline: 4,
+      blocked: 5,
+    };
+    return status in order ? order[status] : 6;
+  }
+
   function renderSnapshot() {
     const venue = snapshot.venue || {};
-    const tables = snapshot.tables || [];
+    const allTables = snapshot.tables || [];
+    const otherTables = allTables
+      .filter((t) => t.id !== CFG.tableId)
+      .slice()
+      .sort((a, b) => statusRank(a.status) - statusRank(b.status) || (a.number - b.number));
+
+    const availableCount = otherTables.filter((t) => t.status === "available").length;
+    if (venue.is_live === false) {
+      roomSummary.textContent = "Calls paused by host";
+    } else if (availableCount === 1) {
+      roomSummary.textContent = `1 table ready to talk · ${otherTables.length} others in room`;
+    } else {
+      roomSummary.textContent = `${availableCount} tables ready to talk · ${otherTables.length} others in room`;
+    }
 
     pausedBanner.classList.toggle("hidden", venue.is_live !== false);
     if (venue.broadcast_message) {
@@ -321,52 +426,66 @@
       venueBanner.classList.add("hidden");
     }
 
-    const me = tables.find((t) => t.id === CFG.tableId);
+    const me = allTables.find((t) => t.id === CFG.tableId);
     if (me) {
-      dndBtn.textContent = me.dnd_enabled ? "🔕 DND: ON" : "🔔 DND: OFF";
+      dndBtn.textContent = me.dnd_enabled ? "Quiet Mode: ON" : "Quiet Mode: OFF";
       dndBtn.className = me.dnd_enabled ? "amber sm" : "secondary sm";
     }
 
     tableGrid.innerHTML = "";
-    tables.forEach((t) => {
-      const isSelf = t.id === CFG.tableId;
-      const card = document.createElement("div");
-      card.className = "table-card" + (isSelf ? " is-self" : "");
+    otherTables.forEach((t) => {
+      const card = document.createElement("article");
+      const isAvail = t.status === "available";
+      const isMuted = t.status === "offline" || t.status === "blocked" || t.status === "dnd";
+      card.className = "table-card" + (isAvail ? " is-available" : "") + (isMuted ? " is-muted-card" : "");
+
+      const head = document.createElement("div");
+      head.className = "table-card-head";
+
+      const medallion = document.createElement("div");
+      medallion.className = "table-medallion";
+      medallion.setAttribute("aria-hidden", "true");
+      medallion.textContent = String(t.number).padStart(2, "0");
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "table-card-title-wrap";
 
       const title = document.createElement("div");
       title.className = "table-name";
-      title.textContent = isSelf ? `${t.label} (You)` : t.label;
+      title.textContent = t.label;
 
       const badgeInfo = statusBadge(t.status);
       const badge = document.createElement("span");
       badge.className = `pill ${badgeInfo.cls}`;
       badge.textContent = badgeInfo.label;
 
-      card.appendChild(title);
-      card.appendChild(badge);
+      titleWrap.appendChild(title);
+      titleWrap.appendChild(badge);
+      head.appendChild(medallion);
+      head.appendChild(titleWrap);
+      card.appendChild(head);
 
-      if (!isSelf) {
-        const actions = document.createElement("div");
-        actions.className = "btn-row";
+      const actions = document.createElement("div");
+      actions.className = "table-card-actions";
 
-        const callBtn = document.createElement("button");
-        callBtn.type = "button";
-        callBtn.className = "sm green";
-        callBtn.textContent = "📞 Call";
-        callBtn.disabled = venue.is_live === false || t.status !== "available" || phase !== "idle";
-        callBtn.addEventListener("click", () => callTable(t.id));
+      const callBtn = document.createElement("button");
+      callBtn.type = "button";
+      callBtn.appendChild(createIconSvg("phone"));
+      callBtn.appendChild(document.createTextNode("Ring Table"));
+      callBtn.disabled = venue.is_live === false || !isAvail || phase !== "idle";
+      callBtn.addEventListener("click", () => callTable(t.id));
 
-        const iceBtn = document.createElement("button");
-        iceBtn.type = "button";
-        iceBtn.className = "sm secondary";
-        iceBtn.textContent = "💬 Flirt";
-        iceBtn.disabled = venue.is_live === false || t.status === "offline" || t.status === "dnd" || t.status === "blocked";
-        iceBtn.addEventListener("click", () => openIcebreakerPicker(t.id, t.label));
+      const iceBtn = document.createElement("button");
+      iceBtn.type = "button";
+      iceBtn.className = "secondary";
+      iceBtn.appendChild(createIconSvg("chat"));
+      iceBtn.appendChild(document.createTextNode("Flirt"));
+      iceBtn.disabled = venue.is_live === false || isMuted;
+      iceBtn.addEventListener("click", () => openIcebreakerPicker(t.id, t.label));
 
-        actions.appendChild(callBtn);
-        actions.appendChild(iceBtn);
-        card.appendChild(actions);
-      }
+      actions.appendChild(callBtn);
+      actions.appendChild(iceBtn);
+      card.appendChild(actions);
 
       tableGrid.appendChild(card);
     });
@@ -404,9 +523,9 @@
     if (msg.type === "call_answered" && msg.call_id === activeCallId && callRole === "caller") {
       stopRingUi();
       phase = "active";
-      activeTitle.textContent = `Connected — ${peerLabel}`;
+      activeTitle.textContent = peerLabel;
       activeSub.textContent = "Negotiating audio...";
-      activeOverlay.classList.add("active");
+      openModal(activeDialog);
       try {
         const peer = await ensurePeerConnection();
         const offer = await peer.createOffer();
@@ -464,7 +583,13 @@
       return;
     }
     if (msg.type === "icebreaker_received") {
-      showToast(`💬 ${msg.from_table_label}: "${msg.prompt}"`, 6500);
+      const canCallBack = phase === "idle" && msg.from_table_id;
+      showToast(
+        `💬 ${msg.from_table_label}: "${msg.prompt}"`,
+        8000,
+        canCallBack ? `Call ${msg.from_table_label}` : null,
+        canCallBack ? () => callTable(msg.from_table_id) : null
+      );
       return;
     }
     if (msg.type === "icebreaker_sent") {
@@ -477,7 +602,7 @@
     }
     if (msg.type === "host_ring_test") {
       if (phase === "idle") {
-        showToast("🔔 Host triggered a ring check!");
+        showToast("Host triggered a ring check");
         if (hasNativeBridge()) {
           window.RestophoneDevice.startRing();
           setTimeout(() => {
@@ -510,11 +635,11 @@
 
   function updateHandsetBadge(connected, name) {
     if (connected) {
-      handsetPill.className = "pill ok";
-      handsetPill.textContent = "☎ " + (name || "Handset Ready");
+      handsetPill.className = "pill is-calm";
+      handsetPill.textContent = "Handset ready";
     } else {
       handsetPill.className = "pill bad";
-      handsetPill.textContent = "☎ Handset Unplugged";
+      handsetPill.textContent = "Plug in red handset";
     }
   }
 
@@ -524,8 +649,8 @@
     ws = new WebSocket(url);
 
     ws.onopen = () => {
-      wsPill.className = "pill ok";
-      wsPill.textContent = "● Online";
+      wsPill.className = "pill is-calm";
+      wsPill.textContent = "Room live";
       sendHeartbeat();
     };
 
@@ -537,7 +662,7 @@
 
     ws.onclose = () => {
       wsPill.className = "pill bad";
-      wsPill.textContent = "○ Reconnecting...";
+      wsPill.textContent = "Reconnecting...";
       setTimeout(connectWs, 2500);
     };
   }
@@ -564,7 +689,7 @@
   answerBtn.addEventListener("click", answerCall);
   declineBtn.addEventListener("click", hangupCall);
   hangupBtn.addEventListener("click", hangupCall);
-  icebreakerCloseBtn.addEventListener("click", () => icebreakerOverlay.classList.remove("active"));
+  icebreakerCloseBtn.addEventListener("click", () => closeModal(icebreakerDialog));
 
   renderSnapshot();
   connectWs();
