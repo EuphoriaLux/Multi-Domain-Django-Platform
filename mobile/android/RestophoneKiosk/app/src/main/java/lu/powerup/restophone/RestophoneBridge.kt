@@ -76,6 +76,6 @@ class RestophoneBridge(
 
     @JavascriptInterface
     fun openStaffSettings() {
-        mainHandler.post { activity.showStaffMenu() }
+        mainHandler.post { activity.promptStaffPinThenOpenMenu() }
     }
 }

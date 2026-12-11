@@ -2,7 +2,7 @@
 .SYNOPSIS
     Provisions and optimizes an Android tablet over ADB for Restophone Kiosk mode.
 .EXAMPLE
-    .\provision-tablet.ps1 -TableId "Table 1" -StartUrl "https://power-up.lu/restophone/t/<token>/"
+    .\provision-tablet.ps1 -SetDeviceOwner -TableId "Table 1" -StartUrl "https://power-up.lu/restophone/t/<token>/"
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -10,6 +10,8 @@ param(
 
     [Parameter(Mandatory = $true)]
     [string]$StartUrl,
+
+    [string]$StaffPin = "2580",
 
     [string]$Serial = "",
 
@@ -22,6 +24,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $PackageName = "lu.powerup.restophone"
+$AdminReceiver = "$PackageName/.KioskDeviceAdminReceiver"
 
 if (-not $ApkPath) {
     $ApkPath = Join-Path $PSScriptRoot "app\build\outputs\apk\debug\app-debug.apk"
@@ -121,15 +124,21 @@ if (-not $SkipOptimize) {
 
 # 4. Optional zero-escape Device Owner Lock Task Mode (requires no active accounts on tablet)
 if ($SetDeviceOwner) {
-    Write-Host "Setting Device Owner for Lock Task Mode..."
-    & $adb -s $Serial shell "dpm set-device-owner $PackageName/.KioskDeviceAdminReceiver"
-    if ($LASTEXITCODE -ne 0) { throw "dpm set-device-owner failed (remove existing Google accounts first)" }
+    $owners = & $adb -s $Serial shell "dpm list-owners"
+    if ($owners -match [regex]::Escape($AdminReceiver)) {
+        Write-Host "Device Owner already active ($AdminReceiver)."
+    } else {
+        Write-Host "Setting Device Owner for Lock Task Mode..."
+        & $adb -s $Serial shell "dpm set-device-owner $AdminReceiver"
+        if ($LASTEXITCODE -ne 0) { throw "dpm set-device-owner failed (remove existing Google accounts first)" }
+    }
 }
 
-# 5. Launch app with Table ID and Start URL
+# 5. Launch app with Table ID, Start URL, Staff PIN, and Lock Task enabled
 $safeUrl = $StartUrl.Replace("'", "")
 $safeTable = $TableId.Replace("'", "")
-& $adb -s $Serial shell "am start -n $PackageName/.MainActivity --es url '$safeUrl' --es table_id '$safeTable'"
+$safePin = $StaffPin.Replace("'", "")
+& $adb -s $Serial shell "am start -n $PackageName/.MainActivity --es url '$safeUrl' --es table_id '$safeTable' --es staff_pin '$safePin' --ez lock_task true"
 if ($LASTEXITCODE -ne 0) { throw "Failed to launch MainActivity" }
 
 Write-Host "Provisioned '$TableId' -> $StartUrl"

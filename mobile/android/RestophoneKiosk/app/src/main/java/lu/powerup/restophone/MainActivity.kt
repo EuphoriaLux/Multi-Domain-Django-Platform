@@ -2,16 +2,21 @@ package lu.powerup.restophone
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
+import android.text.InputType
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -24,6 +29,8 @@ import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -67,16 +74,24 @@ class MainActivity : AppCompatActivity() {
         configureWebView()
         setupMediaSession()
         setupCornerMenu()
+        registerBackGuard()
         ensureAudioPermission()
 
         webView.loadUrl(prefs.startUrl)
-        maybeStartLockTask()
+        syncKioskLockState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyImmersiveMode()
+        syncKioskLockState()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val urlChanged = applyLaunchIntentExtras(intent)
+        syncKioskLockState()
         if (urlChanged && ::webView.isInitialized) {
             webView.loadUrl(prefs.startUrl)
         }
@@ -94,7 +109,24 @@ class MainActivity : AppCompatActivity() {
         launchIntent.getStringExtra("table_id")?.trim()?.takeIf { it.isNotEmpty() }?.let { newTable ->
             prefs.tableId = newTable
         }
+        launchIntent.getStringExtra("staff_pin")?.trim()?.takeIf { it.isNotEmpty() }?.let { newPin ->
+            prefs.staffPin = newPin
+        }
+        if (launchIntent.hasExtra("lock_task")) {
+            prefs.lockTaskEnabled = launchIntent.getBooleanExtra("lock_task", true)
+        }
         return urlChanged
+    }
+
+    private fun registerBackGuard() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (::webView.isInitialized && webView.canGoBack()) {
+                    webView.goBack()
+                }
+                // Consume back so guests cannot navigate out of Restophone Kiosk
+            }
+        })
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -224,9 +256,34 @@ class MainActivity : AppCompatActivity() {
             cornerTapCount++
             if (cornerTapCount >= 5) {
                 cornerTapCount = 0
-                showStaffMenu()
+                promptStaffPinThenOpenMenu()
             }
         }
+    }
+
+    fun promptStaffPinThenOpenMenu() {
+        if (isFinishing || isDestroyed) return
+        val pinInput = EditText(this).apply {
+            hint = "Enter Staff PIN"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val wrapper = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+            addView(pinInput)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Staff Access")
+            .setView(wrapper)
+            .setPositiveButton("Unlock") { _, _ ->
+                if (pinInput.text.toString().trim() == prefs.staffPin) {
+                    showStaffMenu()
+                } else {
+                    Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     fun showStaffMenu() {
@@ -239,11 +296,18 @@ class MainActivity : AppCompatActivity() {
         val tableInput = EditText(this).apply { setText(prefs.tableId) }
         val urlLabel = TextView(this).apply { text = "Start URL" }
         val urlInput = EditText(this).apply { setText(prefs.startUrl) }
+        val pinLabel = TextView(this).apply { text = "Staff PIN" }
+        val pinInput = EditText(this).apply {
+            setText(prefs.staffPin)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
 
         container.addView(tableLabel)
         container.addView(tableInput)
         container.addView(urlLabel)
         container.addView(urlInput)
+        container.addView(pinLabel)
+        container.addView(pinInput)
 
         AlertDialog.Builder(this)
             .setTitle("Restophone Staff Menu")
@@ -251,6 +315,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("Save & Reload") { _, _ ->
                 prefs.tableId = tableInput.text.toString()
                 prefs.startUrl = urlInput.text.toString()
+                prefs.staffPin = pinInput.text.toString()
                 webView.loadUrl(prefs.startUrl)
             }
             .setNeutralButton("Test Loud Ring") { _, _ ->
@@ -263,21 +328,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showQuickActionsDialog() {
-        val items = arrayOf("Stop Ring", "Reload Page", "Exit App")
+        val items = arrayOf(
+            "Stop Ring",
+            "Reload Page",
+            "Unlock Kiosk & Open Android Settings",
+            "Re-Lock Kiosk Mode"
+        )
         AlertDialog.Builder(this)
             .setTitle("Restophone Actions")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> audioController.stopRing()
                     1 -> webView.reload()
-                    2 -> {
-                        audioController.release()
-                        try { stopLockTask() } catch (_: Exception) {}
-                        finish()
+                    2 -> unlockKioskAndOpenSettings()
+                    3 -> {
+                        prefs.lockTaskEnabled = true
+                        syncKioskLockState()
                     }
                 }
             }
             .show()
+    }
+
+    private fun unlockKioskAndOpenSettings() {
+        prefs.lockTaskEnabled = false
+        disableDeviceOwnerKioskPolicies()
+        startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun ensureAudioPermission() {
@@ -288,15 +364,65 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun maybeStartLockTask() {
-        if (!prefs.lockTaskEnabled) return
+    private fun syncKioskLockState() {
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        if (dpm.isDeviceOwnerApp(packageName)) {
-            dpm.setLockTaskPackages(
-                android.content.ComponentName(this, KioskDeviceAdminReceiver::class.java),
-                arrayOf(packageName)
+        if (!dpm.isDeviceOwnerApp(packageName)) {
+            Log.i(TAG, "Not Device Owner; Lock Task Mode inactive")
+            return
+        }
+        if (prefs.lockTaskEnabled) {
+            applyDeviceOwnerKioskPolicies(dpm)
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) {
+                try {
+                    startLockTask()
+                } catch (e: Exception) {
+                    Log.w(TAG, "startLockTask failed: ${e.message}")
+                }
+            }
+        } else {
+            disableDeviceOwnerKioskPolicies(dpm)
+        }
+    }
+
+    private fun applyDeviceOwnerKioskPolicies(dpm: DevicePolicyManager) {
+        val admin = ComponentName(this, KioskDeviceAdminReceiver::class.java)
+        try {
+            dpm.setLockTaskPackages(admin, arrayOf(packageName))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+            }
+            val homeFilter = IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            dpm.addPersistentPreferredActivity(
+                admin,
+                homeFilter,
+                ComponentName(this, MainActivity::class.java)
             )
-            startLockTask()
+            dpm.setKeyguardDisabled(admin, true)
+            dpm.setStatusBarDisabled(admin, true)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to apply Device Owner policies: ${e.message}")
+        }
+    }
+
+    private fun disableDeviceOwnerKioskPolicies(
+        dpm: DevicePolicyManager = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+    ) {
+        try {
+            stopLockTask()
+        } catch (_: Exception) {
+        }
+        if (!dpm.isDeviceOwnerApp(packageName)) return
+        val admin = ComponentName(this, KioskDeviceAdminReceiver::class.java)
+        try {
+            dpm.setStatusBarDisabled(admin, false)
+            dpm.setKeyguardDisabled(admin, false)
+            dpm.clearPackagePersistentPreferredActivities(admin, packageName)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to clear Device Owner policies: ${e.message}")
         }
     }
 
