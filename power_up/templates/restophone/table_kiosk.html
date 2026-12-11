@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>{{ venue.effective_title }} · Restophone — {{ table.label }}</title>
+  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}" />
+</head>
+<body class="brand-{{ venue.branding }}">
+  <div id="ringOverlay" class="overlay">
+    <h1 id="ringTitle">📞 Incoming Call</h1>
+    <p id="ringSub">Press the red handset button or tap Answer</p>
+    <div class="overlay-actions">
+      <button id="answerBtn" type="button" class="green">✅ Answer</button>
+      <button id="declineBtn" type="button" class="secondary">❌ Decline</button>
+    </div>
+  </div>
+
+  <div id="activeOverlay" class="overlay">
+    <h1 id="activeTitle">Connected</h1>
+    <p id="activeSub">Speak into the handset</p>
+    <div id="callTimer" class="call-timer">00:00</div>
+    <div class="overlay-actions">
+      <button id="hangupBtn" type="button" class="danger">🔴 Hang Up</button>
+    </div>
+  </div>
+
+  <div id="icebreakerOverlay" class="overlay">
+    <h1 style="font-size:1.5rem;">💬 Send an Icebreaker</h1>
+    <p id="icebreakerTargetLabel">Pick a prompt</p>
+    <div id="icebreakerChoices" class="icebreaker-list"></div>
+    <div style="margin-top:16px;">
+      <button id="icebreakerCloseBtn" type="button" class="secondary">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark">☎</div>
+        <div>
+          <div class="brand-title">{{ venue.effective_title }} · Restophone</div>
+          <div class="brand-sub">You are <strong>{{ table.label }}</strong> · {{ venue.subtitle }}</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="wsPill" class="pill warn">○ Connecting...</span>
+        <span id="handsetPill" class="pill warn">☎ Checking handset...</span>
+        <button id="dndBtn" type="button" class="secondary sm">🔔 DND: OFF</button>
+        <button id="safetyBtn" type="button" class="secondary sm">🛟 Help / Host</button>
+      </div>
+    </header>
+
+    <div id="pausedBanner" class="banner paused hidden">
+      ⏸ Calls are paused for a host announcement.
+    </div>
+    <div id="venueBanner" class="banner hidden"></div>
+
+    <section class="card">
+      <h2 class="section-title">Tables in the Room</h2>
+      <div id="tableGrid" class="table-grid"></div>
+    </section>
+  </main>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+  {{ config|json_script:"restophone-config" }}
+  <script src="{% static 'restophone/kiosk.js' %}" defer></script>
+</body>
+</html>

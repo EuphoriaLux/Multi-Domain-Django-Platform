@@ -32,6 +32,8 @@ urlpatterns = base_patterns + [
     # Atmos - QR bar ordering prototype (language-neutral, spec §2.1: a
     # table's printed QR must not be locked to one language)
     path("atmos/", include("power_up.atmos.urls")),
+    # Restophone - Table-to-table WebRTC phones (language-neutral token URLs)
+    path("restophone/", include("power_up.restophone.urls")),
     # Pixel War JSON API (language-neutral) + legacy alias redirects
     path("pixel-war/api/", include("power_up.pixel_war.api_urls")),
     path("pixelwar/", RedirectView.as_view(url="/pixel-war/", permanent=True)),
