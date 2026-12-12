@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("crush_lu", "0316_event_type_banner"),
+        ("crush_lu", "0317_ensure_site_rows"),
         ("hub", "0016_whatsapp_business_phone_number_id"),
     ]
 
