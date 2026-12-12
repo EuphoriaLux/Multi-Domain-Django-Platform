@@ -1,0 +1,55 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Host Console — {{ venue.name }}</title>
+  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}" />
+</head>
+<body class="brand-{{ venue.branding }}">
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark">☎</div>
+        <div>
+          <div class="brand-title">{{ venue.effective_title }} · Host Console</div>
+          <div class="brand-sub">{{ venue.name }} (<code>{{ venue.slug }}</code>)</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="hostWsPill" class="pill warn">○ Connecting...</span>
+        <button id="liveToggleBtn" type="button" class="amber">⏸ Pause All Calls</button>
+        <a class="btn secondary sm" href="{% url 'restophone:host_home' %}">All Venues</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 class="section-title">Room Announcement Banner</h2>
+      <div class="input-row">
+        <input id="broadcastInput" type="text" maxlength="240" placeholder="e.g. Round 2 — call someone new!" />
+        <button id="broadcastSaveBtn" type="button">Send Banner</button>
+        <button id="broadcastClearBtn" type="button" class="secondary">Clear</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Active Calls</h2>
+      <div id="activeCallsList"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Safety &amp; Help Alerts</h2>
+      <div id="alertsList"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Table Fleet &amp; Telemetry</h2>
+      <div id="hostTableGrid" class="table-grid"></div>
+    </section>
+  </main>
+
+  {{ config|json_script:"restophone-host-config" }}
+  <script src="{% static 'restophone/host.js' %}" defer></script>
+</body>
+</html>

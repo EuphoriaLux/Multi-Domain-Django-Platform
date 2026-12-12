@@ -42,6 +42,9 @@ from azureproject.domains import get_redirect_target  # noqa: E402
 from azureproject.host_validation import validate_production_request_host  # noqa: E402
 from crush_lu.playground_asgi import PlaygroundFreshnessASGIMiddleware  # noqa: E402
 from crush_lu.routing import websocket_urlpatterns  # noqa: E402
+from power_up.restophone.routing import (  # noqa: E402
+    websocket_urlpatterns as restophone_ws_urlpatterns,
+)
 
 logger = logging.getLogger("azureproject.asgi")
 
@@ -236,7 +239,9 @@ _http_app = StaticFilesASGI(django_asgi_app)
 # the staging side of the coach sign-in is configured).
 _websocket_app = AllowedHostsOriginValidator(
     AuthMiddlewareStack(
-        PlaygroundFreshnessASGIMiddleware(URLRouter(websocket_urlpatterns))
+        PlaygroundFreshnessASGIMiddleware(
+            URLRouter(websocket_urlpatterns + restophone_ws_urlpatterns)
+        )
     )
 )
 

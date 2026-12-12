@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{{ venue.effective_title }} · Restophone — {{ table.label }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..700&display=swap" />
+  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}?v=4" />
+</head>
+<body class="brand-{{ venue.branding }}">
+  <!-- Native modal dialogs (top layer, accessible, scroll-contained) -->
+  <dialog id="ringDialog" class="call-dialog" closedby="none" aria-labelledby="ringTitle">
+    <div class="dialog-body">
+      <div class="ring-emblem" aria-hidden="true">☎</div>
+      <p class="dialog-eyebrow" id="ringEyebrow">Incoming Call</p>
+      <h1 id="ringTitle">Table</h1>
+      <p id="ringSub" class="dialog-sub">Pick up the red handset &amp; press the button</p>
+      <div class="dialog-actions">
+        <button id="answerBtn" type="button" class="btn-answer" autofocus>Answer Call</button>
+        <button id="declineBtn" type="button" class="btn-decline">Not Now</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="activeDialog" class="call-dialog is-active-call" closedby="none" aria-labelledby="activeTitle">
+    <div class="dialog-body">
+      <div class="voice-wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p class="dialog-eyebrow">Connected</p>
+      <h1 id="activeTitle">Table</h1>
+      <p id="activeSub" class="dialog-sub">Speak into the red handset</p>
+      <div id="callTimer" class="call-timer">00:00</div>
+      <p class="dialog-hint">Press the handset button or tap below to hang up</p>
+      <div class="dialog-actions">
+        <button id="hangupBtn" type="button" class="btn-hangup">Hang Up</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="icebreakerDialog" class="sheet-dialog" closedby="any" aria-labelledby="icebreakerHeading">
+    <div class="dialog-body">
+      <p class="dialog-eyebrow">Send a Spark</p>
+      <h1 id="icebreakerHeading">Break the Ice</h1>
+      <p id="icebreakerTargetLabel" class="dialog-sub">Pick a prompt</p>
+      <div id="icebreakerChoices" class="icebreaker-list"></div>
+      <div class="dialog-actions">
+        <button id="icebreakerCloseBtn" type="button" class="secondary" autofocus>Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        {% if venue.branding == "crush" %}
+          <img
+            class="brand-logo"
+            src="{% static 'crush_lu/icons/ios/180.png' %}"
+            alt="Crush.lu"
+            width="44"
+            height="44"
+          />
+        {% else %}
+          <div class="brand-mark" aria-hidden="true">☎</div>
+        {% endif %}
+        <div class="brand-copy">
+          <div class="brand-title">{{ venue.effective_title }} · Restophone</div>
+          <div class="brand-sub">{{ venue.name }}</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span id="wsPill" class="pill is-calm">Connecting...</span>
+        <span id="handsetPill" class="pill is-calm">Checking handset...</span>
+        <button id="dndBtn" type="button" class="secondary sm">Quiet Mode: OFF</button>
+        <button id="safetyBtn" type="button" class="secondary sm">Host Help</button>
+      </div>
+    </header>
+
+    <section class="card hero-table">
+      <div class="hero-main">
+        <span class="hero-eyebrow">You are seated at</span>
+        <h1 class="hero-label">{{ table.label }}</h1>
+        <p class="hero-subtitle">{{ venue.subtitle }}</p>
+      </div>
+      <div class="hero-meta">
+        <span id="roomSummary" class="room-summary">Connecting to the room...</span>
+      </div>
+    </section>
+
+    <div id="pausedBanner" class="banner paused hidden">
+      Calls are paused right now for a host announcement.
+    </div>
+    <div id="venueBanner" class="banner hidden"></div>
+
+    <section class="card room-section">
+      <div class="room-header">
+        <h2 class="section-title">Tables in the Room</h2>
+        <span class="room-tip">Lift the red handset or tap Ring Table to say hi</span>
+      </div>
+      <div id="tableGrid" class="table-grid"></div>
+    </section>
+  </main>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+  {{ config|json_script:"restophone-config" }}
+  <script src="{% static 'restophone/kiosk.js' %}?v=3" defer></script>
+</body>
+</html>
