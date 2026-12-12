@@ -413,7 +413,7 @@ def create_crush_profile_on_login(sender, request, user, **kwargs):
     even if they don't complete the full profile creation form.
 
     This does NOT create profiles for logins on other domains (powerup.lu,
-    vinsdelux.com, delegations.lu).
+    arborist.lu, ...).
     """
     if not request:
         return
@@ -432,13 +432,6 @@ def create_crush_profile_on_login(sender, request, user, **kwargs):
     if host not in CRUSH_LU_DOMAINS:
         logger.debug(
             f"Skipping CrushProfile creation for non-Crush domain login: {host}"
-        )
-        return
-
-    # Skip delegations.lu domain - they have their own profile system
-    if "delegations.lu" in host:
-        logger.debug(
-            f"Skipping CrushProfile creation for delegations.lu domain: {host}"
         )
         return
 

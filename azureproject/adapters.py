@@ -182,35 +182,17 @@ def _is_crush_domain(request):
     )
 
 
-def _serves_delegations(request):
-    """True on every host routed to the delegations app, including the
-    test.delegations.lu alias and delegation.localhost."""
-    mapped = _get_mapped_domain(request)
-    if not mapped:
-        return False
-    config = get_domain_config(mapped)
-    return config is not None and config["app"] == "delegations"
-
-
-def _is_delegation_domain(request):
-    """Check if request is from delegations.lu (or its test.delegations.lu /
-    delegation.localhost aliases, #1116)."""
-    return _serves_delegations(request)
-
-
 # Domains where a visitor may create their own account.
 #
-# Signup is CLOSED by default. `base_patterns` mounts allauth on all nine
-# domains, so every platform exposes /accounts/signup/ whether or not signup
+# Signup is CLOSED by default. `base_patterns` mounts allauth on every
+# domain, so every platform exposes /accounts/signup/ whether or not signup
 # is a feature there -- the unmaintained brochure sites (entreprinder,
-# vinsdelux, tableau, arborist) were collecting bot registrations, and
+# arborist) were collecting bot registrations, and
 # power-up/portal accounts are staff-created. Add a domain here only when
 # self-service registration is a deliberate product decision.
 FORM_SIGNUP_DOMAINS = frozenset({"crush.lu", "localhost", "127.0.0.1"})
 
-# delegations.lu has no signup form (see MultiDomainAccountAdapter below) but
-# does onboard through Microsoft OAuth, so social signup stays open for it.
-SOCIAL_SIGNUP_DOMAINS = FORM_SIGNUP_DOMAINS | {"delegations.lu"}
+SOCIAL_SIGNUP_DOMAINS = FORM_SIGNUP_DOMAINS
 
 
 def _domain_allows_signup(request, allowed_domains):
@@ -517,9 +499,7 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         Control OAuth signup per domain.
 
-        Overrides the AccountAdapter's gate for social logins so delegations.lu
-        can onboard via Microsoft OAuth while its signup form stays disabled.
-        Existing users are unaffected: allauth links a social login to an
+        Overrides the AccountAdapter's gate for social logins. Existing users are unaffected: allauth links a social login to an
         account with a matching verified email rather than creating one, and
         that path never consults this hook.
         """
@@ -610,9 +590,7 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def get_signup_redirect_url(self, request):
         """Redirect to appropriate page after social signup based on domain."""
-        if _is_delegation_domain(request):
-            return "/dashboard/"
-        elif _is_crush_domain(request):
+        if _is_crush_domain(request):
             # Check for pending gift to claim (highest priority)
             pending_gift_code = request.session.get("pending_gift_code")
             if pending_gift_code:
@@ -668,8 +646,6 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
                 except Exception:
                     pass
             return "/id/account/?sub=settings"
-        elif _is_delegation_domain(request):
-            return "/profile/"
         else:
             # Default to Allauth's connections page for other domains
             from django.urls import reverse
@@ -900,20 +876,6 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
         if response is not None:
             return response
         signal_kwargs = kwargs.get("signal_kwargs") or {}
-        if request is not None and _serves_delegations(request):
-            # delegations.lu is Microsoft-only: access rests on the tenant
-            # checks of a Microsoft login, so a password, code or reset login
-            # by an account that also has a usable password would skip them.
-            sociallogin = signal_kwargs.get("sociallogin")
-            if sociallogin is None or sociallogin.account.provider != "microsoft":
-                logger.warning(
-                    "Refused a non-Microsoft login on %s for user %s",
-                    request.get_host(),
-                    user.pk,
-                )
-                return HttpResponseForbidden(
-                    "Delegations.lu only accepts Microsoft sign-in."
-                )
         if (
             request is not None
             and signal_kwargs.get("sociallogin") is not None
@@ -1029,25 +991,7 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
 
     def get_login_redirect_url(self, request):
         """Redirect to appropriate dashboard after login based on domain."""
-        if _is_delegation_domain(request):
-            # Delegation domain: route based on profile status
-            from delegations.models import DelegationProfile
-
-            try:
-                profile = request.user.delegation_profile
-                if profile.is_approved:
-                    return "/dashboard/"
-                elif profile.manually_blocked or profile.status == "rejected":
-                    return "/access-denied/"
-                elif profile.status == "pending":
-                    return "/pending-approval/"
-                elif profile.status == "no_company":
-                    return "/no-company/"
-            except DelegationProfile.DoesNotExist:
-                pass
-            return "/dashboard/"
-
-        elif _is_crush_domain(request):
+        if _is_crush_domain(request):
             # Check for pending gift to claim (highest priority)
             pending_gift_code = request.session.get("pending_gift_code")
             if pending_gift_code:
@@ -1076,9 +1020,7 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
 
     def get_signup_redirect_url(self, request):
         """Redirect to appropriate page after signup based on domain."""
-        if _is_delegation_domain(request):
-            return "/dashboard/"
-        elif _is_crush_domain(request):
+        if _is_crush_domain(request):
             # Check for pending gift to claim (highest priority)
             pending_gift_code = request.session.get("pending_gift_code")
             if pending_gift_code:
@@ -1089,19 +1031,13 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
 
     def get_logout_redirect_url(self, request):
         """Redirect to home page after logout."""
-        if _is_delegation_domain(request):
-            return "/"
-        elif _is_crush_domain(request):
-            return "/"
         return "/"
 
     def is_open_for_signup(self, request):
         """
         Control signup availability per domain.
 
-        Closed unless the domain is in FORM_SIGNUP_DOMAINS. delegations.lu is
-        excluded deliberately -- it onboards through Microsoft OAuth, which is
-        gated by MultiDomainSocialAccountAdapter.is_open_for_signup instead.
+        Closed unless the domain is in FORM_SIGNUP_DOMAINS.
         """
         return _domain_allows_signup(request, FORM_SIGNUP_DOMAINS)
 
@@ -1112,8 +1048,7 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
         """
         if _is_crush_domain(request):
             return "/login/"
-        # Default Allauth login URL for other domains (including delegations.lu,
-        # which mounts /accounts/login/ with account/login_delegation.html).
+        # Default Allauth login URL for other domains.
         return "/accounts/login/"
 
     def get_email_verification_redirect_url(self, email_address):

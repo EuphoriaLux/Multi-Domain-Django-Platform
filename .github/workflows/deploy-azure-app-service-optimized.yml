@@ -81,14 +81,13 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: built-css
-          # All four platform bundles from `build:css:all`. The common ancestor
+          # All three platform bundles from `build:css:all`. The common ancestor
           # is the repo root, so the download restores each file in place.
           path: |
             crush_lu/static/crush_lu/css/tailwind.css
             crush_lu/static/crush_lu/css/journey.css
             crush_lu/static/crush_lu/css/marketing.css
             power_up/static/power_up/css/tailwind.css
-            tableau/static/tableau/css/tailwind.css
             arborist/static/arborist/css/tailwind.css
             crush_lu/static/crush_lu/js/alpine/core.min.js
             crush_lu/static/crush_lu/js/alpine/core.min.js.map
@@ -132,7 +131,6 @@ jobs:
                 crush_lu/static/crush_lu/css/journey.css \
                 crush_lu/static/crush_lu/css/marketing.css \
                 power_up/static/power_up/css/tailwind.css \
-                tableau/static/tableau/css/tailwind.css \
                 arborist/static/arborist/css/tailwind.css \
                 crush_lu/static/crush_lu/js/alpine/core.min.js \
                 crush_lu/static/crush_lu/js/alpine/core.min.js.map \
@@ -159,7 +157,6 @@ jobs:
                    crush_lu/static/crush_lu/css/journey.css \
                    crush_lu/static/crush_lu/css/marketing.css \
                    power_up/static/power_up/css/tailwind.css \
-                   tableau/static/tableau/css/tailwind.css \
                    arborist/static/arborist/css/tailwind.css \
                    crush_lu/static/crush_lu/js/alpine/core.min.js \
                    crush_lu/static/crush_lu/js/alpine/core.min.js.map \
@@ -248,7 +245,7 @@ jobs:
           # minutes) and, unlike a hand-rolled loop, doesn't sleep after the
           # last failure.
           pids=""
-          for host in test.crush.lu test.powerup.lu test.vinsdelux.com; do
+          for host in test.crush.lu test.powerup.lu test.power-up.lu; do
             (
               if curl -sf -o /dev/null --max-time 10 --retry 59 --retry-delay 10 \
                    --retry-all-errors "https://$host/healthz/"; then
@@ -316,7 +313,7 @@ jobs:
         # That left the smoke test as the first request to exercise all nine
         # urlconfs, paying every domain's cold-start cost inside its own 30s
         # timeout, on a plan that runs one instance near its memory ceiling.
-        # test.delegations.lu is ninth in that list and is exactly where the
+        # test.delegations.lu (since moved off the platform) was ninth in that list and is exactly where the
         # 2026-08-05 `TimeoutError: The read operation timed out` landed —
         # its /healthz/ and /readyz/ had just passed, which told us nothing.
         #
@@ -348,10 +345,7 @@ jobs:
             test.power-up.lu/ \
             test.powerup.lu/ \
             test-portal.powerup.lu/crm/ \
-            test.vinsdelux.com/ \
-            test.tableau.lu/ \
-            test.arborist.lu/ \
-            test.delegations.lu/ ; do
+            test.arborist.lu/ ; do
             code=$(curl -sL -o /dev/null -w '%{http_code} %{time_total}s' \
                      --max-time 60 --retry 2 --retry-delay 5 \
                      --retry-all-errors "https://$target" || echo 000)
@@ -378,7 +372,6 @@ jobs:
           echo "|--------|-------------|" >> $GITHUB_STEP_SUMMARY
           echo "| Crush.lu | https://test.crush.lu |" >> $GITHUB_STEP_SUMMARY
           echo "| PowerUp | https://test.powerup.lu |" >> $GITHUB_STEP_SUMMARY
-          echo "| VinsDelux | https://test.vinsdelux.com |" >> $GITHUB_STEP_SUMMARY
           echo "| Entreprinder | https://test.entreprinder.lu |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Swap to production manually in Azure Portal when ready.**" >> $GITHUB_STEP_SUMMARY

@@ -17,8 +17,6 @@ from urllib.parse import urlparse
 # these, so a new GA4 property must be listed here as well.
 GA4_MEASUREMENT_ID_ENV_VARS = (
     "GA4_CRUSH_LU",
-    "GA4_DELEGATIONS",
-    "GA4_VINSDELUX",
     "GA4_POWERUP",
     "GA4_ARBORIST",
 )
@@ -34,12 +32,9 @@ def analytics_ids(request):
 
     Environment Variables:
         GA4_CRUSH_LU: Google Analytics 4 Measurement ID for crush.lu
-        GA4_DELEGATIONS: Google Analytics 4 Measurement ID for delegations.lu
-        GA4_VINSDELUX: Google Analytics 4 Measurement ID for vinsdelux.com
         GA4_POWERUP: Google Analytics 4 Measurement ID for powerup.lu/entreprinder
         GA4_ARBORIST: Google Analytics 4 Measurement ID for arborist.lu
         FB_PIXEL_CRUSH_LU: Facebook Pixel ID for crush.lu
-        FB_PIXEL_DELEGATIONS: Facebook Pixel ID for delegations.lu
         APPLICATIONINSIGHTS_CONNECTION_STRING: Azure App Insights connection string
 
     Returns:
@@ -66,15 +61,6 @@ def analytics_ids(request):
         # Crush.lu dating platform
         context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = os.getenv("GA4_CRUSH_LU")
         context["FACEBOOK_PIXEL_ID"] = os.getenv("FB_PIXEL_CRUSH_LU")
-
-    elif parsed_host == "delegations.lu" or parsed_host == "www.delegations.lu":
-        # Delegations.lu - separate domain with its own analytics
-        context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = os.getenv("GA4_DELEGATIONS")
-        context["FACEBOOK_PIXEL_ID"] = os.getenv("FB_PIXEL_DELEGATIONS")
-
-    elif parsed_host == "vinsdelux.com" or parsed_host == "www.vinsdelux.com":
-        # VinsDelux wine platform
-        context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = os.getenv("GA4_VINSDELUX")
 
     elif parsed_host == "arborist.lu" or parsed_host == "www.arborist.lu":
         # Arborist Tom Aakrann tree care services
