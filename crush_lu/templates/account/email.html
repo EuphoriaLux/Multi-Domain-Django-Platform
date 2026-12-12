@@ -1,8 +1,6 @@
 {# Domain-aware router, see account/password_reset.html. crush.lu itself #}
 {# redirects /accounts/email/ to its settings page (urls_crush.py). #}
-{% if request.urlconf == 'azureproject.urls_entreprinder' %}
-{% include "account/email_entreprinder.html" %}
-{% elif request.urlconf == 'azureproject.urls_crush' %}
+{% if request.urlconf == 'azureproject.urls_crush' %}
 {% include "account/email_crush.html" %}
 {% else %}
 {% include "account/email_neutral.html" %}

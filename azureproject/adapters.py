@@ -186,8 +186,7 @@ def _is_crush_domain(request):
 #
 # Signup is CLOSED by default. `base_patterns` mounts allauth on every
 # domain, so every platform exposes /accounts/signup/ whether or not signup
-# is a feature there -- the unmaintained brochure sites (entreprinder,
-# arborist) were collecting bot registrations, and
+# is a feature there -- the unmaintained brochure sites (arborist) were collecting bot registrations, and
 # power-up/portal accounts are staff-created. Add a domain here only when
 # self-service registration is a deliberate product decision.
 FORM_SIGNUP_DOMAINS = frozenset({"crush.lu", "localhost", "127.0.0.1"})

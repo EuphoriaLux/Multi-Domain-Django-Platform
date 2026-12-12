@@ -341,7 +341,6 @@ jobs:
           # list. Wall time is seconds and nothing gates on it.
           for target in \
             test.crush.lu/ \
-            test.entreprinder.lu/ \
             test.power-up.lu/ \
             test.powerup.lu/ \
             test-portal.powerup.lu/crm/ \
@@ -372,6 +371,5 @@ jobs:
           echo "|--------|-------------|" >> $GITHUB_STEP_SUMMARY
           echo "| Crush.lu | https://test.crush.lu |" >> $GITHUB_STEP_SUMMARY
           echo "| PowerUp | https://test.powerup.lu |" >> $GITHUB_STEP_SUMMARY
-          echo "| Entreprinder | https://test.entreprinder.lu |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Swap to production manually in Azure Portal when ready.**" >> $GITHUB_STEP_SUMMARY

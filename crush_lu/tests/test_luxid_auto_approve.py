@@ -226,7 +226,7 @@ class TestAutoApproveSignalGuards(TestCase):
     def test_guard_non_crush_domain_skips(self):
         crush_signals._thread_local.is_crush_luxid_login = True
         user, profile, submission = _make_user_with_pending_profile()
-        request = _make_request(host="entreprinder.lu")
+        request = _make_request(host="power-up.lu")
         sl = _make_sociallogin(user, provider="luxid")
         social_account_added.send(sender=SocialAccount, request=request, sociallogin=sl)
         self._assert_not_approved(submission)
@@ -420,7 +420,7 @@ class TestGetConnectRedirectUrl(TestCase):
 
     def test_non_crush_domain_does_not_go_to_profile_submitted(self):
         """Non-crush domains fall through to allauth's default connections page."""
-        request = _make_request(host="entreprinder.lu")
+        request = _make_request(host="power-up.lu")
         sa = _make_social_account(self.user, provider="luxid")
         url = self.adapter.get_connect_redirect_url(request, sa)
         self.assertNotEqual(url, "/id/verify/")
