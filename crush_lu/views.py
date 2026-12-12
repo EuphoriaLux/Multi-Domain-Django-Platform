@@ -48,6 +48,7 @@ from .coach_notifications import (
 )
 from .utils.i18n import is_valid_language
 from .services.premium_coach_contact import premium_coach_whatsapp
+from .services.call_invites import member_invite
 
 # =============================================================================
 # Re-export all views from split modules so urls.py continues to work
@@ -669,6 +670,11 @@ def dashboard(request):
         context = {
             "profile": profile,
             "submission": latest_submission,
+            "call_invite": (
+                member_invite(request.user, submission=latest_submission)
+                if latest_submission
+                else None
+            ),
             "coach": coach,
             # Premium: WhatsApp link to the coach the member chose (their Crush
             # number, else the main number). Rendered next to that coach only.
@@ -1714,6 +1720,7 @@ def _edit_sub_account_notifications(request, profile):
     """
     import json
     from .models import EmailPreference, PushSubscription
+    from .services.coach_whatsapp import welcome_enabled
 
     def get_device_type(device_name):
         mobile_devices = ["Android Chrome", "iPhone Safari"]
@@ -1785,6 +1792,7 @@ def _edit_sub_account_notifications(request, profile):
         "profile": profile,
         "section": "account",
         "email_prefs": email_prefs,
+        "whatsapp_welcome_available": welcome_enabled(),
         "push_subscriptions": push_subscriptions,
         "push_subscriptions_json": push_subscriptions_json,
         "is_coach": is_coach,
@@ -2467,6 +2475,9 @@ def profile_submitted(request):
         "hybrid_user_state": hybrid_user_state,
         "recontact_days_remaining": recontact_days_remaining,
         "has_booking_token": has_booking_token,
+        "call_invite": (
+            member_invite(request.user, submission=submission) if submission else None
+        ),
         **_verification_path_context(profile, request.user),
         # A third way to get verified: ask a coach for a call (flag-gated).
         "coach_call_available": can_request_coach_call(profile),

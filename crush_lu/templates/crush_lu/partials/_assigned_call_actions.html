@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="flex flex-wrap gap-2">
+    {% if item.kind == 'submission' and item.profile.phone_verified and item.profile.phone_number and item.profile.verification_status != "rejected" and item.profile.verification_status != "verified" %}
+        <a href="{% url 'crush_lu:coach_call' item.profile.pk %}#appointment" class="btn-crush-solid btn-sm">{% if item.invite.state == "booked" %}{% trans "Open call" %}{% elif item.invite.state == "offered" %}{% trans "View invitation" %}{% else %}{% trans "Suggest times" %}{% endif %}</a>
+    {% endif %}
+    <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm">{% trans "Continue" %}</a>
+</div>

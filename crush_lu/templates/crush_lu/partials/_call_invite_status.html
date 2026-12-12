@@ -1,0 +1,21 @@
+{% load i18n tz %}
+{% timezone "Europe/Luxembourg" %}
+{% with state=invite.state %}
+<span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold {% if state == 'booked' %}bg-green-50 text-green-800 dark:bg-green-900/40 dark:text-green-200{% else %}bg-purple-50 text-purple-900 dark:bg-purple-900/40 dark:text-purple-100{% endif %}" data-call-invite-state="{{ state }}">
+    {% include "shared/icons/calendar-check.html" with class="w-4 h-4 shrink-0" %}
+    {% if state == "booked" %}
+        {% trans "Confirmed" %} · {{ invite.slot.start_at|date:"D j M, H:i" }}
+    {% elif state == "offered" %}
+        {% trans "Waiting for a reply" %}
+    {% elif state == "requested" %}
+        {% trans "New times requested" %}
+    {% elif state == "expired" %}
+        {% trans "All proposed times have passed" %}
+    {% elif state == "past" %}
+        {% trans "Call time has passed" %}
+    {% else %}
+        {% trans "Verification call cancelled" %}
+    {% endif %}
+</span>
+{% endwith %}
+{% endtimezone %}

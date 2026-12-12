@@ -2714,6 +2714,59 @@ class ScreeningSlot(models.Model):
             return slot, submission
 
 
+class VerificationCallInvite(models.Model):
+    """Current phone call proposal for one review. Only acceptance books a slot."""
+
+    submission = models.OneToOneField(
+        ProfileSubmission, on_delete=models.CASCADE, related_name="call_invite"
+    )
+    coach = models.ForeignKey(CrushCoach, on_delete=models.CASCADE)
+    revision = models.UUIDField(default=uuid.uuid4, editable=False)
+    status = models.CharField(
+        max_length=12,
+        choices=[(s, s) for s in ("offered", "booked", "requested", "cancelled")],
+    )
+    first = models.DateTimeField()
+    second = models.DateTimeField(null=True, blank=True)
+    third = models.DateTimeField(null=True, blank=True)
+    slot = models.OneToOneField(
+        ScreeningSlot, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    # Keep the initial delivery receipt separate from the most recent prompt.
+    # Only a response to that prompt may progress the conversation.
+    whatsapp_message = models.ForeignKey(
+        "hub.WhatsAppMessage",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
+    whatsapp_prompt = models.ForeignKey(
+        "hub.WhatsAppMessage",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def starts(self):
+        return [t for t in (self.first, self.second, self.third) if t]
+
+    @property
+    def state(self):
+        now = timezone.now()
+        if self.status == "offered" and self.starts[-1] <= now:
+            return "expired"
+        if self.status == "booked":
+            if not self.slot or self.slot.status != "booked":
+                return "cancelled"
+            if self.slot.end_at <= now:
+                return "past"
+        return self.status
+
+
 class CoachSession(models.Model):
     """Track interactions between coaches and users"""
 

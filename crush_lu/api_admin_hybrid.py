@@ -151,6 +151,7 @@ def _sweep_candidates(now, exclude_pks=()):
             review_call_completed=False,
         )
         .exclude(booked_slots__status="booked")
+        .exclude(call_invite__status__in=("offered", "booked", "requested"))
         .exclude(pk__in=list(exclude_pks)),
         now,
     )

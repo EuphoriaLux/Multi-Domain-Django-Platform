@@ -80,6 +80,7 @@ from .services.profile_verification import (
     release_booked_screening_slots,
     transition_unverified_profile,
 )
+from .services.call_invites import has_active_call_invite
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -1719,6 +1720,7 @@ def coach_members(request):
 
 @coach_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def coach_mark_review_call_complete(request, submission_id):
     """Mark screening call as complete during profile review"""
     is_htmx = request.headers.get("HX-Request")
@@ -1727,9 +1729,11 @@ def coach_mark_review_call_complete(request, submission_id):
     # Handle submission not found or not assigned to this coach
     # Use select_related to prefetch profile and user in single query (reduces latency)
     try:
-        submission = ProfileSubmission.objects.select_related(
-            "profile", "profile__user"
-        ).get(id=submission_id, coach=coach)
+        submission = (
+            ProfileSubmission.objects.select_for_update(of=("self",))
+            .select_related("profile", "profile__user")
+            .get(id=submission_id, coach=coach)
+        )
     except ProfileSubmission.DoesNotExist:
         if is_htmx:
             return render(
@@ -2394,6 +2398,19 @@ def coach_offer_self_booking(request, submission_id):
     recovered = False
     try:
         with transaction.atomic():
+            submission = get_object_or_404(
+                ProfileSubmission.objects.select_for_update(),
+                pk=submission_id,
+                coach=coach,
+            )
+            invite = getattr(submission, "call_invite", None)
+            if not submission.is_self_booking_open() or (
+                invite and invite.status in ("offered", "booked", "requested")
+            ):
+                return HttpResponse(
+                    _("Self-booking can no longer be offered for this submission."),
+                    status=409,
+                )
             recovered = mark_fallback_offered(
                 submission,
                 now,
@@ -5341,12 +5358,22 @@ def coach_match_pairs(request):
 
 @coach_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def coach_reassign_submission(request, submission_id):
     """Claim or reassign a profile submission to a different coach"""
     submission = get_object_or_404(
-        ProfileSubmission.objects.select_related("profile__user", "coach"),
+        ProfileSubmission.objects.select_for_update(of=("self",)).select_related(
+            "profile__user", "coach"
+        ),
         id=submission_id,
     )
+    if has_active_call_invite(submission):
+        messages.error(
+            request, _("Cancel the current call invitation before changing coaches.")
+        )
+        return redirect(
+            "crush_lu:coach_member_overview", user_id=submission.profile.user_id
+        )
 
     action = request.POST.get("action")
 
@@ -7326,6 +7353,17 @@ def api_coach_claim_submission(request):
                     "error": str(_("Submission not found or no longer pending")),
                 },
                 status=404,
+            )
+
+        if has_active_call_invite(submission):
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": str(
+                        _("Cancel the current call invitation before changing coaches.")
+                    ),
+                },
+                status=409,
             )
 
         # Re-check capacity inside the lock

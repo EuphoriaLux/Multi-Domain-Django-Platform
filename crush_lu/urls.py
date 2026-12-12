@@ -36,6 +36,7 @@ from . import views_coach_change
 from . import views_video_call
 from . import views_connect_showcase
 from . import views_coach_presentation
+from . import views_call_invites
 from . import views_quiz_config
 from . import views_crush_cache
 from . import views_changelog
@@ -674,6 +675,11 @@ urlpatterns = [
     # to avoid i18n prefix issues with hardcoded JavaScript API paths
     # User dashboard
     path("dashboard/", views.dashboard, name="dashboard"),
+    path(
+        "verification/call/",
+        views_call_invites.member_call,
+        name="verification_call_invite",
+    ),
     # Redirect /profile/ to /dashboard/ (LOGIN_REDIRECT_URL points to /profile/)
     path(
         "profile/",
@@ -1198,6 +1204,11 @@ urlpatterns = [
         "coach/call/<int:profile_id>/",
         views_coach_presentation.coach_call,
         name="coach_call",
+    ),
+    path(
+        "coach/call/<int:profile_id>/invite/",
+        views_call_invites.coach_invite,
+        name="coach_call_invite",
     ),
     path(
         "coach/call/<int:profile_id>/claim/",

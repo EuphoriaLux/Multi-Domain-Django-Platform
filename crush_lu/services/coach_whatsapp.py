@@ -265,6 +265,10 @@ def message_summary(message_type: str, payload: dict, text: str) -> str:
         return _("Reacted %(emoji)s") % {"emoji": body.get("emoji", "")}
     if message_type == "button":
         return body.get("text", "")
+    if message_type == "interactive" and isinstance(body, dict):
+        reply = body.get("button_reply")
+        if isinstance(reply, dict):
+            return reply.get("title", "")
     label = labels.get(message_type, _("Unsupported message"))
     return f"{label}: {caption}" if caption else label
 
@@ -292,6 +296,8 @@ def _outbound_text(msg) -> str:
         return msg.text
     if msg.template_name and msg.template_name == followup_template():
         return _("Follow-up message (template)")
+    if msg.template_name == WELCOME_TEMPLATE:
+        return _("Coach welcome on WhatsApp")
     return msg.template_name
 
 
@@ -495,17 +501,34 @@ def send_reply(coach, conv: Conversation, text: str, sender) -> WhatsAppMessage:
     )
 
 
+WELCOME_TEMPLATE = "crush_coach_welcome"
+
+
+def welcome_enabled() -> bool:
+    # Quick replies only work with a configured, signature-verified webhook.
+    return (
+        getattr(settings, "WHATSAPP_COACH_WELCOME_TEMPLATE", "") == WELCOME_TEMPLATE
+        and bool(getattr(settings, "META_WHATSAPP_APP_SECRET", ""))
+        and meta_settings_ok()
+    )
+
+
 def followup_template() -> str:
     """The approved Utility template a coach writes first with ("" = off)."""
     return getattr(settings, "WHATSAPP_COACH_FOLLOWUP_TEMPLATE", "")
 
 
-def _followup_sent_recently(coach, profile) -> bool:
-    """A follow-up from this coach's number to this member that hasn't failed."""
+def _followup_sent_recently(coach, profile, *, all_coaches=False) -> bool:
+    """A reassignment must not let a second coach send another welcome."""
+    digits = _digits(profile.phone_number)
+    outgoing = (
+        WhatsAppMessage.objects.filter(recipient__in=(digits, f"+{digits}"))
+        if all_coaches
+        else _outbound_for(coach, [digits])
+    )
     return (
-        _outbound_for(coach, [_digits(profile.phone_number)])
-        .filter(
-            template_name=followup_template(),
+        outgoing.filter(
+            template_name__in={followup_template(), WELCOME_TEMPLATE} - {""},
             created_at__gte=timezone.now() - FOLLOWUP_COOLDOWN,
         )
         .exclude(status=WhatsAppMessage.Status.FAILED)
@@ -522,12 +545,18 @@ def followup_status(coach, profile) -> FollowupStatus:
     as off-WhatsApp. A coach without a Crush number gets no reason: the
     button isn't theirs.
     """
+    return _outreach_status(coach, profile, followup_template())
+
+
+def _outreach_status(
+    coach, profile, template, *, check_cooldown=True
+) -> FollowupStatus:
     from crush_lu.models import EmailPreference
     from crush_lu.services.whatsapp import can_send_whatsapp
 
     if not has_inbox(coach):
         return FollowupStatus(False)
-    if not followup_template() or not meta_settings_ok():
+    if not template or not meta_settings_ok():
         return FollowupStatus(
             False, _("Messages from your Crush number aren't switched on yet.")
         )
@@ -548,7 +577,9 @@ def followup_status(coach, profile) -> FollowupStatus:
                 "write to them first on WhatsApp. Call or send an SMS instead."
             ),
         )
-    if _followup_sent_recently(coach, profile):
+    if check_cooldown and _followup_sent_recently(
+        coach, profile, all_coaches=template == WELCOME_TEMPLATE
+    ):
         return FollowupStatus(
             False,
             _(
