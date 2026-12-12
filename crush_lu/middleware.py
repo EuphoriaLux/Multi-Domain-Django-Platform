@@ -424,9 +424,8 @@ class PlaygroundSSOFreshnessMiddleware:
 
         if not sso.consumer_enabled():
             return None
-        # Every host, not only test.crush.lu: other platforms mount the coach
-        # pages too (vinsdelux includes crush_lu.urls), and a session cookie
-        # can be replayed on any host of this app.
+        # Every host, not only test.crush.lu: a session cookie can be
+        # replayed on any host of this app.
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return None

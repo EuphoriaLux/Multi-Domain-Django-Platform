@@ -1,0 +1,20 @@
+{% extends "account/base_neutral.html" %}
+{% load i18n %}
+{# Social signup on every non-Crush host. Self-contained (see base_neutral.html). #}
+
+{% block title %}{% trans "Sign Up" %}{% endblock %}
+
+{% block content %}
+<h1>{% trans "Sign Up" %}</h1>
+{% if form.non_field_errors %}<div class="errors">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+<form method="post" action="{% url 'socialaccount_signup' %}">
+    {% csrf_token %}
+    <label for="{{ form.email.id_for_label }}">{% trans "Email" %}</label>
+    <input type="email" id="{{ form.email.id_for_label }}" name="{{ form.email.name }}" value="{{ form.email.value|default:'' }}" readonly>
+    {% if form.email.errors %}<p class="error">{{ form.email.errors.0 }}</p>{% endif %}
+    {% if redirect_field_value %}
+    <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+    {% endif %}
+    <button type="submit">{% trans "Sign Up" %}</button>
+</form>
+{% endblock %}

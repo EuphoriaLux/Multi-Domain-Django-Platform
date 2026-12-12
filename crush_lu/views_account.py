@@ -809,14 +809,32 @@ ACCOUNT_ERASURE_PURGE_OTHER_APPS = (
     ("hub", "HubRequest", ("user",)),
     ("hub", "HubProfile", ("user",)),
     ("hub", "EventCoachAvailability", ("user",)),
-    ("entreprinder", "EntrepreneurProfile", ("user",)),
-    ("entreprinder", "UserPixelStats", ("user",)),
-    ("entreprinder", "UserPixelCooldown", ("user",)),
-    ("delegations", "DelegationProfile", ("user",)),
+    ("power_up", "UserPixelStats", ("user",)),
+    ("power_up", "UserPixelCooldown", ("user",)),
+)
+# Tables left in the shared database by apps whose code moved to the
+# power-up-platform repo (Oracle server). Django no longer knows these models,
+# so nothing cascades or exports them: they are handled by raw SQL, and only
+# while the table still exists. Remove an entry once its table is dropped.
+# Each entry: (app key in the export, table, user column,
+#              ((child table, column pointing at the parent's id), ...)).
+ACCOUNT_LEGACY_USER_TABLES = (
+    (
+        "delegations",
+        "delegations_delegationprofile",
+        "user_id",
+        (("delegations_accesslog", "profile_id"),),
+    ),
+    (
+        "entreprinder",
+        "entreprinder_entrepreneurprofile",
+        "user_id",
+        (("entreprinder_entrepreneurprofile_skills", "entrepreneurprofile_id"),),
+    ),
 )
 ACCOUNT_ERASURE_ANONYMIZE_OTHER_APPS = (
-    ("entreprinder", "Pixel", "placed_by"),
-    ("entreprinder", "PixelHistory", "placed_by"),
+    ("power_up", "Pixel", "placed_by"),
+    ("power_up", "PixelHistory", "placed_by"),
 )
 # Deliberately NOT handled for other apps (listed in the PR for a decision):
 # hub.SocialPost, hub.WhatsAppMessage (staff-authored business records),
@@ -1572,7 +1590,78 @@ def _purge_other_apps_personal_data(user):
         for app_label, model_name, field in ACCOUNT_ERASURE_ANONYMIZE_OTHER_APPS:
             model = apps.get_model(app_label, model_name)
             model.objects.filter(**{field: user}).update(**{field: None})
+        _purge_legacy_user_tables(user)
         _release_venue_claims(user)
+
+
+def _existing_legacy_user_tables():
+    """ACCOUNT_LEGACY_USER_TABLES entries whose table is still in the DB."""
+    from django.db import connection
+
+    present = set(connection.introspection.table_names())
+    return [entry for entry in ACCOUNT_LEGACY_USER_TABLES if entry[1] in present]
+
+
+def _purge_legacy_user_tables(user):
+    """Delete a member's rows from tables of apps that left this codebase."""
+    from django.db import connection
+
+    qn = connection.ops.quote_name
+    with connection.cursor() as cursor:
+        for _key, table, user_column, children in _existing_legacy_user_tables():
+            for child_table, parent_column in children:
+                cursor.execute(
+                    f"DELETE FROM {qn(child_table)} WHERE {qn(parent_column)} IN "
+                    f"(SELECT id FROM {qn(table)} WHERE {qn(user_column)} = %s)",
+                    [user.pk],
+                )
+            cursor.execute(
+                f"DELETE FROM {qn(table)} WHERE {qn(user_column)} = %s", [user.pk]
+            )
+
+
+def _export_legacy_user_tables(user):
+    """A member's rows in tables of apps that left this codebase, as dicts."""
+    from django.db import connection
+
+    def rows(cursor):
+        columns = [col[0] for col in cursor.description]
+        return [
+            {
+                column: (
+                    value.isoformat()
+                    if hasattr(value, "isoformat")
+                    else (
+                        value
+                        if value is None or isinstance(value, (bool, int, float, str))
+                        else str(value)
+                    )
+                )
+                for column, value in zip(columns, row)
+            }
+            for row in cursor.fetchall()
+        ]
+
+    exported = {}
+    qn = connection.ops.quote_name
+    with connection.cursor() as cursor:
+        for key, table, user_column, children in _existing_legacy_user_tables():
+            cursor.execute(
+                f"SELECT * FROM {qn(table)} WHERE {qn(user_column)} = %s", [user.pk]
+            )
+            parents = rows(cursor)
+            if not parents:
+                continue
+            for parent in parents:
+                for child_table, parent_column in children:
+                    cursor.execute(
+                        f"SELECT * FROM {qn(child_table)} "
+                        f"WHERE {qn(parent_column)} = %s",
+                        [parent["id"]],
+                    )
+                    parent[child_table] = rows(cursor)
+            exported[key] = parents
+    return exported
 
 
 def _release_venue_claims(user):
@@ -1724,7 +1813,7 @@ def delete_full_account(user):
 
     for account in accounts:
         # Then the other platforms' personal data on this account (hub,
-        # entreprinder, delegations): the User row survives, so it never
+        # Pixel War, leftover delegations/entreprinder rows): the User row survives, so it never
         # cascades. A stored-file delete here can fail, so this runs for every
         # account before any User row below is tombstoned: a tombstoned member
         # can no longer sign in to retry.
@@ -3540,8 +3629,6 @@ def _export_account(user):
     from crush_lu.models.crush_connect_questions import MemberGateQuestion
     from crush_lu.models.event_polls import EventPollSuggestion, EventPollVote
     from crush_lu.models.profiles import UserDataConsent
-    from delegations.models import AccessLog, DelegationProfile
-    from entreprinder.models import EntrepreneurProfile
     from hub.models import HubProfile, HubRequest, HubTimelineEvent
 
     data = {
@@ -3649,26 +3736,7 @@ def _export_account(user):
             "phone": hub_profile.phone,
             "created_at": hub_profile.created_at.isoformat(),
         }
-    entrepreneur = EntrepreneurProfile.objects.filter(user=user).first()
-    if entrepreneur is not None:
-        other_platforms["entreprinder"] = {
-            "tagline": entrepreneur.tagline,
-            "bio": entrepreneur.bio,
-            "company": entrepreneur.company,
-            "industry": str(entrepreneur.industry) if entrepreneur.industry else None,
-            "location": entrepreneur.location,
-            "looking_for": entrepreneur.looking_for,
-            "offering": entrepreneur.offering,
-            "website": entrepreneur.website,
-            "linkedin_profile": entrepreneur.linkedin_profile,
-            "years_of_experience": entrepreneur.years_of_experience,
-            "is_mentor": entrepreneur.is_mentor,
-            "is_looking_for_funding": entrepreneur.is_looking_for_funding,
-            "is_investor": entrepreneur.is_investor,
-            "linkedin_photo_url": entrepreneur.linkedin_photo_url,
-            "skills": [skill.name for skill in entrepreneur.skills.all()],
-        }
-    from entreprinder.vibe.models import Pixel, PixelHistory, UserPixelStats
+    from power_up.pixel_war.models import Pixel, PixelHistory, UserPixelStats
 
     pixel_stats = list(
         UserPixelStats.objects.filter(user=user).values(
@@ -3686,7 +3754,7 @@ def _export_account(user):
         .values("canvas_id", "x", "y", "color", "placed_at")
     )
     if pixel_stats or pixel_history or pixels:
-        other_platforms.setdefault("entreprinder", {})["pixel_canvas"] = {
+        other_platforms.setdefault("power_up", {})["pixel_canvas"] = {
             "stats": [
                 {
                     **row,
@@ -3703,37 +3771,8 @@ def _export_account(user):
                 {**row, "placed_at": _iso_or_none(row["placed_at"])} for row in pixels
             ],
         }
-    delegation = DelegationProfile.objects.filter(user=user).first()
-    if delegation is not None:
-        other_platforms["delegations"] = {
-            "company": str(delegation.company) if delegation.company else None,
-            "microsoft_id": delegation.microsoft_id,
-            "microsoft_tenant_id": delegation.microsoft_tenant_id,
-            "department": delegation.department,
-            "job_title": delegation.job_title,
-            "office_location": delegation.office_location,
-            "has_profile_photo": bool(delegation.profile_photo),
-            "role": delegation.role,
-            "status": delegation.status,
-            "created_at": delegation.created_at.isoformat(),
-            "last_login_at": (
-                delegation.last_login_at.isoformat()
-                if delegation.last_login_at
-                else None
-            ),
-            "access_log": [
-                {
-                    "action": log.action,
-                    "details": log.details,
-                    "ip_address": log.ip_address,
-                    "user_agent": log.user_agent,
-                    "created_at": _iso_or_none(log.created_at),
-                }
-                for log in AccessLog.objects.filter(profile=delegation).order_by(
-                    "created_at"
-                )
-            ],
-        }
+    for key, legacy_rows in _export_legacy_user_tables(user).items():
+        other_platforms.setdefault(key, {})["records"] = legacy_rows
     hub_requests = list(HubRequest.objects.filter(user=user).order_by("created_at"))
     if hub_requests:
         other_platforms.setdefault("hub", {})["requests"] = [

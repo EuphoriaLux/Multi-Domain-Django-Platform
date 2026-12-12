@@ -197,8 +197,6 @@ class ExportProfileCompletenessTests(TestCase):
         self.assertEqual(exported["defects"], ["Messy"])
 
     def test_other_platform_profiles_are_exported_without_tokens(self):
-        from delegations.models import DelegationProfile
-        from entreprinder.models import EntrepreneurProfile
         from hub.models import HubProfile
 
         HubProfile.objects.create(
@@ -207,32 +205,35 @@ class ExportProfileCompletenessTests(TestCase):
             primary_contact="Ann",
             phone="+352621000111",
         )
-        EntrepreneurProfile.objects.create(user=self.user, tagline="Hi")
-        DelegationProfile.objects.create(
-            user=self.user,
-            microsoft_id="MS-ID-1",
-            microsoft_tenant_id="TENANT-1",
-            job_title="Dev",
-        )
-        from delegations.models import AccessLog
-
-        AccessLog.objects.create(
-            profile=DelegationProfile.objects.get(user=self.user),
-            action=AccessLog.ACTION_CHOICES[0][0],
-            details="login ok",
-            ip_address="9.9.9.9",
-            user_agent="UA-1",
-        )
         other = self._export()["other_platforms"]
-        log = other["delegations"]["access_log"][0]
-        self.assertEqual(
-            (log["details"], log["ip_address"], log["user_agent"]),
-            ("login ok", "9.9.9.9", "UA-1"),
-        )
         self.assertEqual(other["hub"]["organization"], "Acme")
-        self.assertEqual(other["entreprinder"]["tagline"], "Hi")
-        self.assertEqual(other["delegations"]["microsoft_id"], "MS-ID-1")
-        self.assertEqual(other["delegations"]["job_title"], "Dev")
+
+    def test_leftover_tables_of_moved_apps_are_exported(self):
+        """delegations moved to power-up-platform; its tables can outlive it."""
+        from django.db import connection
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE TABLE delegations_delegationprofile "
+                "(id integer PRIMARY KEY, user_id integer, job_title varchar(100))"
+            )
+            cursor.execute(
+                "CREATE TABLE delegations_accesslog "
+                "(id integer PRIMARY KEY, profile_id integer, details text)"
+            )
+            cursor.execute(
+                "INSERT INTO delegations_delegationprofile VALUES (7, %s, 'Dev')",
+                [self.user.pk],
+            )
+            cursor.execute(
+                "INSERT INTO delegations_accesslog VALUES (1, 7, 'login ok')"
+            )
+        records = self._export()["other_platforms"]["delegations"]["records"]
+        self.assertEqual(records[0]["job_title"], "Dev")
+        self.assertEqual(records[0]["delegations_accesslog"][0]["details"], "login ok")
+
+    def test_missing_leftover_tables_are_skipped(self):
+        self.assertNotIn("delegations", self._export().get("other_platforms", {}))
 
     def test_no_other_platform_key_for_plain_members(self):
         self.assertNotIn("other_platforms", self._export())
@@ -360,10 +361,9 @@ class ExportRegistryCompletenessTests(TestCase):
         self.assertNotIn("unsubscribe_token", self.data["email_preferences"])
         self.assertNotIn("apple_auth_token", self.data["profile"])
 
-    def test_draft_data_hub_requests_timeline_and_skills_are_exported(self):
+    def test_draft_data_hub_requests_and_timeline_are_exported(self):
         from django.utils import timezone
 
-        from entreprinder.models import EntrepreneurProfile, Skill
         from hub.models import HubRequest, HubTimelineEvent
 
         CrushProfile.objects.filter(user=self.user).update(
@@ -375,8 +375,6 @@ class ExportRegistryCompletenessTests(TestCase):
         HubTimelineEvent.objects.create(
             user=self.user, title="Called", body="we spoke", occurred_at=timezone.now()
         )
-        entrepreneur = EntrepreneurProfile.objects.create(user=self.user)
-        entrepreneur.skills.add(Skill.objects.create(name="Welding"))
         data = self._export()
         self.assertEqual(
             data["profile"]["draft_data"], {"bio": "newer bio from autosave"}
@@ -384,14 +382,13 @@ class ExportRegistryCompletenessTests(TestCase):
         hub = data["other_platforms"]["hub"]
         self.assertEqual(hub["requests"][0]["subject"], "Need help")
         self.assertEqual(hub["timeline"][0]["title"], "Called")
-        self.assertEqual(data["other_platforms"]["entreprinder"]["skills"], ["Welding"])
 
 
 class ExportPixelActivityTests(TestCase):
     def test_pixel_canvas_activity_is_exported_without_an_entrepreneur_profile(self):
         from django.utils import timezone
 
-        from entreprinder.vibe.models import (
+        from power_up.pixel_war.models import (
             Pixel,
             PixelCanvas,
             PixelHistory,
@@ -418,7 +415,7 @@ class ExportPixelActivityTests(TestCase):
 
         data = json.loads(export_user_data(request).content)
 
-        pixel = data["other_platforms"]["entreprinder"]["pixel_canvas"]
+        pixel = data["other_platforms"]["power_up"]["pixel_canvas"]
         self.assertEqual(pixel["stats"][0]["total_pixels_placed"], 3)
         self.assertEqual(pixel["placements"][0]["color"], "#FF0000")
         self.assertEqual(

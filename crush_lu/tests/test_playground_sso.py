@@ -680,17 +680,6 @@ class TestFreshness:
         assert not response.get("Location", "").startswith("/coach-playground/")
         assert "_auth_user_id" in client.session
 
-    def test_other_hosts_mounting_coach_pages_are_covered(self, staging):
-        # vinsdelux mounts crush_lu.urls, coach pages included; a replayed
-        # session cookie there must not skip the crush.lu recheck.
-        coach = self._linked_coach()
-        client = Client(HTTP_HOST="test.vinsdelux.com")
-        client.force_login(coach)
-        response = client.get("/crush/coach/dashboard/")
-        assert response.status_code == 302
-        assert response["Location"] == "/"
-        assert "_auth_user_id" not in client.session
-
     def test_nothing_happens_without_sso(self, monkeypatch, settings):
         monkeypatch.setenv("DJANGO_ENV", "staging")
         settings.COACH_PLAYGROUND_SSO_SECRET = ""
@@ -702,10 +691,10 @@ class TestFreshness:
 
 @pytest.mark.parametrize(
     "urlconf,shown",
-    [("azureproject.urls_crush", True), ("azureproject.urls_vinsdelux", False)],
+    [("azureproject.urls_crush", True), ("azureproject.urls_power_up", False)],
 )
 def test_sign_in_block_needs_the_crush_urlconf(staging, urlconf, shown):
-    # vinsdelux mounts crush_lu.urls (and so the shared login page) but not
+    # Other urlconfs serve the shared login page but not
     # the crush.lu-only sign-in route: the block must render nothing there,
     # never raise NoReverseMatch.
     from django.template.loader import render_to_string

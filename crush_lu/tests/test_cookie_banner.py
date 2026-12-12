@@ -181,14 +181,14 @@ class CrushCookieBannerTests(TestCase):
 
 
 class OtherSiteCookieBannerTests(TestCase):
-    """vinsdelux.com stands in for the four non-crush includes."""
+    """arborist.lu stands in for the non-crush includes."""
 
     def setUp(self):
         cache.clear()
-        self.client = Client(HTTP_HOST="vinsdelux.com")
+        self.client = Client(HTTP_HOST="arborist.lu")
 
     def _get(self, **extra):
-        response = self.client.get("/", **extra)
+        response = self.client.get("/", follow=True, **extra)
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
@@ -1545,32 +1545,13 @@ class CookieSettingsTriggerTests(TestCase):
         self.assertIn('data-cookie-settings class="text-purple-600', html)
         self.assertIn("Cookie Settings", html)
 
-    def test_entreprinder_account_pages_carry_the_banner_and_the_trigger(self):
-        """Entreprinder's signup and email-confirmation pages extend their own
-        account base, which carries the gated analytics tags: without the
-        banner there a visitor landing on them could never choose."""
-        # Rendered directly: which URL serves it depends on allauth's template
-        # resolution order (crush_lu's account/ templates shadow this base on
-        # the shared routes), and the base is what those pages inherit.
-        request = RequestFactory().get("/", HTTP_HOST="entreprinder.lu")
-        html = render_to_string("account/base_account.html", {"request": request})
-
-        self.assertIn('id="cookie-consent-banner"', html)
-        self.assertIn("data-cookie-settings", html)
-        self.assertIn("Cookie Settings", html)
-
     def test_every_site_footer_reopens_the_settings(self):
         client = Client()
         client.cookies["cookie_consent"] = (
             '{"essential":true,"analytics":false,"marketing":false}'
         )
-        # delegations.lu is not listed: its landing page is a standalone sign-in
-        # template without the banner (no consent UI at all); the portal pages
-        # behind it extend the base that carries the link.
         for host, path in (
             ("crush.lu", "/en/"),
-            ("vinsdelux.com", "/"),
-            ("entreprinder.lu", "/"),
             ("arborist.lu", "/"),
         ):
             with self.subTest(host=host):

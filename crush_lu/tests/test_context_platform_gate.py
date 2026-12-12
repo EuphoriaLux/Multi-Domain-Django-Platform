@@ -74,7 +74,7 @@ class ContextPlatformGateTests(TestCase):
         self._assert_no_crush_context(request)
 
     def test_other_platform_admin_routes_skip_crush_queries(self):
-        for host in ("power-up.lu", "portal.powerup.lu", "entreprinder.lu"):
+        for host in ("power-up.lu", "portal.powerup.lu", "arborist.lu"):
             with self.subTest(host=host):
                 self._assert_no_crush_context(self._request(host, "/admin/"))
 
@@ -176,10 +176,13 @@ class ContextPlatformGateTests(TestCase):
             self.assertEqual(context["profile"].pk, self.profile.pk)
 
     def test_azure_and_unknown_hosts_follow_production_fallback(self):
+        # PRODUCTION_DEFAULT is crush.lu since the other sites moved away
+        # (entreprinder.lu used to be the fallback).
         for host in ("platform.azurewebsites.net", "unknown.example"):
-            with self.subTest(host=host):
-                self._assert_no_crush_context(self._request(host))
-                self._assert_no_crush_context(self._request(host, routed=False))
+            for routed in (True, False):
+                with self.subTest(host=host, routed=routed):
+                    context = crush_user_context(self._request(host, routed=routed))
+                    self.assertEqual(context["profile"].pk, self.profile.pk)
 
     def test_crush_anonymous_flags_remain_available_without_user_queries(self):
         request = self._request()

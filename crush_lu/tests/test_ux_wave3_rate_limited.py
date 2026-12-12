@@ -358,10 +358,8 @@ class PasswordResetRateLimitOtherHostsTests(TestCase):
 
     def test_fourth_attempt_on_non_crush_host_stays_a_429(self):
         for host in (
-            "entreprinder.lu",
             "power-up.lu",
             "arborist.lu",
-            "delegations.lu",
             "portal.powerup.lu",
         ):
             with self.subTest(host=host):

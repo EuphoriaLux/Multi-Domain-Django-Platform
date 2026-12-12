@@ -447,10 +447,7 @@ def test_interstitial_is_styled_and_preserves_next(crush_client, google_user):
         ("127.0.0.1:8000", True),
         # Other platforms render the standalone page: their URLconfs do not
         # expose the Crush URLs that crush_lu/base.html reverses.
-        ("entreprinder.lu", False),
-        ("delegations.lu", False),
         ("power-up.lu", False),
-        ("vinsdelux.com", False),
         ("portal.localhost:8000", False),
     ],
 )
@@ -462,10 +459,7 @@ def test_interstitial_template_routes_by_host(
         "www.crush.lu",
         "test.crush.lu",
         "crush.localhost",
-        "entreprinder.lu",
-        "delegations.lu",
         "power-up.lu",
-        "vinsdelux.com",
         "portal.localhost",
     ]
     client.defaults["HTTP_HOST"] = host
