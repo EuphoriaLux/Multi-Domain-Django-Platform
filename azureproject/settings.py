@@ -1126,6 +1126,9 @@ WHATSAPP_CONNECT_REQUEST_TEMPLATE = os.environ.get(
 WHATSAPP_COACH_FOLLOWUP_TEMPLATE = os.environ.get(
     "WHATSAPP_COACH_FOLLOWUP_TEMPLATE", ""
 )
+# Off until Meta confirms eligibility for verification support and approves
+# the dedicated first-contact template in all three languages.
+WHATSAPP_COACH_WELCOME_TEMPLATE = os.environ.get("WHATSAPP_COACH_WELCOME_TEMPLATE", "")
 
 # ============================================================================
 # IN-APP VIDEO CALLS (WebRTC)

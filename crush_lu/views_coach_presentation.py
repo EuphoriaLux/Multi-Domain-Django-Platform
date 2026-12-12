@@ -103,9 +103,11 @@ def coach_call(request, profile_id):
     outreach = {}
     if claim.mine:
         from crush_lu.services.call_invites import HORIZON, current_invite
+        from crush_lu.services.coach_whatsapp import welcome_receipt
         from crush_lu.views_coach import _screening_outreach_context
 
         outreach = _screening_outreach_context(request.coach, profile)
+        outreach["welcome_receipt"] = welcome_receipt(claim.submission)
         if (
             claim.submission.is_self_booking_open()
             and profile.verification_status != "rejected"

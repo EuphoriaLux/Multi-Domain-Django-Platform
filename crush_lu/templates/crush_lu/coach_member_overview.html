@@ -499,6 +499,7 @@
 
         <!-- Coach Assignment Section -->
         <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+            {% if not latest_submission.coach_id %}{% include "crush_lu/partials/_coach_welcome_hint.html" %}{% endif %}
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                 <!-- Current coach display -->
                 <div class="flex items-center gap-2 flex-1">

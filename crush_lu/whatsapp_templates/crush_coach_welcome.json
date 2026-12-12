@@ -1,0 +1,59 @@
+[
+  {
+    "name": "crush_coach_welcome",
+    "language": "fr",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Bonjour {{1}}, bienvenue sur Crush.lu ! Je suis {{2}}, votre coach pour la vérification de votre profil. Quel jour et à quelle heure puis-je vous appeler pour un échange de 15 minutes ? Vous pouvez me répondre ici.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "crush_coach_welcome",
+    "language": "de",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hallo {{1}}, willkommen bei Crush.lu! Ich bin {{2}} und begleite dich als Coach bei der Verifizierung deines Profils. Wann passt dir ein 15-minütiges Telefonat? Schreib mir hier einfach den Tag und die Uhrzeit.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "crush_coach_welcome",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hi {{1}}, welcome to Crush.lu! I’m {{2}}, your coach for profile verification. What day and time would suit you for a 15-minute phone call? You can reply here.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+]

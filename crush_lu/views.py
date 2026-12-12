@@ -1720,6 +1720,7 @@ def _edit_sub_account_notifications(request, profile):
     """
     import json
     from .models import EmailPreference, PushSubscription
+    from .services.coach_whatsapp import welcome_enabled
 
     def get_device_type(device_name):
         mobile_devices = ["Android Chrome", "iPhone Safari"]
@@ -1791,6 +1792,7 @@ def _edit_sub_account_notifications(request, profile):
         "profile": profile,
         "section": "account",
         "email_prefs": email_prefs,
+        "whatsapp_welcome_available": welcome_enabled(),
         "push_subscriptions": push_subscriptions,
         "push_subscriptions_json": push_subscriptions_json,
         "is_coach": is_coach,

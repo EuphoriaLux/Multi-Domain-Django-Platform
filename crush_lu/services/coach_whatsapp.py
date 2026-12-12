@@ -292,6 +292,8 @@ def _outbound_text(msg) -> str:
         return msg.text
     if msg.template_name and msg.template_name == followup_template():
         return _("Follow-up message (template)")
+    if msg.template_name == WELCOME_TEMPLATE:
+        return _("Coach welcome on WhatsApp")
     return msg.template_name
 
 
@@ -495,6 +497,17 @@ def send_reply(coach, conv: Conversation, text: str, sender) -> WhatsAppMessage:
     )
 
 
+WELCOME_TEMPLATE = "crush_coach_welcome"
+
+
+def welcome_enabled() -> bool:
+    # Never substitute the missed-call template for a first introduction.
+    return (
+        getattr(settings, "WHATSAPP_COACH_WELCOME_TEMPLATE", "") == WELCOME_TEMPLATE
+        and meta_settings_ok()
+    )
+
+
 def followup_template() -> str:
     """The approved Utility template a coach writes first with ("" = off)."""
     return getattr(settings, "WHATSAPP_COACH_FOLLOWUP_TEMPLATE", "")
@@ -505,7 +518,7 @@ def _followup_sent_recently(coach, profile) -> bool:
     return (
         _outbound_for(coach, [_digits(profile.phone_number)])
         .filter(
-            template_name=followup_template(),
+            template_name__in=(followup_template(), WELCOME_TEMPLATE),
             created_at__gte=timezone.now() - FOLLOWUP_COOLDOWN,
         )
         .exclude(status=WhatsAppMessage.Status.FAILED)
@@ -522,12 +535,16 @@ def followup_status(coach, profile) -> FollowupStatus:
     as off-WhatsApp. A coach without a Crush number gets no reason: the
     button isn't theirs.
     """
+    return _outreach_status(coach, profile, followup_template())
+
+
+def _outreach_status(coach, profile, template) -> FollowupStatus:
     from crush_lu.models import EmailPreference
     from crush_lu.services.whatsapp import can_send_whatsapp
 
     if not has_inbox(coach):
         return FollowupStatus(False)
-    if not followup_template() or not meta_settings_ok():
+    if not template or not meta_settings_ok():
         return FollowupStatus(
             False, _("Messages from your Crush number aren't switched on yet.")
         )
@@ -598,6 +615,147 @@ def send_followup(coach, profile, sender) -> WhatsAppMessage:
             phone_number_id=coach.whatsapp_phone_number_id,
         )
     return deliver_whatsapp_template(message)
+
+
+def welcome_on_claim(submission):
+    """Only explicit first claims opt in to this callback. Never send on a GET."""
+    if not welcome_enabled():
+        return
+    profile_id, submission_id, coach_id = (
+        submission.profile_id,
+        submission.pk,
+        submission.coach_id,
+    )
+    transaction.on_commit(
+        lambda: _welcome_member(profile_id, submission_id, coach_id), robust=True
+    )
+
+
+def _welcome_reservation(submission):
+    return next(
+        (
+            a
+            for a in submission.system_actions or []
+            if isinstance(a, dict) and a.get("type") == "coach_welcome_reserved"
+        ),
+        None,
+    )
+
+
+def welcome_receipt(submission):
+    """Use the webhook-updated status, never equate a POST with delivery."""
+    action = _welcome_reservation(submission)
+    if not action:
+        return ""
+    message = WhatsAppMessage.objects.filter(
+        pk=action["details"]["message_id"],
+        template_name=WELCOME_TEMPLATE,
+        user_id=submission.coach.user_id,
+    ).first()
+    if not message:
+        return ""
+    if message.status == WhatsAppMessage.Status.FAILED:
+        return _(
+            "WhatsApp could not confirm the welcome message. You can still suggest times on Crush.lu."
+        )
+    status = {
+        WhatsAppMessage.Status.SENT: pgettext("whatsapp status", "Sent"),
+        WhatsAppMessage.Status.DELIVERED: pgettext("whatsapp status", "Delivered"),
+        WhatsAppMessage.Status.READ: pgettext("whatsapp status", "Read"),
+    }.get(message.status, _("Pending"))
+    return _("Coach welcome on WhatsApp") + " · " + status
+
+
+def _welcome_member(profile_id, submission_id, coach_id):
+    """Recheck the committed claim, then reserve once before contacting Meta."""
+    from crush_lu.models import CallAttempt, CrushCoach, ProfileSubmission
+    from crush_lu.services.call_invites import callable_profiles
+    from crush_lu.services.verification_claim import claim_state
+    from crush_lu.utils.i18n import get_user_preferred_language
+
+    if not welcome_enabled():
+        return
+    with transaction.atomic():
+        profile = (
+            callable_profiles()
+            .select_for_update(of=("self",))
+            .select_related("user")
+            .filter(pk=profile_id)
+            .first()
+        )
+        if not profile:
+            return
+        submission = ProfileSubmission.latest_for_profile(profile, for_update=True)
+        if (
+            not submission
+            or submission.pk != submission_id
+            or submission.coach_id != coach_id
+            or not submission.is_self_booking_open()
+            or _welcome_reservation(submission)
+        ):
+            return
+        coach = (
+            CrushCoach.objects.select_for_update(of=("self",))
+            .select_related("user")
+            .filter(pk=coach_id, is_active=True, user__is_active=True)
+            .first()
+        )
+        if (
+            not coach
+            or coach.user_id == profile.user_id
+            or not claim_state(coach, profile).mine
+        ):
+            return
+        if not _outreach_status(coach, profile, WELCOME_TEMPLATE).ready:
+            return
+
+        # A first introduction must never land twice, including after a
+        # timeout (Meta may have received it) or a switch to another coach.
+        digits = _digits(profile.phone_number)
+        recent = timezone.now() - FOLLOWUP_COOLDOWN
+        prior = Q(template_name=WELCOME_TEMPLATE)
+        if followup_template():
+            prior |= Q(template_name=followup_template(), created_at__gte=recent)
+        if WhatsAppMessage.objects.filter(
+            prior, recipient__in=(digits, f"+{digits}")
+        ).exists():
+            return
+        if CallAttempt.objects.filter(
+            Q(profile=profile) | Q(submission__profile=profile),
+            real_person_check=None,
+            result="whatsapp_sent",
+        ).exists():
+            return
+        member_name = " ".join(profile.user.first_name.split())
+        coach_name = " ".join(coach.user.first_name.split())
+        if not member_name or not coach_name:
+            return
+        message = queue_whatsapp_template(
+            sender=coach.user,
+            recipient=f"+{digits}",
+            template_name=WELCOME_TEMPLATE,
+            language=get_user_preferred_language(user=profile.user, default="en"),
+            parameters={"1": member_name, "2": coach_name},
+            phone_number_id=coach.whatsapp_phone_number_id,
+        )
+        submission.log_system_action(
+            "coach_welcome_reserved", actor=f"coach:{coach.pk}", message_id=message.pk
+        )
+        submission.save(update_fields=["system_actions"])
+
+    sent = deliver_whatsapp_template(message)
+    if sent.status in (
+        WhatsAppMessage.Status.SENT,
+        WhatsAppMessage.Status.DELIVERED,
+        WhatsAppMessage.Status.READ,
+    ):
+        CallAttempt.objects.create(
+            submission=submission,
+            coach=coach,
+            logged_by=coach.user,
+            result="whatsapp_sent",
+            notes=_("Coach welcome on WhatsApp"),
+        )
 
 
 def fetch_media(media_id: str) -> tuple[bytes, str]:

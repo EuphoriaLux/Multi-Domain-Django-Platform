@@ -51473,3 +51473,19 @@ msgstr "Proposer des créneaux ou appeler maintenant"
 #: crush_lu/views_coach.py
 msgid "Cancel the current call invitation before changing coaches."
 msgstr "Retire l’invitation ou annule le rendez-vous avant de changer de coach."
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "Coach welcome on WhatsApp"
+msgstr "Message de bienvenue du coach sur WhatsApp"
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "WhatsApp could not confirm the welcome message. You can still suggest times on Crush.lu."
+msgstr "WhatsApp n’a pas confirmé l’envoi du message de bienvenue. Tu peux toujours proposer des créneaux sur Crush.lu."
+
+#: crush_lu/templates/crush_lu/partials/_coach_welcome_hint.html
+msgid "The first coach to take a member automatically sends a WhatsApp welcome if the member has opted in and is eligible."
+msgstr "Lors de la première prise en charge, un message de bienvenue part automatiquement de ton numéro WhatsApp Crush si le membre a donné son accord et peut le recevoir."
+
+#: crush_lu/templates/crush_lu/partials/edit_account_notifications.html
+msgid "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call."
+msgstr "Si vous activez cette option, votre coach Crush.lu pourra aussi vous écrire sur WhatsApp pour convenir d’un appel de vérification de votre profil."

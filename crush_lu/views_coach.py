@@ -81,6 +81,7 @@ from .services.profile_verification import (
     transition_unverified_profile,
 )
 from .services.call_invites import has_active_call_invite
+from .services.coach_whatsapp import welcome_on_claim
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -5382,6 +5383,8 @@ def coach_reassign_submission(request, submission_id):
         old_coach = submission.coach
         submission.coach = request.coach
         submission.save(update_fields=["coach"])
+        if old_coach is None:
+            welcome_on_claim(submission)
         logger.info(
             f"Coach {request.coach} claimed submission #{submission.id} "
             f"(was: {old_coach})"
@@ -7378,6 +7381,8 @@ def api_coach_claim_submission(request):
         old_coach = submission.coach
         submission.coach = coach
         submission.save(update_fields=["coach"])
+        if old_coach is None:
+            welcome_on_claim(submission)
 
     logger.info(
         "Coach %s claimed submission #%d (was: %s)", coach, submission.id, old_coach

@@ -13,6 +13,7 @@ crush_number_followup, booking_offer_enabled.
         <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% blocktrans with name=claim.coach.user.first_name %}{{ name }} is on this member{% endblocktrans %}</h3>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Pick someone else from the call queue. If nobody contacts this member for a week, you can take them over." %}</p>
     {% elif claim.kind == 'free' %}
+        {% include "crush_lu/partials/_coach_welcome_hint.html" %}
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
                 <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Take this member" %}</h3>
@@ -27,6 +28,7 @@ crush_number_followup, booking_offer_enabled.
         <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Reach out and arrange the call" %}</h3>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{% trans "Messages are written in the member's language. Open them on your own phone, then log what you sent." %}</p>
 
+        {% if welcome_receipt %}<p class="mb-3 text-sm font-medium" data-welcome-receipt>{{ welcome_receipt }}</p>{% endif %}
         <div class="flex flex-wrap items-center gap-2" data-call-toolbox>
             <a href="tel:{{ profile.phone_number }}" class="inline-flex items-center gap-1.5 rounded-lg bg-crush-purple px-3 py-2 text-sm font-semibold text-white no-underline hover:brightness-110">{% include "shared/icons/phone.html" with class="w-4 h-4" %}{% trans "Call" %}</a>
             {% if sms_template_encoded %}

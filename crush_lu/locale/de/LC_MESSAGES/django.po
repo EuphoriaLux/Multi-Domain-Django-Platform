@@ -51354,3 +51354,19 @@ msgstr "Termine vorschlagen oder jetzt anrufen"
 #: crush_lu/views_coach.py
 msgid "Cancel the current call invitation before changing coaches."
 msgstr "Ziehe zuerst die Einladung zurück oder sage den Termin ab, bevor du den Coach wechselst."
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "Coach welcome on WhatsApp"
+msgstr "Willkommensnachricht vom Coach per WhatsApp"
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "WhatsApp could not confirm the welcome message. You can still suggest times on Crush.lu."
+msgstr "WhatsApp konnte den Versand der Willkommensnachricht nicht bestätigen. Du kannst weiterhin Termine auf Crush.lu vorschlagen."
+
+#: crush_lu/templates/crush_lu/partials/_coach_welcome_hint.html
+msgid "The first coach to take a member automatically sends a WhatsApp welcome if the member has opted in and is eligible."
+msgstr "Wenn du ein Mitglied als erster Coach übernimmst, wird automatisch eine WhatsApp-Begrüßung verschickt, sofern das Mitglied zugestimmt hat und die Nachricht empfangen kann."
+
+#: crush_lu/templates/crush_lu/partials/edit_account_notifications.html
+msgid "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call."
+msgstr "Wenn du diese Option aktivierst, kann dein Crush.lu-Coach dir auch per WhatsApp schreiben, um einen Anruf zur Profilverifizierung zu vereinbaren."

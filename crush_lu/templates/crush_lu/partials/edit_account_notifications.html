@@ -91,6 +91,9 @@
                     <strong class="text-gray-900 dark:text-white ml-1">{{ profile.phone_number }}</strong>
                 </p>
 
+                {% if whatsapp_welcome_available %}
+                <p class="mb-3 text-sm text-gray-600 dark:text-gray-300" data-whatsapp-welcome-consent>{% trans "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call." %}</p>
+                {% endif %}
                 {% include "crush_lu/components/toggle.html" with name="whatsapp_opt_in" checked=email_prefs.whatsapp_opt_in tone="green" label=_("Enable WhatsApp Notifications") x_change="save" help=_("Match alerts, new messages, and event reminders sent to your WhatsApp number.") %}
 
                 {# Saves instantly with JS on; the button is the no-JS fallback. #}
