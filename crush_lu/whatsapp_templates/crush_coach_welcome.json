@@ -1,0 +1,98 @@
+[
+  {
+    "name": "crush_coach_welcome",
+    "language": "fr",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Bonjour {{1}}, la vérification de votre profil Crush.lu est en attente.\n\nJe suis {{2}}, le coach chargé de votre vérification. Merci de choisir un créneau pour votre appel de vérification de 15 minutes.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Choisir un créneau"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Contacter mon coach"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "crush_coach_welcome",
+    "language": "de",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hallo {{1}}, die Verifizierung deines Crush.lu-Profils steht noch aus.\n\nIch bin {{2}}, dein Coach für die Verifizierung. Bitte wähle einen Termin für unser 15-minütiges Gespräch zur Profilverifizierung.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Termin auswählen"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Coach kontaktieren"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "crush_coach_welcome",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hi {{1}}, your Crush.lu profile verification is pending.\n\nI’m {{2}}, your verification coach. Please choose a time for your 15-minute profile verification call.",
+        "example": {
+          "body_text": [
+            [
+              "Lou",
+              "Camille"
+            ]
+          ]
+        }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Choose a time"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Contact my coach"
+          }
+        ]
+      }
+    ]
+  }
+]

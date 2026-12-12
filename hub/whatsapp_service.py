@@ -252,14 +252,121 @@ def _template_payload(message: WhatsAppMessage) -> dict:
     }
 
 
-def deliver_whatsapp_template(message: WhatsAppMessage) -> WhatsAppMessage:
+def _deliver_buttons(message, payload):
+    """Deliver only a valid queued coach message, never via the main number."""
+    recipient = message.recipient
+    if message.status != WhatsAppMessage.Status.QUEUED:
+        return message
+    number = message.business_phone_number_id or ""
+    if (
+        not payload
+        or not number.isascii()
+        or not number.isdigit()
+        or number.startswith("0")
+        or number == getattr(settings, "META_PHONE_NUMBER_ID", "")
+        or not payload["to"].isascii()
+        or not payload["to"].isdigit()
+        or ErasedPhoneNumber.is_erased(recipient)
+    ):
+        message.status = WhatsAppMessage.Status.FAILED
+        message.status_history = message.status_history + [
+            {
+                "status": "failed",
+                "timestamp": now_iso(),
+                "error_message": "Invalid WhatsApp button message or recipient.",
+            }
+        ]
+        message.save(update_fields=["status", "status_history", "updated_at"])
+    else:
+        message = _post_and_record(message, payload)
+    return _blank_if_erased(message, recipient)
+
+
+def _valid_button_text(value, limit):
+    return isinstance(value, str) and 0 < len(value) <= limit and value == value.strip()
+
+
+def deliver_whatsapp_template(
+    message: WhatsAppMessage, *, quick_replies: list[str] | None = None
+) -> WhatsAppMessage:
     """POST a row from ``queue_whatsapp_template`` to Meta.
 
-    Same return contract as ``send_whatsapp_template``.
+    When supplied, quick replies are coach button payloads in template order.
+    The approved template supplies the translated button labels.
     """
+    payload = _template_payload(message)
+    if quick_replies is not None:
+        if (
+            not isinstance(quick_replies, list)
+            or not 1 <= len(quick_replies) <= 10
+            or not all(_valid_button_text(key, 128) for key in quick_replies)
+            or len(set(quick_replies)) != len(quick_replies)
+        ):
+            return _deliver_buttons(message, None)
+        payload["template"]["components"].extend(
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": str(index),
+                "parameters": [{"type": "payload", "payload": key}],
+            }
+            for index, key in enumerate(quick_replies)
+        )
+        return _deliver_buttons(message, payload)
     recipient = message.recipient
-    message = _post_and_record(message, _template_payload(message))
+    message = _post_and_record(message, payload)
     return _blank_if_erased(message, recipient)
+
+
+def deliver_whatsapp_buttons(
+    message: WhatsAppMessage,
+    *,
+    buttons: list[tuple[str, str]],
+    ttl_seconds: int | None = None,
+) -> WhatsAppMessage:
+    """Deliver a queued coach reply. Only an explicit TTL enables Direct Send.
+
+    The caller checks consent and the reply window or Direct Send eligibility.
+    """
+    if (
+        not isinstance(buttons, list)
+        or not 1 <= len(buttons) <= 3
+        or not message.text.strip()
+        or len(message.text) > 1024
+        or not all(
+            isinstance(pair, tuple)
+            and len(pair) == 2
+            and _valid_button_text(pair[0], 256)
+            and _valid_button_text(pair[1], 20)
+            for pair in buttons
+        )
+        or len({key for key, _ in buttons}) != len(buttons)
+        or len({title for _, title in buttons}) != len(buttons)
+        or (
+            ttl_seconds is not None
+            and (not isinstance(ttl_seconds, int) or not 30 <= ttl_seconds <= 43200)
+        )
+    ):
+        return _deliver_buttons(message, None)
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": normalize_recipient(message.recipient),
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": message.text},
+            "action": {
+                "buttons": [
+                    {"type": "reply", "reply": {"id": key, "title": title}}
+                    for key, title in buttons
+                ]
+            },
+        },
+    }
+    if ttl_seconds is not None:
+        payload.update(category="utility", ttl_seconds=ttl_seconds)
+    return _deliver_buttons(message, payload)
 
 
 def _send_whatsapp_template(

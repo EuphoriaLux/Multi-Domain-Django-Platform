@@ -4751,6 +4751,25 @@ def reveal_spark_sender_on_journey_completion(sender, instance, **kwargs):
 
 
 @receiver(post_save, sender=ProfileSubmission)
+def close_obsolete_call_invite(sender, instance, created, update_fields, raw, **kwargs):
+    # Reviews can end via a coach, LuxID, a door check-in or a manual change.
+    if (
+        raw
+        or created
+        or (
+            update_fields is not None
+            and update_fields.isdisjoint(
+                {"coach", "coach_id", "status", "review_call_completed", "is_paused"}
+            )
+        )
+    ):
+        return
+    from .services.call_invites import close_obsolete_invite
+
+    close_obsolete_invite(instance)
+
+
+@receiver(post_save, sender=ProfileSubmission)
 def start_sla_on_coach_assignment(sender, instance, created, **kwargs):
     """Stamp assigned_at and sla_deadline when a submission first gets a coach.
 

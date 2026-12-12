@@ -9,6 +9,11 @@ Two states, switched on `submission.fallback_offered_at`:
 Used both as the include in coach_review_profile.html and as the HTMX
 swap target returned by `coach_offer_self_booking`.
 {% endcomment %}
+{% if submission.call_invite and submission.call_invite.status != "cancelled" %}
+    {% if not can_invite %}
+        <a class="btn-crush-outline btn-sm mb-4" href="{% url 'crush_lu:coach_call' submission.profile_id %}#appointment">{% trans "View call details" %}</a>
+    {% endif %}
+{% else %}
 <section id="self-booking-offer" class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-slate-800/50 px-5 py-4">
   <div class="flex items-start gap-3">
     <div class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center flex-shrink-0">
@@ -49,3 +54,4 @@ swap target returned by `coach_offer_self_booking`.
     </div>
   </div>
 </section>
+{% endif %}

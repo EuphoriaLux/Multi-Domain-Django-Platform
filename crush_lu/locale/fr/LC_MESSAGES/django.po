@@ -12008,10 +12008,9 @@ msgid "Email preview"
 msgstr "Aperçu de l’e-mail"
 
 #: templates/admin/crush_lu/partials/_campaign_preview.html:12
-#, fuzzy
-#| msgid "WhatsApp Sent"
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
 msgid "WhatsApp preview"
-msgstr "WhatsApp envoyé"
+msgstr "Aperçu du message WhatsApp"
 
 #: templates/admin/crush_lu/partials/_campaign_preview.html:20
 #, fuzzy
@@ -51288,3 +51287,259 @@ msgstr ""
 "Cette soirée s’adresse aux parents solos qui souhaitent rencontrer d’autres "
 "parents solos dans un cadre détendu. Consultez la fiche de l’événement pour "
 "connaître la langue, les horaires et les conditions propres à cette édition."
+
+#: crush_lu/services/call_invites.py
+msgid "This invitation has changed. Check the latest details."
+msgstr ""
+"Cette invitation a été modifiée. Les nouvelles informations figurent sur "
+"la page de l’appel."
+
+#: crush_lu/services/call_invites.py
+msgid "Enter a valid date and time in Luxembourg."
+msgstr "Saisis une date et une heure valides, à l’heure du Luxembourg."
+
+#: crush_lu/services/call_invites.py
+msgid "Choose an available time in the next 30 days."
+msgstr "Choisis un créneau libre dans les 30 prochains jours."
+
+#: crush_lu/services/call_invites.py
+msgid "Leave at least 15 minutes between calls."
+msgstr "Espace les appels d’au moins 15 minutes."
+
+#: crush_lu/services/call_invites.py
+msgid "A call is already booked."
+msgstr "Un appel est déjà prévu."
+
+#: crush_lu/services/call_invites.py
+msgid "This time is no longer available. Please choose another."
+msgstr "Ce créneau n’est plus disponible. Veuillez en choisir un autre."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "View call details"
+msgstr "Voir les détails de l’appel"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Choose a time for your verification call"
+msgstr "Choisissez un créneau pour votre appel de vérification"
+
+#: crush_lu/services/call_invite_notifications.py
+#, python-format
+msgid ""
+"%(coach)s would like to call you for 15 minutes. Choose a time or ask for "
+"other options."
+msgstr ""
+"%(coach)s souhaite vous appeler pendant 15 minutes. Choisissez un créneau "
+"ou demandez d’autres horaires."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Choose a time"
+msgstr "Choisir un créneau"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Verification call confirmed"
+msgstr "Appel de vérification confirmé"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Call the member at the confirmed time. Allow 15 minutes."
+msgstr "Appelle le membre à l’heure convenue. Prévois 15 minutes."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Your coach will call your verified phone number. Allow 15 minutes."
+msgstr ""
+"Votre coach vous appellera au numéro que vous avez vérifié. Prévoyez 15 "
+"minutes."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "A member asked for another time"
+msgstr "Un membre a demandé un autre créneau"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Open the call page to suggest new times."
+msgstr "Ouvre la page de l’appel pour proposer d’autres créneaux."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Verification call cancelled"
+msgstr "Appel de vérification annulé"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Your coach cancelled the proposed or scheduled call."
+msgstr "Votre coach a annulé l’appel proposé ou prévu."
+
+#: crush_lu/templates/crush_lu/emails/verification_call_invite.html
+msgid "Luxembourg time"
+msgstr "Heure du Luxembourg"
+
+#: crush_lu/views_call_invites.py
+msgid "Invitation posted on the member’s dashboard."
+msgstr "L’invitation apparaît sur le tableau de bord du membre."
+
+#: crush_lu/views_call_invites.py
+msgid "Your coach will suggest new times."
+msgstr "Votre coach vous proposera d’autres créneaux."
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "Waiting for a reply"
+msgstr "En attente de réponse"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "New times requested"
+msgstr "Nouveaux créneaux demandés"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "All proposed times have passed"
+msgstr "Tous les créneaux proposés sont passés"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "Call time has passed"
+msgstr "L’heure prévue pour l’appel est passée"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "There is no current invitation."
+msgstr "Vous n’avez aucune invitation en cours."
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Confirm this time"
+msgstr "Confirmer ce créneau"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "These times are no longer available."
+msgstr "Ces créneaux ne sont plus disponibles."
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Need to reschedule?"
+msgstr "Vous souhaitez changer de créneau ?"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Cancel this call and request new times"
+msgstr "Annuler cet appel et demander d’autres créneaux"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Ask for other times"
+msgstr "Demander d’autres créneaux"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "Open call"
+msgstr "Ouvrir la fiche d’appel"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "View invitation"
+msgstr "Voir l’invitation"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "Suggest times"
+msgstr "Proposer des créneaux"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Schedule the verification call"
+msgstr "Planifier l’appel de vérification"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Replace proposed times"
+msgstr "Modifier les créneaux proposés"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid ""
+"Suggest up to three times in the next 30 days. The member can confirm one "
+"or ask for other times on Crush.lu."
+msgstr ""
+"Propose jusqu’à trois créneaux dans les 30 prochains jours. Sur Crush.lu, "
+"le membre peut en confirmer un ou demander d’autres horaires."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Option"
+msgstr "Créneau"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Send invitation"
+msgstr "Envoyer l’invitation"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Withdraw invitation"
+msgstr "Retirer l’invitation"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Confirm cancellation and notify member"
+msgstr "Confirmer l’annulation et prévenir le membre"
+
+#: crush_lu/templates/crush_lu/coach_unverified_profiles.html
+msgid "Schedule or call"
+msgstr "Planifier ou appeler"
+
+#: crush_lu/templates/crush_lu/coach_verify_hub.html
+msgid "Suggest times or call now"
+msgstr "Proposer des créneaux ou appeler maintenant"
+
+#: crush_lu/views_coach.py
+msgid "Cancel the current call invitation before changing coaches."
+msgstr "Retire l’invitation ou annule le rendez-vous avant de changer de coach."
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "Coach welcome on WhatsApp"
+msgstr "Message de bienvenue du coach sur WhatsApp"
+
+#: crush_lu/services/coach_whatsapp.py
+msgid "WhatsApp could not confirm the welcome message. You can still suggest times on Crush.lu."
+msgstr "WhatsApp n’a pas confirmé l’envoi du message de bienvenue. Tu peux toujours proposer des créneaux sur Crush.lu."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "The invitation appears on Crush.lu. Members who allow email updates also receive it by email."
+msgstr "L’invitation apparaît sur Crush.lu. Les membres qui acceptent les notifications par e-mail la reçoivent aussi par e-mail."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Also send via Crush WhatsApp"
+msgstr "Envoyer aussi via le WhatsApp de Crush"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "WhatsApp language"
+msgstr "Langue du message WhatsApp"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Preferred language"
+msgstr "Langue préférée"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "This choice applies to this invitation only."
+msgstr "Ce choix vaut uniquement pour cette invitation."
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Hello %(member)s, I’m %(coach)s, your Crush.lu coach. Choose a time for your 15-minute verification call (Luxembourg time)."
+msgstr "Bonjour %(member)s, je suis %(coach)s, votre coach Crush.lu. Choisissez un créneau pour votre appel de vérification de 15 minutes (heure du Luxembourg)."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Selected times appear here"
+msgstr "Les créneaux proposés apparaîtront ici"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Both first names are needed for a WhatsApp invitation."
+msgstr "Les deux prénoms sont nécessaires pour une invitation WhatsApp."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Choose English, French or German."
+msgstr "Choisis l’anglais, le français ou l’allemand."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Another time"
+msgstr "Autre horaire"
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Your verification call is confirmed for %(time)s (Luxembourg time)."
+msgstr "Votre appel de vérification est confirmé pour le %(time)s (heure du Luxembourg)."
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Confirm your 15-minute call at %(time)s (Luxembourg time)?"
+msgstr "Confirmez-vous votre appel de 15 minutes le %(time)s (heure du Luxembourg) ?"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Change time"
+msgstr "Changer d’heure"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Choose a time for your 15-minute call (Luxembourg time)."
+msgstr "Choisissez un créneau pour votre appel de 15 minutes (heure du Luxembourg)."
+
+#: crush_lu/templates/crush_lu/partials/edit_account_notifications.html
+msgid "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call."
+msgstr "Si vous activez cette option, votre coach Crush.lu pourra aussi vous écrire sur WhatsApp pour convenir d’un appel de vérification de votre profil."

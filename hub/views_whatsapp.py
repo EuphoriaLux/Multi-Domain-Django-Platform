@@ -337,6 +337,16 @@ class WhatsAppWebhookView(View):
             on_inbound(row)
         except Exception:  # noqa: BLE001 — the webhook must still answer 200
             logger.exception("Coach WhatsApp alert failed for inbound %s", row.pk)
+        if msg_type in ("button", "interactive"):
+            try:
+                from crush_lu.services.call_whatsapp import handle_reply
+
+                handle_reply(row)
+            except Exception:
+                # The original reply remains available to the coach in the inbox.
+                logger.exception(
+                    "WhatsApp appointment reply failed for inbound %s", row.pk
+                )
 
     def _apply_status(self, event: dict) -> None:
         wa_id = event.get("id")

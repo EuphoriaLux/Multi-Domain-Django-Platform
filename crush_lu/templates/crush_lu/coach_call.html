@@ -30,6 +30,7 @@
         </div>
     </div>
 
+    {% if can_invite %}{% include "crush_lu/partials/_coach_call_invite.html" %}{% endif %}
     {% include "crush_lu/partials/_call_claim_panel.html" %}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
