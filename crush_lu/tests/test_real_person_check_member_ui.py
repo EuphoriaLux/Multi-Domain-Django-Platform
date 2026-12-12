@@ -80,18 +80,18 @@ CHECK_OVERLAY_CLASS = "absolute top-11 right-3 z-10 max-w-[calc(100%_-_1.5rem)]"
 LABELS = {
     "en": {
         "in_person": "In-person photo verified",
-        "video": "Video-verified by a coach",
-        "voice": "Spoke with a Crush coach",
+        "video": "Video verified",
+        "voice": "Coach verified",
     },
     "de": {
         "in_person": "Foto persönlich verifiziert",
-        "video": "Per Video von einem Coach verifiziert",
-        "voice": "Hat mit einem Crush Coach gesprochen",
+        "video": "Per Video bestätigt",
+        "voice": "Telefonisch bestätigt",
     },
     "fr": {
         "in_person": "Photo vérifiée en personne",
-        "video": "Vérifié en vidéo par un coach",
-        "voice": "A parlé avec un coach Crush",
+        "video": "Vérification vidéo",
+        "voice": "Vérification par téléphone",
     },
 }
 
@@ -242,7 +242,7 @@ def test_the_in_person_pill_is_untouched_by_a_granted_badge(flags_on):
 
 
 def test_no_badge_renders_nothing(flags_on):
-    profile = profile_of(make_member("rpc_ui_none"))
+    profile = profile_of(make_member("rpc_ui_none", has_luxid=False))
 
     assert component(profile).strip() == ""
     assert (
@@ -277,7 +277,7 @@ def test_the_two_check_pills_have_their_own_icon_and_tooltip(flags_on):
 
 @pytest.mark.parametrize("kind", ["video", "voice"])
 def test_flags_off_hide_a_granted_badge_in_the_component(flags_off, kind):
-    member = decorate(make_member(f"rpc_ui_off_{kind}"), kind)
+    member = decorate(make_member(f"rpc_ui_off_{kind}", has_luxid=False), kind)
 
     assert component(profile_of(member)).strip() == ""
 
@@ -285,7 +285,7 @@ def test_flags_off_hide_a_granted_badge_in_the_component(flags_off, kind):
 def test_the_badge_flag_alone_shows_nothing_in_the_component(settings):
     settings.CONNECT_REAL_PERSON_CHECK_ENABLED = False
     settings.CONNECT_REAL_PERSON_BADGE_VISIBLE = True
-    member = decorate(make_member("rpc_ui_alone"), "video")
+    member = decorate(make_member("rpc_ui_alone", has_luxid=False), "video")
 
     assert component(profile_of(member)).strip() == ""
 
@@ -390,14 +390,14 @@ def test_week_home_shows_the_in_person_pill_with_the_flags_either_way(client, se
         assert body.count("In-person photo verified") == 1
 
 
-def test_week_home_flags_off_prints_none_of_the_new_markup(client, flags_off):
+def test_week_home_hidden_calls_fall_back_to_linked_identity(client, flags_off):
     viewer, _ = home_world(["video", "voice"])
     body = logged_in(client, viewer).get(WEEK_HOME_URL).content.decode()
 
     assert body.count("data-gate-submit") == 2
     assert squashed_labels(body) == []
-    assert CHECK_OVERLAY_CLASS not in body
-    # No badge div of any kind: neither of these members was met at a door.
+    assert body.count('data-verification="identity"') == 2
+    # Neither of these members was met at a door.
     assert "absolute top-3 right-3" not in body
     assert "A Crush coach " not in body
 
@@ -522,9 +522,7 @@ def test_the_review_shows_inline_pills_in_the_card_body(client, flags_on):
     assert "absolute top-3 right-3" not in body
 
 
-def test_the_review_shows_only_the_in_person_pill_with_the_flags_off(
-    client, flags_off
-):
+def test_the_review_shows_identity_and_photo_with_the_flags_off(client, flags_off):
     """Crush ID step 3: the in-person pill is public; video and voice wait
     for the flags."""
     viewer, _ = review_world(["video", "voice", "in_person", None])
@@ -532,6 +530,7 @@ def test_the_review_shows_only_the_in_person_pill_with_the_flags_off(
 
     assert body.count("<article") == 4
     assert squashed_labels(body) == []
+    assert body.count('data-verification="identity"') == 3
     assert body.count(LABELS["en"]["in_person"]) == 1
 
 

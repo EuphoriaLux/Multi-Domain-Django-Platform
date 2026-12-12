@@ -547,6 +547,7 @@ def my_connections(request):
     # refuses their photos).
     from .services.blocking import blocked_user_ids
     from .services.event_lobby import hidden_encounter_user_ids
+    from .services.public_verification import badge_prefetch
 
     blocked_ids = blocked_user_ids(request.user) | hidden_encounter_user_ids(
         request.user
@@ -605,6 +606,8 @@ def my_connections(request):
             "assigned_coach",
         )
         .prefetch_related(
+            badge_prefetch("requester__crushprofile"),
+            badge_prefetch("recipient__crushprofile"),
             "requester__crushprofile__photo_review_states",
             "requester__crushprofile__published_photos",
             "recipient__crushprofile__photo_review_states",

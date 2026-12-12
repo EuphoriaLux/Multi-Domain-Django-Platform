@@ -46651,6 +46651,46 @@ msgstr "Hallo %(first_name)s, hier ist %(coach_name)s von Crush.lu. Um zu bestä
 msgid "Confirm that you spoke with %(name)s live and ticked every item truthfully. The badge is saved now, and other members will see it once badges are switched on."
 msgstr "Bestätige, dass du live mit %(name)s gesprochen und jeden Punkt wahrheitsgemäß abgehakt hast. Das Abzeichen wird jetzt gespeichert; andere Mitglieder sehen es, sobald Abzeichen freigeschaltet sind."
 
+msgid "Met in person"
+msgstr "Persönlich getroffen"
+
+msgid "A Crush Coach met this member at a Crush.lu event."
+msgstr "Ein Crush Coach hat dieses Mitglied bei einem Crush.lu-Event persönlich getroffen."
+
+msgid "This member verified their identity with LuxID."
+msgstr "Dieses Mitglied hat seine Identität mit LuxID bestätigt."
+
+msgid "Identity verified"
+msgstr "Identität bestätigt"
+
+msgid "Video verified"
+msgstr "Per Video bestätigt"
+
+msgctxt "profile call badge"
+msgid "Coach verified"
+msgstr "Telefonisch bestätigt"
+
+msgid "Main photo checked in person"
+msgstr "Hauptfoto vor Ort geprüft"
+
+msgid "A Crush Coach met you at an event. Your gold badge stays when you change your main photo."
+msgstr "Ein Crush Coach hat dich bei einem Event persönlich getroffen. Dein goldenes Abzeichen bleibt, wenn du dein Hauptfoto änderst."
+
+msgid "Your current main photo was also checked in person."
+msgstr "Dein aktuelles Hauptfoto wurde ebenfalls vor Ort geprüft."
+
+msgid "A coach can check your current main photo at your next event."
+msgstr "Beim nächsten Event kann ein Coach dein aktuelles Hauptfoto prüfen."
+
+msgid "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "LuxID hat deine Identität online bestätigt. Für das goldene Abzeichen lass dich bei einem Crush.lu-Event von einem Coach einchecken."
+
+msgid "A coach confirmed you on a call. Badges from calls are not shown to other members yet. Check in with a coach at an event to earn the gold badge."
+msgstr "Ein Coach hat dich bei einem Anruf überprüft. Andere Mitglieder sehen Abzeichen für Anrufe noch nicht. Für das goldene Abzeichen lass dich bei einem Event von einem Coach einchecken."
+
+msgid "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "Noch kein Abzeichen. Für das goldene Abzeichen lass dich bei einem Crush.lu-Event von einem Coach einchecken."
+
 msgid "In-person photo verified"
 msgstr "Foto persönlich verifiziert"
 

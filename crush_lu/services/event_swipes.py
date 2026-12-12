@@ -32,6 +32,7 @@ from crush_lu.models.event_swipes import (
     SwipeCampaign,
 )
 from crush_lu.models.events import EventRegistration
+from crush_lu.services.public_verification import badge_prefetch
 
 logger = logging.getLogger(__name__)
 
@@ -304,6 +305,7 @@ def swipe_deck(user, event) -> list[dict]:
         .select_related(
             "user__crushprofile__connect_real_person_badge"
         ).prefetch_related(
+            badge_prefetch("user__crushprofile"),
             "user__crushprofile__interests_new",
             "user__crushprofile__photo_review_states",
             "user__crushprofile__published_photos",
@@ -597,6 +599,10 @@ def matches_for_user(user, event):
         .select_related(
             "requester__crushprofile__connect_real_person_badge",
             "recipient__crushprofile__connect_real_person_badge",
+        )
+        .prefetch_related(
+            badge_prefetch("requester__crushprofile"),
+            badge_prefetch("recipient__crushprofile"),
         )
         .order_by("-shared_at")
     )

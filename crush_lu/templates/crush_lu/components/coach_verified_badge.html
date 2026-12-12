@@ -1,49 +1,37 @@
 {% load i18n %}
 {% comment %}
-Coach-verified badge on a Connect member's card: how a Crush coach has
-confirmed that the person behind the card is real.
-
-Args:
-  profile    The CrushProfile being shown (required).
-  variant    "overlay" (default): a dark pill on the photo's right edge,
-             for cards whose corner is free (week card, candidate card). The
-             in-person pill keeps the top-right corner it always had; the
-             video and voice pills sit one row below it so their longer
-             DE/FR labels cannot collide with the coach-reviewed pill.
-             "inline": a light pill in the card body or header, for surfaces
-             whose corner is taken or that have no photo overlay (review card,
-             permitted profile, chat header, event recap, matches, Crush
-             ID preview). The in-person pill renders inline with the flags
-             either way, as it always did on the overlay (Crush ID step 3,
-             Tom 2026-11-23: the badge is public). Video and voice pills
-             render inline only while ``connect_real_person_badge_visible``
-             (context processor) is true.
-             The overlay needs no such check: with the flag off,
-             ``real_person_badge`` returns only "in_person" or "", and
-             "in_person" is the markup these cards always had: the same
-             element, classes, icon and text, whitespace aside (the
-             ``{% with %}``/``{% if %}`` wrapper adds blank lines around it,
-             so a page is whitespace-equivalent to before, not byte-identical;
-             nothing downstream caches or hashes it).
-  css_class  Optional extra classes on the inline pill (for example
-             "self-start" in a flex column).
-
-Which pill shows comes from ``CrushProfile.real_person_badge`` (one value, so
-at most one pill): "in_person" (a coach attested the photo at the door),
-"video" or "voice" (a Connect real-person check). Load the profile with
-``select_related("connect_real_person_badge")`` on any list of cards, or each
-card costs a query.
-
-Spec: ai-memory-hub/specs/2026-10-24-crush-connect-real-person-check.md
+One primary badge per member. Pass variant="inline" for headers and small cards,
+otherwise overlay the badge on the photo. The member-level gold badge survives
+photo changes. The separate in_person badge only vouches for the current photo.
 {% endcomment %}
-{% with kind=profile.real_person_badge %}
-{% if kind %}
+{% firstof verification.kind profile.public_verification.kind as kind %}
+{% if kind == "met" %}
+    {% trans "A Crush Coach met this member at a Crush.lu event." as tip %}
+    {% if variant != "inline" %}<div class="absolute top-3 right-3 z-10 max-w-[calc(100%_-_1.5rem)]">{% endif %}
+    <span data-verification="met" class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-linear-to-br from-amber-100 via-amber-200 to-amber-300 px-2.5 py-1 text-xs font-bold leading-tight text-amber-950 shadow-sm ring-1 ring-amber-500/60 {{ css_class }}" title="{{ tip }}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 14-2 8 7-3 7 3-2-8" fill="#e69f18" />
+            <circle cx="12" cy="9" r="7.5" fill="#fffbeb" />
+            <path d="m8.8 9 2.2 2.2 4.3-4.4" stroke-width="2.3" />
+        </svg>
+        <span>{% trans "Met in person" %}</span>
+    </span>
+    {% if variant != "inline" %}</div>{% endif %}
+{% elif kind == "identity" %}
+    {% trans "This member verified their identity with LuxID." as tip %}
+    {% if variant != "inline" %}<div class="absolute top-11 right-3 z-10 max-w-[calc(100%_-_1.5rem)]">{% endif %}
+    <span data-verification="identity" title="{{ tip }}" class="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold {% if variant == 'inline' %}bg-sky-50 text-sky-900 dark:bg-sky-950 dark:text-sky-100{% else %}bg-sky-950/90 text-white ring-1 ring-white/30{% endif %} {{ css_class }}">
+        {% include "shared/icons/shield-check.html" with class="w-4 h-4 shrink-0" %}
+        {% trans "Identity verified" %}
+    </span>
+    {% if variant != "inline" %}</div>{% endif %}
+{% elif kind %}
 {% if kind == "in_person" %}
 {% trans "In-person photo verified" as label %}{% trans "Photo verified in person by a Crush Coach" as tip %}
 {% elif kind == "video" %}
-{% trans "Video-verified by a coach" as label %}{% trans "A Crush coach compared this member with their photo on a live video call" as tip %}
+{% trans "Video verified" as label %}{% trans "A Crush coach compared this member with their photo on a live video call" as tip %}
 {% else %}
-{% trans "Spoke with a Crush coach" as label %}{% trans "A Crush coach spoke with this member on a call" as tip %}
+{% trans "Coach verified" context "profile call badge" as label %}{% trans "A Crush coach spoke with this member on a call" as tip %}
 {% endif %}
 {% if variant == "inline" %}
 {% if connect_real_person_badge_visible or kind == "in_person" %}
@@ -69,4 +57,3 @@ Spec: ai-memory-hub/specs/2026-10-24-crush-connect-real-person-check.md
 </div>
 {% endif %}
 {% endif %}
-{% endwith %}

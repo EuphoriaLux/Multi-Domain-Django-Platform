@@ -83,7 +83,7 @@ def _hub_for(client, user):
 
 
 def test_no_badge_explains_how_to_get_one(client, flags_off):
-    body = _hub_for(client, make_member("cidb_none"))
+    body = _hub_for(client, make_member("cidb_none", has_luxid=False))
 
     card = _badge_card(body)
     assert _state(body) == "none"
@@ -113,7 +113,9 @@ def test_video_badge_is_previewed_when_badges_are_on(client, flags_on):
 
 
 def test_granted_call_badge_says_it_is_not_shown_yet(client, flags_off):
-    body = _hub_for(client, decorate(make_member("cidb_hidden"), "video"))
+    body = _hub_for(
+        client, decorate(make_member("cidb_hidden", has_luxid=False), "video")
+    )
 
     card = _badge_card(body)
     assert _state(body) == "hidden"
@@ -123,7 +125,7 @@ def test_granted_call_badge_says_it_is_not_shown_yet(client, flags_off):
 
 
 def test_new_main_photo_pauses_the_door_badge(client, flags_off):
-    user = decorate(make_member("cidb_photo"), "in_person")
+    user = decorate(make_member("cidb_photo", has_luxid=False), "in_person")
     set_photo(user, f"users/{user.pk}/photos/new.jpg")
 
     body = _hub_for(client, user)
