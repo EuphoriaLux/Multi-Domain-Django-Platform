@@ -16,6 +16,7 @@ Every photo opens full screen (crush_connect/_photo_viewer.html), the card's
 photos as one gallery.
 {% endcomment %}
 {% load i18n crush_media moderation_tags %}
+{% with verification=target_profile.public_verification %}
 <article
     class="card card-bordered overflow-hidden flex flex-col bg-white dark:bg-slate-800 ring-1 ring-gray-200/60 dark:ring-slate-700/60 rounded-2xl shadow-crush-md"
     data-photo-viewer-group
@@ -27,8 +28,8 @@ photos as one gallery.
 
         {% include "crush_lu/components/coach_verified_badge.html" with profile=target_profile %}
         {% if target_profile.is_photo_review_approved %}
-        {# One row down while the in-person pill holds the top row: the DE/FR labels of the two run into each other on a phone. #}
-        <div class="absolute {% if target_profile.is_photo_verified %}top-11{% else %}top-3{% endif %} left-3 z-10">
+        {# Keep the longer FR/DE labels on separate rows on mobile. #}
+        <div class="absolute {% if verification.kind == 'met' or verification.kind == 'in_person' %}top-11{% else %}top-3{% endif %} left-3 z-10">
             <span class="inline-flex items-center rounded-full bg-black/70 gap-1 px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-white/20" title="{% trans 'A Crush Coach reviewed this specific photo' %}">
                 {# The same icon marks the secondary photos below (_reviewed_secondary_photos.html). #}
                 {% include "shared/icons/check-badge.html" with class="w-3.5 h-3.5 shrink-0" %}
@@ -54,6 +55,7 @@ photos as one gallery.
     {% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=target_profile %}
 
     <div class="p-5 flex flex-col gap-4">
+        {% include "crush_lu/components/event_verification_detail.html" with profile=target_profile %}
         {% if target_membership.languages or target_membership.interests.all %}
             <div class="flex flex-wrap gap-2">
                 {% for lang in target_membership.languages_display %}
@@ -118,3 +120,4 @@ photos as one gallery.
         {% block_report_menu target source="connect_week" %}
     </div>
 </article>
+{% endwith %}

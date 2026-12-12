@@ -35,6 +35,7 @@ from django.db.models import Prefetch
 from crush_lu.models import EventRegistration, MemberGateQuestion
 from crush_lu.models.events import SEAT_HOLDING_STATUSES
 from crush_lu.services.crush_connect import _years_ago, filter_catalogue_eligible
+from crush_lu.services.public_verification import badge_prefetch
 
 User = get_user_model()
 
@@ -118,6 +119,7 @@ def draw_showcase_deck(pool, size=SHOWCASE_DECK_SIZE):
             "crushprofile__connect_real_person_badge",
         )
         .prefetch_related(
+            badge_prefetch("crushprofile"),
             "crush_connect_membership__interests",
             Prefetch(
                 "crush_connect_membership__gate_questions",

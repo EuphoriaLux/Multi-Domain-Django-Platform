@@ -97,14 +97,19 @@ def test_luxid_alone_is_level_2(client):
 
 
 @pytest.mark.django_db
-def test_event_check_in_confirms_identity(client):
-    """Door approval stays a full verification path (Tom, 2026-11-23)."""
+def test_legacy_event_approval_preserves_access_without_claiming_a_meeting(
+    client, settings
+):
+    settings.CRUSH_CONNECT_CANDIDATE_OPEN = True
     user = _approved_member(client, username="cid_door", has_luxid=False)
     _mark_attended(user)
 
     body = _body(client.get(HUB_URL))
     assert _level(body) == 3
-    assert "Verified in person" in body
+    assert 'data-crush-id-check="met" data-complete="false"' in body
+    assert 'data-verification="met"' not in body
+    assert 'data-trust-status="event"' not in body
+    assert "Browse events" in body
     assert "data-crush-id-next" not in body
 
 
@@ -127,6 +132,14 @@ def test_pending_member_gets_the_hub_and_one_next_step(client):
     body = _body(client.get(HUB_URL))
 
     assert _level(body) == 1
+    assert "Phone number confirmed" in body
+    assert re.findall(r'data-crush-id-check="(\w+)" data-complete="false"', body) == [
+        "luxid",
+        "voice",
+        "video",
+        "met",
+    ]
+    assert body.index("data-crush-id-next") < body.index("data-crush-id-check=")
     assert "Profile submitted, not verified yet" in body
     assert 'href="/en/id/verify/"' in body
     # Privacy edits need an approved profile; the card stays hidden until then.

@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if verification.kind == "met" %}
+<div class="space-y-1 text-sm leading-snug text-gray-700 dark:text-gray-200" data-met-detail>
+    <p>{% trans "A Crush Coach met this member at a Crush.lu event." %}</p>
+    {% if verification.luxid %}
+    <p class="flex items-center gap-1.5 text-xs font-semibold text-sky-800 dark:text-sky-200">
+        {% include "shared/icons/shield-check.html" with class="w-4 h-4 shrink-0" %}
+        {% trans "Verified with LuxID" %}
+    </p>
+    {% endif %}
+    {% if profile.is_photo_verified and profile.is_photo_review_approved %}
+    <p class="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+        {% include "shared/icons/check-circle.html" with class="w-4 h-4 shrink-0" %}
+        {% trans "Main photo checked in person" %}
+    </p>
+    {% endif %}
+</div>
+{% endif %}

@@ -5,7 +5,7 @@ Verification its own menu section", 2026-11-23). Step 1 is a hub that shows
 the member's verification level and links to the existing pages; the pages
 themselves move under /id/ in later steps.
 
-Levels (shared with the 2027 Coaching plan):
+Internal access levels (separate from the four checks shown to a member):
   1 Account            - signed up, phone confirmed
   2 Approved           - profile and photos approved (coach call, LuxID or
                          event door). Event tickets and Crush Connect.
@@ -103,8 +103,8 @@ def _next_step(user, profile, level):
         return (
             _("Confirm your identity"),
             _(
-                "Check in with a coach at one of our events to confirm your "
-                "identity and open Connect Week."
+                "Check in with a coach at a Crush.lu event to earn the gold "
+                "badge and open Connect Week."
             ),
             reverse("crush_lu:event_list"),
             _("Browse events"),
@@ -112,37 +112,49 @@ def _next_step(user, profile, level):
     return None
 
 
-def public_badge_card(user, profile):
-    """Step 3: the "What other members see" card.
-
-    The public badge is the coach-verified badge members already see on
-    Connect cards (``CrushProfile.real_person_badge``): a coach checked the
-    member's photo at an event door ("in_person"), or saw them on a video or
-    voice check. Crush ID shows the member their own badge and how to get or
-    renew it; it grants nothing itself. Returns a dict for the template:
-
-    ``state``  "shown"         other members see ``kind`` now
-               "hidden"        a video/voice badge was granted, but those
-                               badges are not shown to members yet (flag)
-               "photo_changed" a coach checked an earlier main photo
-               "none"          no badge yet
-    ``kind``   "in_person" / "video" / "voice" / ""
-    ``action`` (label, url) for the next step, or None
-    """
+def _verification_checks(profile, verification):
+    """Private checks can coexist even when only one public badge is shown."""
+    from crush_lu.services.connect_verification import has_valid_video_admission
     from crush_lu.services.real_person_check import granted_badge_medium
-    from crush_lu.services.verification_funnel import funnel_visible
+
+    # A new photo can downgrade the public video badge to voice. Use the
+    # recorded medium of the current grant, never that fallback as a phone call.
+    medium = ""
+    if granted_badge_medium(profile):
+        medium = profile.connect_real_person_badge.medium
+    return {
+        "luxid": verification.luxid,
+        "voice": medium == "voice"
+        or (
+            profile.is_approved
+            and profile.verification_status == "verified"
+            and profile.verification_method == "coach_call"
+        ),
+        "video": medium == "video"
+        or (verification.luxid and has_valid_video_admission(profile.user)),
+        "met": verification.kind == "met",
+    }
+
+
+def public_badge_card(profile, verification, next_step):
+    """Mirror the badge members see, including the independent event evidence."""
+    from crush_lu.services.real_person_check import granted_badge_medium
 
     if profile is None:
         return None
-    kind = profile.real_person_badge
-    if kind:
-        return {"state": "shown", "kind": kind, "action": None}
-
     events = (_("Find an event"), reverse("crush_lu:event_list"))
-    if profile.is_approved and funnel_visible(user):
-        action = (_("Open video check"), reverse("crush_lu:crush_id_verify"))
-    else:
-        action = events
+    # Follow the same next action as the status card. A member who already
+    # passed the Connect video check should not be prompted to do it again.
+    action = (
+        (next_step[3], next_step[2]) if profile.is_approved and next_step else events
+    )
+    if verification.kind:
+        return {
+            "state": "shown",
+            "kind": verification.kind,
+            "verification": verification,
+            "action": action if verification.kind == "identity" else None,
+        }
 
     granted = granted_badge_medium(profile)
     if granted:
@@ -254,15 +266,29 @@ def crush_id_hub(request):
     from crush_lu.models.founders import is_founder
 
     user = request.user
-    profile = CrushProfile.objects.filter(user=user).first()
+    profile = (
+        CrushProfile.objects.select_related("user", "connect_real_person_badge")
+        .filter(user=user)
+        .first()
+    )
     level = verification_level(user, profile)
+    next_step = _next_step(user, profile, level)
+    verification = profile.public_verification if profile else None
+    checks = _verification_checks(profile, verification) if profile else None
+    unlock = connect_unlock_card(user, profile)
+    if unlock and unlock["trust_status"] and not checks["met"]:
+        # A legacy event approval can unlock Connect without evidence of
+        # attendance. Keep access intact and omit the in-person claim here.
+        if unlock["trust_status"]["kind"] in ("event", "double"):
+            unlock["trust_status"] = None
     membership = getattr(user, "crush_connect_membership", None)
     is_premium = bool(profile and profile.has_active_premium)
     method_labels = {
         "luxid": _("LuxID"),
-        "coach_event": _("Event check-in"),
-        "premium_coach": _("Coach call"),
-        "admin": _("Coach review"),
+        "coach_event": _("Coach at event"),
+        "premium_coach": _("Premium coach"),
+        "coach_call": _("Coach call"),
+        "admin": _("Crush.lu"),
     }
     method_label = (
         method_labels.get(profile.verification_method, "")
@@ -271,7 +297,7 @@ def crush_id_hub(request):
     )
     if (
         method_label
-        and level == 3
+        and checks["met"]
         and profile.verification_method not in ("coach_event", "premium_coach")
     ):
         # verification_method only records how the profile was first approved.
@@ -283,11 +309,12 @@ def crush_id_hub(request):
     context = {
         "crush_profile": profile,
         "level": level,
-        "next_step": _next_step(user, profile, level),
+        "checks": checks,
+        "next_step": next_step,
         "verification_method_label": method_label,
         "connect_onboarded": bool(membership and membership.is_onboarded),
-        "public_badge": public_badge_card(user, profile),
-        "connect_unlock": connect_unlock_card(user, profile),
+        "public_badge": public_badge_card(profile, verification, next_step),
+        "connect_unlock": unlock,
         "is_founder": is_founder(user),
         "live_presentation": _live_presentation(user),
         "is_premium": is_premium,

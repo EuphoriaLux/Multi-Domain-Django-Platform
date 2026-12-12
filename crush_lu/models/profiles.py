@@ -1280,8 +1280,15 @@ class CrushProfile(models.Model):
         )
 
     @property
+    def public_verification(self):
+        """Strongest verification to display, independent of Connect eligibility."""
+        from crush_lu.services.public_verification import public_verification
+
+        return public_verification(self)
+
+    @property
     def real_person_badge(self) -> str:
-        """The badge other members see on this member's Connect card.
+        """Evidence specific to the current photo or a real-person check.
 
         ``"in_person"`` when a coach attested the current photo at the door;
         otherwise ``"video"`` or ``"voice"`` from a Connect real-person check;

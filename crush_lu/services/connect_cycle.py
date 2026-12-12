@@ -42,6 +42,11 @@ from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 from crush_lu.services.photo_publication import primary_photo_in_review
+from crush_lu.services.public_verification import (
+    annotate_badges,
+    badge_prefetch,
+    bind_badges,
+)
 
 User = get_user_model()
 
@@ -546,27 +551,16 @@ def visible_cycle_cards(cards, viewer):
     # Reviews and summaries stay lazy until all eligibility predicates apply.
     # Generation can return a list; reload its surviving rows in one query,
     # preserving its original order and preloading the permitted profile fields.
-    if isinstance(cards, QuerySet):
-        return list(
-            cards.filter(target_user_id__in=eligible.values("pk"))
-            .select_related(
-                "target_user__crushprofile", "target_user__crush_connect_membership"
-            )
-            # The coach-verified badge each card may show (real_person_badge).
-            .select_related("target_user__crushprofile__connect_real_person_badge")
-            .prefetch_related(
-                "target_user__crushprofile__photo_review_states",
-                # The coach-set focus of each card photo (photo_framing).
-                "target_user__crushprofile__photo_framings",
-            )
-        )
-    card_ids = [card.pk for card in cards]
-    if not card_ids:
-        return []
-    visible = {
-        card.pk: card
-        for card in ConnectCycleCard.objects.filter(
-            pk__in=card_ids, target_user_id__in=eligible.values("pk")
+    card_ids = None
+    if not isinstance(cards, QuerySet):
+        card_ids = [card.pk for card in cards]
+        if not card_ids:
+            return []
+        cards = ConnectCycleCard.objects.filter(pk__in=card_ids)
+
+    visible = list(
+        annotate_badges(
+            cards.filter(target_user_id__in=eligible.values("pk")), "target_user_id"
         )
         .select_related(
             "target_user__crushprofile", "target_user__crush_connect_membership"
@@ -576,8 +570,13 @@ def visible_cycle_cards(cards, viewer):
             "target_user__crushprofile__photo_review_states",
             "target_user__crushprofile__photo_framings",
         )
-    }
-    return [visible[pk] for pk in card_ids if pk in visible]
+    )
+    for card in visible:
+        bind_badges(card, card.target_user.crushprofile)
+    if card_ids is None:
+        return visible
+    by_id = {card.pk: card for card in visible}
+    return [by_id[pk] for pk in card_ids if pk in by_id]
 
 
 def week_timeline_state(session, sent_request=None):
@@ -986,6 +985,7 @@ def get_pending_inbox(user):
             "requester__crushprofile__connect_real_person_badge",
         )
         .prefetch_related(
+            badge_prefetch("requester__crushprofile"),
             "requester__crush_connect_membership__interests",
             # Each request card shows up to three photos (photo_framing).
             "requester__crushprofile__photo_framings",

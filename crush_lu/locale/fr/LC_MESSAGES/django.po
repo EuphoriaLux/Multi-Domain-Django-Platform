@@ -46777,6 +46777,81 @@ msgstr "Bonjour %(first_name)s, ici %(coach_name)s de Crush.lu. Pour confirmer q
 msgid "Confirm that you spoke with %(name)s live and ticked every item truthfully. The badge is saved now, and other members will see it once badges are switched on."
 msgstr "Confirme que tu as parlé en direct avec %(name)s et coché chaque point en toute honnêteté. Le badge est enregistré maintenant ; les autres membres le verront dès que les badges seront activés."
 
+msgid "Phone number confirmed"
+msgstr "Numéro de téléphone confirmé"
+
+msgid "Phone number not confirmed"
+msgstr "Numéro de téléphone non confirmé"
+
+msgid "Your verification checks"
+msgstr "Vos vérifications"
+
+msgid "You don’t need to complete all four checks."
+msgstr "Vous n’avez pas besoin de faire les quatre vérifications."
+
+msgid "Phone call with a coach"
+msgstr "Appel téléphonique avec un coach"
+
+msgid "Video verification"
+msgstr "Vérification vidéo"
+
+msgctxt "Crush ID check"
+msgid "Completed"
+msgstr "Effectuée"
+
+msgctxt "Crush ID check"
+msgid "Not completed"
+msgstr "Non effectuée"
+
+msgid "A Crush Coach met you at an event."
+msgstr "Un coach Crush vous a rencontré lors d’un événement."
+
+msgid "Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "Pour obtenir le badge doré, présentez-vous à un coach à l’accueil d’un événement Crush.lu."
+
+msgid "Check in with a coach at a Crush.lu event to earn the gold badge and open Connect Week."
+msgstr "Présentez-vous à un coach à l’accueil d’un événement Crush.lu pour obtenir le badge doré et accéder à la Connect Week."
+
+msgid "Met in person"
+msgstr "Rencontre en personne"
+
+msgid "A Crush Coach met this member at a Crush.lu event."
+msgstr "Un coach Crush a rencontré ce membre lors d’un événement Crush.lu."
+
+msgid "This member verified their identity with LuxID."
+msgstr "Ce membre a confirmé son identité avec LuxID."
+
+msgid "Identity verified"
+msgstr "Identité vérifiée"
+
+msgid "Video verified"
+msgstr "Vérification vidéo"
+
+msgctxt "profile call badge"
+msgid "Coach verified"
+msgstr "Vérification par téléphone"
+
+msgid "Main photo checked in person"
+msgstr "Photo principale vérifiée en personne"
+
+msgid "A Crush Coach met you at an event. Your gold badge stays when you change your main photo."
+msgstr "Un coach Crush vous a rencontré lors d’un événement. Vous gardez votre badge doré si vous changez de photo principale."
+
+msgid "Your current main photo was also checked in person."
+msgstr "Votre photo principale actuelle a aussi été vérifiée en personne."
+
+msgid "A coach can check your current main photo at your next event."
+msgstr "Un coach pourra vérifier votre photo principale actuelle lors de votre prochain événement."
+
+msgid "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "LuxID a confirmé votre identité en ligne. Pour obtenir le badge doré, présentez-vous à un coach à l’entrée d’un événement Crush.lu."
+
+msgid "A coach confirmed you on a call. Badges from calls are not shown to other members yet. Check in with a coach at an event to earn the gold badge."
+msgstr "Un coach a effectué votre vérification lors d’un appel. Les badges d’appel ne sont pas encore visibles par les autres membres. Pour obtenir le badge doré, présentez-vous à un coach à l’entrée d’un événement."
+
+msgid "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "Vous n’avez pas encore de badge. Pour obtenir le badge doré, présentez-vous à un coach à l’entrée d’un événement Crush.lu."
+
 msgid "In-person photo verified"
 msgstr "Photo vérifiée en personne"
 

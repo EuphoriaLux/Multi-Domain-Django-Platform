@@ -3568,7 +3568,8 @@ def _export_member_activity(user):
                 "granted_at": _iso_or_none(badge.granted_at),
                 # Whether other members see it right now (flags, validity and
                 # an in-person badge taking precedence all apply).
-                "shown_now": badge.profile.real_person_badge in ("video", "voice"),
+                "shown_now": badge.profile.public_verification.kind
+                in ("video", "voice"),
             }
             if badge
             else None

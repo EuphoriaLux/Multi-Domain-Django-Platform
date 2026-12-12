@@ -21,44 +21,29 @@
     </a>
     {% endif %}
 
-    {# Status card: one level, one next action #}
-    <section class="section-edit-card flex-col items-stretch gap-4" aria-labelledby="crush-id-status">
+    <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-slate-800" aria-labelledby="crush-id-status">
         <div class="flex items-center gap-3">
-            {% if level == 3 %}
-            <span class="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center flex-shrink-0">{% include "shared/icons/check-badge.html" with class="w-6 h-6" %}</span>
-            {% elif level == 2 %}
-            <span class="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center flex-shrink-0">{% include "shared/icons/check.html" with class="w-6 h-6" %}</span>
-            {% else %}
-            <span class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center flex-shrink-0">{% include "shared/icons/exclamation-circle.html" with class="w-6 h-6" %}</span>
-            {% endif %}
+            <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white {% if level >= 2 %}bg-green-600{% else %}bg-amber-500{% endif %}">
+                {% if level >= 2 %}{% include "shared/icons/check.html" with class="w-6 h-6" %}
+                {% else %}{% include "shared/icons/exclamation-circle.html" with class="w-6 h-6" %}{% endif %}
+            </span>
             <div>
-                <p id="crush-id-status" role="heading" aria-level="2" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">
-                    {% if level == 3 %}{% trans "Verified in person" context "member status" %}
-                    {% elif level == 2 %}{% trans "Verified and approved" %}
+                <h2 id="crush-id-status" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">
+                    {% if level >= 2 %}{% trans "Verified and approved" %}
                     {% elif crush_profile and crush_profile.verification_status == "rejected" %}{% trans "Not approved" %}
                     {% elif crush_profile and crush_profile.verification_status != "incomplete" %}{% trans "Profile submitted, not verified yet" %}
                     {% else %}{% trans "Profile not finished" %}{% endif %}
-                </p>
+                </h2>
                 {% if verification_method_label %}
-                <p class="text-sm text-gray-500 dark:text-gray-400">{% blocktrans with method=verification_method_label %}Verified by: {{ method }}{% endblocktrans %}{% if crush_profile.approved_at %} · {{ crush_profile.approved_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
+                <p class="text-sm text-gray-600 dark:text-gray-300">{% blocktrans with method=verification_method_label %}Verified by: {{ method }}{% endblocktrans %}{% if crush_profile.approved_at %} · {{ crush_profile.approved_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
+                {% endif %}
+                {% if crush_profile %}
+                <p class="text-sm text-gray-600 dark:text-gray-300">{% if crush_profile.phone_verified %}{% trans "Phone number confirmed" %}{% else %}{% trans "Phone number not confirmed" %}{% endif %}</p>
                 {% endif %}
             </div>
         </div>
 
-        <ol class="space-y-2 text-sm" aria-label="{% trans 'Verification levels' %}">
-            <li class="flex items-start gap-2" data-level="1">
-                {% if level >= 1 %}<span class="crush-id-mark crush-id-mark-done">{% include "shared/icons/check.html" with class="w-3 h-3" %}</span>{% else %}<span class="crush-id-mark crush-id-mark-todo"></span>{% endif %}
-                <span><strong class="text-gray-900 dark:text-white">{% trans "Level 1 · Account" %}</strong><span class="block text-gray-500 dark:text-gray-400">{% trans "Signed up and phone confirmed" %}</span></span>
-            </li>
-            <li class="flex items-start gap-2" data-level="2">
-                {% if level >= 2 %}<span class="crush-id-mark crush-id-mark-done">{% include "shared/icons/check.html" with class="w-3 h-3" %}</span>{% else %}<span class="crush-id-mark crush-id-mark-todo"></span>{% endif %}
-                <span><strong class="text-gray-900 dark:text-white">{% trans "Level 2 · Approved" %}</strong><span class="block text-gray-500 dark:text-gray-400">{% trans "Profile and photos approved. Opens event tickets and Crush Connect." %}</span></span>
-            </li>
-            <li class="flex items-start gap-2" data-level="3">
-                {% if level >= 3 %}<span class="crush-id-mark crush-id-mark-done">{% include "shared/icons/check.html" with class="w-3 h-3" %}</span>{% else %}<span class="crush-id-mark crush-id-mark-todo"></span>{% endif %}
-                <span><strong class="text-gray-900 dark:text-white">{% trans "Level 3 · Verified in person" %}</strong><span class="block text-gray-500 dark:text-gray-400">{% trans "A coach met you: an event check-in or a coach video check. Opens Connect Week." %}</span></span>
-            </li>
-        </ol>
+        {% if checks and level >= 2 %}{% include "crush_lu/crush_id/_verification_checks.html" %}{% endif %}
 
         {% if next_step %}
         <div class="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-4 space-y-2" data-crush-id-next>
@@ -67,6 +52,7 @@
             <a href="{{ next_step.2 }}" class="btn-crush-primary inline-flex items-center gap-2 px-4 py-2">{{ next_step.3 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
         </div>
         {% endif %}
+        {% if checks and level < 2 %}{% include "crush_lu/crush_id/_verification_checks.html" %}{% endif %}
     </section>
 
     {# Founders' campaign: a paid contribution earns the founder badge. #}
@@ -102,18 +88,31 @@
     <section class="section-edit-card flex-col items-stretch gap-3" aria-labelledby="crush-id-badge" data-crush-id-badge="{{ public_badge.state }}">
         <p id="crush-id-badge" role="heading" aria-level="2" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">{% trans "What other members see" %}</p>
         {% if public_badge.state == "shown" %}
-        <div data-crush-id-badge-preview>{% include "crush_lu/components/coach_verified_badge.html" with profile=crush_profile variant="inline" css_class="text-xs" %}</div>
+        <div class="flex flex-wrap gap-2" data-crush-id-badge-preview>
+            {% include "crush_lu/components/coach_verified_badge.html" with profile=crush_profile variant="inline" verification=public_badge.verification css_class="text-xs" %}
+            {% if public_badge.verification.luxid and public_badge.kind != 'identity' %}
+            <span class="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 dark:text-sky-200">
+                {% include "shared/icons/shield-check.html" with class="w-4 h-4 shrink-0" %}
+                {% trans "Verified with LuxID" %}
+            </span>
+            {% endif %}
+        </div>
         <p class="text-sm text-gray-600 dark:text-gray-300">
-            {% if public_badge.kind == "in_person" %}{% trans "A coach checked your photo at an event. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
+            {% if public_badge.kind == "met" %}
+                {% trans "A Crush Coach met you at an event. Your gold badge stays when you change your main photo." %}
+                {% if crush_profile.is_photo_verified %}{% trans "Your current main photo was also checked in person." %}
+                {% else %}{% trans "A coach can check your current main photo at your next event." %}{% endif %}
+            {% elif public_badge.kind == "identity" %}{% trans "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge." %}
+            {% elif public_badge.kind == "in_person" %}{% trans "A coach checked your photo at an event. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
             {% elif public_badge.kind == "video" %}{% trans "A coach compared you with your photo on a video call. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
             {% else %}{% trans "A coach spoke with you on a call. Other members see this badge on your Crush Connect card, in event recaps and on your matches." %}{% endif %}
         </p>
         {% elif public_badge.state == "hidden" %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "A coach confirmed you on a call. Badges from calls are not shown to other members yet. When a coach checks you in at an event, other members see an “In-person photo verified” badge on your profile." %}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "A coach confirmed you on a call. Badges from calls are not shown to other members yet. Check in with a coach at an event to earn the gold badge." %}</p>
         {% elif public_badge.state == "photo_changed" %}
         <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "You changed your main photo after a coach checked it, so your badge is paused. Check in with a coach at your next event to get it back." %}</p>
         {% else %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "No badge yet. When a coach checks you in at an event, other members see an “In-person photo verified” badge on your profile." %}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge." %}</p>
         {% endif %}
         {% if public_badge.action %}
         <a href="{{ public_badge.action.1 }}" class="self-start inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-crush-id-badge-action>{{ public_badge.action.0 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
