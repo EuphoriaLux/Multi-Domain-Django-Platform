@@ -1191,20 +1191,25 @@ class ReleaseTests(RealPersonViewTestCase):
 
 
 class NavigationTests(RealPersonViewTestCase):
-    def test_coach_menus_use_the_shared_channel_with_either_flag_state(self):
+    def test_coach_menus_use_the_verify_page_with_either_flag_state(self):
+        # One "Verify" entry; the channel tabs are one click deeper from it.
         for enabled in (True, False):
             with override_settings(CONNECT_REAL_PERSON_CHECK_ENABLED=enabled):
                 for url in ("/en/coach/dashboard/", "/en/coach/queue/"):
                     with self.subTest(url=url, enabled=enabled):
                         html = self.client.get(url).content.decode()
-                        self.assertIn(f'href="{CHANNEL}"', html)
+                        self.assertIn('href="/en/coach/verify/"', html)
                         self.assertNotIn(f'href="{BASE}"', html)
                         self.assertNotIn('href="/en/coach/profiles/"', html)
 
     def test_the_link_appears_in_each_menu_and_the_dashboard(self):
         html = self.client.get("/en/coach/dashboard/").content.decode()
-        # dropdown + collapsed nav + mobile drawer + dashboard tile
-        self.assertEqual(html.count(f'href="{CHANNEL}"'), 4)
+        # dropdown + collapsed nav + mobile drawer + dashboard row
+        self.assertEqual(html.count('href="/en/coach/verify/"'), 4)
+        # The verification pages are reached through the hub only.
+        self.assertNotIn('href="/en/coach/photo-review/"', html)
+        self.assertNotIn("data-call-queue-link", html)
+        self.assertNotIn('href="/en/coach/verifications/"', html)
 
 
 class ActionQueueTests(RealPersonViewTestCase):

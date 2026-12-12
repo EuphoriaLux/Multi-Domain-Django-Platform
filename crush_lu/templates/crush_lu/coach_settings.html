@@ -123,13 +123,13 @@
             <input type="hidden" name="coaching_offers_shown" value="1">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Coaching sessions you give" %}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{% trans "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one." %}</p>
-            {% if not coaching_ready %}
-            <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200" data-coach-coaching-not-ready="{% if coach.working_mode == 'spontaneous' %}mode{% else %}hours{% endif %}">
-                {% if coach.working_mode == 'spontaneous' %}
-                {% trans "Members can't book you for coaching yet: coaching sessions are for coaches who plan their week. Switch to Hybrid or Booking-first and add your weekly hours. In Spontaneous mode you keep calling members yourself." %}
-                {% else %}
+            {% if coach.coaching_by_callback %}
+            <p class="mb-4 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-sm text-purple-800 dark:border-purple-700 dark:bg-purple-900/20 dark:text-purple-200" data-coach-coaching-callback>
+                {% trans "You work spontaneously, so members don't pick a time with you: they send a request and you call them back to set one." %}
+            </p>
+            {% elif not coaching_ready %}
+            <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200" data-coach-coaching-not-ready="hours">
                 {% trans "Members can't book you for coaching yet: add your weekly hours above." %}
-                {% endif %}
             </p>
             {% endif %}
             <div class="space-y-2">

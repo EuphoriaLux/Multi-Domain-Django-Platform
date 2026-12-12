@@ -82,6 +82,17 @@ class TestPool:
 
         assert _pool(caller, coach, genders=["F"], age_min=25, age_max=35) == {"anna"}
 
+    def test_her_age_range_has_a_few_years_of_slack(self, caller, coach):
+        # Caller is 30: 28 max is within AGE_TOLERANCE, 25 max is not.
+        _member("in_range", born=_years_old(29))
+        _member("nearly", born=_years_old(29), preferred_age=(18, 28))
+        _member("wants_younger", born=_years_old(29), preferred_age=(18, 25))
+
+        pool = svc.presentation_pool(caller, coach.user, genders=["F"])
+        ranked = [u.username for u, _ in svc.rank_pool(caller, pool)]
+
+        assert ranked == ["in_range", "nearly"]
+
     def test_blocked_pair_never_appears(self, caller, coach):
         anna = _member("anna", born=_years_old(29))
         UserBlock.objects.create(blocker=anna, blocked=caller)

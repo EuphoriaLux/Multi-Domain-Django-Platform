@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.utils import timezone
+from datetime import timedelta
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -1532,6 +1533,12 @@ def coach_unverified_profiles(request):
     page_obj = paginator.get_page(request.GET.get("page"))
     page_profiles = list(page_obj.object_list)
     _annotate_unverified_page(page_profiles, now, live_or_future_event_ids)
+    from .services.verification_claim import claim_states
+
+    for p, state in zip(
+        page_profiles, claim_states(coach, page_profiles, now).values()
+    ):
+        p.claim = state
 
     # Every filter except `page`, so the pager can carry the current view.
     querystring = request.GET.copy()
@@ -1581,10 +1588,33 @@ def coach_unverified_log_call(request, profile_id):
     profile = get_object_or_404(
         _callable(coach_visible_unverified_profiles()), pk=profile_id
     )
+    from .services.verification_claim import claim_state
+
+    # Another coach's live claim, or a Premium member's own coach, owns the
+    # contact: logging over them would put two coaches on one member.
+    claim = claim_state(coach, profile)
+    if claim.kind in ("taken", "premium_other"):
+        messages.error(
+            request,
+            _("%(name)s is on this member.") % {"name": claim.coach.user.first_name},
+        )
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    # Attach to the coach's own claim so the attempt keeps the claim alive.
+    target = {"submission": claim.submission} if claim.mine else {"profile": profile}
+
     outcome = request.POST.get("outcome")
-    if outcome == "reached":
+    back_to_call = request.POST.get("back") == "call"
+    if outcome in ("sms_sent", "whatsapp_sent"):
         CallAttempt.objects.create(
-            profile=profile, result="success", coach=coach, logged_by=request.user
+            result=outcome, coach=coach, logged_by=request.user, **target
+        )
+        messages.success(
+            request,
+            _("SMS logged.") if outcome == "sms_sent" else _("WhatsApp logged."),
+        )
+    elif outcome == "reached":
+        CallAttempt.objects.create(
+            result="success", coach=coach, logged_by=request.user, **target
         )
         messages.success(
             request,
@@ -1592,11 +1622,11 @@ def coach_unverified_log_call(request, profile_id):
         )
     elif outcome == "no_answer":
         CallAttempt.objects.create(
-            profile=profile,
             result="failed",
             failure_reason="no_answer",
             coach=coach,
             logged_by=request.user,
+            **target,
         )
         messages.info(
             request,
@@ -1604,6 +1634,9 @@ def coach_unverified_log_call(request, profile_id):
         )
     else:
         return HttpResponse(status=400)
+
+    if back_to_call:
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
 
     # Back to the queue with the same filters. Only the query string of
     # ``next`` is kept, re-encoded onto our own path, so no host or path from
@@ -1957,13 +1990,18 @@ def coach_review_profile(request, submission_id):
                     return render(
                         request, "crush_lu/coach_review_profile.html", context
                     )
+                # The screening call is required above, so this is a
+                # verification on a call.
                 claimed = claim_profile_verification(
                     submission.profile,
-                    method="admin",
+                    method="coach_call",
                     approved_at=reviewed_at,
                     claim_from=("incomplete", "pending", "rejected"),
                 )
                 if claimed:
+                    from .services.verification_claim import grant_verifying_coach
+
+                    grant_verifying_coach(submission.profile, coach, reviewed_at)
                     messages.success(request, _("Profile approved!"))
 
                     # Only the winning verification path owns referral and
@@ -4771,6 +4809,18 @@ def coach_member_overview(request, user_id):
         "coach_sessions": coach_sessions,
         "user_activity": user_activity,
         "crush_sparks": crush_sparks,
+        # Preselects "On a call" in the verify form: the coach came from the
+        # call page, or someone on the team reached the member lately.
+        "verify_via_call": profile is not None
+        and (
+            request.GET.get("via") == "call"
+            or CallAttempt.objects.filter(
+                Q(profile=profile) | Q(submission__profile=profile),
+                real_person_check__isnull=True,
+                result="success",
+                attempt_date__gte=timezone.now() - timedelta(days=14),
+            ).exists()
+        ),
         # Behind the flag, and only for a member who has a profile.
         "real_person_card": (
             _real_person_overview_card(request.coach, member, profile)
@@ -4894,11 +4944,15 @@ def coach_verify_member(request, user_id):
         return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
     reason = (request.POST.get("reason") or "").strip()[:500]
+    # How the coach checked. "On a call" is saved as its own method so the
+    # team can see how many members the call queue verifies; anything else
+    # stays "Verified by Crush.lu". Neither counts as seen in person.
+    method = "coach_call" if request.POST.get("how") == "call" else "admin"
 
     with transaction.atomic():
         claimed = claim_profile_verification(
             profile,
-            method="admin",
+            method=method,
             approved_at=now,
             claim_from=("incomplete", "pending", "rejected"),
         )
@@ -4913,11 +4967,16 @@ def coach_verify_member(request, user_id):
             return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
         _record_panel_verification(profile, coach, now, reason)
+        # The coach who verified becomes the member's coach (as at the door).
+        from .services.verification_claim import grant_verifying_coach
+
+        grant_verifying_coach(profile, coach, now)
 
     logger.info(
-        "Coach %s verified user %s from the coach panel (method=admin)",
+        "Coach %s verified user %s from the coach panel (method=%s)",
         coach.pk,
         member.pk,
+        method,
     )
 
     try:
@@ -6993,6 +7052,93 @@ def _score_submission_for_coach(coach, submission, hours_waiting):
         reasons.append("complete")
 
     return round(score), reasons
+
+
+@coach_required
+def coach_verify_hub(request):
+    """One "Verify" page: the coach picks which kind of verification to do.
+
+    Every card opens a page that already exists (call queue, member requests,
+    event door, photo review, optional badges, the unverified list), so this
+    view only counts. A channel whose switch is off gets no card, so coaches
+    never land on an empty tab.
+    """
+    from crush_lu.services.photo_review import _reviewable_profiles
+    from crush_lu.services.real_person_check import (
+        real_person_badge_visible,
+        real_person_check_enabled,
+        real_person_check_queue,
+    )
+    from crush_lu.services.verification_channel import assigned_channel_items
+    from crush_lu.services.verification_funnel import video_channel_requests
+
+    coach = request.coach
+    now = timezone.now()
+    unverified = coach_visible_unverified_profiles()
+
+    # Call queue: the same rows as ?signal=not_called on the unverified page.
+    not_called = _apply_unverified_signal_filter(
+        unverified.annotate(
+            sig_called=_unverified_signal_annotations(now, [])["sig_called"]
+        ),
+        "not_called",
+    )
+    call_count = not_called.count()
+    oldest_call = (
+        not_called.order_by("updated_at").values_list("updated_at", flat=True).first()
+    )
+
+    # Member requests: what the Member requests tab lists before its filters.
+    submissions = ProfileSubmission.objects.filter(status="pending", coach__isnull=True)
+    request_times = list(submissions.values_list("submitted_at", flat=True))
+    request_times += [
+        check.requested_at or check.claimed_at
+        for check in video_channel_requests(coach)
+    ]
+    request_times = [t for t in request_times if t]
+    requests_overdue = sum(
+        1 for t in request_times if (now - t).total_seconds() > 48 * 3600
+    )
+
+    # Event door: the next event that has not ended, and its unverified seats.
+    next_event = None
+    door_count = 0
+    event_ids = _live_or_future_event_ids(now)
+    if event_ids:
+        next_event = (
+            MeetupEvent.objects.filter(pk__in=event_ids).order_by("date_time").first()
+        )
+    if next_event is not None:
+        door_count = (
+            EventRegistration.objects.filter(
+                event=next_event,
+                status__in=DOOR_VISIBLE_REGISTRATION_STATUSES,
+                user__crushprofile__in=unverified,
+            )
+            .values("user_id")
+            .distinct()
+            .count()
+        )
+
+    badges_enabled = real_person_check_enabled()
+    badge_count = real_person_check_queue(coach).count() if badges_enabled else 0
+
+    context = {
+        "coach": coach,
+        "assigned": assigned_channel_items(coach),
+        "call_count": call_count,
+        "oldest_call": oldest_call,
+        "request_count": len(request_times),
+        "requests_overdue": requests_overdue,
+        "next_event": next_event,
+        "door_count": door_count,
+        "photo_count": _reviewable_profiles(coach, "all").count(),
+        "badges_enabled": badges_enabled,
+        "badge_visible": real_person_badge_visible(),
+        "badge_count": badge_count,
+        "unverified_count": unverified.count(),
+    }
+    return render(request, "crush_lu/coach_verify_hub.html", context)
 
 
 @coach_required

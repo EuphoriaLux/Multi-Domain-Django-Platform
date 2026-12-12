@@ -10,6 +10,7 @@ adding one is data rather than another branch:
     echternach_lake   Echternach lake, GPS-only solo field-test prototype
     echternach_um_see Echternach lake, German icebreakers + QR, team hunt
     hesperange_parc   Parc de Hesperange (Hesperpark), GPS-only icebreaker loop
+    volmerange_stade  Volmerange-les-Mines stadium to church, 4-station GPS test
 
 The debug presets create a `crush_cache` MeetupEvent + CacheHunt with landmark
 stations, challenges and demo users. `echternach_lake` instead reuses one
@@ -701,6 +702,101 @@ STATIONS_HESPERANGE_PARC = [
     },
 ]
 
+# Volmerange-les-Mines (France, ~2.5 km from the Luxembourg border at
+# Dudelange): a short ~500 m test walk from Stade Gérard Mauger north to the
+# Église Saint-Denis. Coordinates are OpenStreetMap features (via Mapcarta):
+# stadium way 1206217888, Gymnase André Leick node 13461228842, "Guerre 39/45"
+# memorial node 3605179693, church way 154061044. Not surveyed on site.
+STATIONS_VOLMERANGE_STADE = [
+    {
+        "order": 1,
+        "name": "Stade Gérard Mauger",
+        "lat": "49.438573",
+        "lng": "6.081619",
+        "unlock_mode": "gps",
+        "radius_meters": 75,
+        "intro": (
+            "Start at the Stade Gérard Mauger football ground on Rue des "
+            "Écoles. The station unlocks once you are next to the pitches."
+        ),
+        "challenge_type": "riddle",
+        "question": "Whose name does this stadium carry? (family name is enough)",
+        "answer": "Mauger",
+        "alternatives": ["Gérard Mauger", "Gerard Mauger", "Stade Gérard Mauger"],
+        "hint_1": "It is written on the sign at the entrance: Stade Gérard ...",
+        "points": 100,
+    },
+    {
+        "order": 2,
+        "name": "Gymnase André Leick",
+        "lat": "49.441254",
+        "lng": "6.081481",
+        "unlock_mode": "gps",
+        "intro": (
+            "Walk about 300 m north, past the schools, to the village sports "
+            "hall, the Gymnase André Leick."
+        ),
+        "challenge_type": "multiple_choice",
+        "question": "Rainy Sunday, sports hall open — which date would you pick?",
+        "options": {
+            "1": "Badminton with a bit of friendly trash talk",
+            "2": "Watching a local match from the stands with a coffee",
+            "3": "Skip sport — find the nearest cosy café instead",
+        },
+        "answer": "",  # Accepts any choice (icebreaker prompt)
+        "alternatives": [],
+        "hint_1": "No wrong answer — pick your honest favourite.",
+        "points": 100,
+    },
+    {
+        "order": 3,
+        "name": "War Memorial (Guerre 39/45)",
+        "lat": "49.441507",
+        "lng": "6.082406",
+        "unlock_mode": "gps",
+        "intro": (
+            "Just east of the sports hall stands a memorial. Find it and read "
+            "the inscription."
+        ),
+        "challenge_type": "riddle",
+        "question": "Which war does this memorial remember? (the years are enough)",
+        "answer": "1939-1945",
+        "alternatives": [
+            "39/45",
+            "39-45",
+            "1939 1945",
+            "1939/1945",
+            "WW2",
+            "WWII",
+            "Second World War",
+            "World War 2",
+            "World War II",
+            "Seconde Guerre mondiale",
+            "Deuxième Guerre mondiale",
+            "Zweiter Weltkrieg",
+        ],
+        "hint_1": "It is written on the memorial itself: Guerre ../..",
+        "points": 100,
+    },
+    {
+        "order": 4,
+        "name": "Église Saint-Denis (Finish)",
+        "lat": "49.442361",
+        "lng": "6.081136",
+        "unlock_mode": "gps",
+        "intro": (
+            "Finish at the village church, about 100 m further north, next to "
+            "the town hall."
+        ),
+        "challenge_type": "riddle",
+        "question": "Final question: which saint is this church dedicated to?",
+        "answer": "Saint-Denis",
+        "alternatives": ["Saint Denis", "St Denis", "St-Denis", "Denis", "St. Denis"],
+        "hint_1": "He is also the patron of a famous basilica just north of Paris.",
+        "points": 150,
+    },
+]
+
 # Applied to every preset that does not override them, so each entry below
 # shows only its real deltas.
 PRESET_DEFAULTS = {
@@ -810,6 +906,29 @@ PRESETS = {
             "adjust radius in admin if needed."
         ),
     },
+    "volmerange_stade": {
+        "event_title": "🧭 [TEST] Volmerange Stade Gérard Mauger Crush Cache",
+        "event_description": (
+            "Test cache: four GPS stations from Stade Gérard Mauger to the "
+            "Église Saint-Denis in Volmerange-les-Mines, for field-testing on "
+            "a phone."
+        ),
+        "location": "Volmerange-les-Mines",
+        "address": "27 Rue des Écoles, 57330 Volmerange-les-Mines, France",
+        "hunt_title": "Volmerange Stadium Test Cache",
+        "hunt_description": (
+            "A ~500 m walk with four stations: Stade Gérard Mauger, the "
+            "sports hall, the war memorial and the Église Saint-Denis."
+        ),
+        "team_name": "Volmerange Testers",
+        "stations": STATIONS_VOLMERANGE_STADE,
+        "radius_meters": 40,
+        "coords_note": (
+            "Coordinates are OpenStreetMap features, not surveyed on site. If "
+            "arrival does not trigger, correct the pin or radius in the admin "
+            "(Cache Stations)."
+        ),
+    },
 }
 
 REQUIRED_PRESET_KEYS = {
@@ -865,8 +984,9 @@ class Command(BaseCommand):
             help=(
                 "Which hunt preset to seed: 'lux_city' (default), 'minette' "
                 "(Fond-de-Gras), 'echternach_lake' (solo GPS prototype), "
-                "'echternach_um_see' (Echternach team hunt), or 'hesperange_parc' "
-                "(Parc de Hesperange loop)."
+                "'echternach_um_see' (Echternach team hunt), 'hesperange_parc' "
+                "(Parc de Hesperange loop), or 'volmerange_stade' (4-station "
+                "test walk in Volmerange-les-Mines)."
             ),
         )
         parser.add_argument(

@@ -255,6 +255,11 @@ class CrushLuAdminSite(admin.AdminSite):
             },
             "callattempt": {"order": 7, "icon": "☎️", "group": "Users & Profiles"},
             "coachingoffer": {"order": 8, "icon": "🧭", "group": "Users & Profiles"},
+            "coachchangerequest": {
+                "order": 9,
+                "icon": "🔁",
+                "group": "Users & Profiles",
+            },
             # ═══════════════════════════════════════════════════════════════════
             # GROUP: Profile Segments (saved-filter proxy views of profiles)
             # These proxy admins stay registered (index Action Center deep-links
@@ -319,6 +324,16 @@ class CrushLuAdminSite(admin.AdminSite):
                 "icon": "💳",
                 "group": "Events & Meetups",
             },  # SumUp checkouts
+            "foundercampaign": {
+                "order": 5.6,
+                "icon": "🏛️",
+                "group": "Events & Meetups",
+            },  # founders' campaign: goal, dates, tiers
+            "foundercontribution": {
+                "order": 5.7,
+                "icon": "🤝",
+                "group": "Events & Meetups",
+            },
             "premiumpaymentrecoverycase": {
                 "order": 5.5,
                 "icon": "🛟",

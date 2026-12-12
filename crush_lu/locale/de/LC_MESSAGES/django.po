@@ -20931,7 +20931,7 @@ msgstr ""
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:16
 #: views_crush_connect.py:1387
 msgid "Read the Photo"
-msgstr "Read the Photo"
+msgstr "Das Foto lesen"
 
 #: templates/crush_lu/crush_connect.html:121
 msgid ""
@@ -20953,7 +20953,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect.html:147
 msgid "In the Mix — free"
-msgstr "In the Mix — kostenlos"
+msgstr "Der Mix — kostenlos"
 
 #: templates/crush_lu/crush_connect.html:149
 msgid ""
@@ -21025,7 +21025,7 @@ msgstr ""
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:16
 #: views_crush_connect.py:1395
 msgid "In the Mix"
-msgstr "In the Mix"
+msgstr "Der Mix"
 
 #: templates/crush_lu/crush_connect.html:223
 #: templates/crush_lu/event_detail.html:235
@@ -21533,7 +21533,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:4
 msgid "In the Mix — Crush Connect"
-msgstr "In the Mix — Crush Connect"
+msgstr "Der Mix — Crush Connect"
 
 #: templates/crush_lu/crush_connect/experiences/in-the-mix.html:19
 #: views_crush_connect.py:1396
@@ -21548,7 +21548,7 @@ msgid ""
 "subscription — LuxID verification is what keeps Crush Connect real people "
 "only."
 msgstr ""
-"In the Mix ist der kostenlose Weg in Crush Connect. Verifiziere Dich einmal "
+"Der Mix ist der kostenlose Weg in Crush Connect. Verifiziere Dich einmal "
 "mit LuxID, beantworte Deine 3 Fragen, und Du bist auffindbar: Coaches können"
 " Dich für die Woche eines Premium-Mitglieds auswählen, Drops können Dich "
 "zeigen, Sparks können Dich finden. Kein Abo — die LuxID-Verifizierung sorgt "
@@ -21598,7 +21598,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:4
 msgid "Read the Photo — Crush Connect"
-msgstr "Read the Photo — Crush Connect"
+msgstr "Das Foto lesen — Crush Connect"
 
 #: templates/crush_lu/crush_connect/experiences/read-the-photo.html:19
 #: views_crush_connect.py:1388
@@ -21775,7 +21775,7 @@ msgstr ""
 
 #: templates/crush_lu/crush_connect/experiences/todays-drop.html:69
 msgid "Learn about In the Mix"
-msgstr "Mehr über In the Mix"
+msgstr "Mehr über den Mix"
 
 #: templates/crush_lu/crush_connect/experiences/todays-drop.html:75
 msgid ""
@@ -30291,7 +30291,7 @@ msgstr ""
 
 #: templates/crush_lu/partials/_products.html:34
 msgid "LuxID Verify"
-msgstr "LuxID Verify"
+msgstr "LuxID-Verifizierung"
 
 #: templates/crush_lu/partials/_products.html:35
 msgid "Prove it's really you, instantly."
@@ -30307,7 +30307,7 @@ msgstr "Event-Tickets ansehen & kaufen"
 
 #: templates/crush_lu/partials/_products.html:40
 msgid "In the Mix — discoverable in Crush Connect"
-msgstr "In the Mix — auffindbar in Crush Connect"
+msgstr "Im Mix — auffindbar in Crush Connect"
 
 #: templates/crush_lu/partials/_products.html:41
 msgid "No personal coach"
@@ -30315,7 +30315,7 @@ msgstr "Kein persönlicher Coach"
 
 #: templates/crush_lu/partials/_products.html:45
 msgid "Active — In the Mix"
-msgstr "Aktiv — In the Mix"
+msgstr "Aktiv — im Mix"
 
 #: templates/crush_lu/partials/_products.html:51
 msgid "Verify free"
@@ -39556,7 +39556,7 @@ msgid ""
 "Sparks can find you. No subscription — identity verification is what keeps "
 "Crush Connect real people only."
 msgstr ""
-"In the Mix ist der kostenlose Bereich von Crush Connect. Einmalig mit LuxID "
+"Der Mix ist der kostenlose Bereich von Crush Connect. Einmalig mit LuxID "
 "oder persönlicher Event-Teilnahme verifizieren, 3 Fragen beantworten und du "
 "bist auffindbar: Coaches können dich für die Woche eines Premium-Mitglieds "
 "auswählen, Drops können dich anzeigen, Sparks können dich finden. Kein "
@@ -40269,7 +40269,7 @@ msgid "Once a week, their pick appears with a note explaining why this person ma
 msgstr "Einmal pro Woche erscheint die Auswahl mit einer Notiz, warum diese Person zu dir passen könnte."
 
 msgid "In the Mix is Crush Connect's free track. Verify once with LuxID or in-person event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. No subscription — identity verification keeps Crush Connect for real people only."
-msgstr "In the Mix ist der kostenlose Bereich von Crush Connect. Verifiziere dich einmal mit LuxID oder durch die Teilnahme an einem Event vor Ort, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kein Abo – die Identitätsprüfung sorgt dafür, dass Crush Connect echten Menschen vorbehalten bleibt."
+msgstr "Der Mix ist der kostenlose Bereich von Crush Connect. Verifiziere dich einmal mit LuxID oder durch die Teilnahme an einem Event vor Ort, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar. Kein Abo – die Identitätsprüfung sorgt dafür, dass Crush Connect echten Menschen vorbehalten bleibt."
 
 msgid "You're in the mix. Connect Week members can see your card, and you see only anonymous totals for your questions."
 msgstr "Du bist im Mix. Mitglieder der Connect Week können deine Karte sehen, und du siehst für deine Fragen nur anonyme Gesamtergebnisse."
@@ -48674,6 +48674,17 @@ msgstr "Noch Profile zu swipen"
 msgid "You still have people from your past events to swipe, until %(end)s."
 msgstr "Du hast noch Leute von deinen vergangenen Events zu swipen, bis %(end)s."
 
+msgid "People liked you 💜"
+msgstr "Du hast Likes bekommen 💜"
+
+#, python-format
+msgid "Someone from your Crush.lu events liked you. Swipe to see if it's mutual, until %(end)s."
+msgstr "Jemand von deinen Crush.lu-Events hat dich geliked. Swipe, um zu sehen, ob es gegenseitig ist, bis %(end)s."
+
+#, python-format
+msgid "%(count)s people from your Crush.lu events liked you. Swipe to see if it's mutual, until %(end)s."
+msgstr "%(count)s Leute von deinen Crush.lu-Events haben dich geliked. Swipe, um zu sehen, ob es gegenseitig ist, bis %(end)s."
+
 msgid "There is no past-event swiping right now. Your matches stay available in your connections."
 msgstr "Gerade läuft kein Swipen vergangener Events. Deine Matches findest du weiterhin bei deinen Verbindungen."
 
@@ -49838,10 +49849,362 @@ msgctxt "event search format"
 msgid "Dating coaching workshop"
 msgstr "Dating-Coaching-Workshop"
 
+msgid "Founders' campaign - Crush.lu"
+msgstr "Gründerkampagne - Crush.lu"
+
+msgid "Founders"
+msgstr "Gründer"
+
+msgid ""
+"Help us turn Crush.lu into a real company. Become a founding member from "
+"€10."
+msgstr ""
+"Hilf uns, aus Crush.lu ein echtes Unternehmen zu machen. Werde "
+"Gründungsmitglied ab 10 €."
+
+msgid ""
+"Preview: only staff see this page, and nobody can pay yet. Members get a "
+"“page not found” until the founders' campaign is switched on."
+msgstr ""
+"Vorschau: Nur das Team sieht diese Seite, und niemand kann bisher bezahlen. "
+"Mitglieder sehen „Seite nicht gefunden“, bis die Gründerkampagne "
+"eingeschaltet ist."
+
+msgid "Founders' campaign"
+msgstr "Gründerkampagne"
+
+msgid "Help us turn Crush.lu into a real company."
+msgstr "Hilf uns, aus Crush.lu ein echtes Unternehmen zu machen."
+
+msgid ""
+"Become a founding member from €10. Crush Premium unlocks for you the moment "
+"you contribute."
+msgstr ""
+"Werde Gründungsmitglied ab 10 €. Crush Premium wird für dich freigeschaltet,"
+" sobald du beiträgst."
+
+msgid "You are a founder. Thank you!"
+msgstr "Du bist Gründer. Danke!"
+
+msgid "founders"
+msgstr "Gründer"
+
+msgid "days left"
+msgstr "Tage übrig"
+
+msgid "coach places left"
+msgstr "Coach-Plätze frei"
+
+msgid "Become a founding member"
+msgstr "Gründungsmitglied werden"
+
+msgid "Your reward starts at once, whether or not the goal is reached."
+msgstr "Deine Belohnung beginnt sofort, ob das Ziel erreicht wird oder nicht."
+
+msgid "1. You contribute"
+msgstr "1. Du trägst bei"
+
+msgid "Choose a tier from €10. Pay by card or bank, like an event ticket."
+msgstr ""
+"Wähle eine Stufe ab 10 €. Bezahle per Karte oder Bank, wie ein Event-Ticket."
+
+msgid "2. Premium unlocks"
+msgstr "2. Premium wird freigeschaltet"
+
+msgid ""
+"Crush Connect stays open for you, with Premium workshops and reserved event "
+"seats."
+msgstr ""
+"Crush Connect bleibt für dich offen, mit Premium-Workshops und reservierten "
+"Event-Plätzen."
+
+msgid "Crush.lu becomes an S.à r.l. and the €10 entry closes."
+msgstr "Crush.lu wird eine S.à r.l. und der Einstieg für 10 € endet."
+
+msgid "Choose your tier"
+msgstr "Wähle deine Stufe"
+
+msgid ""
+"One-time contributions. Each tier includes everything in the tiers before "
+"it."
+msgstr "Einmalige Beiträge. Jede Stufe enthält alles aus den Stufen davor."
+
+msgid "Sold out"
+msgstr "Ausverkauft"
+
+msgid "Show my name on the founders' wall"
+msgstr "Meinen Namen auf der Gründerwand zeigen"
+
+msgid "Name on the wall (your first name, or your business for Partners)"
+msgstr "Name auf der Wand (dein Vorname, oder dein Unternehmen bei Partnern)"
+
+msgid "Continue to payment"
+msgstr "Weiter zur Zahlung"
+
+msgid "Log in to contribute"
+msgstr "Anmelden, um beizutragen"
+
+msgid "Contributions open soon."
+msgstr "Beiträge sind bald möglich."
+
+msgid ""
+"Coach time is limited. Personal coach places are given in the order people "
+"contribute."
+msgstr ""
+"Die Zeit der Coaches ist begrenzt. Persönliche Coach-Plätze werden in der "
+"Reihenfolge der Beiträge vergeben."
+
+msgid "Where the money goes"
+msgstr "Wohin das Geld geht"
+
+msgid ""
+"Founding a company in Luxembourg has a fixed price. That price is our goal, "
+"nothing more."
+msgstr ""
+"Ein Unternehmen in Luxemburg zu gründen hat einen festen Preis. Dieser Preis"
+" ist unser Ziel, nicht mehr."
+
+msgid "Share capital of the S.à r.l."
+msgstr "Stammkapital der S.à r.l."
+
+msgid "Notary and registration"
+msgstr "Notar und Eintragung"
+
+msgid "Goal"
+msgstr "Ziel"
+
+msgid ""
+"Every month until launch, founders get a short report: what came in, what "
+"was spent, what comes next."
+msgstr ""
+"Bis zum Start erhalten Gründer jeden Monat einen kurzen Bericht: was "
+"reinkam, was ausgegeben wurde, was als Nächstes kommt."
+
+msgid "The company is founded"
+msgstr "Das Unternehmen wird gegründet"
+
+msgid "Crush.lu S.à r.l., at the notary in Luxembourg."
+msgstr "Crush.lu S.à r.l., beim Notar in Luxemburg."
+
+msgid "The €10 entry closes"
+msgstr "Der Einstieg für 10 € endet"
+
+msgid ""
+"Premium moves to its regular price. Founders keep their months and their "
+"badge."
+msgstr ""
+"Premium geht auf den regulären Preis. Gründer behalten ihre Monate und ihr "
+"Abzeichen."
+
+msgid "Premium launches in full"
+msgstr "Premium startet vollständig"
+
+msgid "Personal coach, 1:1 coaching, workshops and Crush Connect."
+msgstr "Persönlicher Coach, 1:1-Coaching, Workshops und Crush Connect."
+
+msgid "You see the plan"
+msgstr "Du siehst den Plan"
+
+msgid ""
+"Founders receive the business plan: income, costs and how Crush.lu stays "
+"sustainable."
+msgstr ""
+"Gründer erhalten den Businessplan: Einnahmen, Kosten und wie Crush.lu "
+"nachhaltig bleibt."
+
+msgid "Founders' wall"
+msgstr "Gründerwand"
+
+msgid ""
+"Everyone who contributes can add their first name here. It is optional."
+msgstr ""
+"Alle, die beitragen, können hier ihren Vornamen zeigen. Das ist freiwillig."
+
+msgid "Be the first name on the wall."
+msgstr "Sei der erste Name auf der Wand."
+
+msgid "Partners"
+msgstr "Partner"
+
+msgid "Want to become a shareholder?"
+msgstr "Möchtest du Gesellschafter werden?"
+
+msgid ""
+"A small number of patrons and partners can join the company itself. This is "
+"agreed in person, not bought online."
+msgstr ""
+"Einige wenige Mäzene und Partner können sich am Unternehmen selbst "
+"beteiligen. Das wird persönlich vereinbart, nicht online gekauft."
+
+msgid "Talk to us"
+msgstr "Sprich mit uns"
+
+msgid "What if the goal is not reached?"
+msgstr "Was, wenn das Ziel nicht erreicht wird?"
+
+msgid ""
+"Your reward is yours from the day you contribute. If we are short at the end"
+" date, we extend the campaign once and tell every founder what happens next."
+msgstr ""
+"Deine Belohnung gehört dir ab dem Tag deines Beitrags. Fehlt am Enddatum "
+"noch Geld, verlängern wir die Kampagne einmal und sagen jedem Gründer, wie "
+"es weitergeht."
+
+msgid "Do I get shares for my contribution?"
+msgstr "Bekomme ich Anteile für meinen Beitrag?"
+
+msgid ""
+"No. A contribution buys the rewards of its tier. Shares are only possible "
+"through a personal agreement with a few patrons and partners."
+msgstr ""
+"Nein. Ein Beitrag kauft die Belohnungen seiner Stufe. Anteile sind nur über "
+"eine persönliche Vereinbarung mit einigen Mäzenen und Partnern möglich."
+
+msgid "Who receives my money?"
+msgstr "Wer erhält mein Geld?"
+
+msgid "Do I need to contribute to come to events?"
+msgstr "Muss ich beitragen, um zu Events zu kommen?"
+
+msgid "No. Events and My Crush stay open to every approved member."
+msgstr ""
+"Nein. Events und My Crush bleiben für jedes freigegebene Mitglied offen."
+
+msgid "I am in the Crush Connect open beta. What changes?"
+msgstr "Ich bin in der offenen Beta von Crush Connect. Was ändert sich?"
+
+msgid ""
+"The open beta stays open until Premium opens in early 2027. After that, "
+"Crush Connect stays open for founding members, from €10."
+msgstr ""
+"Die offene Beta bleibt offen, bis Premium Anfang 2027 startet. Danach bleibt"
+" Crush Connect für Gründungsmitglieder offen, ab 10 €."
+
+msgid "Campaign progress"
+msgstr "Fortschritt der Kampagne"
+
+#, python-format
+msgid "of %(goal)s"
+msgstr "von %(goal)s"
+
+#, python-format
+msgid "%(pct)s%% funded. %(remaining)s to go."
+msgstr "%(pct)s %% finanziert. Noch %(remaining)s."
+
+#, python-format
+msgid "3. At %(goal)s we found the company"
+msgstr "3. Bei %(goal)s gründen wir das Unternehmen"
+
+#, python-format
+msgid "%(left)s of %(limit)s left"
+msgstr "%(left)s von %(limit)s frei"
+
+#, python-format
+msgid "Contributions open on %(start)s."
+msgstr "Beiträge sind ab dem %(start)s möglich."
+
+#, python-format
+msgid "What happens at %(goal)s"
+msgstr "Was bei %(goal)s passiert"
+
+msgid "Founders' campaign receipt"
+msgstr "Beleg zur Gründerkampagne"
+
+msgid "Welcome to the founders"
+msgstr "Willkommen bei den Gründern"
+
+msgid ""
+"We have received your contribution to the Crush.lu founders' campaign. You "
+"are now one of the people who help turn Crush.lu into a real company."
+msgstr ""
+"Wir haben deinen Beitrag zur Crush.lu-Gründerkampagne erhalten. Du gehörst "
+"jetzt zu den Menschen, die aus Crush.lu ein echtes Unternehmen machen."
+
+msgid ""
+"Every month until the company is founded, we send founders a short report: "
+"what came in, what was spent and what comes next."
+msgstr ""
+"Bis zur Gründung schicken wir Gründern jeden Monat einen kurzen Bericht: was"
+" reinkam, was ausgegeben wurde und was als Nächstes kommt."
+
+msgid "Crush.lu founder"
+msgstr "Crush.lu-Gründer"
+
+msgid "You helped found Crush.lu. Thank you!"
+msgstr "Du hast geholfen, Crush.lu zu gründen. Danke!"
+
+msgid "The campaign is not taking contributions."
+msgstr "Die Kampagne nimmt gerade keine Beiträge an."
+
+msgid "Please choose a tier."
+msgstr "Bitte wähle eine Stufe."
+
+msgid "This tier is sold out. Please choose another one."
+msgstr "Diese Stufe ist ausverkauft. Bitte wähle eine andere."
+
+msgid "Unable to open the payment page. Please try again later."
+msgstr ""
+"Die Zahlungsseite konnte nicht geöffnet werden. Bitte versuche es später "
+"erneut."
+
+msgid "Thank you! You are now one of the Crush.lu founders."
+msgstr "Danke! Du gehörst jetzt zu den Gründern von Crush.lu."
+
+msgid "Welcome to the Crush.lu founders"
+msgstr "Willkommen bei den Gründern von Crush.lu"
+
+#, python-format
+msgid "and %(counter)s more"
+msgid_plural "and %(counter)s more"
+msgstr[0] "und %(counter)s weiterer"
+msgstr[1] "und %(counter)s weitere"
+
+#, python-format
+msgid "Seller: %(seller)s"
+msgstr "Verkäufer: %(seller)s"
+
+msgid "Seller:"
+msgstr "Verkäufer:"
+
+#, python-format
+msgid ""
+"%(seller)s receives the contributions and provides the rewards of every "
+"tier."
+msgstr ""
+"%(seller)s empfängt die Beiträge und erbringt die Belohnungen jeder Stufe."
+
+#, python-format
+msgid "Your founders' contribution covers Premium until %(end)s."
+msgstr "Dein Gründerbeitrag deckt Premium bis zum %(end)s."
+
+#, python-format
+msgid ""
+"All coaches are full right now. Your Premium is already active, and you are "
+"number %(position)s on the waiting list for a personal coach. Check back "
+"here: you can choose a coach as soon as a place is free."
+msgstr ""
+"Alle Coaches sind gerade voll. Dein Premium ist schon aktiv, und du bist "
+"Nummer %(position)s auf der Warteliste für einen persönlichen Coach. Schau "
+"hier wieder vorbei: Du kannst einen Coach wählen, sobald ein Platz frei ist."
+
+msgid ""
+"Choose your personal coach to complete your Premium onboarding. Nothing more"
+" to pay."
+msgstr ""
+"Wähle deinen persönlichen Coach, um dein Premium-Onboarding abzuschließen. "
+"Es gibt nichts mehr zu bezahlen."
+
+#, python-format
+msgid "%(coach)s is now your personal coach. Welcome to Premium!"
+msgstr "%(coach)s ist jetzt dein persönlicher Coach. Willkommen bei Premium!"
+
+msgid "Choose your personal coach"
+msgstr "Wähle deinen persönlichen Coach"
+
 #. Premium presentation page and wording alignment (LuxID, My Crush, coach)
 
 msgid "In the Mix — open beta"
-msgstr "In the Mix — offene Beta"
+msgstr "Der Mix — offene Beta"
 
 msgid "Verified and discoverable during the open beta."
 msgstr "Verifiziert und sichtbar während der offenen Beta."
@@ -50393,3 +50756,414 @@ msgstr "„Was bedeutet ein Crush für dich?“ Eine Beziehung, jemand zum Ausge
 # Live presentation: candidate no longer available
 msgid "This person can't be shown right now. Your coach will move on."
 msgstr "Diese Person kann gerade nicht angezeigt werden. Dein Coach macht weiter."
+
+msgid "See the founders' campaign"
+msgstr "Zur Gründerkampagne"
+
+msgid "What is in Crush Premium?"
+msgstr "Was steckt in Crush Premium?"
+
+#: views_crush_id.py:278
+#, python-format
+msgid "%(method)s, then a coach in person"
+msgstr "%(method)s, danach ein Coach persönlich"
+
+#: templates/crush_lu/crush_id/hub.html:80
+#, python-format
+msgid "Your personal coach: %(name)s"
+msgstr "Dein persönlicher Coach: %(name)s"
+
+msgid ""
+"Pick the kind of verification you want to do now. Each card says what it "
+"gives the member."
+msgstr ""
+"Wähle, welche Art von Verifizierung du jetzt machen möchtest. Jede Karte "
+"zeigt, was sie dem Mitglied bringt."
+
+msgid "In your hands"
+msgstr "In deinen Händen"
+
+msgid "your claim ends in %(d)s"
+msgstr "deine Übernahme endet in %(d)s"
+
+msgid "Call members who are waiting"
+msgstr "Wartende Mitglieder anrufen"
+
+msgid "Not verified yet, phone verified, and no coach has called them."
+msgstr ""
+"Noch nicht verifiziert, Telefon bestätigt, und kein Coach hat sie angerufen."
+
+msgid "Can verify the profile"
+msgstr "Kann das Profil verifizieren"
+
+msgid "Live match presentation"
+msgstr "Live-Match-Präsentation"
+
+msgid "Oldest waiting %(d)s"
+msgstr "Am längsten wartend seit %(d)s"
+
+msgid "Start calling"
+msgstr "Anrufe starten"
+
+msgid ""
+"Members who asked for a call with a coach or a Connect Week video check."
+msgstr ""
+"Mitglieder, die einen Anruf mit einem Coach oder einen Connect-Week-"
+"Videocheck angefragt haben."
+
+msgid "Can open Connect Week"
+msgstr "Kann die Connect Week freischalten"
+
+msgid "Open requests"
+msgstr "Anfragen öffnen"
+
+msgid "Unverified members booked on the next event: %(title)s, %(date)s."
+msgstr ""
+"Nicht verifizierte Mitglieder, die für das nächste Event angemeldet sind: "
+"%(title)s, %(date)s."
+
+msgid "No upcoming event right now."
+msgstr "Gerade kein bevorstehendes Event."
+
+msgid "Seen in person"
+msgstr "Persönlich gesehen"
+
+msgid "Opens Connect Week"
+msgstr "Schaltet die Connect Week frei"
+
+msgid "Scan their QR code at the door"
+msgstr "Scanne ihren QR-Code am Eingang"
+
+msgid "Open check-in"
+msgstr "Check-in öffnen"
+
+msgid "Photo review"
+msgstr "Fotoprüfung"
+
+msgid "Members with new or changed photos waiting for a coach."
+msgstr ""
+"Mitglieder mit neuen oder geänderten Fotos, die auf einen Coach warten."
+
+msgid "Needed for Crush Connect"
+msgstr "Nötig für Crush Connect"
+
+msgid "Review photos"
+msgstr "Fotos prüfen"
+
+msgid "Verified Crush Connect members no coach has met in person yet."
+msgstr ""
+"Verifizierte Crush-Connect-Mitglieder, die noch kein Coach persönlich "
+"getroffen hat."
+
+msgid "Badge only, no access"
+msgstr "Nur ein Abzeichen, kein Zugang"
+
+msgid "Members can't see the badge yet"
+msgstr "Mitglieder sehen das Abzeichen noch nicht"
+
+msgid "Open badges"
+msgstr "Abzeichen öffnen"
+
+msgid "Find a member"
+msgstr "Mitglied finden"
+
+msgid ""
+"Everyone not verified yet. Open their profile to check their identity and "
+"photo, then verify."
+msgstr ""
+"Alle, die noch nicht verifiziert sind. Öffne ihr Profil, prüfe Identität und"
+" Foto und verifiziere dann."
+
+msgid "Members can also verify themselves with LuxID."
+msgstr "Mitglieder können sich auch selbst mit LuxID verifizieren."
+
+msgid ""
+"Records a verification by a coach. It does not count as in-person "
+"attendance."
+msgstr ""
+"Speichert eine Verifizierung durch einen Coach. Sie zählt nicht als "
+"persönliche Anwesenheit."
+
+msgid "How did you check?"
+msgstr "Wie hast du geprüft?"
+
+msgid "On a call (phone or video)"
+msgstr "Bei einem Anruf (Telefon oder Video)"
+
+msgid "Another way (ID shown, known to the team)"
+msgstr "Auf andere Weise (Ausweis gezeigt, dem Team bekannt)"
+
+msgid "%(n)s waiting over 48 h"
+msgid_plural "%(n)s waiting over 48 h"
+msgstr[0] "%(n)s wartet seit über 48 Std."
+msgstr[1] "%(n)s warten seit über 48 Std."
+
+msgid ""
+"You work spontaneously, so members don't pick a time with you: they send a "
+"request and you call them back to set one."
+msgstr ""
+"Du arbeitest spontan, daher wählen Mitglieder keinen Termin bei dir: Sie "
+"senden eine Anfrage und du rufst sie zurück, um einen zu vereinbaren."
+
+msgid "You send a request and the coach calls you back to set a time."
+msgstr "Du sendest eine Anfrage und der Coach ruft dich zurück, um einen Termin zu vereinbaren."
+
+msgid ""
+"Pick the coach you would like to talk to. Next you choose a time, or the "
+"coach calls you back to set one."
+msgstr ""
+"Wähle den Coach, mit dem du sprechen möchtest. Danach wählst du einen "
+"Termin, oder der Coach ruft dich zurück, um einen zu vereinbaren."
+
+msgid "%(name)s is on this member."
+msgstr "%(name)s kümmert sich um dieses Mitglied."
+
+msgid "%(name)s is yours. Reach out and arrange the call."
+msgstr "%(name)s gehört jetzt dir. Nimm Kontakt auf und vereinbare den Anruf."
+
+msgid "SMS logged."
+msgstr "SMS gespeichert."
+
+msgid "Take this member first."
+msgstr "Übernimm dieses Mitglied zuerst."
+
+msgid "WhatsApp could not deliver the message."
+msgstr "WhatsApp konnte die Nachricht nicht zustellen."
+
+msgid "WhatsApp logged."
+msgstr "WhatsApp gespeichert."
+
+msgid "Premium · %(name)s"
+msgstr "Premium · %(name)s"
+
+msgid "%(name)s is on it"
+msgstr "%(name)s kümmert sich darum"
+
+msgid "Ask for a different coach"
+msgstr "Einen anderen Coach anfragen"
+
+msgid "Take this member"
+msgstr "Mitglied übernehmen"
+
+msgid ""
+"This coach is your contact for questions about Crush.lu. Personal coaching "
+"is part of Premium."
+msgstr ""
+"Dieser Coach ist deine Ansprechperson für Fragen zu Crush.lu. Persönliches "
+"Coaching ist Teil von Premium."
+
+msgid "Yours"
+msgstr "Deins"
+
+msgid "Premium member of %(name)s"
+msgstr "Premium-Mitglied von %(name)s"
+
+msgid ""
+"Premium members choose their own coach, so only their coach contacts and "
+"verifies them."
+msgstr ""
+"Premium-Mitglieder wählen ihren Coach selbst, daher kontaktiert und "
+"verifiziert sie nur ihr Coach."
+
+msgid "%(name)s is on this member"
+msgstr "%(name)s kümmert sich um dieses Mitglied"
+
+msgid ""
+"Pick someone else from the call queue. If nobody contacts this member for a "
+"week, you can take them over."
+msgstr ""
+"Wähle jemand anderen aus der Anrufliste. Wenn sich eine Woche lang niemand "
+"meldet, kannst du das Mitglied übernehmen."
+
+msgid ""
+"They become yours: other coaches see you are on it, and you get the contact "
+"tools to arrange the call. If you verify them, you become their coach."
+msgstr ""
+"Das Mitglied gehört dann dir: Andere Coaches sehen, dass du dich kümmerst, "
+"und du bekommst die Kontaktwerkzeuge für den Anruf. Wenn du es verifizierst,"
+" wirst du sein Coach."
+
+msgid "Reach out and arrange the call"
+msgstr "Kontakt aufnehmen und Anruf vereinbaren"
+
+msgid ""
+"Messages are written in the member's language. Open them on your own phone, "
+"then log what you sent."
+msgstr ""
+"Die Nachrichten sind in der Sprache des Mitglieds geschrieben. Öffne sie auf"
+" deinem Handy und halte dann fest, was du gesendet hast."
+
+msgid "SMS template"
+msgstr "SMS-Vorlage"
+
+msgid "Log"
+msgstr "Festhalten"
+
+msgid "We don't speak the same language well"
+msgstr "Wir sprechen nicht gut dieselbe Sprache"
+
+msgid "We didn't get along"
+msgstr "Wir haben uns nicht verstanden"
+
+msgid "I felt uncomfortable"
+msgstr "Ich habe mich unwohl gefühlt"
+
+msgid "Something else"
+msgstr "Etwas anderes"
+
+msgid "You don't have a coach yet."
+msgstr "Du hast noch keinen Coach."
+
+msgid "Choose a reason."
+msgstr "Wähle einen Grund."
+
+msgid ""
+"Thanks, we got your request. The Crush.lu team will pick another coach for "
+"you and let you know."
+msgstr ""
+"Danke, wir haben deine Anfrage erhalten. Das Crush.lu-Team sucht dir einen "
+"anderen Coach aus und meldet sich bei dir."
+
+msgid "Different coach"
+msgstr "Anderer Coach"
+
+msgid ""
+"Your coach is %(name)s. If it doesn't feel right, tell us and the Crush.lu "
+"team will pick someone else for you. This is free."
+msgstr ""
+"Dein Coach ist %(name)s. Wenn es sich nicht richtig anfühlt, sag es uns und "
+"das Crush.lu-Team sucht dir jemand anderen aus. Das ist kostenlos."
+
+msgid "Your request is with the team"
+msgstr "Deine Anfrage liegt beim Team"
+
+msgid "Sent %(d)s ago. We'll let you know when you have a new coach."
+msgstr ""
+"Vor %(d)s gesendet. Wir sagen dir Bescheid, sobald du einen neuen Coach "
+"hast."
+
+msgid "Anything you want us to know (optional)"
+msgstr "Möchtest du uns noch etwas sagen? (optional)"
+
+msgid "Only the Crush.lu team reads this. Your coach doesn't see it."
+msgstr "Nur das Crush.lu-Team liest das. Dein Coach sieht es nicht."
+
+msgid "Send request"
+msgstr "Anfrage senden"
+
+msgid "With Premium you choose your coach yourself."
+msgstr "Mit Premium wählst du deinen Coach selbst."
+
+msgid "You cannot take your own profile."
+msgstr "Du kannst nicht dein eigenes Profil übernehmen."
+
+msgid "This Premium member chose %(name)s as their coach."
+msgstr "Dieses Premium-Mitglied hat %(name)s als Coach gewählt."
+
+msgid "%(name)s is already on this member."
+msgstr "%(name)s kümmert sich bereits um dieses Mitglied."
+
+msgid "You are at capacity. Finish a member before taking another."
+msgstr ""
+"Du bist ausgelastet. Schließe ein Mitglied ab, bevor du ein weiteres "
+"übernimmst."
+
+
+msgid "Verification"
+msgstr "Verifizierung"
+
+msgid "Calls, photos, badges, door check-in, history"
+msgstr "Anrufe, Fotos, Badges, Einlass, Verlauf"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Single Parents Night in Luxembourg | Crush.lu"
+msgstr "Abend für Alleinerziehende in Luxemburg | Crush.lu"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "An evening to yourself."
+msgstr "Ein Abend nur für dich."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"A relaxed night out for single parents in Luxembourg. Join a small table, "
+"break the ice with a prompt and meet new people as the tables rotate."
+msgstr ""
+"Ein entspannter Abend für Alleinerziehende in Luxemburg. Setz dich an einen "
+"kleinen Tisch, komm mit einer Einstiegsfrage ins Gespräch und lerne beim "
+"Tischwechsel neue Leute kennen."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Discover Single Parents Night"
+msgstr "Den Abend für Alleinerziehende entdecken"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "See the next Single Parents Night"
+msgstr "Den nächsten Termin ansehen"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "How the evening works"
+msgstr "So läuft der Abend ab"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "No new date is open for booking yet."
+msgstr "Für einen neuen Termin ist die Anmeldung noch nicht geöffnet."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Small tables"
+msgstr "Kleine Tischgruppen"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "No scores, no competition"
+msgstr "Keine Punkte, kein Wettbewerb"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Small tables and easy conversation for single parents."
+msgstr "Kleine Tischgruppen und lockere Gespräche für Alleinerziehende."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"A Crush Coach welcomes you and helps you find your first table. You don't "
+"need to bring a partner or a team."
+msgstr ""
+"Ein Crush Coach begrüßt dich und zeigt dir deinen ersten Tisch. Du kannst "
+"allein kommen, ohne Begleitung oder Team."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Start with a conversation prompt"
+msgstr "Eine Frage bringt das Gespräch in Gang"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"Each round gives your table something to talk about. Topics can range from "
+"first dates to the funny realities of parenting. There are no right answers."
+msgstr ""
+"In jeder Runde bekommt euer Tisch ein Gesprächsthema: vom ersten Date bis zu"
+" den lustigen Seiten des Elternalltags. Es gibt keine richtigen oder "
+"falschen Antworten."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Change tables and meet new people"
+msgstr "Wechsle den Tisch und lerne neue Leute kennen"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"The coach cues the rotations so you get to meet more people. It's a group "
+"conversation, not one-to-one speed dating."
+msgstr ""
+"Der Coach kündigt die Tischwechsel an, damit du mehr Leute kennenlernst. Ihr"
+" unterhaltet euch in der Gruppe, nicht im Einzelgespräch wie beim Speed-"
+"Dating."
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid "Who is it for?"
+msgstr "Für wen ist der Abend gedacht?"
+
+#: crush_lu/templates/crush_lu/single_parents_night_guide.html
+msgid ""
+"It's for single parents who want to meet other single parents in a relaxed "
+"setting. Check the event listing for the language, timing and any "
+"requirements for that edition."
+msgstr ""
+"Der Abend ist für Alleinerziehende, die andere Alleinerziehende in "
+"entspannter Atmosphäre kennenlernen möchten. Sprache, Uhrzeit und mögliche "
+"Voraussetzungen findest du auf der jeweiligen Veranstaltungsseite."

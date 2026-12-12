@@ -219,7 +219,7 @@ def open_recovery_case(user):
     return cases.select_related("payment").first()
 
 
-def _available_coaches():
+def _coaches_with_free_places():
     """Coaches open to new premium members and not yet at capacity.
 
     Capacity counts ACTIVE PremiumMemberships, not assigned_members — coach
@@ -237,6 +237,45 @@ def _available_coaches():
         .filter(member_count__lt=F("max_premium_members"))
         .select_related("user")
         .order_by("user__first_name")
+    )
+
+
+def _free_coach_places(coaches):
+    return sum(c.max_premium_members - c.member_count for c in coaches)
+
+
+def _available_coaches():
+    """The coaches a new (non-founder) Premium buyer may choose.
+
+    Founders on the coach waitlist come first (Tom, 2026-11-30): while they
+    wait, the free places they need are not offered to anyone else.
+    """
+    from .services.founder_premium import coach_places_reserved_for_founders
+
+    coaches = list(_coaches_with_free_places())
+    reserved = coach_places_reserved_for_founders()
+    if reserved and _free_coach_places(coaches) <= reserved:
+        return []
+    return coaches
+
+
+def _founder_coach_step(request, membership):
+    """The Premium onboarding step for a founder: choose a coach or wait."""
+    from .services.founder_premium import waitlist_position
+
+    coaches = list(_coaches_with_free_places())
+    position = waitlist_position(membership) or 1
+    can_choose = position <= _free_coach_places(coaches)
+    return render(
+        request,
+        "crush_lu/premium/choose_coach.html",
+        {
+            "founder_membership": membership,
+            "founder_waitlist_position": position,
+            "coaches": coaches if can_choose else [],
+            "founder_waiting": not can_choose,
+            **premium_pricing_context(request.user),
+        },
     )
 
 
@@ -275,8 +314,25 @@ def premium_overview(request):
         # already pick Premium testers from (selected_as_tester).
         "on_interest_list": authenticated
         and CrushConnectWaitlist.objects.filter(user=user).exists(),
+        "founders_campaign_link": _founders_campaign_link(user),
+        # /coaching/ is only the "available in 2027" teaser while the offers
+        # are switched off: no "See coaching" link to a page with nothing on it.
+        "coaching_open": _coaching_open(user),
     }
     return render(request, "crush_lu/premium/overview.html", context)
+
+
+def _coaching_open(user):
+    from .views_crush_id import coaching_access
+
+    return coaching_access(user) != "soon"
+
+
+def _founders_campaign_link(user):
+    """Point /premium/ at /founders/ while the campaign page is visible."""
+    from .views_founders import visible_campaign
+
+    return visible_campaign(user) is not None
 
 
 @login_required
@@ -301,6 +357,12 @@ def premium_choose_coach(request):
 
     if ios_commerce_suppressed(request):
         return render(request, "crush_lu/premium/ios_unavailable.html")
+
+    from .services.founder_premium import waiting_for_coach
+
+    founder = waiting_for_coach(request.user)
+    if founder is not None:
+        return _founder_coach_step(request, founder)
 
     pending = pending_premium_membership(request.user)
 
@@ -379,6 +441,39 @@ def premium_select_coach(request, coach_id):
     # the step that mints the pending membership, which is the capability token
     # create_sumup_premium_checkout requires, so the allowlist must hold here too
     # or a selected tester could see the directory and still not buy.
+    from .services.founder_premium import (
+        choose_founder_coach,
+        waiting_for_coach,
+        waitlist_position,
+    )
+
+    founder = waiting_for_coach(request.user)
+    if founder is not None:
+        # Founders' campaign: Premium is already paid for; this step only
+        # gives the founder their coach, first contributor first.
+        coach = get_object_or_404(CrushCoach, id=coach_id)
+        free = _free_coach_places(list(_coaches_with_free_places()))
+        if (waitlist_position(founder) or 1) > free or not coach.can_accept_premium():
+            messages.error(
+                request,
+                _("Sorry, this coach is no longer available. Please choose another."),
+            )
+            return redirect("crush_lu:premium_choose_coach")
+        try:
+            choose_founder_coach(request.user, coach)
+        except (ValueError, CrushProfile.DoesNotExist):
+            messages.error(
+                request,
+                _("Sorry, this coach is no longer available. Please choose another."),
+            )
+            return redirect("crush_lu:premium_choose_coach")
+        messages.success(
+            request,
+            _("%(coach)s is now your personal coach. Welcome to Premium!")
+            % {"coach": coach.user.first_name or _("your coach")},
+        )
+        return redirect("crush_lu:dashboard")
+
     has_pending = PremiumMembership.objects.filter(
         user=request.user, status="pending"
     ).exists()

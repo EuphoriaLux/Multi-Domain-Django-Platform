@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.http import Http404, HttpResponse
 from django.views.decorators.http import require_http_methods, require_POST
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from datetime import timedelta
 import json
 import logging
@@ -26,6 +26,7 @@ from .models.events import (
     SEAT_HOLDING_STATUSES,
     CuratedEventGroup,
     CuratedEventGroupMembership,
+    EventMenuOption,
 )
 from .models.payments import PaymentTransaction
 from .models.credits import CrushCredit
@@ -601,6 +602,11 @@ def event_list(request):
         MeetupEvent.objects.with_registration_counts()
         .filter(is_published=True, is_cancelled=False, date_time__gte=generous_cutoff)
         .prefetch_related("coaches__user")
+        .annotate(
+            has_tasting_options=Exists(
+                EventMenuOption.objects.filter(event_id=OuterRef("pk"), is_active=True)
+            )
+        )
         .order_by("date_time")
     )
     upcoming_events = [e for e in upcoming_events if e.end_time >= now]
@@ -964,6 +970,9 @@ def my_events(request):
     context = {
         "upcoming_registrations": upcoming_with_meta,
         "past_registrations": past_with_meta,
+        # The support (donation) card waits for a first attended event.
+        "has_attended_event": bool(attended_event_ids),
+        "profile": getattr(request.user, "crushprofile", None),
     }
     return render(request, "crush_lu/my_events.html", context)
 
@@ -1504,8 +1513,12 @@ def event_detail(request, event_id):
     # remaining-seat figure would therefore be both stale and misleading while
     # applications are open. Keep the established schema unchanged for direct
     # events, where this number is genuine bookable capacity.
+    # Below the public threshold the remaining figure would reveal a low
+    # sign-up count to search engines (CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT).
     if not event.uses_curated_registration:
-        event_jsonld_data["remainingAttendeeCapacity"] = event.spots_remaining
+        public_remaining = event.public_spots_remaining
+        if public_remaining is not None:
+            event_jsonld_data["remainingAttendeeCapacity"] = public_remaining
     if event_languages:
         event_jsonld_data["inLanguage"] = (
             event_languages if len(event_languages) > 1 else event_languages[0]
@@ -1647,12 +1660,26 @@ def event_detail(request, event_id):
             if viewer_spots_remaining is not None
             else event.spots_remaining
         ),
+        # What the public fact strip and capacity card may show: the same
+        # viewer-aware figure, or None while the event is below
+        # CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, so a low count never shows.
+        "public_spots_left": event.public_spots_left(
+            viewer_spots_remaining
+            if viewer_spots_remaining is not None
+            else event.spots_remaining
+        ),
+        "registration_closes_soon": (
+            not is_past
+            and event.registration_deadline > now
+            and event.registration_deadline - now <= timedelta(days=3)
+        ),
         "gender_pool_availability": gender_pool_availability,
         "user_gender_pool": user_gender_pool,
         "registration_waitlist_reason": registration_waitlist_reason,
         "premium_reserved_seat_available": premium_reserved_seat_available,
         "language_requirement_met": language_requirement_met,
         "event_languages_display": event.get_languages_display,
+        "event_menu_showcase": event.menu_showcase,
         "event_coaches": event_coaches,
         "event_jsonld": event_jsonld,
         "breadcrumb_jsonld": breadcrumb_jsonld,

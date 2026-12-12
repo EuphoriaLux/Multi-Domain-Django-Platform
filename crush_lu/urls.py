@@ -32,6 +32,7 @@ from . import views_coach_whatsapp
 from . import views_real_person_call
 from . import views_verification_funnel
 from . import views_crush_id
+from . import views_coach_change
 from . import views_video_call
 from . import views_connect_showcase
 from . import views_coach_presentation
@@ -42,6 +43,7 @@ from . import views_premium
 from . import views_event_lobby
 from . import views_payments
 from . import views_mollie
+from . import views_founders
 from .forms import CrushSignupForm
 from .throttling import LoginRateThrottle
 from .rate_limit_utils import add_rate_limited_error, humanize_wait_seconds
@@ -331,6 +333,11 @@ urlpatterns = [
     path("how-it-works/", views.how_it_works, name="how_it_works"),
     path("speed-dating/", views_static.speed_dating_guide, name="speed_dating_guide"),
     path("quiz-night/", views_static.quiz_night_guide, name="quiz_night_guide"),
+    path(
+        "single-parents-night/",
+        views_static.single_parents_night_guide,
+        name="single_parents_night_guide",
+    ),
     path("crush-coach/", views.crush_coach, name="crush_coach"),
     path("crush-connect/", views.crush_connect_teaser, name="crush_connect_teaser"),
     # Experience explainers — one member-facing landing page per Connect
@@ -675,6 +682,11 @@ urlpatterns = [
     ),
     # Crush ID: verification, approval and personal data (fourth pillar).
     path("id/", views_crush_id.crush_id_hub, name="crush_id"),
+    path(
+        "my-coach/change/",
+        views_coach_change.coach_change_request,
+        name="coach_change_request",
+    ),
     # Old path; the /id/ path with the same name is listed below.
     path("profile/edit/", views.edit_profile, name="edit_profile"),
     # One verification page for every route (LuxID, event door, coach call,
@@ -684,6 +696,12 @@ urlpatterns = [
     path("id/verify/", views_crush_id.crush_id_verify, name="profile_submitted"),
     path("id/verify/", views_crush_id.crush_id_verify, name="connect_verification"),
     path("coaching/", views_crush_id.coaching_coming_soon, name="coaching"),
+    path("founders/", views_founders.founders_campaign, name="founders_campaign"),
+    path(
+        "founders/contribute/",
+        views_founders.create_founder_checkout,
+        name="founders_checkout",
+    ),
     path(
         "coaching/<int:offer_id>/",
         views_crush_id.coaching_offer_detail,
@@ -1182,6 +1200,16 @@ urlpatterns = [
         name="coach_call",
     ),
     path(
+        "coach/call/<int:profile_id>/claim/",
+        views_coach_presentation.coach_call_claim,
+        name="coach_call_claim",
+    ),
+    path(
+        "coach/call/<int:profile_id>/whatsapp/",
+        views_coach_presentation.coach_call_whatsapp,
+        name="coach_call_whatsapp",
+    ),
+    path(
         "coach/call/<int:profile_id>/prepare/",
         views_coach_presentation.coach_call_prepare,
         name="coach_call_prepare",
@@ -1367,6 +1395,7 @@ urlpatterns = [
         name="coach_verification_history",
     ),
     path("coach/team-stats/", views.coach_team_stats, name="coach_team_stats"),
+    path("coach/verify/", views.coach_verify_hub, name="coach_verify_hub"),
     path(
         "coach/channel/",
         views.coach_verification_channel,

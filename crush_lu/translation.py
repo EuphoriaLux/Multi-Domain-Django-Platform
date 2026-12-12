@@ -9,6 +9,7 @@ from modeltranslation.translator import translator, TranslationOptions
 
 from .models.campaigns import Campaign
 from .models.coaching import CoachingOffer
+from .models.founders import FounderCampaign, FounderTier
 from .models.newsletter import Newsletter
 from .models.profiles import CrushCoach, SpecialUserExperience
 from .models.matching import Trait
@@ -94,6 +95,18 @@ class CoachingOfferTranslationOptions(TranslationOptions):
     """Translatable fields for coaching offers shown on /coaching/."""
 
     fields = ("title", "description")
+
+
+class FounderTierTranslationOptions(TranslationOptions):
+    """Tier names and perks on the founders' campaign page."""
+
+    fields = ("name", "perks")
+
+
+class FounderCampaignTranslationOptions(TranslationOptions):
+    """Legal lines of the founders' campaign (page and receipt)."""
+
+    fields = ("seller_details", "vat_note")
 
 
 class EventPollTranslationOptions(TranslationOptions):
@@ -227,3 +240,5 @@ translator.register(SparkPrompt, SparkPromptTranslationOptions)
 translator.register(Interest, InterestTranslationOptions)
 translator.register(ConnectQuestion, ConnectQuestionTranslationOptions)
 translator.register(CoachingOffer, CoachingOfferTranslationOptions)
+translator.register(FounderTier, FounderTierTranslationOptions)
+translator.register(FounderCampaign, FounderCampaignTranslationOptions)

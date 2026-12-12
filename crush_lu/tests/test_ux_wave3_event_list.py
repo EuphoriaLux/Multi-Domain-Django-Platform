@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, Client
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from django.utils.translation import activate, deactivate
 
@@ -143,6 +143,7 @@ class EventCardAgesAndSpotsTests(TestCase):
         response = self.client.get("/en/events/")
         self.assertNotContains(response, "spots left")
 
+    @override_settings(CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT=0)
     def test_low_seat_count_shown_with_urgency_copy(self):
         _make_event(title="Almost Full", max_participants=5)
         # 5 - 0 confirmed = 5 remaining, under the <=10 threshold.

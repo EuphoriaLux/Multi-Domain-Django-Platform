@@ -69,32 +69,8 @@
 </div>
 {% endif %}
 
-{% if active_polls %}
-    {% include "crush_lu/includes/_event_poll_banner.html" %}
-{% endif %}
-
-{% if not user.is_authenticated %}
-{% comment %}
-Prospect guidance banner — this page is the SEO landing page, and nothing
-told an anonymous visitor how registration works (finding 1-13). Kept
-neutral and account-oriented rather than naming "verified profile": not
-every listed event requires full verification (profile_requirement is
-"none" for some, and "completed" also accepts a pending-but-phone-verified
-profile), so claiming a universal gate here would be wrong for some events
-and could needlessly deter registration.
-{% endcomment %}
-<div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 rounded-lg p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
-    <p class="text-sm">{% trans "Create a free account to register for events." %}</p>
-    <a href="{% url 'account_signup' %}" class="btn-crush-outline btn-sm shrink-0">{% trans "Get started" %}</a>
-</div>
-{% endif %}
-
 <div x-data="eventTabs">
-    <h1 class="text-2xl font-bold dark:text-white mb-4">{% trans "Events" %}</h1>
-    <nav aria-label="{% trans 'Event format guides' %}" class="flex flex-wrap gap-3 mb-5">
-        <a href="{% url 'crush_lu:quiz_night_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Quiz Night" %}</a>
-        <a href="{% url 'crush_lu:speed_dating_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Speed Dating" %}</a>
-    </nav>
+    <h1 class="font-display text-3xl font-semibold text-gray-900 dark:text-white mb-4">{% trans "Events" %}</h1>
     {% if entry_filter %}
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3">
         <p class="text-sm font-medium text-emerald-800 dark:text-emerald-200 mb-0">{% trans "Showing entry events only" %}</p>
@@ -121,11 +97,11 @@ and could needlessly deter registration.
     — otherwise clicking a chip there silently changes nothing visible.
     {% endcomment %}
     <div class="flex flex-wrap gap-2 mb-6" x-show="isUpcoming" role="group" aria-label="{% trans 'Filter by event type' %}">
-        <button type="button" data-filter-type="all" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-9 text-sm font-medium rounded-full border transition-colors">
+        <button type="button" data-filter-type="all" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-12 text-sm font-medium rounded-full border transition-colors">
             {% trans "All types" %}
         </button>
         {% for option in event_type_filter_options %}
-        <button type="button" data-filter-type="{{ option.value }}" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-9 text-sm font-medium rounded-full border transition-colors">
+        <button type="button" data-filter-type="{{ option.value }}" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-12 text-sm font-medium rounded-full border transition-colors">
             {{ option.label }}
         </button>
         {% endfor %}
@@ -179,5 +155,32 @@ and could needlessly deter registration.
             {% endfor %}
         </div>
     </div>
+</div>
+<div class="mt-8">
+    <nav aria-label="{% trans 'Event format guides' %}" class="flex flex-wrap gap-3 mb-5">
+        <a href="{% url 'crush_lu:quiz_night_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Quiz Night" %}</a>
+        <a href="{% url 'crush_lu:speed_dating_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Speed Dating" %}</a>
+        <a href="{% url 'crush_lu:single_parents_night_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Single Parents Night" %}</a>
+    </nav>
+{% if active_polls %}
+    {% include "crush_lu/includes/_event_poll_banner.html" %}
+{% endif %}
+
+{% if not user.is_authenticated %}
+{% comment %}
+Prospect guidance banner — this page is the SEO landing page, and nothing
+told an anonymous visitor how registration works (finding 1-13). Kept
+neutral and account-oriented rather than naming "verified profile": not
+every listed event requires full verification (profile_requirement is
+"none" for some, and "completed" also accepts a pending-but-phone-verified
+profile), so claiming a universal gate here would be wrong for some events
+and could needlessly deter registration.
+{% endcomment %}
+<div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 rounded-lg p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm">{% trans "Create a free account to register for events." %}</p>
+    <a href="{% url 'account_signup' %}" class="btn-crush-outline btn-sm shrink-0">{% trans "Get started" %}</a>
+</div>
+{% endif %}
+
 </div>
 {% endblock %}

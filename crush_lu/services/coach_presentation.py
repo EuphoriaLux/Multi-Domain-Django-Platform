@@ -11,7 +11,10 @@ active within 30 days, primary photo approved; Tom chose the existing
 photo-share consent), narrowed to the member:
 
 - the gender and age range the member is looking for, and each candidate's
-  own Connect preferences towards the member (the mutual filter);
+  own Connect preferences towards the member (the mutual filter). Her age
+  range is read with ``AGE_TOLERANCE`` years of slack (Tom, 2026-12-03: for a
+  26-year-old only 6 of 44 active women had him inside their range); someone
+  outside her exact range ranks lower;
 - never a blocked pair, an encounter removal or an existing connection;
 - never the coach, nor the member themselves.
 
@@ -38,6 +41,10 @@ from crush_lu.services.event_lobby import hidden_encounter_user_ids
 User = get_user_model()
 
 SHORTLIST_SIZE = 10
+# Years a member may sit outside a candidate's own Connect age range.
+AGE_TOLERANCE = 3
+# Fit multiplier for a candidate whose exact age range leaves the member out.
+OUTSIDE_RANGE_FACTOR = 0.8
 
 
 def presentation_pool(member, coach_user, *, genders=(), age_min=18, age_max=99):
@@ -69,8 +76,8 @@ def presentation_pool(member, coach_user, *, genders=(), age_min=18, age_max=99)
     member_age = profile.age
     if member_age is not None:
         qs = qs.filter(
-            crush_connect_membership__preferred_age_min__lte=member_age,
-            crush_connect_membership__preferred_age_max__gte=member_age,
+            crush_connect_membership__preferred_age_min__lte=member_age + AGE_TOLERANCE,
+            crush_connect_membership__preferred_age_max__gte=member_age - AGE_TOLERANCE,
         )
 
     pool = []
@@ -117,7 +124,21 @@ def rank_pool(member, pool, limit=SHORTLIST_SIZE):
             age_fit = max(0.0, 1 - abs(member_age - age) / 15)
         return round(0.5 * lang + 0.5 * age_fit, 4)
 
-    ranked = [(u, scores.get(u.pk, heuristic(u))) for u in pool]
+    def outside_her_range(user):
+        membership = getattr(user, "crush_connect_membership", None)
+        if member_age is None or membership is None:
+            return False
+        return not (
+            membership.preferred_age_min <= member_age <= membership.preferred_age_max
+        )
+
+    def fit(user):
+        value = scores.get(user.pk, heuristic(user))
+        if outside_her_range(user):
+            value = round(value * OUTSIDE_RANGE_FACTOR, 4)
+        return value
+
+    ranked = [(u, fit(u)) for u in pool]
     random.shuffle(ranked)  # equal fits come in a fresh order each time
     ranked.sort(key=lambda pair: pair[1], reverse=True)
     return ranked[:limit]

@@ -386,15 +386,28 @@ class CrushCoach(models.Model):
     def has_coaching_planning(self):
         """True when members can book this coach for a 1:1 coaching session.
 
-        Hybrid or booking-first mode plus at least one weekly hours window
-        (Tom, 2026-11-30). Spontaneous coaches only call members on their
-        own. Same rule as ``crush_lu.models.coaching.bookable_coaches``.
+        Spontaneous coaches always can: the member sends a request and the
+        coach calls back to set a time (Tom, 2026-12-03). Hybrid and
+        booking-first coaches need at least one weekly hours window. Same
+        rule as ``crush_lu.models.coaching.bookable_coaches``.
         """
-        from crush_lu.models.coaching import COACHING_WORKING_MODES
+        from crush_lu.models.coaching import (
+            COACHING_CALLBACK_MODE,
+            COACHING_WORKING_MODES,
+        )
 
+        if self.working_mode == COACHING_CALLBACK_MODE:
+            return True
         return self.working_mode in COACHING_WORKING_MODES and bool(
             self.availability_windows
         )
+
+    @property
+    def coaching_by_callback(self):
+        """Members request a coaching session and this coach calls back."""
+        from crush_lu.models.coaching import COACHING_CALLBACK_MODE
+
+        return self.working_mode == COACHING_CALLBACK_MODE
 
     @property
     def get_spoken_languages_display(self):
@@ -492,6 +505,7 @@ class CrushProfile(models.Model):
         ("luxid", _("LuxID identity")),  # government OIDC self-serve
         ("coach_event", _("Coach at event")),  # any coach verified a walk-in in person
         ("premium_coach", _("Premium coach")),  # member's assigned premium coach
+        ("coach_call", _("Coach call")),  # checked on a call, not in person
         ("admin", _("Verified by Crush.lu")),  # manual approval by staff/admin
         ("legacy", _("Legacy")),  # grandfathered / pre-method approvals
     ]
@@ -3467,11 +3481,19 @@ class PremiumMembership(models.Model):
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="premium_memberships"
     )
+    # Empty only for a founder on the coach waitlist (founders' campaign,
+    # services/founder_premium.py): Premium starts when they pay, the coach
+    # when a place is free (``assign_coach``). Every other membership names
+    # its coach from the start.
     coach = models.ForeignKey(
         "crush_lu.CrushCoach",
         on_delete=models.PROTECT,
         related_name="premium_memberships",
-        help_text=_("The coach the member chose"),
+        null=True,
+        blank=True,
+        help_text=_(
+            "The coach the member chose. Empty: a founder waiting for a coach place."
+        ),
     )
     status = models.CharField(
         max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True
@@ -3559,7 +3581,8 @@ class PremiumMembership(models.Model):
         verbose_name_plural = _("Premium Memberships")
 
     def __str__(self):
-        return f"{self.user.email} → {self.coach} ({self.get_status_display()})"
+        coach = self.coach if self.coach_id else "waiting for a coach"
+        return f"{self.user.email} → {coach} ({self.get_status_display()})"
 
     @property
     def renewal_overdue(self):
@@ -3724,6 +3747,7 @@ class PremiumMembership(models.Model):
             )
             if (
                 profile
+                and self.coach_id is not None
                 and profile.assigned_coach_id == self.coach_id
                 and not reassigned
             ):
@@ -3737,4 +3761,31 @@ class PremiumMembership(models.Model):
                     profile.pk,
                     reason or "no reason given",
                 )
+        return True
+
+    def assign_coach(self, coach):
+        """Give a founder on the coach waitlist their personal coach.
+
+        Only an active membership with no coach yet. The coach's capacity is
+        re-checked under a row lock, as in :meth:`confirm`, and the coach is
+        assigned on the profile the same way. Raises ValueError when the coach
+        is full or the membership is not waiting for one.
+        """
+        from django.db import transaction
+
+        with transaction.atomic():
+            locked = PremiumMembership.objects.select_for_update().get(pk=self.pk)
+            if locked.status != "active" or locked.coach_id is not None:
+                raise ValueError("Only an active membership without a coach.")
+            coach = CrushCoach.objects.select_for_update().get(pk=coach.pk)
+            if coach.get_premium_members_count() >= coach.max_premium_members:
+                raise ValueError(
+                    "This coach has reached their premium member capacity."
+                )
+            self.coach = coach
+            self.save(update_fields=["coach"])
+            profile = CrushProfile.objects.select_for_update().get(user=self.user)
+            profile.assigned_coach = coach
+            profile.assigned_coach_at = timezone.now()
+            profile.save(update_fields=["assigned_coach", "assigned_coach_at"])
         return True

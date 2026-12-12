@@ -171,6 +171,21 @@ def merge_accounts(keeper_user, duplicate_user, admin_user=None):
             "wait for the checkout to be closed first."
         )
 
+    # Founders' campaign: Premium a founder contribution pays for is a
+    # membership of the duplicate. Moving the contribution (below) without it
+    # would leave the keeper with the badge but not the Premium it bought, and
+    # memberships do not move in a merge. Staff end or settle it first.
+    from crush_lu.services.premium_billing import entitled_q
+
+    if PremiumMembership.objects.filter(
+        entitled_q(), user=duplicate_user, founder_contributions__isnull=False
+    ).exists():
+        raise ValueError(
+            "Cannot merge these accounts while the duplicate has Premium paid "
+            "by a founders' campaign contribution. Settle that membership "
+            "first (or merge the other way round)."
+        )
+
     if EventCheckoutCreationClaim.objects.filter(
         registration_id__in=locked_registration_ids
     ).exists():
@@ -287,10 +302,22 @@ def merge_accounts(keeper_user, duplicate_user, admin_user=None):
     # return page no longer depends on this move: ``buyer`` stays on the
     # duplicate and _payment_owner_ids follows the AccountMerge to the keeper.)
     moved_payments = PaymentTransaction.objects.filter(
-        user=duplicate_user, purpose=PaymentTransaction.Purpose.DONATION
+        user=duplicate_user,
+        purpose__in=(
+            PaymentTransaction.Purpose.DONATION,
+            PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION,
+        ),
     ).update(user=keeper_user)
     if moved_payments:
-        log.append(f"Moved {moved_payments} donation transaction(s) to keeper")
+        log.append(f"Moved {moved_payments} donation/founder transaction(s) to keeper")
+    # The founder badge and the wall read FounderContribution.user.
+    from crush_lu.models.founders import FounderContribution
+
+    moved_founder = FounderContribution.objects.filter(user=duplicate_user).update(
+        user=keeper_user
+    )
+    if moved_founder:
+        log.append(f"Moved {moved_founder} founder contribution(s) to keeper")
 
     # 3. Handle CrushProfile (OneToOne)
     keeper_profile = getattr(keeper_user, "crushprofile", None)

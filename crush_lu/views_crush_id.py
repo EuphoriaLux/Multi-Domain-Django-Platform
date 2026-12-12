@@ -75,14 +75,16 @@ def _next_step(user, profile, level):
     if not profile.is_approved:
         return (
             _("Get approved"),
-            _(
-                "Pick one way to get verified: LuxID, coming to an event, or a "
-                "call with a coach. You only need one."
-            )
-            if _coach_call_offered(profile)
-            else _(
-                "Pick one way to get verified: LuxID or coming to an event. "
-                "You only need one."
+            (
+                _(
+                    "Pick one way to get verified: LuxID, coming to an event, or a "
+                    "call with a coach. You only need one."
+                )
+                if _coach_call_offered(profile)
+                else _(
+                    "Pick one way to get verified: LuxID or coming to an event. "
+                    "You only need one."
+                )
             ),
             reverse("crush_lu:crush_id_verify"),
             _("Choose how to get verified"),
@@ -249,30 +251,51 @@ def connect_unlock_card(user, profile):
 @never_cache
 def crush_id_hub(request):
     from crush_lu.models import CrushProfile
+    from crush_lu.models.founders import is_founder
 
     user = request.user
     profile = CrushProfile.objects.filter(user=user).first()
     level = verification_level(user, profile)
     membership = getattr(user, "crush_connect_membership", None)
+    is_premium = bool(profile and profile.has_active_premium)
     method_labels = {
         "luxid": _("LuxID"),
         "coach_event": _("Event check-in"),
         "premium_coach": _("Coach call"),
         "admin": _("Coach review"),
     }
+    method_label = (
+        method_labels.get(profile.verification_method, "")
+        if profile and profile.is_approved
+        else ""
+    )
+    if (
+        method_label
+        and level == 3
+        and profile.verification_method not in ("coach_event", "premium_coach")
+    ):
+        # verification_method only records how the profile was first approved.
+        # A LuxID member who then met a coach read "Verified in person ·
+        # Verified by: LuxID", which credits LuxID with the in-person step.
+        method_label = _("%(method)s, then a coach in person") % {
+            "method": method_label
+        }
     context = {
         "crush_profile": profile,
         "level": level,
         "next_step": _next_step(user, profile, level),
-        "verification_method_label": (
-            method_labels.get(profile.verification_method, "")
-            if profile and profile.is_approved
-            else ""
-        ),
+        "verification_method_label": method_label,
         "connect_onboarded": bool(membership and membership.is_onboarded),
         "public_badge": public_badge_card(user, profile),
         "connect_unlock": connect_unlock_card(user, profile),
+        "is_founder": is_founder(user),
         "live_presentation": _live_presentation(user),
+        "is_premium": is_premium,
+        "premium_coach_name": (
+            profile.assigned_coach.user.first_name
+            if is_premium and profile.assigned_coach_id
+            else ""
+        ),
     }
     return render(request, "crush_lu/crush_id/hub.html", context)
 

@@ -270,6 +270,26 @@ def quiz_night_guide(request):
     return render(request, "crush_lu/quiz_night_guide.html")
 
 
+def single_parents_night_guide(request):
+    """Explain the format and point to the next publicly bookable edition."""
+    now = timezone.now()
+    next_event = (
+        MeetupEvent.objects.filter(
+            event_type="single_parents",
+            is_published=True,
+            is_cancelled=False,
+            is_private_invitation=False,
+            date_time__gt=now,
+            registration_deadline__gt=now,
+        )
+        .order_by("date_time", "pk")
+        .first()
+    )
+    return render(
+        request, "crush_lu/single_parents_night_guide.html", {"next_event": next_event}
+    )
+
+
 def privacy_policy(request):
     """Privacy policy page"""
     return render(request, "crush_lu/privacy_policy.html")

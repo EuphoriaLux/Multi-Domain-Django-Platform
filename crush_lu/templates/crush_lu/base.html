@@ -353,16 +353,12 @@
                                             {% endif %}
                                         </a>
                                     {% endif %}
-                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_verification_channel' %}">
-                                        {% include "shared/icons/clipboard.html" with class="w-4 h-4 inline mr-2" %}
-                                        {% trans "Verification Channel" %}
+                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_verify_hub' %}">
+                                        {% include "shared/icons/shield-check.html" with class="w-4 h-4 inline mr-2" %}
+                                        {% trans "Verification" %}
                                         {% if verification_assignment_count > 0 %}
                                             <span class="badge badge-warning ml-2">{{ verification_assignment_count }}</span>
                                         {% endif %}
-                                    </a>
-                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_unverified_profiles' %}">
-                                        {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
-                                        {% trans "Unverified Profiles" %}
                                     </a>
                                     <a class="dropdown-item" href="{% url 'crush_lu:coach_matches' %}">
                                         {% include "shared/icons/heart.html" with class="w-4 h-4 inline mr-2" %}
@@ -385,10 +381,6 @@
                                     <a class="dropdown-item" href="{% url 'crush_lu:coach_connect_members' %}">
                                         {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
                                         {% trans "Coach Picks" %}
-                                    </a>
-                                    <a class="dropdown-item" href="{% url 'crush_lu:coach_verification_history' %}">
-                                        {% include "shared/icons/clipboard-document-check.html" with class="w-4 h-4 inline mr-2" %}
-                                        {% trans "Verification History" %}
                                     </a>
                                     <a class="dropdown-item" href="{% url 'crush_lu:coach_team_stats' %}">
                                         {% include "shared/icons/users.html" with class="w-4 h-4 inline mr-2" %}
@@ -853,16 +845,12 @@
                                     {% endif %}
                                 </a>
                             {% endif %}
-                            <a class="nav-link block" href="{% url 'crush_lu:coach_verification_channel' %}">
-                                {% include "shared/icons/clipboard.html" with class="w-4 h-4 inline mr-2" %}
-                                {% trans "Verification Channel" %}
+                            <a class="nav-link block" href="{% url 'crush_lu:coach_verify_hub' %}">
+                                {% include "shared/icons/shield-check.html" with class="w-4 h-4 inline mr-2" %}
+                                {% trans "Verification" %}
                                 {% if verification_assignment_count > 0 %}
                                     <span class="badge badge-warning ml-1">{{ verification_assignment_count }}</span>
                                 {% endif %}
-                            </a>
-                            <a class="nav-link block" href="{% url 'crush_lu:coach_unverified_profiles' %}">
-                                {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
-                                {% trans "Unverified Profiles" %}
                             </a>
                             <a class="nav-link block" href="{% url 'crush_lu:coach_matches' %}">
                                 {% include "shared/icons/heart.html" with class="w-4 h-4 inline mr-2" %}
@@ -883,10 +871,6 @@
                             <a class="nav-link block" href="{% url 'crush_lu:coach_connect_members' %}">
                                 {% include "shared/icons/user-check.html" with class="w-4 h-4 inline mr-2" %}
                                 {% trans "Coach Picks" %}
-                            </a>
-                            <a class="nav-link block" href="{% url 'crush_lu:coach_verification_history' %}">
-                                {% include "shared/icons/clipboard-document-check.html" with class="w-4 h-4 inline mr-2" %}
-                                {% trans "Verification History" %}
                             </a>
                             <a class="nav-link block" href="{% url 'crush_lu:coach_team_stats' %}">
                                 {% include "shared/icons/users.html" with class="w-4 h-4 inline mr-2" %}
@@ -1202,7 +1186,7 @@
                         <li><a href="{% url 'crush_lu:about' %}" class="text-white/75 hover:text-white transition-colors">{% trans "About Us" %}</a></li>
                         <li><a href="{% url 'crush_lu:how_it_works' %}" class="text-white/75 hover:text-white transition-colors">{% trans "How It Works" %}</a></li>
                         <li><a href="{% url 'crush_lu:event_list' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Events" %}</a></li>
-                        <li><a href="{% url 'crush_lu:crush_connect_teaser' %}" class="text-white/75 hover:text-white transition-colors">Crush Connect</a></li>
+                        <li><a href="{% if user|crush_connect_nav_visible %}{% url 'crush_lu:crush_connect_hub' %}{% else %}{{ user|crush_connect_locked_url }}{% endif %}" class="text-white/75 hover:text-white transition-colors">Crush Connect</a></li>
                         <li><a href="{% url 'crush_lu:membership' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Membership" %}</a></li>
                         <li><a href="{% url 'crush_lu:crush_coach' %}" class="text-white/75 hover:text-white transition-colors">{% trans "Become a Coach" %}</a></li>
                     </ul>

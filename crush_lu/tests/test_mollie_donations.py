@@ -981,6 +981,9 @@ class SupportCardMollieTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user, self.profile = _member("donor@crush.lu")
+        # The card waits for a first attended event; a supporter keeps it.
+        self.profile.is_community_supporter = True
+        self.profile.save(update_fields=["is_community_supporter"])
         self.client = Client(HTTP_HOST=HOST)
         self.client.force_login(self.user)
 

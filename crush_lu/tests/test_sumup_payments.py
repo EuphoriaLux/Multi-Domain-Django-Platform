@@ -5077,6 +5077,9 @@ class CommunitySupporterBadgeTests(SiteTestMixin, TestCase):
             user=self.user,
             defaults={"powerup_consent_given": True, "crushlu_consent_given": True},
         )
+        # The card waits for a first attended event; supporters keep it.
+        self.profile.is_community_supporter = True
+        self.profile.save(update_fields=["is_community_supporter"])
         self.client.defaults["HTTP_HOST"] = "crush.lu"
         self.client.force_login(self.user)
 
@@ -5103,6 +5106,9 @@ class CommunitySupporterBadgeTests(SiteTestMixin, TestCase):
             user=self.user,
             defaults={"powerup_consent_given": True, "crushlu_consent_given": True},
         )
+        # The card waits for a first attended event; supporters keep it.
+        self.profile.is_community_supporter = True
+        self.profile.save(update_fields=["is_community_supporter"])
         self.client.defaults["HTTP_HOST"] = "crush.lu"
         self.client.force_login(self.user)
 

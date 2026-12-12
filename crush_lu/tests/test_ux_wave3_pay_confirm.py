@@ -156,6 +156,9 @@ class MyEventsSupportCardPositionTests(PayConfirmTestBase):
     own registrations, including above an empty upcoming state."""
 
     def test_support_card_renders_after_past_section_not_before_upcoming(self):
+        # The card waits for a first attended event; supporters keep it.
+        self.profile.is_community_supporter = True
+        self.profile.save(update_fields=["is_community_supporter"])
         self.client.force_login(self.user)
 
         response = self.client.get("/en/my-events/")

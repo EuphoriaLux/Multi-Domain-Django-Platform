@@ -31,6 +31,8 @@ from hub.models import Location, PartnerOffer
 
 from .site import crush_admin_site
 from .coaching import CoachingOfferAdmin
+from .coach_change import CoachChangeRequestAdmin
+from .founders import FounderCampaignAdmin, FounderContributionAdmin
 
 # Import all admin classes for re-export
 from .filters import (
@@ -298,6 +300,9 @@ from crush_lu.models import (
     CoachSession,
     ScreeningSlot,
     CoachingOffer,
+    CoachChangeRequest,
+    FounderCampaign,
+    FounderContribution,
     PremiumMembership,
     MeetupEvent,
     CuratedEventGroup,
@@ -424,6 +429,9 @@ crush_admin_site.register(InProcessSubmission, InProcessSubmissionAdmin)
 crush_admin_site.register(CoachSession, CoachSessionAdmin)
 crush_admin_site.register(ScreeningSlot, ScreeningSlotAdmin)
 crush_admin_site.register(CoachingOffer, CoachingOfferAdmin)
+crush_admin_site.register(CoachChangeRequest, CoachChangeRequestAdmin)
+crush_admin_site.register(FounderCampaign, FounderCampaignAdmin)
+crush_admin_site.register(FounderContribution, FounderContributionAdmin)
 crush_admin_site.register(PremiumMembership, PremiumMembershipAdmin)
 
 # Event System
@@ -633,6 +641,8 @@ __all__ = [
     "CoachSessionAdmin",
     "ScreeningSlotAdmin",
     "CoachingOfferAdmin",
+    "FounderCampaignAdmin",
+    "FounderContributionAdmin",
     "ApprovedProfile",
     "ApprovedProfileAdmin",
     "AwaitingReviewProfile",

@@ -1953,6 +1953,11 @@ html.dark .btn-crush-outline:hover {
     color: white;
 }
 
+/* Keep the event guest login label readable on hover in both themes. */
+.btn-crush-outline.event-guest-login:hover {
+    background: var(--color-purple-700);
+}
+
 /* Hero Button */
 .btn-hero-primary {
     background: var(--color-white);

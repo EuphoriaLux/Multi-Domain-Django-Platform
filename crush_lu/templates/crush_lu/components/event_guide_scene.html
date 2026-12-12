@@ -4,15 +4,15 @@
     <div class="event-scene__orbit"></div>
     <div class="event-scene__spark event-scene__spark--one">✦</div>
     <div class="event-scene__spark event-scene__spark--two">✧</div>
-    {% if kind == 'quiz' %}
+    {% if kind == 'quiz' or kind == 'single-parents' %}
         <div class="event-scene__table">
-            <div class="event-scene__question"><span>?</span><i></i><i></i><i></i></div>
+            <div class="event-scene__question"><span>{% if kind == 'single-parents' %}···{% else %}?{% endif %}</span><i></i><i></i><i></i></div>
         </div>
         <div class="event-scene__guest event-scene__guest--one">{% include 'crush_lu/includes/ghost-logo-icon.html' with class='w-full h-full' %}</div>
         <div class="event-scene__guest event-scene__guest--two">{% include 'crush_lu/includes/ghost-logo-icon.html' with class='w-full h-full' %}</div>
         <div class="event-scene__guest event-scene__guest--three">{% include 'crush_lu/includes/ghost-logo-icon.html' with class='w-full h-full' %}</div>
         <div class="event-scene__guest event-scene__guest--four">{% include 'crush_lu/includes/ghost-logo-icon.html' with class='w-full h-full' %}</div>
-        <span class="event-scene__tag">{% trans 'Play as a team' %} <span>↗</span></span>
+        <span class="event-scene__tag">{% if kind == 'single-parents' %}{% trans 'Small tables' %}{% else %}{% trans 'Play as a team' %}{% endif %} <span>↗</span></span>
     {% else %}
         <div class="event-scene__date-table"><span>♡</span></div>
         <div class="event-scene__guest event-scene__guest--left">{% include 'crush_lu/includes/ghost-logo-icon.html' with class='w-full h-full' %}</div>

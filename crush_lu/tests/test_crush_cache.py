@@ -1695,6 +1695,42 @@ class TestSeedCrushCacheCommand:
         assert final_challenge.check_answer("Alzette") is True
         assert final_challenge.check_answer("Uelzecht") is True
 
+    def test_seed_volmerange_stade_preset(self):
+        from django.core.management import call_command
+        from crush_lu.models.crush_cache import CacheHunt
+
+        call_command(
+            "seed_crush_cache",
+            preset="volmerange_stade",
+            reset=True,
+            live=True,
+            force=True,
+        )
+
+        hunt = CacheHunt.objects.get(event__title__contains="Volmerange")
+        assert hunt.status == "live"
+        assert hunt.event.location == "Volmerange-les-Mines"
+
+        stations = list(hunt.ordered_stations())
+        assert len(stations) == 4
+        assert all(s.unlock_mode == "gps" for s in stations)
+        assert stations[0].radius_meters == 75
+        assert all(s.radius_meters == 40 for s in stations[1:])
+        assert str(stations[0].latitude) == "49.438573"
+        assert str(stations[3].longitude) == "6.081136"
+        # Stops stay inside the village, between the stadium and the church.
+        for station in stations:
+            assert 49.438 <= float(station.latitude) <= 49.443, station.name
+            assert 6.080 <= float(station.longitude) <= 6.083, station.name
+
+        first = stations[0].challenges.get()
+        assert first.check_answer("mauger") is True
+        assert first.check_answer("Gerard Mauger") is True
+        assert first.check_answer("Hesperange") is False
+        assert stations[1].challenges.get().accepts_any_answer
+        assert stations[2].challenges.get().check_answer("39/45") is True
+        assert stations[3].challenges.get().check_answer("st denis") is True
+
     def test_seed_lux_city_default_preset(self):
         from django.core.management import call_command
         from crush_lu.models.crush_cache import CacheHunt

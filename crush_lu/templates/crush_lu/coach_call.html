@@ -23,10 +23,14 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
+            {% if claim.mine %}
             <a href="tel:{{ profile.phone_number }}" class="inline-flex items-center gap-1 rounded-lg bg-crush-purple px-4 py-2 text-sm font-semibold text-white no-underline hover:brightness-110">{% trans "Call" %} {{ profile.phone_number }}</a>
+            {% endif %}
             <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="btn-crush-outline btn-sm no-underline">{% trans "Open profile" %}</a>
         </div>
     </div>
+
+    {% include "crush_lu/partials/_call_claim_panel.html" %}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {# ---------- Conversation guide ---------- #}
@@ -71,13 +75,15 @@
 
             <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-2">
                 <span class="text-sm text-gray-500 dark:text-gray-400 mr-auto">{% trans "Outcome" %}</span>
-                <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-green-700">{% trans "Verify on their profile" %}</a>
+                <a href="{% url 'crush_lu:coach_member_overview' member.pk %}?via=call" class="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-green-700">{% trans "Verify on their profile" %}</a>
+                {% if claim.mine or claim.claimable %}
                 <form method="post" action="{% url 'crush_lu:coach_unverified_log_call' profile.pk %}" class="flex gap-2">
                     {% csrf_token %}
-                    <input type="hidden" name="next" value="?signal=callable&amp;sort=call">
+                    <input type="hidden" name="back" value="call">
                     <button type="submit" name="outcome" value="reached" class="rounded-lg border border-green-300 px-3 py-2 text-sm font-semibold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300">{% trans "Reached" %}</button>
                     <button type="submit" name="outcome" value="no_answer" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300">{% trans "No answer" %}</button>
                 </form>
+                {% endif %}
             </div>
         </section>
 
