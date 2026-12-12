@@ -108,7 +108,7 @@
     {# Describes how members verify, not a guarantee: some event audiences (profile_requirement none/profile_exists/unverified) admit unverified profiles. Keep in sync with the Connect/verification model. Spec: ai-memory-hub/specs/2026-08-24-crush-connect-repo-product-doc.md #}
     <div class="stat-card">
         <div class="stat-number" aria-hidden="true">&#10003;</div>
-        <div class="stat-label">{% if luxid_offered %}{% trans "Verified with LuxID or in person" %}{% else %}{% trans "Verified in person" %}{% endif %}</div>
+        <div class="stat-label">{% if luxid_offered %}{% trans "Verified with LuxID or by a coach" %}{% else %}{% trans "Verified by a coach" %}{% endif %}</div>
     </div>
 </div>
 
@@ -206,7 +206,8 @@
                 {% trans "Community Standards" %}
             </h3>
             <ul class="feature-list">
-                <li>{% if luxid_offered %}{% trans "Every member verified in person or via LuxID" %}{% else %}{% trans "Every member verified in person at an event" %}{% endif %}</li>
+                <li>{% if luxid_offered %}{% trans "Every member verified with LuxID or by a Crush Coach" %}{% else %}{% trans "Every member verified by a Crush Coach" %}{% endif %}</li>
+                <li>{% trans "A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event." %}</li>
                 <li>{% trans "Zero tolerance for inappropriate behavior" %}</li>
                 <li>{% trans "Respectful, inclusive environment" %}</li>
                 <li>{% trans "18+ only, verified ages" %}</li>
@@ -228,7 +229,7 @@
         <div class="text-center p-4 sm:p-6">
             <div class="text-4xl sm:text-5xl mb-3 sm:mb-4">👥</div>
             <h3 class="text-lg font-semibold dark:text-white mb-2">{% trans "Human-Curated" %}</h3>
-            <p class="text-gray-600 dark:text-gray-300">{% if luxid_offered %}{% trans "Real people, verified in person or via LuxID — not algorithms." %}{% else %}{% trans "Real people, verified in person — not algorithms." %}{% endif %}</p>
+            <p class="text-gray-600 dark:text-gray-300">{% if luxid_offered %}{% trans "Real people, verified with LuxID or by a Crush Coach — not algorithms." %}{% else %}{% trans "Real people, verified by a Crush Coach — not algorithms." %}{% endif %}</p>
         </div>
         <div class="text-center p-4 sm:p-6">
             <div class="text-4xl sm:text-5xl mb-3 sm:mb-4">🇱🇺</div>

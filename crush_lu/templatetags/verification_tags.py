@@ -18,3 +18,31 @@ def verification_funnel(context):
     ):
         return None
     return request._verification_funnel
+
+
+@register.simple_tag
+def verification_checks_for(profile):
+    """``{key: bool}`` of the four private checks, for the owner or a coach.
+
+    Never use it on a surface another member sees: it reveals remote checks
+    the public badge deliberately hides (visibility flags).
+    """
+    from crush_lu.services.public_verification import verification_checks
+
+    if profile is None or not getattr(profile, "pk", None):
+        return None
+    cache = getattr(profile, "_verification_checks_cache", None)
+    if cache is None:
+        cache = verification_checks(profile)
+        profile._verification_checks_cache = cache
+    return cache
+
+
+@register.simple_tag
+def verification_details_for(profile):
+    """Rows for ``components/verification_overview.html`` (coaches, owner)."""
+    from crush_lu.services.public_verification import verification_details
+
+    if profile is None or not getattr(profile, "pk", None):
+        return []
+    return verification_details(profile)

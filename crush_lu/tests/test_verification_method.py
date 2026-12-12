@@ -147,8 +147,12 @@ class VerificationJourneyRenderTests(SiteTestMixin, TestCase):
         self.assertIn("payment pending", html.lower())
         self.assertIn("Robin", html)
 
-    def test_verified_without_method_still_shows_a_badge(self):
+    def test_verified_without_method_shows_approval_without_a_trust_claim(self):
+        # Approval is shown as approval. No check badge is invented: a profile
+        # approved without recorded evidence has none of the four checks.
         self.profile.verification_status = "verified"
         self.profile.verification_method = ""
         html = self._render(self.profile)
-        self.assertIn("Verified by Crush.lu", html)
+        self.assertIn("Profile approved", html)
+        self.assertNotIn('data-verification-badge="', html)
+        self.assertNotIn('data-verification="met"', html)

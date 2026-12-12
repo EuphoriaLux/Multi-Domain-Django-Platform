@@ -46702,7 +46702,7 @@ msgstr "Per Video bestätigt"
 
 msgctxt "profile call badge"
 msgid "Coach verified"
-msgstr "Telefonisch bestätigt"
+msgstr "Von einem Coach verifiziert"
 
 msgid "Main photo checked in person"
 msgstr "Hauptfoto vor Ort geprüft"
@@ -51499,3 +51499,177 @@ msgstr "Wähle einen Termin für dein 15-minütiges Telefonat (Luxemburger Zeit)
 #: crush_lu/templates/crush_lu/partials/edit_account_notifications.html
 msgid "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call."
 msgstr "Wenn du diese Option aktivierst, kann dein Crush.lu-Coach dir auch per WhatsApp schreiben, um einen Anruf zur Profilverifizierung zu vereinbaren."
+
+msgid "A Crush Coach met you at a Crush.lu event."
+msgstr "Ein Crush-Coach hat dich bei einem Crush.lu-Event getroffen."
+
+msgid "A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event."
+msgstr "Ein goldenes „Persönlich getroffen“-Abzeichen bedeutet, dass ein Crush-Coach dieses Mitglied bei einem Crush.lu-Event persönlich getroffen hat."
+
+msgid "A video verification is not an in-person meeting: only a coach check-in at an event earns the gold “Met in person” badge."
+msgstr "Eine Videoverifizierung ist kein persönliches Treffen: Nur ein Check-in bei einem Coach auf einem Event bringt das goldene „Persönlich getroffen“-Abzeichen."
+
+msgid "Approve profile"
+msgstr "Profil freigeben"
+
+msgid "Badges show how each person was verified; the gold “Met in person” badge means a coach met them at a Crush.lu event."
+msgstr "Die Abzeichen zeigen, wie jede Person verifiziert wurde; das goldene „Persönlich getroffen“-Abzeichen bedeutet, dass ein Coach sie bei einem Crush.lu-Event getroffen hat."
+
+msgid "By phone"
+msgstr "Per Telefon"
+
+msgid "Call medium not recorded"
+msgstr "Art des Anrufs nicht erfasst"
+
+msgid "Check in with a coach at a Crush.lu event to earn the gold “Met in person” badge."
+msgstr "Checke bei einem Crush.lu-Event bei einem Coach ein, um das goldene „Persönlich getroffen“-Abzeichen zu erhalten."
+
+msgid "Coach verification call"
+msgstr "Verifizierungsanruf mit einem Coach"
+
+msgid "Coach-confirmed check-in"
+msgstr "Von einem Coach bestätigter Check-in"
+
+msgid "Connect Week unlocked"
+msgstr "Connect Week freigeschaltet"
+
+msgid "Connect your LuxID account and get approved in seconds, without waiting."
+msgstr "Verbinde dein LuxID-Konto und werde in Sekunden freigegeben, ohne Wartezeit."
+
+msgid "Crush.lu is about real people meeting in person — no bots, no algorithms deciding who belongs. Our coaches host the events and meet new members face to face when they come along."
+msgstr "Bei Crush.lu treffen sich echte Menschen persönlich — keine Bots, keine Algorithmen, die entscheiden, wer dazugehört. Unsere Coaches leiten die Events und lernen neue Mitglieder persönlich kennen, wenn sie vorbeikommen."
+
+msgid "Current main photo checked in person"
+msgstr "Aktuelles Hauptfoto persönlich geprüft"
+
+msgid "Current main photo not checked in person"
+msgstr "Aktuelles Hauptfoto nicht persönlich geprüft"
+
+msgid "Digital identity check, not an in-person meeting"
+msgstr "Digitale Identitätsprüfung, kein persönliches Treffen"
+
+msgid "Earn the gold badge at an event"
+msgstr "Goldenes Abzeichen bei einem Event holen"
+
+msgid "Every member is verified by a Crush Coach. Real people only. Small community, big respect for privacy."
+msgstr "Jedes Mitglied wird von einem Crush-Coach verifiziert. Nur echte Menschen. Kleine Community, großer Respekt vor der Privatsphäre."
+
+msgid "Every member is verified — with LuxID or by a Crush Coach. Real people only. Small community, big respect for privacy."
+msgstr "Jedes Mitglied ist verifiziert — mit LuxID oder durch einen Crush-Coach. Nur echte Menschen. Kleine Community, großer Respekt vor der Privatsphäre."
+
+msgid "Every member is verified, and at Crush events our coaches meet you face to face."
+msgstr "Jedes Mitglied ist verifiziert, und bei Crush-Events treffen dich unsere Coaches persönlich."
+
+msgid "Every member verified by a Crush Coach"
+msgstr "Jedes Mitglied von einem Crush-Coach verifiziert"
+
+msgid "Every member verified with LuxID or by a Crush Coach"
+msgstr "Jedes Mitglied mit LuxID oder von einem Crush-Coach verifiziert"
+
+msgid "Everyone in Connect has a verified profile. Link your LuxID, or check in with a Crush Coach at an event — a coach check-in also opens the full Connect Week and earns the gold “Met in person” badge."
+msgstr "Alle in Connect haben ein verifiziertes Profil. Verknüpfe deine LuxID oder checke bei einem Event bei einem Crush-Coach ein — ein Check-in beim Coach öffnet auch die ganze Connect Week und bringt das goldene „Persönlich getroffen“-Abzeichen."
+
+msgid "Is a LuxID check the same as meeting in person?"
+msgstr "Ist eine LuxID-Prüfung dasselbe wie ein persönliches Treffen?"
+
+msgid "It only takes 5 minutes to create your profile. We verify every member — with LuxID or by a Crush Coach — so everyone has a great experience."
+msgstr "Dein Profil ist in nur 5 Minuten erstellt. Wir verifizieren jedes Mitglied — mit LuxID oder durch einen Crush-Coach —, damit alle eine gute Erfahrung haben."
+
+msgid "LuxID confirmed your identity online, and a Crush Coach met you at a Crush.lu event."
+msgstr "LuxID hat deine Identität online bestätigt, und ein Crush-Coach hat dich bei einem Crush.lu-Event getroffen."
+
+msgid "LuxID confirms your identity. A coach check-in at a Crush event or a coach video verification unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+msgstr "LuxID bestätigt deine Identität. Ein Check-in bei einem Coach auf einem Crush-Event oder eine Videoverifizierung mit einem Coach schaltet die aktive Connect-Reise und bis zu zwei neue Profile pro Tag frei, sobald die anderen Schritte erledigt sind."
+
+msgid "LuxID identity verified"
+msgstr "LuxID-Identität verifiziert"
+
+msgid "Members can see you and ask to meet you — you decide who to answer. Check in with a coach at a Crush.lu event to also browse two profiles a day yourself."
+msgstr "Mitglieder können dich sehen und dich um ein Treffen bitten — du entscheidest, wem du antwortest. Checke bei einem Crush.lu-Event bei einem Coach ein, um auch selbst zwei Profile pro Tag zu entdecken."
+
+msgid "Met in person at a Crush event"
+msgstr "Bei einem Crush-Event persönlich getroffen"
+
+msgid "My verification details"
+msgstr "Meine Verifizierungen"
+
+msgid "Needs a coach-confirmed check-in at an event"
+msgstr "Braucht einen von einem Coach bestätigten Check-in bei einem Event"
+
+msgid "No badge from a real-person check"
+msgstr "Kein Abzeichen aus einer Echtheitsprüfung"
+
+msgid "No endless browsing. Your coach proposes people with a verified profile, shows how each one was verified and explains each choice."
+msgstr "Kein endloses Scrollen. Dein Coach schlägt Menschen mit verifiziertem Profil vor, zeigt, wie jede Person verifiziert wurde, und erklärt jede Wahl."
+
+msgid "No. “Identity verified” means LuxID confirmed your identity online. A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event. A video call with a coach is never shown as an in-person meeting."
+msgstr "Nein. „Identität verifiziert“ bedeutet, dass LuxID deine Identität online bestätigt hat. Ein goldenes „Persönlich getroffen“-Abzeichen bedeutet, dass ein Crush-Coach dieses Mitglied bei einem Crush.lu-Event persönlich getroffen hat. Ein Videoanruf mit einem Coach wird nie als persönliches Treffen angezeigt."
+
+msgid "Not approved yet"
+msgstr "Noch nicht freigegeben"
+
+msgid "Optional video badge, does not open Connect Week"
+msgstr "Optionales Video-Abzeichen, öffnet die Connect Week nicht"
+
+msgid "Other members only see your badge. They never see your dates, events, calls or which coach verified you."
+msgstr "Andere Mitglieder sehen nur dein Abzeichen. Sie sehen nie deine Daten, Events, Anrufe oder welcher Coach dich verifiziert hat."
+
+msgid "Photo checked"
+msgstr "Foto geprüft"
+
+msgid "Ready for Crush Connect"
+msgstr "Bereit für Crush Connect"
+
+msgid "Real people, verified by a Crush Coach — not algorithms."
+msgstr "Echte Menschen, verifiziert von einem Crush-Coach — keine Algorithmen."
+
+msgid "Real people, verified with LuxID or by a Crush Coach — not algorithms."
+msgstr "Echte Menschen, verifiziert mit LuxID oder von einem Crush-Coach — keine Algorithmen."
+
+msgid "The full Connect Week is open to you: two profiles a day for five days, then one request to the person you'd most like to meet. Opt in free — you choose what you share."
+msgstr "Die ganze Connect Week steht dir offen: fünf Tage lang zwei Profile pro Tag, dann eine Anfrage an die Person, die du am liebsten treffen möchtest. Kostenlos mitmachen — du entscheidest, was du teilst."
+
+msgid "Two new profiles a day for five days, then 24 hours to choose the one person you ask to meet."
+msgstr "Fünf Tage lang zwei neue Profile pro Tag, dann 24 Stunden, um die eine Person zu wählen, die du um ein Treffen bittest."
+
+msgid "Upcoming events"
+msgstr "Kommende Events"
+
+msgid "Verification overview"
+msgstr "Verifizierungsübersicht"
+
+msgid "Verified by a coach"
+msgstr "Von einem Coach verifiziert"
+
+msgid "Verified with LuxID and met in person"
+msgstr "Mit LuxID verifiziert und persönlich getroffen"
+
+msgid "Verified with LuxID or by a coach"
+msgstr "Mit LuxID oder von einem Coach verifiziert"
+
+msgid "We verify every member — with LuxID or by a Crush Coach — to keep our community authentic and respectful. This helps create a safe, quality experience for everyone."
+msgstr "Wir verifizieren jedes Mitglied — mit LuxID oder durch einen Crush-Coach —, damit unsere Community echt und respektvoll bleibt. So entsteht für alle eine sichere, hochwertige Erfahrung."
+
+msgid "You don’t need to complete all four checks. Each one is optional and adds trust."
+msgstr "Du musst nicht alle vier Prüfungen machen. Jede ist optional und schafft mehr Vertrauen."
+
+msgid "Your coach meets you in real life, and you earn the gold “Met in person” badge. For each introduction you see how that person was verified; a gold badge means a coach has met them too."
+msgstr "Dein Coach trifft dich persönlich, und du erhältst das goldene „Persönlich getroffen“-Abzeichen. Bei jeder Vorstellung siehst du, wie die Person verifiziert wurde; ein goldenes Abzeichen bedeutet, dass ein Coach sie auch getroffen hat."
+
+msgid "Your earlier verification gives you access to Connect Week. Check in with a coach at your next Crush.lu event to earn the gold “Met in person” badge."
+msgstr "Deine frühere Verifizierung gibt dir Zugang zur Connect Week. Checke bei deinem nächsten Crush.lu-Event bei einem Coach ein, um das goldene „Persönlich getroffen“-Abzeichen zu erhalten."
+
+msgid "Your identity was verified with LuxID."
+msgstr "Deine Identität wurde mit LuxID verifiziert."
+
+msgid "Your profile is approved — you can browse and book events."
+msgstr "Dein Profil ist freigegeben — du kannst Events ansehen und buchen."
+
+msgid "Your profile is verified and your card is visible to eligible members. Open Today for daily discovery."
+msgstr "Dein Profil ist verifiziert und deine Karte ist für passende Mitglieder sichtbar. Öffne Heute für deine täglichen Entdeckungen."
+
+msgid "Your video verification opens Connect Week."
+msgstr "Deine Videoverifizierung öffnet die Connect Week."
+
+msgid "by %(coach)s"
+msgstr "von %(coach)s"

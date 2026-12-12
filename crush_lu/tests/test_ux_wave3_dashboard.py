@@ -292,7 +292,7 @@ class ProductsConnectStripDedupeTests(TestCase):
     def _get(self):
         return self.client.get("/en/dashboard/", HTTP_HOST="crush.lu")
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_join_the_mix_cta_appears_exactly_once(self):
         # Verified with LuxID linked (Connect-identity-verified), no attended
         # event, not premium, not onboarded into Connect. In that state the

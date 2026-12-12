@@ -86,12 +86,12 @@ LABELS = {
     "de": {
         "in_person": "Foto persönlich verifiziert",
         "video": "Per Video bestätigt",
-        "voice": "Telefonisch bestätigt",
+        "voice": "Von einem Coach verifiziert",
     },
     "fr": {
         "in_person": "Photo vérifiée en personne",
         "video": "Vérification vidéo",
-        "voice": "Vérification par téléphone",
+        "voice": "Vérifié par un coach",
     },
 }
 
@@ -988,10 +988,24 @@ def test_a_badge_alone_without_luxid_adds_no_label(flags_on):
     assert trust(member) is None
 
 
-def _attend(user):
+def _attend(user, scanned=True):
+    """Attendance with a coach's scan (the gold evidence) unless ``scanned`` is off."""
     from crush_lu.tests.test_crush_connect import _mark_attended
 
-    _mark_attended(user)
+    registration = _mark_attended(user)
+    if scanned:
+        registration.checkin_scanned_by_coach = make_coach(f"scan_{user.username}")
+        registration.save(update_fields=["checkin_scanned_by_coach"])
+
+
+def test_legacy_event_approval_keeps_access_without_an_in_person_claim(flags_on):
+    member = make_member("rpc_ui_trust_legacy", has_luxid=False)
+    _attend(member, scanned=False)
+
+    status = trust(member)
+    assert status["kind"] == "event_access"
+    assert "in person" not in str(status["label"]).lower()
+    assert profile_of(member).has_attended_event
 
 
 @pytest.mark.parametrize("kind", ["luxid_video", "luxid_voice"])

@@ -281,13 +281,14 @@ def _premium_invite_only_for(user):
     )
 
 
-def _build_dashboard_verifier(profile, review_coach, is_premium):
+def _build_dashboard_verifier(profile, review_coach, is_premium, met_coach=None):
     """Return the adaptive verifier card for the dashboard, or None.
 
     - Premium members → their real personal (assigned) coach.
     - LuxID-verified → None: the verified bar already says "Verified with
       LuxID".
-    - Coach-verified (in person) → the verifying/reviewing coach if known.
+    - Met in person (gold evidence) → the coach who checked them in.
+    - Coach call → the reviewing coach, without an in-person claim.
     - Not yet verified → None. Pending users already get the "Get verified to
       join" hero (_verification_journey.html) plus the pending banner, so the
       verifier card stays out of the way until there's a verifier to highlight.
@@ -307,11 +308,14 @@ def _build_dashboard_verifier(profile, review_coach, is_premium):
         # next step (book an event) further down (thread 2026-12-02).
         return None
 
-    if (
-        profile.verification_method in ("coach_event", "premium_coach", "coach_call")
-        and review_coach
-    ):
-        return _coach_card(review_coach, _("Verified by your coach"))
+    # "The coach who met you" needs a coach-confirmed check-in by that coach
+    # (the gold-badge evidence). The verification method alone records how a
+    # profile was first approved, not that this coach stood in front of them.
+    if met_coach is not None:
+        return _coach_card(met_coach, _("The coach who met you"))
+
+    if profile.verification_method == "coach_call" and review_coach:
+        return _coach_card(review_coach, _("Your Crush Coach"))
 
     return None
 
@@ -524,6 +528,42 @@ def dashboard(request):
         attended_count = member_data.registration_counts["attended"]
         has_attended_event = attended_count > 0
 
+        # Verification evidence, kept apart from attendance and access. An
+        # attendance count says nothing about who checked the member in, so
+        # "met in person" comes only from the gold-badge evidence, and the
+        # Connect Week strip reads the real Week gate (cycle_access_open).
+        from .connect_phase import cycle_access_open
+        from .services.connect_verification import has_valid_video_admission
+        from .services.public_verification import (
+            met_in_person_evidence,
+            verification_checks,
+        )
+
+        met_evidence = met_in_person_evidence(profile)
+        met_in_person = met_evidence is not None
+        met_coach = met_evidence.checkin_scanned_by_coach if met_evidence else None
+        connect_week_open = cycle_access_open(request.user)
+        # Same answer as services.connect_verification.human_verification_method,
+        # read from the profile already loaded here instead of a second query.
+        connect_week_route = ""
+        if profile.is_approved and profile.verification_status == "verified":
+            if profile.has_attended_event:
+                connect_week_route = "event"
+            elif has_valid_video_admission(request.user):
+                connect_week_route = "video"
+        # The private badges on the verified bar reuse the latest submission
+        # this view already loaded instead of looking the call up again.
+        profile._verification_checks_cache = verification_checks(
+            profile,
+            call_submission=(
+                latest_submission
+                if latest_submission is not None
+                and latest_submission.status == "approved"
+                and latest_submission.review_call_completed
+                else None
+            ),
+        )
+
         # Premium = active PremiumMembership (paid or comped). Premium unlocks
         # RECEIVING Crush Connect Drops; LuxID unlocks APPEARING in the
         # catalogue. A coach assigned without a membership (backfill,
@@ -556,7 +596,9 @@ def dashboard(request):
         # assigned_coach (that is the premium flag) — instead we render it as a
         # virtual coach for display only. Premium shows the real coach; LuxID
         # shows a virtual LuxID coach; coach-verified shows the verifying coach.
-        verifier = _build_dashboard_verifier(profile, coach, is_premium)
+        verifier = _build_dashboard_verifier(
+            profile, coach, is_premium, met_coach=met_coach
+        )
         # The "Your Crush Coach" section below renders `coach` in full (bio,
         # languages, contact CTA) — drop the verifier card when it would show
         # the same person right above it.
@@ -700,6 +742,10 @@ def dashboard(request):
             ),
             "referral_url": referral_url,
             "has_attended_event": has_attended_event,
+            "met_in_person": met_in_person,
+            "met_coach_id": met_coach.pk if met_coach else None,
+            "connect_week_open": connect_week_open,
+            "connect_week_route": connect_week_route,
             "is_premium": is_premium,
             "has_luxid_connected": has_luxid_connected,
             "is_identity_verified": bool(

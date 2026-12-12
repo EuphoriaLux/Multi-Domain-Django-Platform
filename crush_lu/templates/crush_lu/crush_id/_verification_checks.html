@@ -2,9 +2,9 @@
 {% url 'crush_lu:event_list' as events_url %}
 <div class="border-t border-gray-200 pt-4 dark:border-gray-700">
     <h3 id="crush-id-checks" class="font-semibold text-gray-900 dark:text-white">{% trans "Your verification checks" %}</h3>
-    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{% trans "You don’t need to complete all four checks." %}</p>
+    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{% trans "You don’t need to complete all four checks. Each one is optional and adds trust." %}</p>
     <ul class="mt-2 text-sm" aria-labelledby="crush-id-checks">
-        {% for key, complete in checks.items %}
+        {% for row in check_details %}{% with key=row.key complete=row.complete %}
         <li data-crush-id-check="{{ key }}" data-complete="{{ complete|yesno:'true,false' }}"
             class="py-3 {% if key == 'met' and complete %}mt-1 rounded-xl border border-amber-300 bg-amber-50 px-3 dark:border-amber-600 dark:bg-amber-950/40{% elif key != 'met' %}border-b border-gray-100 dark:border-gray-700{% endif %}">
             <div class="flex items-center gap-3">
@@ -22,13 +22,13 @@
                     {% else %}
                     <span class="font-semibold text-gray-900 dark:text-white">
                         {% if key == 'luxid' %}{% trans "LuxID identity" %}
-                        {% elif key == 'voice' %}{% trans "Phone call with a coach" %}
+                        {% elif key == 'voice' %}{% trans "Coach verification call" %}
                         {% elif key == 'video' %}{% trans "Video verification" %}
                         {% else %}{% trans "Met in person" %}{% endif %}
                     </span>
                     {% endif %}
                     {% if complete %}
-                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         {% include "shared/icons/check-circle.html" with class="h-4 w-4" %}
                         {% trans "Completed" context "Crush ID check" %}
                     </span>
@@ -37,17 +37,21 @@
                     {% endif %}
                 </div>
             </div>
+            {% if complete and key != 'met' and row.detail or complete and key != 'met' and row.date %}
+            <p class="mt-1 pl-12 text-xs text-gray-600 dark:text-gray-300" data-crush-id-check-detail>{% if row.detail %}{{ row.detail }}{% endif %}{% if row.detail and row.date %} · {% endif %}{% if row.date %}{{ row.date|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
+            {% endif %}
             {% if key == 'met' %}
                 {% if complete %}
-                <p class="mt-2 text-amber-950 dark:text-amber-100">{% trans "A Crush Coach met you at an event." %}</p>
+                <p class="mt-2 text-amber-950 dark:text-amber-100">{% trans "A Crush Coach met you at an event." %}{% if row.date %} {{ row.date|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
                 {% elif next_step.2 != events_url %}
                 <div class="mt-2 space-y-3 pl-12 text-gray-600 dark:text-gray-300">
                     <p>{% trans "Check in with a coach at a Crush.lu event to earn the gold badge." %}</p>
+                    <p class="text-xs">{% trans "A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event." %}</p>
                     <a href="{{ events_url }}" class="btn-crush-outline btn-sm inline-flex items-center justify-center gap-2 text-center">{% trans "Browse events" %} {% include "shared/icons/arrow-right.html" with class="h-4 w-4 shrink-0" %}</a>
                 </div>
                 {% endif %}
             {% endif %}
         </li>
-        {% endfor %}
+        {% endwith %}{% endfor %}
     </ul>
 </div>

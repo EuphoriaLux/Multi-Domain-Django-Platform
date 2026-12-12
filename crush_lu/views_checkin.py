@@ -543,7 +543,11 @@ def event_checkin_api(request, registration_id, token):
             "message": f"{display_name} was already checked in.",
             "profile": _get_profile_data(registration),
             "auto_verified": rescan_verified is not None,
-            "row": _row_state(registration, table_assignment=table_info),
+            "row": _row_state(
+                registration,
+                table_assignment=table_info,
+                include_trust=_scanning_coach(request) is not None,
+            ),
             "print_payload_base64": _get_ticket_print_payload(
                 registration,
                 table_info=table_info,
@@ -620,7 +624,11 @@ def event_checkin_api(request, registration_id, token):
                 else None
             )
             rescan_profile_data = _get_profile_data(registration)
-            rescan_row_data = _row_state(registration, table_assignment=table_info)
+            rescan_row_data = _row_state(
+                registration,
+                table_assignment=table_info,
+                include_trust=_scanning_coach(request) is not None,
+            )
         else:
             # The scanning coach becomes the member's permanent coach (when they
             # have none): read by `assign_coach_on_first_attendance` during the
@@ -736,7 +744,9 @@ def event_checkin_api(request, registration_id, token):
         # fall back to its own lookup, preserving the badge-on-old-
         # membership behaviour of the failure path.
         "row": _row_state(
-            registration, table_assignment=table_assignment or _TABLE_ASSIGNMENT_UNSET
+            registration,
+            table_assignment=table_assignment or _TABLE_ASSIGNMENT_UNSET,
+            include_trust=_scanning_coach(request) is not None,
         ),
         "print_payload_base64": _get_ticket_print_payload(
             registration,
@@ -1798,6 +1808,7 @@ def _row_state(
     include_search=False,
     table_assignment=_TABLE_ASSIGNMENT_UNSET,
     coach_authenticated=False,
+    include_trust=None,
 ):
     """Row-level state for the door page's shared row-state applier (#710).
 
@@ -1884,6 +1895,18 @@ def _row_state(
         row["is_approved"] = profile.is_approved
         row["gender"] = profile.gender or ""
         row["age_display"] = profile.age_display or ""
+        if coach_authenticated if include_trust is None else include_trust:
+            # Coach-only trust facts for the door row. The signed-QR path
+            # sends them only when a coach session made the scan
+            # (``include_trust``), never to an attendee posting their own
+            # check-in; it still withholds names (``coach_authenticated``).
+            # "met_in_person" is the gold-badge evidence, re-read after the
+            # action, so a coach check-in shows gold at once and an undo
+            # takes it back unless another qualifying check-in remains.
+            verification = profile.public_verification
+            row["met_in_person"] = verification.kind == "met"
+            row["luxid"] = verification.luxid
+            row["photo_verified"] = profile.is_photo_verified
         if profile.assigned_coach_id:
             coach_user = profile.assigned_coach.user
             row["coach_name"] = (

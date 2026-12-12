@@ -114,6 +114,7 @@
         {% else %}
         <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge." %}</p>
         {% endif %}
+        <p class="text-xs text-gray-500 dark:text-gray-400" data-crush-id-badge-privacy>{% trans "Other members only see your badge. They never see your dates, events, calls or which coach verified you." %}</p>
         {% if public_badge.action %}
         <a href="{{ public_badge.action.1 }}" class="self-start inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-crush-id-badge-action>{{ public_badge.action.0 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
         {% endif %}
