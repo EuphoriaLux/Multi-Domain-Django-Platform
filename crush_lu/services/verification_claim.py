@@ -59,9 +59,17 @@ def _live_owner(submission, now):
     from crush_lu.models import CallAttempt
 
     coach = submission.coach
-    if coach is None or not coach.is_active:
+    if coach is None or not coach.is_active or not coach.user.is_active:
         return None
     last = submission.assigned_at or submission.submitted_at
+    invite = getattr(submission, "call_invite", None)
+    if invite and invite.coach_id == coach.pk and submission.is_self_booking_open():
+        # A proposed time or confirmed booking can be more than a week away.
+        if invite.status == "offered" and invite.starts[-1] > now:
+            return coach
+        if invite.status == "booked" and invite.slot and invite.slot.status == "booked":
+            last = max(last, invite.slot.end_at)
+        last = max(last, invite.updated_at)
     contact = CallAttempt.objects.filter(submission=submission, coach=coach).aggregate(
         m=Max("attempt_date")
     )["m"]
@@ -79,7 +87,7 @@ def _open_submission(profile):
         ProfileSubmission.objects.filter(
             profile=profile, status__in=ProfileSubmission.ACTIVE_REVIEW_STATUSES
         )
-        .select_related("coach__user")
+        .select_related("coach__user", "call_invite__slot")
         .order_by("-submitted_at")
         .first()
     )
@@ -151,11 +159,11 @@ def claim_member(coach, profile):
             )
         submission = state.submission
         if submission is not None:
-            ProfileSubmission.objects.filter(pk=submission.pk).update(
-                coach=coach, assigned_at=now
-            )
+            # Use save so a transfer from an inactive coach releases their
+            # pending invitation and any future appointment.
             submission.coach = coach
             submission.assigned_at = now
+            submission.save(update_fields=["coach", "assigned_at"])
         else:
             submission = ProfileSubmission.objects.create(
                 profile=locked, status="pending", coach=coach, assigned_at=now

@@ -75,7 +75,9 @@
                 {# falls through to the existing pending UI below when      #}
                 {# nothing to surface.                                      #}
                 {# ═══════════════════════════════════════════════════════ #}
-                {% if hybrid_user_state == 'fallback_offered' %}
+                {% if call_invite and call_invite.state != "cancelled" and call_invite.state != "past" %}
+                    {% include "crush_lu/partials/_member_call_invite.html" with invite=call_invite compact=True %}
+                {% elif hybrid_user_state == 'fallback_offered' %}
                 <div class="mb-6 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-left overflow-hidden">
                     <div class="px-5 py-4 flex items-start gap-3">
                         <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
@@ -88,7 +90,7 @@
                             </p>
                             {% if has_booking_token %}
                             <a href="{% url 'crush_lu:book_screening' booking_token=submission.booking_token %}"
-                               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition">
+                               class="btn-crush-solid btn-sm">
                                 {% trans "Pick a time" %}
                             </a>
                             {% endif %}
@@ -804,7 +806,7 @@
 
                 {# ── Navigation Buttons ── #}
                 <div class="flex flex-col gap-3">
-                    <a href="{% url 'crush_lu:dashboard' %}" class="btn-crush-primary">
+                    <a href="{% url 'crush_lu:dashboard' %}" class="btn-crush-solid">
                         {% trans "Go to Dashboard" %}
                     </a>
                     {% if submission.status == 'approved' %}

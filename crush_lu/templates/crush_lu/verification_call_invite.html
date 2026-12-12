@@ -1,0 +1,12 @@
+{% extends "crush_lu/base.html" %}
+{% load i18n tz %}
+{% block title %}{% trans "Verification call" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Verification call" %}{% endblock %}
+{% block content %}
+{% timezone "Europe/Luxembourg" %}
+<div class="mx-auto max-w-xl">
+    <a class="text-sm font-semibold text-crush-purple-dark dark:text-purple-300" href="{% url 'crush_lu:dashboard' %}">← {% trans "Dashboard" %}</a>
+    {% include "crush_lu/partials/_member_call_invite.html" %}
+</div>
+{% endtimezone %}
+{% endblock %}

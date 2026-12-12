@@ -42,7 +42,9 @@ def _ical_fold(line: str) -> str:
     return "\r\n ".join(parts)
 
 
-def generate_screening_ics(submission, slot, booking_url: str = "") -> bytes:
+def generate_screening_ics(
+    submission, slot, booking_url: str = "", *, coach_name=None
+) -> bytes:
     """Build an ICS payload for a booked screening call.
 
     Returns raw bytes suitable for EmailMessage.attach(
@@ -57,8 +59,11 @@ def generate_screening_ics(submission, slot, booking_url: str = "") -> bytes:
     dtend = end_utc.strftime("%Y%m%dT%H%M%SZ")
     dtstamp = timezone.now().astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
-    coach = slot.coach
-    coach_name = (coach.user.get_full_name() or coach.user.username) if coach else ""
+    if coach_name is None:
+        coach = slot.coach
+        coach_name = (
+            (coach.user.get_full_name() or coach.user.username) if coach else ""
+        )
 
     summary = f"Crush.lu screening call with {coach_name}".strip()
     description_parts = [
