@@ -127,7 +127,9 @@
 
       const openLink = document.createElement("a");
       openLink.className = "btn sm secondary";
-      openLink.href = t.kiosk_path;
+      // Build the kiosk link from a fixed same-origin prefix and the encoded
+      // device token, never from a URL taken from page or socket data.
+      openLink.href = "/restophone/t/" + encodeURIComponent(String(t.device_token || "")) + "/";
       openLink.target = "_blank";
       openLink.textContent = "Open Table";
 
