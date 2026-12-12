@@ -197,6 +197,8 @@ from .passkit import PasskitDeviceRegistrationAdmin
 
 from .site_config import CrushSiteConfigAdmin
 
+from .event_type_banners import EventTypeBannerAdmin
+
 from .event_polls import (
     EventPollOptionInline,
     EventPollAdmin,
@@ -305,6 +307,7 @@ from crush_lu.models import (
     FounderContribution,
     PremiumMembership,
     MeetupEvent,
+    EventTypeBanner,
     CuratedEventGroup,
     EventRegistration,
     EventInvitation,
@@ -436,6 +439,7 @@ crush_admin_site.register(PremiumMembership, PremiumMembershipAdmin)
 
 # Event System
 crush_admin_site.register(MeetupEvent, MeetupEventAdmin)
+crush_admin_site.register(EventTypeBanner, EventTypeBannerAdmin)
 # Hidden, search-only: backs MeetupEventAdmin's partner/offer autocomplete.
 crush_admin_site.register(Location, PartnerLookupAdmin)
 crush_admin_site.register(PartnerOffer, PartnerOfferLookupAdmin)
@@ -743,6 +747,7 @@ __all__ = [
     "CampaignRecipientAdmin",
     # Site Configuration
     "CrushSiteConfigAdmin",
+    "EventTypeBannerAdmin",
     # Event Polls
     "EventPollOptionInline",
     "EventPollAdmin",

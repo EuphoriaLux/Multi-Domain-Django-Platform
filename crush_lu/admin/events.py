@@ -2595,6 +2595,8 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
         elif db_field.name == "image":
             kwargs["help_text"] = _(
                 "📸 Event banner image (optional)\n"
+                "• Leave empty to use the default banner of the event type "
+                "(Events & Meetups → Event type banners)\n"
                 "• Recommended size: 1200×630 pixels (1.9:1 aspect ratio)\n"
                 "• Format: JPG or PNG\n"
                 "• File size: Under 500KB for best performance\n"
