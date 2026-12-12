@@ -48,7 +48,6 @@ SITES = [
         "staging": "test.arborist.lu",
         "home_path": "/arborist-admin/",
     },
-    {"prod": "delegations.lu", "staging": "test.delegations.lu"},
 ]
 TIMEOUT = 30
 # How long the readyz check keeps retrying a request that got no answer, and

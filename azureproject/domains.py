@@ -18,12 +18,6 @@ DOMAINS = {
         "app": "arborist",
         "aliases": ["www.arborist.lu", "test.arborist.lu"],
     },
-    "delegations.lu": {
-        "urlconf": "azureproject.urls_delegations",
-        "name": "Delegations.lu",
-        "app": "delegations",
-        "aliases": ["www.delegations.lu", "test.delegations.lu"],
-    },
     "crush.lu": {
         "urlconf": "azureproject.urls_crush",
         "name": "Crush.lu",
@@ -74,7 +68,6 @@ DEV_DOMAIN_MAPPINGS = {
     "power-up.localhost": "power-up.lu",
     "powerup.localhost": "power-up.lu",
     "entreprinder.localhost": "entreprinder.lu",
-    "delegation.localhost": "delegations.lu",
     "portal.localhost": "portal.powerup.lu",
     "api.localhost": "api.crush.lu",
 }

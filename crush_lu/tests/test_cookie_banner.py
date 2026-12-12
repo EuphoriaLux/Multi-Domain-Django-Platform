@@ -1564,9 +1564,6 @@ class CookieSettingsTriggerTests(TestCase):
         client.cookies["cookie_consent"] = (
             '{"essential":true,"analytics":false,"marketing":false}'
         )
-        # delegations.lu is not listed: its landing page is a standalone sign-in
-        # template without the banner (no consent UI at all); the portal pages
-        # behind it extend the base that carries the link.
         for host, path in (
             ("crush.lu", "/en/"),
             ("entreprinder.lu", "/"),

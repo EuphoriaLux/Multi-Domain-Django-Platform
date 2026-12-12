@@ -361,7 +361,6 @@ class PasswordResetRateLimitOtherHostsTests(TestCase):
             "entreprinder.lu",
             "power-up.lu",
             "arborist.lu",
-            "delegations.lu",
             "portal.powerup.lu",
         ):
             with self.subTest(host=host):

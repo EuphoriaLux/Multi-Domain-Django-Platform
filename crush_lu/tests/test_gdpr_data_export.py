@@ -197,7 +197,6 @@ class ExportProfileCompletenessTests(TestCase):
         self.assertEqual(exported["defects"], ["Messy"])
 
     def test_other_platform_profiles_are_exported_without_tokens(self):
-        from delegations.models import DelegationProfile
         from entreprinder.models import EntrepreneurProfile
         from hub.models import HubProfile
 
@@ -208,31 +207,36 @@ class ExportProfileCompletenessTests(TestCase):
             phone="+352621000111",
         )
         EntrepreneurProfile.objects.create(user=self.user, tagline="Hi")
-        DelegationProfile.objects.create(
-            user=self.user,
-            microsoft_id="MS-ID-1",
-            microsoft_tenant_id="TENANT-1",
-            job_title="Dev",
-        )
-        from delegations.models import AccessLog
-
-        AccessLog.objects.create(
-            profile=DelegationProfile.objects.get(user=self.user),
-            action=AccessLog.ACTION_CHOICES[0][0],
-            details="login ok",
-            ip_address="9.9.9.9",
-            user_agent="UA-1",
-        )
         other = self._export()["other_platforms"]
-        log = other["delegations"]["access_log"][0]
-        self.assertEqual(
-            (log["details"], log["ip_address"], log["user_agent"]),
-            ("login ok", "9.9.9.9", "UA-1"),
-        )
         self.assertEqual(other["hub"]["organization"], "Acme")
         self.assertEqual(other["entreprinder"]["tagline"], "Hi")
-        self.assertEqual(other["delegations"]["microsoft_id"], "MS-ID-1")
-        self.assertEqual(other["delegations"]["job_title"], "Dev")
+
+    def test_leftover_tables_of_moved_apps_are_exported(self):
+        """delegations moved to power-up-platform; its tables can outlive it."""
+        from django.db import connection
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE TABLE delegations_delegationprofile "
+                "(id integer PRIMARY KEY, user_id integer, job_title varchar(100))"
+            )
+            cursor.execute(
+                "CREATE TABLE delegations_accesslog "
+                "(id integer PRIMARY KEY, profile_id integer, details text)"
+            )
+            cursor.execute(
+                "INSERT INTO delegations_delegationprofile VALUES (7, %s, 'Dev')",
+                [self.user.pk],
+            )
+            cursor.execute(
+                "INSERT INTO delegations_accesslog VALUES (1, 7, 'login ok')"
+            )
+        records = self._export()["other_platforms"]["delegations"]["records"]
+        self.assertEqual(records[0]["job_title"], "Dev")
+        self.assertEqual(records[0]["delegations_accesslog"][0]["details"], "login ok")
+
+    def test_missing_leftover_tables_are_skipped(self):
+        self.assertNotIn("delegations", self._export().get("other_platforms", {}))
 
     def test_no_other_platform_key_for_plain_members(self):
         self.assertNotIn("other_platforms", self._export())

@@ -313,7 +313,7 @@ jobs:
         # That left the smoke test as the first request to exercise all nine
         # urlconfs, paying every domain's cold-start cost inside its own 30s
         # timeout, on a plan that runs one instance near its memory ceiling.
-        # test.delegations.lu is ninth in that list and is exactly where the
+        # test.delegations.lu (since moved off the platform) was ninth in that list and is exactly where the
         # 2026-08-05 `TimeoutError: The read operation timed out` landed —
         # its /healthz/ and /readyz/ had just passed, which told us nothing.
         #
@@ -345,8 +345,7 @@ jobs:
             test.power-up.lu/ \
             test.powerup.lu/ \
             test-portal.powerup.lu/crm/ \
-            test.arborist.lu/ \
-            test.delegations.lu/ ; do
+            test.arborist.lu/ ; do
             code=$(curl -sL -o /dev/null -w '%{http_code} %{time_total}s' \
                      --max-time 60 --retry 2 --retry-delay 5 \
                      --retry-all-errors "https://$target" || echo 000)
