@@ -322,13 +322,9 @@ def crush_user_context(request):
             # WhatsApp inbox entry: only once the coach's number is connected.
             coach = request.user.crushcoach
             if coach.whatsapp_phone_number_id:
-                from crush_lu.services.coach_whatsapp import (
-                    unread_count,
-                    welcome_enabled,
-                )
+                from crush_lu.services.coach_whatsapp import unread_count
 
                 context["coach_whatsapp_enabled"] = True
-                context["coach_welcome_enabled"] = welcome_enabled()
                 context["coach_whatsapp_unread"] = unread_count(coach)
 
             # WhatsApp support inbox (the main Crush.lu number): every active

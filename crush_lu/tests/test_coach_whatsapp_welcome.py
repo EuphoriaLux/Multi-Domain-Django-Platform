@@ -1,13 +1,16 @@
-"""An explicit first claim can send one opted-in WhatsApp introduction."""
+"""Only an explicit calendar offer can send a WhatsApp invitation."""
 
 import json
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 import requests
 from django.db import transaction
+from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import override
 
 from crush_lu.models import (
@@ -16,7 +19,10 @@ from crush_lu.models import (
     EmailPreference,
     ProfileSubmission,
     UserDataConsent,
+    ScreeningSlot,
+    VerificationCallInvite,
 )
+from crush_lu.services import call_whatsapp
 from crush_lu.services import coach_whatsapp as wa
 from crush_lu.tests.test_coach_whatsapp_followup import (
     COACH_NUMBER_ID,
@@ -26,7 +32,8 @@ from crush_lu.tests.test_coach_whatsapp_followup import (
     _make_coach,
     _make_member,
 )
-from hub.models import WhatsAppMessage
+from hub.models import WhatsAppInboundMessage, WhatsAppMessage
+from hub.tests.test_whatsapp_inbound import APP_SECRET, _inbound_payload, _post_webhook
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls("azureproject.urls_crush")]
 
@@ -34,18 +41,38 @@ pytestmark = [pytest.mark.django_db, pytest.mark.urls("azureproject.urls_crush")
 @pytest.fixture
 def setup(settings, client):
     settings.META_WHATSAPP_ACCESS_TOKEN = "test-token"
+    settings.WHATSAPP_COACH_DIRECT_SEND = False
+    settings.META_WHATSAPP_APP_SECRET = APP_SECRET
     settings.META_PHONE_NUMBER_ID = "1000"
     settings.META_WABA_ID = "test-waba"
     settings.WHATSAPP_COACH_FOLLOWUP_TEMPLATE = TEMPLATE
     settings.WHATSAPP_COACH_WELCOME_TEMPLATE = wa.WELCOME_TEMPLATE
     coach, profile = _make_coach(), _make_member(language="fr")
     client.force_login(coach.user)
-    with patch(POST, return_value=_graph_ok()) as post:
+
+    def success(*args, **kwargs):
+        resp = _graph_ok()
+        resp.json.return_value = {"messages": [{"id": f"wamid.OUT{post.call_count}"}]}
+        return resp
+
+    with patch(POST, side_effect=success) as post:
         yield coach, profile, post
 
 
 def _take(client, profile):
     return client.post(reverse("crush_lu:coach_call_claim", args=[profile.pk]))
+
+
+def _offer(client, profile, **kwargs):
+    start = (timezone.localtime() + timedelta(days=2)).replace(hour=18, minute=30)
+    data = {
+        "action": "offer",
+        "start_1": start.strftime("%Y-%m-%dT%H:%M"),
+        "start_2": (start + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
+        "send_whatsapp": "1",
+        **kwargs,
+    }
+    return client.post(reverse("crush_lu:coach_call_invite", args=[profile.pk]), data)
 
 
 def test_member_sees_the_purpose_next_to_the_opt_in(setup, client, settings):
@@ -88,14 +115,14 @@ def test_template_variants_match_sender():
 
 
 @pytest.mark.parametrize("source", ["queue", "channel", "overview"])
-def test_welcome_after_commit_and_once_per_member(
+def test_only_offer_sends_after_commit_once(
     setup, client, django_capture_on_commit_callbacks, source
 ):
     coach, profile, post = setup
     call_url = reverse("crush_lu:coach_call", args=[profile.pk])
     before_claim = client.get(call_url)
     assert before_claim.status_code == 200
-    assert b"data-welcome-hint" in before_claim.content
+    assert b"invite-whatsapp" not in before_claim.content
     with django_capture_on_commit_callbacks(execute=True):
         if source == "queue":
             _take(client, profile)
@@ -113,6 +140,14 @@ def test_welcome_after_commit_and_once_per_member(
                     reverse("crush_lu:coach_reassign_submission", args=[review.pk]),
                     {"action": "claim"},
                 )
+        post.assert_not_called()
+    post.assert_not_called()
+    page = client.get(call_url)
+    assert page.context["wa_invite"]["language"] == "fr"
+    assert b"Bonjour Bea" in page.content
+    assert b"Contacter mon coach" in page.content
+    with django_capture_on_commit_callbacks(execute=True):
+        _offer(client, profile)
         post.assert_not_called()
     post.assert_called_once()
     assert f"/{COACH_NUMBER_ID}/messages" in post.call_args.args[0]
@@ -133,11 +168,13 @@ def test_welcome_after_commit_and_once_per_member(
     assert not wa.followup_status(coach, profile).ready
     WhatsAppMessage.objects.update(status=WhatsAppMessage.Status.DELIVERED)
     with override("fr"):
-        assert wa.welcome_receipt(attempt.submission).endswith(" · Distribué")
+        assert call_whatsapp.welcome_receipt(
+            VerificationCallInvite.objects.get()
+        ).endswith(" · Distribué")
     with django_capture_on_commit_callbacks(execute=True):
         assert b"data-welcome-receipt" in client.get(call_url).content
         _take(client, profile)
-        wa.welcome_on_claim(attempt.submission)
+        _offer(client, profile)
     post.assert_called_once()
 
 
@@ -146,7 +183,9 @@ def test_welcome_after_commit_and_once_per_member(
     [
         "disabled",
         "wrong_template",
+        "no_webhook",
         "no_inbox",
+        "new_number",
         "opted_out",
         "unsubscribed",
         "no_whatsapp",
@@ -167,8 +206,15 @@ def test_gates_including_changes_before_commit(
         settings.WHATSAPP_COACH_WELCOME_TEMPLATE = ""
     if blocked == "wrong_template":
         settings.WHATSAPP_COACH_WELCOME_TEMPLATE = TEMPLATE
+    if blocked == "no_webhook":
+        settings.META_WHATSAPP_APP_SECRET = ""
     with django_capture_on_commit_callbacks(execute=True):
         _take(client, profile)
+        _offer(client, profile)
+        if blocked == "new_number":
+            CrushProfile.objects.filter(pk=profile.pk).update(
+                phone_number="+352621000003"
+            )
         review = ProfileSubmission.objects.get(profile=profile)
         if blocked == "no_inbox":
             coach.whatsapp_phone_number_id = ""
@@ -210,21 +256,22 @@ def test_gates_including_changes_before_commit(
     assert not CallAttempt.objects.exists()
 
 
-def test_timeout_does_not_retry_or_undo_claim(
+def test_timeout_does_not_retry_or_undo_offer(
     setup, client, django_capture_on_commit_callbacks
 ):
     coach, profile, post = setup
     post.side_effect = requests.Timeout()
     with django_capture_on_commit_callbacks(execute=True):
         _take(client, profile)
+        _offer(client, profile)
     review = ProfileSubmission.objects.get(profile=profile)
     assert review.coach == coach
     assert WhatsAppMessage.objects.get().status == "failed"
     assert not CallAttempt.objects.exists()
-    assert "could not confirm" in wa.welcome_receipt(review)
+    assert "could not confirm" in call_whatsapp.welcome_receipt(review.call_invite)
     with django_capture_on_commit_callbacks(execute=True):
         _take(client, profile)
-        wa.welcome_on_claim(review)
+        _offer(client, profile)
     post.assert_called_once()
 
 
@@ -235,6 +282,7 @@ def test_rollback_and_reassignment_are_silent(
     with django_capture_on_commit_callbacks(execute=True):
         with transaction.atomic():
             _take(client, profile)
+            _offer(client, profile)
             transaction.set_rollback(True)
         assert not ProfileSubmission.objects.filter(profile=profile).exists()
         review = ProfileSubmission.objects.create(profile=profile, status="pending")
@@ -245,3 +293,191 @@ def test_rollback_and_reassignment_are_silent(
         review.refresh_from_db()
         assert review.coach == coach
     post.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "data,created",
+    [
+        ({"send_whatsapp": ""}, True),
+        ({"whatsapp_language": "it"}, False),
+        ({"start_1": ""}, False),
+    ],
+)
+def test_no_send_for_unchecked_or_invalid(
+    setup, client, django_capture_on_commit_callbacks, data, created
+):
+    _, profile, post = setup
+    with django_capture_on_commit_callbacks(execute=True):
+        _take(client, profile)
+        _offer(client, profile, **data)
+    assert VerificationCallInvite.objects.exists() == created
+    post.assert_not_called()
+
+
+def _tap(
+    post,
+    index=0,
+    *,
+    parent=None,
+    sender=None,
+    number=None,
+    payload=None,
+    signature=True,
+    expired=False,
+    missing_timestamp=False,
+):
+    data = post.call_args.kwargs["json"]
+    if data["type"] == "template":
+        key = data["template"]["components"][index + 1]["parameters"][0]["payload"]
+    else:
+        key = data["interactive"]["action"]["buttons"][index]["reply"]["id"]
+    event = _inbound_payload(
+        wa_id=f"wamid.IN{post.call_count}", frm=sender or data["to"]
+    )
+    val = event["entry"][0]["changes"][0]["value"]
+    val["metadata"] = {"phone_number_id": number or COACH_NUMBER_ID}
+    msg = val["messages"][0]
+    del msg["text"]
+    at = timezone.now() - timedelta(hours=25 if expired else 0)
+    msg.update(
+        context={"id": parent or f"wamid.OUT{post.call_count}"},
+        timestamp=str(int(at.timestamp())),
+    )
+    if missing_timestamp:
+        del msg["timestamp"]
+    if data["type"] == "template" or data.get("category") == "utility":
+        msg.update(type="button", button={"payload": payload or key, "text": "Choose"})
+    else:
+        msg.update(
+            type="interactive",
+            interactive={
+                "type": "button_reply",
+                "button_reply": {"id": payload or key, "title": "Confirm"},
+            },
+        )
+    for i in range(2):
+        resp = _post_webhook(Client(), event, secret_ok=signature)
+        assert resp.status_code == (200 if signature else 403)
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_slots_and_confirmation_from_signed_webhook(
+    setup, client, settings, django_capture_on_commit_callbacks, direct
+):
+    coach, profile, post = setup
+    settings.WHATSAPP_COACH_DIRECT_SEND = direct
+    with django_capture_on_commit_callbacks(execute=True):
+        _take(client, profile)
+        _offer(client, profile, whatsapp_language="de")
+    post.assert_called_once()
+    first = post.call_args.kwargs["json"]
+    if direct:
+        assert first["category"] == "utility"
+        assert 30 <= first["ttl_seconds"] <= 43200
+        assert first["interactive"]["body"]["text"].startswith("Hallo Bea")
+    else:
+        assert first["template"]["language"]["code"] == "de"
+        with django_capture_on_commit_callbacks(execute=True):
+            _tap(post)
+        assert post.call_count == 2
+        assert "category" not in post.call_args.kwargs["json"]
+    options = post.call_args.kwargs["json"]["interactive"]["action"]["buttons"]
+    assert options[0]["reply"]["title"].endswith("18:30")
+    assert options[2]["reply"]["title"] == "Anderer Termin"
+    with django_capture_on_commit_callbacks(execute=True):
+        _tap(post, 1)
+    assert not ScreeningSlot.objects.filter(status="booked").exists()
+    assert "Bestätigen" in str(post.call_args.kwargs["json"])
+    with django_capture_on_commit_callbacks(execute=True):
+        _tap(post)
+    invite = VerificationCallInvite.objects.get()
+    assert invite.status == "booked"
+    assert ScreeningSlot.objects.get(status="booked").start_at == invite.second
+    assert invite.slot.coach == coach
+    assert "bestätigt" in post.call_args.kwargs["json"]["text"]["body"]
+    assert post.call_count == (3 if direct else 4)
+    profile.refresh_from_db()
+    assert profile.preferred_language == "fr"
+    assert not invite.submission.review_call_completed
+    assert WhatsAppInboundMessage.objects.count() == post.call_count - 1
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "sender",
+        "number",
+        "parent",
+        "payload",
+        "signature",
+        "expired",
+        "missing_timestamp",
+        "withdrawn",
+        "stale",
+        "contact",
+        "phone_change",
+        "reassigned",
+    ],
+)
+def test_invalid_or_non_booking_reply_cannot_schedule(
+    setup, client, django_capture_on_commit_callbacks, reason
+):
+    _, profile, post = setup
+    with django_capture_on_commit_callbacks(execute=True):
+        _take(client, profile)
+        _offer(client, profile)
+    args = {}
+    if reason in ("sender", "number", "parent", "payload"):
+        args[reason] = "999999"
+    elif reason == "signature":
+        args["signature"] = False
+    elif reason in ("expired", "missing_timestamp"):
+        args[reason] = True
+    elif reason == "contact":
+        args["index"] = 1
+    elif reason == "withdrawn":
+        EmailPreference.objects.filter(user=profile.user).update(whatsapp_opt_in=False)
+    elif reason == "stale":
+        _offer(
+            client,
+            profile,
+            revision=str(VerificationCallInvite.objects.get().revision),
+            send_whatsapp="",
+        )
+    elif reason == "phone_change":
+        CrushProfile.objects.filter(pk=profile.pk).update(phone_number="+352621000002")
+    elif reason == "reassigned":
+        ProfileSubmission.objects.filter(profile=profile).update(coach=None)
+    with django_capture_on_commit_callbacks(execute=True):
+        _tap(post, **args)
+    assert not ScreeningSlot.objects.filter(status="booked").exists()
+    post.assert_called_once()
+
+
+def test_taken_slot_prompts_again_and_allows_request_for_other_times(
+    setup, client, django_capture_on_commit_callbacks
+):
+    coach, profile, post = setup
+    with django_capture_on_commit_callbacks(execute=True):
+        _take(client, profile)
+        _offer(client, profile)
+    for i in range(2):
+        with django_capture_on_commit_callbacks(execute=True):
+            _tap(post)
+    invite = VerificationCallInvite.objects.get()
+    ScreeningSlot.objects.create(
+        coach=coach,
+        start_at=invite.first,
+        end_at=invite.first + timedelta(minutes=15),
+        status="booked",
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        _tap(post)
+    options = post.call_args.kwargs["json"]["interactive"]["action"]["buttons"]
+    assert len(options) == 2
+    assert options[0]["reply"]["id"].endswith("pick1")
+    with django_capture_on_commit_callbacks(execute=True):
+        _tap(post, 1)
+    invite.refresh_from_db()
+    assert invite.status == "requested"
+    assert invite.slot_id is None

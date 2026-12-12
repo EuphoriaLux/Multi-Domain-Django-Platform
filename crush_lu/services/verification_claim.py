@@ -158,7 +158,6 @@ def claim_member(coach, profile):
                 _("You are at capacity. Finish a member before taking another."),
             )
         submission = state.submission
-        first_claim = submission is None or submission.coach_id is None
         if submission is not None:
             # Use save so a transfer from an inactive coach releases their
             # pending invitation and any future appointment.
@@ -169,10 +168,6 @@ def claim_member(coach, profile):
             submission = ProfileSubmission.objects.create(
                 profile=locked, status="pending", coach=coach, assigned_at=now
             )
-        if first_claim:
-            from crush_lu.services.coach_whatsapp import welcome_on_claim
-
-            welcome_on_claim(submission)
     logger.info(
         "Coach %s took profile %s from the call queue (submission %s)",
         coach.pk,

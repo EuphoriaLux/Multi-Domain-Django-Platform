@@ -103,19 +103,21 @@ def coach_call(request, profile_id):
     outreach = {}
     if claim.mine:
         from crush_lu.services.call_invites import HORIZON, current_invite
-        from crush_lu.services.coach_whatsapp import welcome_receipt
+        from crush_lu.services.call_whatsapp import invite_options, welcome_receipt
         from crush_lu.views_coach import _screening_outreach_context
 
         outreach = _screening_outreach_context(request.coach, profile)
-        outreach["welcome_receipt"] = welcome_receipt(claim.submission)
         if (
             claim.submission.is_self_booking_open()
             and profile.verification_status != "rejected"
         ):
             now = timezone.now()
+            invite = current_invite(claim.submission)
             outreach.update(
                 can_invite=True,
-                call_invite=current_invite(claim.submission),
+                call_invite=invite,
+                wa_invite=invite_options(request.coach, profile),
+                welcome_receipt=welcome_receipt(invite),
                 earliest=now,
                 latest=now + HORIZON,
             )

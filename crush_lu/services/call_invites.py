@@ -184,31 +184,39 @@ def _cancel_slot(invite, actor):
     invite.slot = None
 
 
-@transaction.atomic
-def update_invite(request, coach, profile_id, *, by_coach):
-    """Serialize with self-booking and video appointments, then recheck ownership."""
-    from crush_lu.services.call_invite_notifications import notify_call_invite
-
-    lock_calendar(coach.pk)
+def lock_review(coach_id, profile_id):
+    """All channels lock calendar, profile and submission in the same order."""
+    lock_calendar(coach_id)
     profile = (
         callable_profiles()
         .select_for_update(of=("self",))
+        .select_related("user")
         .filter(pk=profile_id)
         .first()
     )
-    if not profile or profile.user_id == coach.user_id:
-        raise _unavailable()
-    if not by_coach and profile.user_id != request.user.pk:
+    if not profile:
         raise _unavailable()
     submission = ProfileSubmission.latest_for_profile(
         profile, select_related=("coach__user",), for_update=True
     )
     if (
         not submission
-        or submission.coach_id != coach.pk
+        or submission.coach_id != coach_id
+        or not submission.coach.is_active
+        or not submission.coach.user.is_active
+        or profile.user_id == submission.coach.user_id
         or not submission.is_self_booking_open()
         or not claim_state(submission.coach, profile).mine
     ):
+        raise _unavailable()
+    submission.profile = profile
+    return submission
+
+
+@transaction.atomic
+def update_invite(request, coach, profile_id, *, by_coach):
+    submission = lock_review(coach.pk, profile_id)
+    if not by_coach and submission.profile.user_id != request.user.pk:
         raise _unavailable()
     invite = getattr(submission, "call_invite", None)
     revision = str(invite.revision) if invite and invite.coach_id == coach.pk else ""
@@ -220,24 +228,45 @@ def update_invite(request, coach, profile_id, *, by_coach):
             invite = VerificationCallInvite(submission=submission)
         invite.coach = submission.coach
         _offer(invite, request.POST)
+        invite.whatsapp_message = None
+        _save_transition(invite, request.user.pk, request)
+        if request.POST.get("send_whatsapp") == "1":
+            from crush_lu.services.call_whatsapp import schedule_invitation
+
+            schedule_invitation(invite, request.POST.get("whatsapp_language"))
+        return invite
     elif not revision:
         raise _unavailable()
     elif by_coach and action == "cancel" and invite.state in ("offered", "booked"):
         _cancel_slot(invite, "coach_cancelled")
         invite.status = "cancelled"
-    elif not by_coach and action == "book" and invite.state == "offered":
-        _book(invite, request.POST.get("choice"))
-    elif (
-        not by_coach
-        and action == "request"
-        and invite.state in ("offered", "booked", "expired")
-    ):
+    elif not by_coach:
+        return apply_member_choice(
+            invite, action, request.POST.get("choice"), request=request
+        )
+    else:
+        raise _unavailable()
+    return _save_transition(invite, request.user.pk, request)
+
+
+def apply_member_choice(invite, action, choice=None, *, request=None):
+    """Caller must hold lock_review and authenticate the member and revision."""
+    if action == "book" and invite.state == "offered":
+        _book(invite, choice)
+    elif action == "request" and invite.state in ("offered", "booked", "expired"):
         _cancel_slot(invite, "member_requested_new_times")
         invite.status = "requested"
     else:
         raise _unavailable()
+    return _save_transition(invite, invite.submission.profile.user_id, request)
 
+
+def _save_transition(invite, actor_id, request):
+    from crush_lu.services.call_invite_notifications import notify_call_invite
+
+    submission = invite.submission
     invite.revision = uuid.uuid4()
+    invite.whatsapp_prompt = None
     invite.save()
     # Supersede any generic link. It could otherwise switch coach or cancel
     # the new appointment outside this signed-in flow.
@@ -254,7 +283,7 @@ def update_invite(request, coach, profile_id, *, by_coach):
             fields.append(field)
     submission.log_system_action(
         "call_invite_" + invite.status,
-        actor=f"user:{request.user.pk}",
+        actor=f"user:{actor_id}",
         slot_id=invite.slot_id,
     )
     submission.save(update_fields=fields)

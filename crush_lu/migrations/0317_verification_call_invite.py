@@ -9,6 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("crush_lu", "0316_event_type_banner"),
+        ("hub", "0016_whatsapp_business_phone_number_id"),
     ]
 
     operations = [
@@ -41,6 +42,26 @@ class Migration(migrations.Migration):
                 ("second", models.DateTimeField(blank=True, null=True)),
                 ("third", models.DateTimeField(blank=True, null=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "whatsapp_message",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to="hub.whatsappmessage",
+                    ),
+                ),
+                (
+                    "whatsapp_prompt",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to="hub.whatsappmessage",
+                    ),
+                ),
                 (
                     "coach",
                     models.ForeignKey(

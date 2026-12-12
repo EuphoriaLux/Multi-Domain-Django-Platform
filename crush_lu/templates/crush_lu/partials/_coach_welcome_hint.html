@@ -1,7 +1,0 @@
-{% load i18n %}
-{% if coach_welcome_enabled %}
-<p class="my-2 flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300" data-welcome-hint>
-    {% include "shared/icons/whatsapp.html" with class="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" %}
-    {% trans "The first coach to take a member automatically sends a WhatsApp welcome if the member has opted in and is eligible." %}
-</p>
-{% endif %}

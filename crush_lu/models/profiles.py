@@ -2732,6 +2732,22 @@ class VerificationCallInvite(models.Model):
     slot = models.OneToOneField(
         ScreeningSlot, null=True, blank=True, on_delete=models.SET_NULL
     )
+    # Keep the initial delivery receipt separate from the most recent prompt.
+    # Only a response to that prompt may progress the conversation.
+    whatsapp_message = models.ForeignKey(
+        "hub.WhatsAppMessage",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
+    whatsapp_prompt = models.ForeignKey(
+        "hub.WhatsAppMessage",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     @property

@@ -103,7 +103,8 @@ def _notify_recipient(request, invite, event, user):
     if not created or not user.email or not can_send_email(user, "profile_updates"):
         return
 
-    url = request.build_absolute_uri(path)
+    # A signed WhatsApp reply has no member browser request or trusted site host.
+    url = request.build_absolute_uri(path) if request else "https://crush.lu" + path
     context = get_email_context_with_unsubscribe(
         user,
         request,
@@ -128,5 +129,6 @@ def _notify_recipient(request, invite, event, user):
         html_message=html,
         recipient_list=[user.email],
         request=request,
+        domain="crush.lu",
         attachments=attachments,
     )

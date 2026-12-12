@@ -51482,9 +51482,68 @@ msgstr "Message de bienvenue du coach sur WhatsApp"
 msgid "WhatsApp could not confirm the welcome message. You can still suggest times on Crush.lu."
 msgstr "WhatsApp n’a pas confirmé l’envoi du message de bienvenue. Tu peux toujours proposer des créneaux sur Crush.lu."
 
-#: crush_lu/templates/crush_lu/partials/_coach_welcome_hint.html
-msgid "The first coach to take a member automatically sends a WhatsApp welcome if the member has opted in and is eligible."
-msgstr "Lors de la première prise en charge, un message de bienvenue part automatiquement de ton numéro WhatsApp Crush si le membre a donné son accord et peut le recevoir."
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "The invitation appears on Crush.lu. Members who allow email updates also receive it by email."
+msgstr "L’invitation apparaît sur Crush.lu. Les membres qui acceptent les notifications par e-mail la reçoivent aussi par e-mail."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Also send via Crush WhatsApp"
+msgstr "Envoyer aussi via le WhatsApp de Crush"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "WhatsApp language"
+msgstr "Langue du message WhatsApp"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Preferred language"
+msgstr "Langue préférée"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "This choice applies to this invitation only."
+msgstr "Ce choix vaut uniquement pour cette invitation."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "WhatsApp preview"
+msgstr "Aperçu du message WhatsApp"
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Hello %(member)s, I’m %(coach)s, your Crush.lu coach. Choose a time for your 15-minute verification call (Luxembourg time)."
+msgstr "Bonjour %(member)s, je suis %(coach)s, votre coach Crush.lu. Choisissez un créneau pour votre appel de vérification de 15 minutes (heure du Luxembourg)."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Selected times appear here"
+msgstr "Les créneaux proposés apparaîtront ici"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Both first names are needed for a WhatsApp invitation."
+msgstr "Les deux prénoms sont nécessaires pour une invitation WhatsApp."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Choose English, French or German."
+msgstr "Choisis l’anglais, le français ou l’allemand."
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Another time"
+msgstr "Autre horaire"
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Your verification call is confirmed for %(time)s (Luxembourg time)."
+msgstr "Votre appel de vérification est confirmé pour le %(time)s (heure du Luxembourg)."
+
+#: crush_lu/services/call_whatsapp.py
+#, python-format
+msgid "Confirm your 15-minute call at %(time)s (Luxembourg time)?"
+msgstr "Confirmez-vous votre appel de 15 minutes le %(time)s (heure du Luxembourg) ?"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Change time"
+msgstr "Changer d’heure"
+
+#: crush_lu/services/call_whatsapp.py
+msgid "Choose a time for your 15-minute call (Luxembourg time)."
+msgstr "Choisissez un créneau pour votre appel de 15 minutes (heure du Luxembourg)."
 
 #: crush_lu/templates/crush_lu/partials/edit_account_notifications.html
 msgid "If you turn this on, your Crush.lu coach may also send you a WhatsApp message to arrange your profile verification call."
