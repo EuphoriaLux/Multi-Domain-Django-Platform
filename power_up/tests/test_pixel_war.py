@@ -13,7 +13,6 @@ from django.core.management import call_command
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
-from entreprinder.admin import entreprinder_admin_site
 from power_up.admin import power_up_admin_site
 from power_up.permissions import POWER_UP_STAFF_GROUP
 from power_up.pixel_war.models import (
@@ -50,10 +49,7 @@ class PixelWarRoutingTests(TestCase):
             domain="powerup.lu", defaults={"name": "Power-Up"}
         )
         Site.objects.update_or_create(
-            domain="entreprinder.lu", defaults={"name": "Entreprinder"}
-        )
-        Site.objects.update_or_create(
-            domain="vinsdelux.com", defaults={"name": "VinsDelux"}
+            domain="arborist.lu", defaults={"name": "Arborist"}
         )
 
     def setUp(self):
@@ -101,8 +97,8 @@ class PixelWarRoutingTests(TestCase):
                 self.assertEqual(response.status_code, 301)
                 self.assertEqual(response["Location"], "/pixel-war/")
 
-    def test_pixel_war_and_vibe_coding_removed_from_entreprinder_and_vinsdelux(self):
-        entreprinder_client = Client(HTTP_HOST="entreprinder.lu")
+    def test_pixel_war_stays_off_other_domains(self):
+        other_client = Client(HTTP_HOST="arborist.lu")
         for dead_path in (
             "/vibe-coding/",
             "/vibe-coding/pixel-war/",
@@ -110,17 +106,9 @@ class PixelWarRoutingTests(TestCase):
             "/pixel-war/",
             "/pixel-war/api/canvas-state/",
         ):
-            with self.subTest(host="entreprinder.lu", path=dead_path):
-                response = entreprinder_client.get(dead_path)
+            with self.subTest(host="arborist.lu", path=dead_path):
+                response = other_client.get(dead_path)
                 self.assertEqual(response.status_code, 404)
-
-        # Removing the Vibe Coding link from entreprinder/templates/base.html must not break home.
-        home_response = entreprinder_client.get("/")
-        self.assertEqual(home_response.status_code, 200)
-        self.assertNotIn("vibe-coding", home_response.content.decode())
-
-        vinsdelux_client = Client(HTTP_HOST="vinsdelux.com")
-        self.assertEqual(vinsdelux_client.get("/vibe/").status_code, 404)
 
     def test_powerup_footer_and_work_pages_link_to_pixel_war(self):
         client = Client(HTTP_HOST="powerup.lu")
@@ -406,7 +394,6 @@ class PixelWarAdminAndCommandsTests(TestCase):
         for model in pixel_models:
             with self.subTest(model=model.__name__):
                 self.assertTrue(power_up_admin_site.is_registered(model))
-                self.assertFalse(entreprinder_admin_site.is_registered(model))
 
     def test_power_up_admin_groups_pixel_war_models(self):
         group, _ = Group.objects.get_or_create(name=POWER_UP_STAFF_GROUP)

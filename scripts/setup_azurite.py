@@ -4,11 +4,10 @@ Setup script for Azurite (Azure Blob Storage emulator).
 
 Creates the required blob containers for local development. Names must match
 the defaults in each STORAGES backend (see crush_lu/storage.py,
-azureproject/storage_shared.py, entreprinder/storage.py, power_up/storage.py):
+azureproject/storage_shared.py, power_up/storage.py):
 - shared-media       : Public  - default/shared assets (SharedMediaStorage)
 - crush-lu-media     : Public  - Crush.lu public media (CrushMediaStorage)
 - crush-lu-private   : Private - Crush.lu profile photos (CrushProfilePhotoStorage)
-- entreprinder-media : Public  - Entreprinder media (EntreprinderMediaStorage)
 - powerup-media      : Public  - PowerUp media (PowerUpMediaStorage)
 - powerup-finops     : Private - FinOps documents (FinOpsStorage)
 - arborist-private   : Private - Arborist enquiry photos (AzurePrivateStorage)
@@ -49,7 +48,6 @@ CONTAINERS = [
     {"name": "shared-media", "public_access": PublicAccess.BLOB},
     {"name": "crush-lu-media", "public_access": PublicAccess.BLOB},
     {"name": "crush-lu-private", "public_access": None},  # SAS required
-    {"name": "entreprinder-media", "public_access": PublicAccess.BLOB},
     {"name": "powerup-media", "public_access": PublicAccess.BLOB},
     {"name": "powerup-finops", "public_access": None},  # private financial docs
     {"name": "arborist-private", "public_access": None},  # enquiry photos

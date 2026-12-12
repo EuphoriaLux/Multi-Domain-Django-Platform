@@ -480,7 +480,7 @@ class AuthRateLimitMiddleware:
                 # crush_lu/rate_limited.html extends crush_lu/base.html and
                 # its {% url 'crush_lu:...' %} tags only resolve under the
                 # crush urlconf. Rendering it under another host's urlconf
-                # (entreprinder.lu, power-up.lu, arborist.lu,
+                # (power-up.lu, arborist.lu,
                 # portal.powerup.lu, ...) raised NoReverseMatch and turned
                 # this 429 into a 500. Only the crush host gets the branded
                 # page; every other host gets a domain-neutral fallback that
@@ -716,7 +716,6 @@ class ForceAdminToEnglishMiddleware:
     ADMIN_PATHS = (
         "/admin/",
         "/crush-admin/",
-        "/entreprinder-admin/",
         "/power-admin/",
     )
 
@@ -744,7 +743,6 @@ class AdminLanguagePrefixRedirectMiddleware:
     ADMIN_PATHS = (
         "admin/",
         "crush-admin/",
-        "entreprinder-admin/",
         "power-admin/",
     )
     LANG_CODES = ("en", "de", "fr")

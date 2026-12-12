@@ -460,7 +460,6 @@ class CrushLocalhostDomainTests(TestCase):
                 "crush.localhost:8000",
                 "crush.lu",
                 "power-up.lu",
-                "entreprinder.lu",
                 "power-up.localhost:8000",
             )
         }
@@ -470,7 +469,6 @@ class CrushLocalhostDomainTests(TestCase):
                 "crush.localhost:8000": True,
                 "crush.lu": True,
                 "power-up.lu": False,
-                "entreprinder.lu": False,
                 "power-up.localhost:8000": False,
             },
         )

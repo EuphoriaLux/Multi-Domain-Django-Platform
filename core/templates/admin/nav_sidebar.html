@@ -10,7 +10,7 @@ carries a `tier` key:
   more      -> collapsed <details> "More"
   superuser -> collapsed <details> "Developer & Analytics"
 
-Every OTHER admin site (default admin, entreprinder, power_up, …) has apps with
+Every OTHER admin site (default admin, power_up, …) has apps with
 no `tier`, so `regroup` yields a single empty-grouper bucket that renders
 directly through admin/app_list.html exactly like Django's stock sidebar — no
 behaviour change there. Collapsing uses native <details>/<summary> (no JS

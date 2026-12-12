@@ -30,12 +30,6 @@ DOMAINS = {
         "app": "hub",
         "aliases": ["test.api.crush.lu"],
     },
-    "entreprinder.lu": {
-        "urlconf": "azureproject.urls_entreprinder",
-        "name": "Entreprinder",
-        "app": "entreprinder",
-        "aliases": ["www.entreprinder.lu", "test.entreprinder.lu"],
-    },
     "power-up.lu": {
         "urlconf": "azureproject.urls_power_up",
         "name": "Power-Up",
@@ -67,7 +61,6 @@ DEV_DOMAIN_MAPPINGS = {
     "crush.localhost": "crush.lu",
     "power-up.localhost": "power-up.lu",
     "powerup.localhost": "power-up.lu",
-    "entreprinder.localhost": "entreprinder.lu",
     "portal.localhost": "portal.powerup.lu",
     "api.localhost": "api.crush.lu",
 }

@@ -74,7 +74,7 @@ class ContextPlatformGateTests(TestCase):
         self._assert_no_crush_context(request)
 
     def test_other_platform_admin_routes_skip_crush_queries(self):
-        for host in ("power-up.lu", "portal.powerup.lu", "entreprinder.lu"):
+        for host in ("power-up.lu", "portal.powerup.lu", "arborist.lu"):
             with self.subTest(host=host):
                 self._assert_no_crush_context(self._request(host, "/admin/"))
 
