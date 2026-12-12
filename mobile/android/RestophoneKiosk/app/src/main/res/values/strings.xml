@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Restophone</string>
+    <string name="device_admin_desc">Enables Lock Task kiosk mode for dedicated Restophone table tablets.</string>
+</resources>
