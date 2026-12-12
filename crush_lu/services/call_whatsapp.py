@@ -18,7 +18,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _, pgettext
 
-from crush_lu.models import CallAttempt, CrushCoach, VerificationCallInvite
+from crush_lu.models import CallAttempt, VerificationCallInvite
 from crush_lu.services import coach_whatsapp as wa
 from crush_lu.services.call_invites import (
     apply_member_choice,
@@ -147,17 +147,14 @@ def _locked(revision, *, initiating):
     if not ref:
         return None
     try:
-        submission = lock_review(ref["coach_id"], ref["submission__profile_id"])
+        submission = lock_review(
+            ref["coach_id"], ref["submission__profile_id"], lock_coach=True
+        )
     except ValidationError:
         return None
-    coach = (
-        CrushCoach.objects.select_for_update(of=("self",))
-        .select_related("user")
-        .filter(pk=submission.coach_id, is_active=True, user__is_active=True)
-        .first()
-    )
+    coach = submission.coach
     profile = submission.profile
-    if not coach or not _status(coach, profile, initiating=initiating).ready:
+    if not _status(coach, profile, initiating=initiating).ready:
         return None
     if ErasedPhoneNumber.is_erased(profile.phone_number):
         return None

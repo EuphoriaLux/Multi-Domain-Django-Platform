@@ -9,7 +9,12 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from crush_lu.models import ProfileSubmission, ScreeningSlot, VerificationCallInvite
+from crush_lu.models import (
+    CrushCoach,
+    ProfileSubmission,
+    ScreeningSlot,
+    VerificationCallInvite,
+)
 from crush_lu.services.profile_verification import coach_visible_unverified_profiles
 from crush_lu.services.slot_generator import _is_coach_away
 from crush_lu.services.verification_appointments import lock_calendar
@@ -184,9 +189,19 @@ def _cancel_slot(invite, actor):
     invite.slot = None
 
 
-def lock_review(coach_id, profile_id):
-    """All channels lock calendar, profile and submission in the same order."""
+def lock_review(coach_id, profile_id, *, lock_coach=False):
+    """All channels lock calendar, coach (when requested), profile and submission in order."""
     lock_calendar(coach_id)
+    coach = None
+    if lock_coach:
+        coach = (
+            CrushCoach.objects.select_for_update(of=("self",))
+            .select_related("user")
+            .filter(pk=coach_id, is_active=True, user__is_active=True)
+            .first()
+        )
+        if not coach:
+            raise _unavailable()
     profile = (
         callable_profiles()
         .select_for_update(of=("self",))
@@ -209,6 +224,8 @@ def lock_review(coach_id, profile_id):
         or not claim_state(submission.coach, profile).mine
     ):
         raise _unavailable()
+    if coach is not None:
+        submission.coach = coach
     submission.profile = profile
     return submission
 

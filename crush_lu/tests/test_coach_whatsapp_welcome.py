@@ -1,5 +1,6 @@
 """Only an explicit calendar offer can send a WhatsApp invitation."""
 
+import inspect
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -22,7 +23,7 @@ from crush_lu.models import (
     ScreeningSlot,
     VerificationCallInvite,
 )
-from crush_lu.services import call_whatsapp
+from crush_lu.services import call_invites, call_whatsapp
 from crush_lu.services import coach_whatsapp as wa
 from crush_lu.tests.test_coach_whatsapp_followup import (
     COACH_NUMBER_ID,
@@ -481,3 +482,20 @@ def test_taken_slot_prompts_again_and_allows_request_for_other_times(
     invite.refresh_from_db()
     assert invite.status == "requested"
     assert invite.slot_id is None
+
+
+def test_whatsapp_lock_order_acquires_coach_before_profile():
+    review_src = inspect.getsource(call_invites.lock_review)
+    assert review_src.index("lock_calendar(coach_id)") < review_src.index(
+        "CrushCoach.objects.select_for_update"
+    )
+    assert review_src.index("CrushCoach.objects.select_for_update") < review_src.index(
+        "callable_profiles()"
+    )
+    assert review_src.index("callable_profiles()") < review_src.index(
+        "ProfileSubmission.latest_for_profile"
+    )
+
+    locked_src = inspect.getsource(call_whatsapp._locked)
+    assert "lock_coach=True" in locked_src
+    assert "CrushCoach.objects.select_for_update" not in locked_src

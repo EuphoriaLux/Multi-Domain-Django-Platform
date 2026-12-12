@@ -12008,10 +12008,9 @@ msgid "Email preview"
 msgstr "Aperçu de l’e-mail"
 
 #: templates/admin/crush_lu/partials/_campaign_preview.html:12
-#, fuzzy
-#| msgid "WhatsApp Sent"
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
 msgid "WhatsApp preview"
-msgstr "WhatsApp envoyé"
+msgstr "Aperçu du message WhatsApp"
 
 #: templates/admin/crush_lu/partials/_campaign_preview.html:20
 #, fuzzy
@@ -51501,10 +51500,6 @@ msgstr "Langue préférée"
 #: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
 msgid "This choice applies to this invitation only."
 msgstr "Ce choix vaut uniquement pour cette invitation."
-
-#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
-msgid "WhatsApp preview"
-msgstr "Aperçu du message WhatsApp"
 
 #: crush_lu/services/call_whatsapp.py
 #, python-format
