@@ -51167,3 +51167,190 @@ msgstr ""
 "Der Abend ist für Alleinerziehende, die andere Alleinerziehende in "
 "entspannter Atmosphäre kennenlernen möchten. Sprache, Uhrzeit und mögliche "
 "Voraussetzungen findest du auf der jeweiligen Veranstaltungsseite."
+
+#: crush_lu/services/call_invites.py
+msgid "This invitation has changed. Check the latest details."
+msgstr ""
+"Diese Einladung hat sich geändert. Sieh dir die aktuellen Angaben an."
+
+#: crush_lu/services/call_invites.py
+msgid "Enter a valid date and time in Luxembourg."
+msgstr ""
+"Gib ein gültiges Datum und eine gültige Uhrzeit in Luxemburger Zeit ein."
+
+#: crush_lu/services/call_invites.py
+msgid "Choose an available time in the next 30 days."
+msgstr "Wähle einen freien Termin in den nächsten 30 Tagen."
+
+#: crush_lu/services/call_invites.py
+msgid "Leave at least 15 minutes between calls."
+msgstr "Plane mindestens 15 Minuten zwischen den Anrufen ein."
+
+#: crush_lu/services/call_invites.py
+msgid "A call is already booked."
+msgstr "Ein Anruf ist bereits vereinbart."
+
+#: crush_lu/services/call_invites.py
+msgid "This time is no longer available. Please choose another."
+msgstr "Dieser Termin ist nicht mehr frei. Bitte wähle einen anderen."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "View call details"
+msgstr "Anrufdetails ansehen"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Choose a time for your verification call"
+msgstr "Wähle einen Termin für deinen Verifizierungsanruf"
+
+#: crush_lu/services/call_invite_notifications.py
+#, python-format
+msgid ""
+"%(coach)s would like to call you for 15 minutes. Choose a time or ask for "
+"other options."
+msgstr ""
+"%(coach)s möchte 15 Minuten mit dir telefonieren. Wähle einen Termin oder "
+"bitte um andere Vorschläge."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Choose a time"
+msgstr "Termin wählen"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Verification call confirmed"
+msgstr "Verifizierungsanruf bestätigt"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Call the member at the confirmed time. Allow 15 minutes."
+msgstr ""
+"Ruf das Mitglied zum vereinbarten Zeitpunkt an. Plane 15 Minuten ein."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Your coach will call your verified phone number. Allow 15 minutes."
+msgstr ""
+"Dein Coach ruft dich unter deiner bestätigten Telefonnummer an. Plane 15 "
+"Minuten ein."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "A member asked for another time"
+msgstr "Ein Mitglied hat um einen anderen Termin gebeten"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Open the call page to suggest new times."
+msgstr "Öffne die Anrufseite, um neue Termine vorzuschlagen."
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Verification call cancelled"
+msgstr "Verifizierungsanruf abgesagt"
+
+#: crush_lu/services/call_invite_notifications.py
+msgid "Your coach cancelled the proposed or scheduled call."
+msgstr "Dein Coach hat den vorgeschlagenen oder vereinbarten Anruf abgesagt."
+
+#: crush_lu/templates/crush_lu/emails/verification_call_invite.html
+msgid "Luxembourg time"
+msgstr "Luxemburger Zeit"
+
+#: crush_lu/views_call_invites.py
+msgid "Invitation posted on the member’s dashboard."
+msgstr "Die Einladung ist jetzt im Dashboard des Mitglieds sichtbar."
+
+#: crush_lu/views_call_invites.py
+msgid "Your coach will suggest new times."
+msgstr "Dein Coach wird dir neue Termine vorschlagen."
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "Waiting for a reply"
+msgstr "Antwort ausstehend"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "New times requested"
+msgstr "Neue Terminvorschläge angefragt"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "All proposed times have passed"
+msgstr "Alle vorgeschlagenen Termine sind verstrichen"
+
+#: crush_lu/templates/crush_lu/partials/_call_invite_status.html
+msgid "Call time has passed"
+msgstr "Der Anruftermin ist verstrichen"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "There is no current invitation."
+msgstr "Du hast derzeit keine offene Einladung."
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Confirm this time"
+msgstr "Diesen Termin bestätigen"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "These times are no longer available."
+msgstr "Diese Termine sind nicht mehr frei."
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Need to reschedule?"
+msgstr "Möchtest du den Termin verschieben?"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Cancel this call and request new times"
+msgstr "Anruf absagen und neue Termine anfragen"
+
+#: crush_lu/templates/crush_lu/partials/_member_call_invite.html
+msgid "Ask for other times"
+msgstr "Andere Termine anfragen"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "Open call"
+msgstr "Anruf öffnen"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "View invitation"
+msgstr "Einladung ansehen"
+
+#: crush_lu/templates/crush_lu/partials/_assigned_call_actions.html
+msgid "Suggest times"
+msgstr "Termine vorschlagen"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Schedule the verification call"
+msgstr "Verifizierungsanruf planen"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Replace proposed times"
+msgstr "Terminvorschläge ändern"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid ""
+"Suggest up to three times in the next 30 days. The member can confirm one "
+"or ask for other times on Crush.lu."
+msgstr ""
+"Schlage bis zu drei Termine für die nächsten 30 Tage vor. Das Mitglied "
+"kann auf Crush.lu einen Termin bestätigen oder um andere Vorschläge "
+"bitten."
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Option"
+msgstr "Termin"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Send invitation"
+msgstr "Einladung senden"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Withdraw invitation"
+msgstr "Einladung zurückziehen"
+
+#: crush_lu/templates/crush_lu/partials/_coach_call_invite.html
+msgid "Confirm cancellation and notify member"
+msgstr "Absage bestätigen und Mitglied informieren"
+
+#: crush_lu/templates/crush_lu/coach_unverified_profiles.html
+msgid "Schedule or call"
+msgstr "Planen oder anrufen"
+
+#: crush_lu/templates/crush_lu/coach_verify_hub.html
+msgid "Suggest times or call now"
+msgstr "Termine vorschlagen oder jetzt anrufen"
+
+#: crush_lu/views_coach.py
+msgid "Cancel the current call invitation before changing coaches."
+msgstr "Ziehe zuerst die Einladung zurück oder sage den Termin ab, bevor du den Coach wechselst."

@@ -52,10 +52,11 @@
             <li class="py-3 flex flex-wrap items-center justify-between gap-3" data-assigned-kind="{{ item.kind }}">
                 <div class="min-w-0">
                     <p class="font-semibold text-gray-900 dark:text-white">{{ item.profile.display_name }}</p>
+                    {% if item.invite %}{% include "crush_lu/partials/_call_invite_status.html" with invite=item.invite %}{% endif %}
                     <p class="text-sm text-crush-purple">{% include "crush_lu/partials/_verification_task_label.html" with kind=item.kind %}</p>
                     {% if item.lease_expires_at %}<p class="text-xs text-gray-500 dark:text-gray-400">{% blocktrans with d=item.lease_expires_at|timeuntil %}Your claim ends in {{ d }}{% endblocktrans %}</p>{% endif %}
                 </div>
-                <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm">{% trans "Continue" %}</a>
+                {% include "crush_lu/partials/_assigned_call_actions.html" %}
             </li>
         {% endfor %}
         </ul>

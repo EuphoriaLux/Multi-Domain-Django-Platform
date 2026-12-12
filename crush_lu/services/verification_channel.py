@@ -14,6 +14,7 @@ from crush_lu.services.real_person_check import (
     real_person_check_queue,
 )
 from crush_lu.services.verification_funnel import video_channel_requests
+from crush_lu.services.call_invites import current_invite
 
 QUEUE_PAGE_SIZE = 20
 
@@ -35,6 +36,7 @@ class AssignedChannelItem:
     continue_url: str
     assigned_at: object
     lease_expires_at: object = None
+    invite: object = None
 
 
 def assignment_count(coach):
@@ -52,10 +54,11 @@ def assigned_channel_items(coach):
             kind="submission",
             continue_url=reverse("crush_lu:coach_review_profile", args=[submission.pk]),
             assigned_at=submission.submitted_at,
+            invite=current_invite(submission),
         )
         for submission in ProfileSubmission.objects.filter(
             coach=coach, status="pending"
-        ).select_related("profile__user")
+        ).select_related("profile__user", "call_invite__slot")
     ]
     if real_person_check_enabled():
         items.extend(
@@ -70,7 +73,15 @@ def assigned_channel_items(coach):
             )
             for check in open_checks_for_coach(coach)
         )
-    return sorted(items, key=lambda item: item.assigned_at)
+
+    def priority(item):
+        if item.invite and item.invite.state == "booked":
+            return (0, item.invite.slot.start_at)
+        if item.invite and item.invite.state in ("requested", "expired", "past"):
+            return (1, item.assigned_at)
+        return (2, item.assigned_at)
+
+    return sorted(items, key=priority)
 
 
 def badge_channel_context(coach, page_number):

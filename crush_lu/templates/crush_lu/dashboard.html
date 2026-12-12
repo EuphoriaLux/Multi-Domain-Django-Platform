@@ -82,6 +82,9 @@
 </div>
 {% endif %}
 
+{% if call_invite and call_invite.state != "cancelled" and call_invite.state != "past" %}
+    {% include "crush_lu/partials/_member_call_invite.html" with invite=call_invite compact=True %}
+{% endif %}
 {% if profile %}
 {% verification_funnel as funnel %}
 {% if funnel %}

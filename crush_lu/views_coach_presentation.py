@@ -102,9 +102,21 @@ def coach_call(request, profile_id):
     )
     outreach = {}
     if claim.mine:
+        from crush_lu.services.call_invites import HORIZON, current_invite
         from crush_lu.views_coach import _screening_outreach_context
 
         outreach = _screening_outreach_context(request.coach, profile)
+        if (
+            claim.submission.is_self_booking_open()
+            and profile.verification_status != "rejected"
+        ):
+            now = timezone.now()
+            outreach.update(
+                can_invite=True,
+                call_invite=current_invite(claim.submission),
+                earliest=now,
+                latest=now + HORIZON,
+            )
     return render(
         request,
         "crush_lu/coach_call.html",
