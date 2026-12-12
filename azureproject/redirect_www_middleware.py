@@ -70,10 +70,9 @@ class RedirectWWWToRootDomainMiddleware:
     - moonlightdating.lu -> power-up.lu/solutions/ (REDIRECT_DOMAINS, redirect-only domains)
     - arborist.lu -> treleidir.lu, except its admin (MOVED_DOMAINS, sites that moved away)
     - www.crush.lu -> crush.lu
-    - www.vinsdelux.com -> vinsdelux.com
     - www.entreprinder.lu -> entreprinder.lu
     - www.power-up.lu -> power-up.lu
-    - *.azurewebsites.net -> entreprinder.lu (PRODUCTION_DEFAULT)
+    - *.azurewebsites.net -> crush.lu (PRODUCTION_DEFAULT)
 
     All redirects are HTTP 301 (permanent) for SEO purposes.
     """

@@ -40,8 +40,6 @@ SITES = [
         "staging": "test-portal.powerup.lu",
         "home_path": "/crm/",
     },
-    {"prod": "vinsdelux.com", "staging": "test.vinsdelux.com"},
-    {"prod": "tableau.lu", "staging": "test.tableau.lu"},
     # arborist.lu moved to treleidir.lu (MOVED_DOMAINS): its public pages 301
     # off the platform, so "/" would only smoke the new host. Probe the admin
     # it keeps (an anonymous request lands on the admin login page).
@@ -50,7 +48,6 @@ SITES = [
         "staging": "test.arborist.lu",
         "home_path": "/arborist-admin/",
     },
-    {"prod": "delegations.lu", "staging": "test.delegations.lu"},
 ]
 TIMEOUT = 30
 # How long the readyz check keeps retrying a request that got no answer, and

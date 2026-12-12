@@ -15,17 +15,14 @@ Auth funnel regressions (UX review Wave 1, findings 2-01 and 2-02).
 """
 
 import re
-from types import SimpleNamespace
 
 import pytest
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.core import context as allauth_context
-from allauth.socialaccount.models import SocialApp
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.db import SessionStore
-from django.contrib.sites.models import Site
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, RequestFactory, TestCase
@@ -153,8 +150,6 @@ class EmailVerificationRedirectAdapterTests(TestCase):
         for host in (
             "entreprinder.lu",
             "power-up.lu",
-            "delegations.lu",
-            "vinsdelux.com",
             "arborist.lu",
         ):
             with self.subTest(host=host), translation.override("de"):
@@ -313,7 +308,7 @@ class AllauthLoginPageEveryHostTests(TestCase):
                 self.assertLess(response.status_code, 500)
 
     def test_other_domains_get_the_neutral_login_page(self):
-        for host in ("arborist.lu", "vinsdelux.com"):
+        for host in ("arborist.lu",):
             with self.subTest(host=host):
                 response = Client(HTTP_HOST=host).get(
                     "/accounts/login/?next=/dashboard/"
@@ -342,71 +337,6 @@ class AllauthLoginPageEveryHostTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/dashboard/")
         self.assertIn("_auth_user_id", client.session)
-
-
-class DelegationsMicrosoftOnlyLoginTests(TestCase):
-    """
-    delegations.lu grants access through the tenant checks of a Microsoft
-    login. Its login page offers only Microsoft, and the account adapter
-    refuses any other login there, so an account that also has a password
-    cannot sign in around a revoked Microsoft access.
-    """
-
-    def setUp(self):
-        cache.clear()
-
-    def test_login_page_offers_microsoft_and_no_password_form(self):
-        # conftest pins SITE_ID, so attach the app to whatever Site this
-        # request resolves to rather than to a delegations.lu row.
-        site = Site.objects.get_current(
-            RequestFactory().get("/", HTTP_HOST="delegations.lu")
-        )
-        app = SocialApp.objects.create(
-            provider="microsoft", name="Microsoft", client_id="id", secret="s"
-        )
-        app.sites.add(site)
-        response = Client(HTTP_HOST="delegations.lu").get(
-            "/accounts/login/?next=/dashboard/"
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "account/login_delegation.html")
-        html = response.content.decode()
-        self.assertNotIn('name="password"', html)
-        self.assertIn('href="/accounts/microsoft/login/?next=%2Fdashboard%2F"', html)
-
-    def test_password_login_is_refused_on_every_delegations_host(self):
-        _user, address = _unverified_user("staff@delegations.lu")
-        address.verified = True
-        address.save()
-        for host in ("delegations.lu", "test.delegations.lu", "delegation.localhost"):
-            with self.subTest(host=host):
-                client = Client(HTTP_HOST=host)
-                response = client.post(
-                    "/accounts/login/",
-                    {"login": "staff@delegations.lu", "password": "Str0ng-pass-2026!"},
-                )
-                self.assertEqual(response.status_code, 403)
-                self.assertNotIn("_auth_user_id", client.session)
-
-    def _pre_login(self, provider):
-        user, _address = _unverified_user(f"{provider}@delegations.lu")
-        request = RequestFactory().get("/", HTTP_HOST="delegations.lu")
-        sociallogin = SimpleNamespace(account=SimpleNamespace(provider=provider))
-        return MultiDomainAccountAdapter(request).pre_login(
-            request,
-            user,
-            email_verification="none",
-            signal_kwargs={"sociallogin": sociallogin},
-            email=None,
-            signup=False,
-            redirect_url=None,
-        )
-
-    def test_microsoft_login_is_allowed(self):
-        self.assertIsNone(self._pre_login("microsoft"))
-
-    def test_other_social_login_is_refused(self):
-        self.assertEqual(self._pre_login("google").status_code, 403)
 
 
 class AllauthPasswordResetPagesEveryHostTests(TestCase):
@@ -461,7 +391,6 @@ class AllauthPasswordResetPagesEveryHostTests(TestCase):
     def test_other_hosts_get_the_neutral_pages(self):
         hosts = (
             "arborist.lu",
-            "vinsdelux.com",
             "entreprinder.lu",
             "powerup.lu",
             "portal.powerup.lu",
@@ -483,25 +412,6 @@ class AllauthPasswordResetPagesEveryHostTests(TestCase):
                     response, template.replace("_neutral", "_crush")
                 )
                 self.assertTemplateUsed(response, "crush_lu/base.html")
-
-    def test_delegations_reset_pages_offer_no_password_form(self):
-        # delegations.lu is Microsoft-only: neither the request page nor a key
-        # link that reaches the host may show a password form.
-        paths = (
-            "/accounts/password/reset/",
-            "/accounts/password/reset/key/1-bad-key/",
-        )
-        for host in ("delegations.lu", "test.delegations.lu"):
-            for path in paths:
-                with self.subTest(host=host, path=path):
-                    response = Client(HTTP_HOST=host).get(path)
-                    self.assertEqual(response.status_code, 200)
-                    self.assertTemplateUsed(
-                        response, "account/password_reset_delegation.html"
-                    )
-                    html = response.content.decode()
-                    self.assertNotIn('name="email"', html)
-                    self.assertNotIn('name="password1"', html)
 
     def test_neutral_reset_flow_sets_a_new_password(self):
         user, address = _unverified_user("client@arborist.lu")
@@ -600,15 +510,7 @@ class AllauthSignedInPagesEveryHostTests(TestCase):
                 "/accounts/email/": "account/email_entreprinder.html",
                 "/accounts/logout/": "account/logout_powerup.html",
             },
-            "delegations.lu": {
-                **self.NEUTRAL,
-                "/accounts/password/change/": (
-                    "account/password_change_delegation.html"
-                ),
-                "/accounts/logout/": "account/logout_delegation.html",
-            },
             "arborist.lu": self.NEUTRAL,
-            "vinsdelux.com": self.NEUTRAL,
             "power-up.lu": self.NEUTRAL,
             "powerup.lu": self.NEUTRAL,
             "portal.powerup.lu": self.NEUTRAL,
@@ -622,16 +524,6 @@ class AllauthSignedInPagesEveryHostTests(TestCase):
                     self.assertTemplateUsed(response, template)
                     if host != "crush.lu":
                         self.assertTemplateNotUsed(response, "crush_lu/base.html")
-
-    def test_delegations_password_change_offers_no_password_form(self):
-        # delegations.lu is Microsoft-only, like its login and reset pages.
-        for host in ("delegations.lu", "test.delegations.lu"):
-            with self.subTest(host=host):
-                response = self._client(host).get("/accounts/password/change/")
-                self.assertEqual(response.status_code, 200)
-                html = response.content.decode()
-                self.assertNotIn('name="oldpassword"', html)
-                self.assertNotIn('name="password1"', html)
 
     def test_neutral_email_page_lists_and_adds_addresses(self):
         client = self._client("arborist.lu")

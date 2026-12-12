@@ -12,7 +12,7 @@ from django.contrib.messages import get_messages
 from django.core import mail
 from django.core.cache import cache
 from django.db.models.query import QuerySet
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test import Client, TestCase
 from django.utils import timezone
 
 from crush_lu.models.events import EventRegistration
@@ -104,47 +104,6 @@ class ReplacePendingSocialAddressTests(TestCase):
         with mock.patch.object(QuerySet, "select_for_update", recording):
             self.client.post(RESEND, {"email": "fixed@example.com"})
         self.assertEqual(order, ["EmailAddress", "User"])
-
-
-class DelegationDevAliasTests(TestCase):
-    """#1116: the live adapters (azureproject.adapters, the ones settings.py
-    wires in) must read delegation.localhost as delegations.lu."""
-
-    @override_settings(ALLOWED_HOSTS=["*"])
-    def test_live_adapter_helper_reads_the_dev_alias(self):
-        from azureproject.adapters import _is_delegation_domain
-
-        request = RequestFactory().get("/", HTTP_HOST="delegation.localhost:8000")
-        self.assertTrue(_is_delegation_domain(request))
-
-    @override_settings(ALLOWED_HOSTS=["*"])
-    def test_login_redirect_routes_delegation_alias_users(self):
-        from django.contrib.auth import get_user_model
-
-        from azureproject.adapters import MultiDomainAccountAdapter
-
-        user = get_user_model().objects.create_user(
-            username="deleg@example.com", email="deleg@example.com", password="x"
-        )
-        adapter = MultiDomainAccountAdapter()
-        urls = {}
-        for host in ("delegations.lu", "delegation.localhost:8000"):
-            request = RequestFactory().get("/", HTTP_HOST=host)
-            request.user = user
-            request.session = {}
-            urls[host] = adapter.get_login_redirect_url(request)
-        self.assertEqual(urls["delegations.lu"], urls["delegation.localhost:8000"])
-
-    @override_settings(ALLOWED_HOSTS=["*"])
-    def test_signals_helper_and_other_aliases(self):
-        from azureproject.adapters import _is_delegation_domain
-        from delegations.signals import _is_delegation_domain as signals_check
-
-        alias = RequestFactory().get("/", HTTP_HOST="delegation.localhost:8000")
-        self.assertTrue(signals_check(alias))
-        crush = RequestFactory().get("/", HTTP_HOST="crush.localhost:8000")
-        self.assertFalse(signals_check(crush))
-        self.assertFalse(_is_delegation_domain(crush))
 
 
 class DeadSparkJourneyTests(TestCase):

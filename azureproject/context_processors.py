@@ -69,14 +69,6 @@ ADMIN_PLATFORMS = [
         "key": "power_up",
         "description": "Corporate site admin",
     },
-    {
-        "name": "Delegation",
-        "icon": "",
-        "domain": "delegations.lu",
-        "path": "/delegation-admin/",
-        "key": "delegation",
-        "description": "Company access management",
-    },
 ]
 
 # Development domain mappings - maps production domains to localhost paths
@@ -84,7 +76,6 @@ DEV_DOMAIN_PATHS = {
     "crush.lu": "/crush-admin/",
     "entreprinder.lu": "/entreprinder-admin/",
     "power-up.lu": "/power-admin/",
-    "delegations.lu": "/delegation-admin/",
 }
 
 
@@ -106,8 +97,6 @@ def _get_current_platform_key(request):
         return "entreprinder"
     if "/power-admin/" in path:
         return "power_up"
-    if "/delegation-admin/" in path:
-        return "delegation"
 
     # Standard Django Admin at /admin/ is always 'default'
     # regardless of which domain we're on

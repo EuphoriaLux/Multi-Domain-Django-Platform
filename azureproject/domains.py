@@ -8,7 +8,7 @@ Usage:
     from azureproject.domains import DOMAINS, DEV_DEFAULT, get_domain_config
 
 To test a different site locally, change DEV_DEFAULT:
-    DEV_DEFAULT = 'vinsdelux.com'  # or 'entreprinder.lu'
+    DEV_DEFAULT = 'power-up.lu'  # or 'arborist.lu'
 """
 
 DOMAINS = {
@@ -17,12 +17,6 @@ DOMAINS = {
         "name": "Arborist",
         "app": "arborist",
         "aliases": ["www.arborist.lu", "test.arborist.lu"],
-    },
-    "delegations.lu": {
-        "urlconf": "azureproject.urls_delegations",
-        "name": "Delegations.lu",
-        "app": "delegations",
-        "aliases": ["www.delegations.lu", "test.delegations.lu"],
     },
     "crush.lu": {
         "urlconf": "azureproject.urls_crush",
@@ -35,12 +29,6 @@ DOMAINS = {
         "name": "Crush.lu API",
         "app": "hub",
         "aliases": ["test.api.crush.lu"],
-    },
-    "vinsdelux.com": {
-        "urlconf": "azureproject.urls_vinsdelux",
-        "name": "VinsDelux",
-        "app": "vinsdelux",
-        "aliases": ["www.vinsdelux.com", "test.vinsdelux.com"],
     },
     "entreprinder.lu": {
         "urlconf": "azureproject.urls_entreprinder",
@@ -66,12 +54,6 @@ DOMAINS = {
         "app": "power_up",
         "aliases": ["test-portal.powerup.lu"],
     },
-    "tableau.lu": {
-        "urlconf": "azureproject.urls_tableau",
-        "name": "Tableau",
-        "app": "tableau",
-        "aliases": ["www.tableau.lu", "test.tableau.lu"],
-    },
 }
 
 # Development configuration
@@ -85,16 +67,13 @@ DEV_DOMAIN_MAPPINGS = {
     "crush.localhost": "crush.lu",
     "power-up.localhost": "power-up.lu",
     "powerup.localhost": "power-up.lu",
-    "vinsdelux.localhost": "vinsdelux.com",
     "entreprinder.localhost": "entreprinder.lu",
-    "tableau.localhost": "tableau.lu",
-    "delegation.localhost": "delegations.lu",
     "portal.localhost": "portal.powerup.lu",
     "api.localhost": "api.crush.lu",
 }
 
 # Production fallback (used for unknown domains and Azure hostnames)
-PRODUCTION_DEFAULT = "entreprinder.lu"
+PRODUCTION_DEFAULT = "crush.lu"
 
 # Domains that exist only to send visitors somewhere else. They are never
 # routed to a urlconf and serve no content of their own -- the request is
