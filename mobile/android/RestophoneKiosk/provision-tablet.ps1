@@ -71,6 +71,8 @@ if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 & $adb -s $Serial shell "settings put system sound_effects_enabled 0"
 & $adb -s $Serial shell "settings put global wifi_sleep_policy 2"
 & $adb -s $Serial shell "settings put global adaptive_battery_management_enabled 0"
+# Use gesture navigation so bottom-up swipes in Lock Task Mode do not reveal a Back button
+& $adb -s $Serial shell "cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true"
 
 # 3. Optional debloat + radio/animation optimization (reversible via pm enable)
 if (-not $SkipOptimize) {

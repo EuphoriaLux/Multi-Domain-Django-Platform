@@ -22,6 +22,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.util.Log
+import android.view.ActionMode
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -40,6 +41,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -71,6 +73,15 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_main)
         applyImmersiveMode()
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+            if (::prefs.isInitialized && prefs.lockTaskEnabled &&
+                (insets.isVisible(WindowInsetsCompat.Type.navigationBars()) ||
+                    insets.isVisible(WindowInsetsCompat.Type.statusBars()))
+            ) {
+                mainHandler.post { applyImmersiveMode() }
+            }
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
 
         prefs = KioskPrefs(this)
         applyLaunchIntentExtras(intent)
@@ -142,7 +153,7 @@ class MainActivity : AppCompatActivity() {
     private fun registerBackGuard() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::webView.isInitialized && webView.canGoBack()) {
+                if (::prefs.isInitialized && !prefs.lockTaskEnabled && ::webView.isInitialized && webView.canGoBack()) {
                     webView.goBack()
                 }
                 // Consume back so guests cannot navigate out of Restophone Kiosk
@@ -150,9 +161,20 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    override fun onActionModeStarted(mode: ActionMode?) {
+        if (::prefs.isInitialized && prefs.lockTaskEnabled) {
+            mode?.finish()
+            return
+        }
+        super.onActionModeStarted(mode)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        webView.isLongClickable = false
+        webView.setOnLongClickListener { true }
+        webView.isHapticFeedbackEnabled = false
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -469,6 +491,9 @@ class MainActivity : AppCompatActivity() {
                   color: #f8fafc;
                   font-family: system-ui, -apple-system, sans-serif;
                   text-align: center;
+                  user-select: none;
+                  -webkit-user-select: none;
+                  -webkit-touch-callout: none;
                 }
                 .card {
                   max-width: 460px;

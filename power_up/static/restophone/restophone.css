@@ -67,6 +67,15 @@ body {
   min-block-size: 100dvh;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 body.brand-powerup {
