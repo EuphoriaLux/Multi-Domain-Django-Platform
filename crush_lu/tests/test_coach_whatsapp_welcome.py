@@ -69,10 +69,22 @@ def test_template_variants_match_sender():
     assert {t["language"] for t in drafts} == {"en", "de", "fr"}
     for draft in drafts:
         assert draft["name"] == wa.WELCOME_TEMPLATE != TEMPLATE
-        (body,) = draft["components"]
+        assert draft["category"] == "UTILITY"
+        body, actions = draft["components"]
         assert body["type"] == "BODY"
         assert body["text"].index("{{1}}") < body["text"].index("{{2}}")
         assert body["example"]["body_text"] == [["Lou", "Camille"]]
+        assert actions["type"] == "BUTTONS"
+        # The first reply requests available times. The second asks for a coach.
+        labels = {
+            "fr": ("Choisir un créneau", "Contacter mon coach"),
+            "de": ("Termin auswählen", "Coach kontaktieren"),
+            "en": ("Choose a time", "Contact my coach"),
+        }
+        assert actions["buttons"] == [
+            {"type": "QUICK_REPLY", "text": label}
+            for label in labels[draft["language"]]
+        ]
 
 
 @pytest.mark.parametrize("source", ["queue", "channel", "overview"])

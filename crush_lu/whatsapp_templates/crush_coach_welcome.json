@@ -6,7 +6,7 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Bonjour {{1}}, bienvenue sur Crush.lu ! Je suis {{2}}, votre coach pour la vérification de votre profil. Quel jour et à quelle heure puis-je vous appeler pour un échange de 15 minutes ? Vous pouvez me répondre ici.",
+        "text": "Bonjour {{1}}, la vérification de votre profil Crush.lu est en attente.\n\nJe suis {{2}}, le coach chargé de votre vérification. Merci de choisir un créneau pour votre appel de vérification de 15 minutes.",
         "example": {
           "body_text": [
             [
@@ -15,6 +15,19 @@
             ]
           ]
         }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Choisir un créneau"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Contacter mon coach"
+          }
+        ]
       }
     ]
   },
@@ -25,7 +38,7 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hallo {{1}}, willkommen bei Crush.lu! Ich bin {{2}} und begleite dich als Coach bei der Verifizierung deines Profils. Wann passt dir ein 15-minütiges Telefonat? Schreib mir hier einfach den Tag und die Uhrzeit.",
+        "text": "Hallo {{1}}, die Verifizierung deines Crush.lu-Profils steht noch aus.\n\nIch bin {{2}}, dein Coach für die Verifizierung. Bitte wähle einen Termin für unser 15-minütiges Gespräch zur Profilverifizierung.",
         "example": {
           "body_text": [
             [
@@ -34,6 +47,19 @@
             ]
           ]
         }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Termin auswählen"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Coach kontaktieren"
+          }
+        ]
       }
     ]
   },
@@ -44,7 +70,7 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hi {{1}}, welcome to Crush.lu! I’m {{2}}, your coach for profile verification. What day and time would suit you for a 15-minute phone call? You can reply here.",
+        "text": "Hi {{1}}, your Crush.lu profile verification is pending.\n\nI’m {{2}}, your verification coach. Please choose a time for your 15-minute profile verification call.",
         "example": {
           "body_text": [
             [
@@ -53,6 +79,19 @@
             ]
           ]
         }
+      },
+      {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "QUICK_REPLY",
+            "text": "Choose a time"
+          },
+          {
+            "type": "QUICK_REPLY",
+            "text": "Contact my coach"
+          }
+        ]
       }
     ]
   }
