@@ -44,6 +44,7 @@ from crush_lu.models import (
 )
 from crush_lu.models.crush_connect_cycle import ConnectCycleCard
 from crush_lu.tests.test_crush_connect import (
+    _get_coach,
     _login_eligible,
     _make_user,
     _mark_attended,
@@ -684,7 +685,9 @@ class ConnectReadinessNumbersTests(_CrushHostTestCase):
         me = _make_user(
             username="ready-event", premium=False, onboarded=False, has_luxid=False
         )
-        _mark_attended(me)
+        registration = _mark_attended(me)
+        registration.checkin_scanned_by_coach = _get_coach()
+        registration.save(update_fields=["checkin_scanned_by_coach"])
         _login_eligible(self.client, me)
 
         response = self.client.get("/en/id/")

@@ -1,9 +1,12 @@
-"""Public verification badges describe evidence, independently of access gates."""
+"""Public badges and private Crush ID checks describe evidence independently of access."""
+
+import re
 
 import pytest
 from allauth.socialaccount.models import SocialAccount
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 
 from crush_lu.models import CrushCoach, CrushProfile, EventRegistration
 from crush_lu.tests.real_person_check_helpers import (
@@ -12,6 +15,7 @@ from crush_lu.tests.real_person_check_helpers import (
     profile_of,
     set_photo,
 )
+from crush_lu.tests.test_connect_video_admission import grant as grant_admission
 from crush_lu.tests.test_crush_connect import _grant_consent, _login_eligible
 from crush_lu.tests.test_event_lobby import _attend, _make_event
 from crush_lu.tests.test_real_person_check_member_ui import grant
@@ -67,6 +71,71 @@ def test_manual_photo_check_before_attendance_is_not_gold(client, coach):
     reg.refresh_from_db()
     assert reg.status == "confirmed"
     assert profile_of(user).public_verification.kind == "in_person"
+    _login_eligible(client, user)
+    assert _checks(client.get("/en/id/")) == set()
+
+
+def _checks(response):
+    assert response.status_code == 200
+    rows = re.findall(
+        r'data-crush-id-check="(\w+)" data-complete="(true|false)"',
+        response.content.decode(),
+    )
+    assert [key for key, _ in rows] == ["luxid", "voice", "video", "met"]
+    return {key for key, value in rows if value == "true"}
+
+
+def test_video_admission_never_claims_an_in_person_meeting(client, coach, settings):
+    settings.CRUSH_CONNECT_CANDIDATE_OPEN = True
+    settings.CONNECT_REAL_PERSON_CHECK_ENABLED = True
+    settings.CONNECT_VIDEO_VERIFICATION_MODE = "public"
+    settings.CONNECT_WEEK_HUMAN_VERIFICATION_REQUIRED = True
+    user = make_member("cid_video_admission")
+    CrushProfile.objects.filter(user=user).update(
+        verification_method="luxid", approved_at=timezone.now(), phone_verified=True
+    )
+    grant_admission(user, coach)
+    _login_eligible(client, user)
+    response = client.get("/en/id/")
+    assert response.context["level"] == 3
+    assert _checks(response) == {"luxid", "video"}
+    body = response.content.decode()
+    assert "Verified in person" not in body
+    assert "then a coach in person" not in body
+    assert "Open video check" not in body
+    assert "Browse events" in body
+
+
+@pytest.mark.parametrize("medium", ["voice", "video"])
+def test_private_call_uses_recorded_medium_even_with_new_photo_and_hidden_badges(
+    client, settings, medium
+):
+    settings.CONNECT_REAL_PERSON_BADGE_VISIBLE = False
+    user = make_member("cid_call", has_luxid=False)
+    grant(user, medium)
+    set_photo(user, f"users/{user.pk}/photos/new.jpg")
+    _login_eligible(client, user)
+    response = client.get("/en/id/")
+    assert _checks(response) == {medium}
+    assert response.context["public_badge"]["state"] == "hidden"
+    CrushProfile.objects.filter(user=user).update(approved_at=timezone.now())
+    assert _checks(client.get("/en/id/")) == set()
+
+
+def test_crush_id_preserves_all_four_checks_and_tracks_undone_attendance(client, coach):
+    user = make_member("cid_all")
+    CrushProfile.objects.filter(user=user).update(verification_method="coach_call")
+    grant(user, "video")
+    _login_eligible(client, user)
+    assert _checks(client.get("/en/id/")) == {"luxid", "voice", "video"}
+    reg = _ticket(user)
+    assert _scan(reg, reg.event, coach).status_code == 200
+    set_photo(user, f"users/{user.pk}/photos/new.jpg")
+    response = client.get("/en/id/")
+    assert _checks(response) == {"luxid", "voice", "video", "met"}
+    assert b'data-verification="met"' in response.content
+    EventRegistration.objects.filter(pk=reg.pk).update(status="confirmed")
+    assert _checks(client.get("/en/id/")) == {"luxid", "voice", "video"}
 
 
 def test_crush_id_and_dashboard_show_combined_evidence_without_event_details(

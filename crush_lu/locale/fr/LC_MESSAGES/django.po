@@ -46778,6 +46778,41 @@ msgstr "Bonjour %(first_name)s, ici %(coach_name)s de Crush.lu. Pour confirmer q
 msgid "Confirm that you spoke with %(name)s live and ticked every item truthfully. The badge is saved now, and other members will see it once badges are switched on."
 msgstr "Confirme que tu as parlé en direct avec %(name)s et coché chaque point en toute honnêteté. Le badge est enregistré maintenant ; les autres membres le verront dès que les badges seront activés."
 
+msgid "Phone number confirmed"
+msgstr "Numéro de téléphone confirmé"
+
+msgid "Phone number not confirmed"
+msgstr "Numéro de téléphone non confirmé"
+
+msgid "Your verification checks"
+msgstr "Vos vérifications"
+
+msgid "You don’t need to complete all four checks."
+msgstr "Vous n’avez pas besoin de faire les quatre vérifications."
+
+msgid "Phone call with a coach"
+msgstr "Appel téléphonique avec un coach"
+
+msgid "Video verification"
+msgstr "Vérification vidéo"
+
+msgctxt "Crush ID check"
+msgid "Completed"
+msgstr "Effectuée"
+
+msgctxt "Crush ID check"
+msgid "Not completed"
+msgstr "Non effectuée"
+
+msgid "A Crush Coach met you at an event."
+msgstr "Un coach Crush vous a rencontré lors d’un événement."
+
+msgid "Check in with a coach at a Crush.lu event to earn the gold badge."
+msgstr "Pour obtenir le badge doré, présentez-vous à un coach à l’accueil d’un événement Crush.lu."
+
+msgid "Check in with a coach at a Crush.lu event to earn the gold badge and open Connect Week."
+msgstr "Présentez-vous à un coach à l’accueil d’un événement Crush.lu pour obtenir le badge doré et accéder à la Connect Week."
+
 msgid "Met in person"
 msgstr "Rencontre en personne"
 

@@ -5901,25 +5901,6 @@ html.dark .poll-results-bar {
         transform: scale(0.98);
     }
 
-    /* Crush ID level marks (hub status card) */
-    .crush-id-mark {
-        width: 1.25rem;
-        height: 1.25rem;
-        border-radius: 9999px;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-top: 0.1rem;
-    }
-    .crush-id-mark-done {
-        background: #16a34a;
-        color: #fff;
-    }
-    .crush-id-mark-todo {
-        border: 1.5px solid #9ca3af;
-    }
-
     html.dark .section-edit-card {
         background: #1e293b;
         border-color: #374151;

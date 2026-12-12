@@ -5,12 +5,14 @@ from pathlib import Path
 import pytest
 from django.core.cache import cache
 from django.core.signing import Signer
+from django.utils import timezone
 from playwright.sync_api import expect
 
-from crush_lu.models import EventRegistration
+from crush_lu.models import CrushProfile, EventRegistration
 from crush_lu.tests.real_person_check_helpers import make_coach, make_member, set_photo
+from crush_lu.tests.test_connect_video_admission import grant as grant_admission
 from crush_lu.tests.test_crush_connect import _grant_consent
-from crush_lu.tests.test_event_lobby import _make_event
+from crush_lu.tests.test_event_lobby import _attend, _make_event
 from crush_lu.tests.test_verification_funnel_playwright import login
 
 pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
@@ -92,3 +94,56 @@ def test_badges_before_and_after_the_door_scan(page, live_server, settings):
     expect(card.locator("[data-met-detail]")).not_to_contain_text(
         "Main photo checked in person"
     )
+
+
+def test_crush_id_checks_before_and_after_meeting_a_coach(page, live_server, settings):
+    cache.clear()
+    settings.DEBUG = True
+    settings.SESSION_COOKIE_SECURE = False
+    settings.CSRF_COOKIE_SECURE = False
+    settings.AZURE_ACCOUNT_NAME = ""
+    settings.CRUSH_CONNECT_CANDIDATE_OPEN = True
+    settings.CONNECT_REAL_PERSON_CHECK_ENABLED = True
+    settings.CONNECT_VIDEO_VERIFICATION_MODE = "public"
+    settings.CONNECT_WEEK_HUMAN_VERIFICATION_REQUIRED = True
+    url = live_server.url.replace("localhost", "crush.localhost")
+    settings.CSRF_TRUSTED_ORIGINS = [url]
+    coach = make_coach()
+    member = make_member("cid_browser")
+    CrushProfile.objects.filter(user=member).update(
+        verification_method="luxid", approved_at=timezone.now(), phone_verified=True
+    )
+    grant_admission(member, coach)
+    login(page.context, url, member)
+    page.set_viewport_size({"width": 375, "height": 1050})
+    page.emulate_media(reduced_motion="reduce")
+    page.set_default_timeout(10000)
+    page.route("**/media/profile/**", lambda route: route.abort())
+    output = Path("screenshots/met-in-person")
+    output.mkdir(parents=True, exist_ok=True)
+    page.goto(f"{url}/fr/id/")
+    page.locator("#cookie-btn-decline").click()
+    card = page.locator('section[aria-labelledby="crush-id-status"]')
+    rows = card.locator("[data-crush-id-check]")
+    event = card.locator('[data-crush-id-check="met"]')
+    expect(rows).to_have_count(4)
+    expect(rows.nth(1)).to_contain_text("Non effectuée")
+    expect(rows.nth(2)).to_contain_text("Effectuée")
+    expect(event.locator("a")).to_have_attribute("href", "/fr/events/")
+    expect(card.locator('[data-verification="met"]')).to_have_count(0)
+    card.screenshot(path=str(output / "crush-id-fr-before.png"))
+
+    reg = _attend(member, _make_event())
+    EventRegistration.objects.filter(pk=reg.pk).update(checkin_scanned_by_coach=coach)
+    for language, label, status in (
+        ("fr", "Rencontre en personne", "Effectuée"),
+        ("de", "Persönlich getroffen", "Abgeschlossen"),
+        ("en", "Met in person", "Completed"),
+    ):
+        page.goto(f"{url}/{language}/id/")
+        expect(rows).to_have_count(4)
+        expect(event.locator('[data-verification="met"]')).to_have_text(label)
+        expect(event).to_contain_text(status)
+        expect(event.locator("a")).to_have_count(0)
+        assert card.evaluate("el => el.scrollWidth <= el.clientWidth")
+        card.screenshot(path=str(output / f"crush-id-{language}.png"))
