@@ -181,19 +181,6 @@ class TestCSPInlineScriptNonces(SiteTestCase):
         response = self.client.get("/en/signup/")
         self._assert_all_inline_scripts_nonced(response, "/en/signup/")
 
-    def test_entreprinder_login_complete_inline_scripts_carry_nonce(self):
-        """Every routed domain shares one CSP policy (Codex review on #851):
-        the Entreprinder OAuth callback must nonce its token-injecting
-        inline script or it reports the same script-src-elem violation.
-
-        DomainURLRoutingMiddleware picks the urlconf from the Host header,
-        so the real production host is used rather than a ROOT_URLCONF
-        override (which the middleware would override right back).
-        """
-        client = Client(HTTP_HOST="entreprinder.lu")
-        response = client.get("/login_complete/")
-        self._assert_all_inline_scripts_nonced(response, "/login_complete/")
-
     @mock.patch.dict(os.environ, {"GA4_CRUSH_LU": "G-TESTNONCE1"})
     def test_analytics_head_inline_scripts_carry_nonce(self):
         """{% analytics_head %} renders the first inline scripts in <head>.

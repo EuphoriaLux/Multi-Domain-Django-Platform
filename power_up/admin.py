@@ -110,7 +110,7 @@ class PowerUpAdminSite(admin.AdminSite):
         ]
 
         new_app_list = []
-        grouped_labels = {"crm", "finops", "onboarding", "entreprinder"}
+        grouped_labels = {"crm", "finops", "onboarding", "power_up"}
 
         for app in app_list:
             if app["app_label"] not in grouped_labels:

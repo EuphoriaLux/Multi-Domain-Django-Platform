@@ -4,13 +4,11 @@ Regression tests for /accounts/signup/ across domains.
 Two separate concerns are covered here:
 
 1. Template resolution. allauth's SignupView renders the app-directories-
-   resolved "account/signup.html". Because `crush_lu` is listed before
-   `entreprinder` in INSTALLED_APPS (for other, legitimate account/ template
-   overrides), a naive crush_lu/templates/account/signup.html would shadow
-   other domains' signup pages.
+   resolved "account/signup.html". crush_lu/templates/account/signup.html
+   wins on every host, so it must not render Crush-only pages elsewhere.
 
-2. Who may register at all. `base_patterns` mounts allauth on all nine
-   domains, so every platform exposes /accounts/signup/ whether or not signup
+2. Who may register at all. `base_patterns` mounts allauth on every
+   domain, so every platform exposes /accounts/signup/ whether or not signup
    is a feature there. Registration is therefore gated in
    `azureproject.adapters` by an allowlist, not by URL surgery -- removing the
    route would break LOGIN_URL reversing and @login_required on those domains.
@@ -56,20 +54,12 @@ class SignupDomainRoutingTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.endswith("/signup/"))
 
-    def test_entreprinder_signup_form_is_not_rendered(self):
-        """entreprinder.lu is unmaintained: its signup form must not be served."""
-        Site.objects.update_or_create(
-            domain="entreprinder.lu", defaults={"name": "Entreprinder"}
-        )
-        response = Client(HTTP_HOST="entreprinder.lu").get("/accounts/signup/")
-        self.assertNotIn("id_company", response.content.decode())
-
-    def test_entreprinder_signup_post_creates_no_user(self):
+    def test_brochure_site_signup_post_creates_no_user(self):
         """The property that actually matters: a POST must not register anyone."""
         Site.objects.update_or_create(
-            domain="entreprinder.lu", defaults={"name": "Entreprinder"}
+            domain="arborist.lu", defaults={"name": "Arborist"}
         )
-        Client(HTTP_HOST="entreprinder.lu").post(
+        Client(HTTP_HOST="arborist.lu").post(
             "/accounts/signup/",
             {
                 "email": "bot@example.com",

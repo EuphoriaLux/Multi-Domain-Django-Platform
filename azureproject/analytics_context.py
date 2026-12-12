@@ -32,7 +32,7 @@ def analytics_ids(request):
 
     Environment Variables:
         GA4_CRUSH_LU: Google Analytics 4 Measurement ID for crush.lu
-        GA4_POWERUP: Google Analytics 4 Measurement ID for powerup.lu/entreprinder
+        GA4_POWERUP: Google Analytics 4 Measurement ID for powerup.lu
         GA4_ARBORIST: Google Analytics 4 Measurement ID for arborist.lu
         FB_PIXEL_CRUSH_LU: Facebook Pixel ID for crush.lu
         APPLICATIONINSIGHTS_CONNECTION_STRING: Azure App Insights connection string
@@ -66,13 +66,8 @@ def analytics_ids(request):
         # Arborist Tom Aakrann tree care services
         context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = os.getenv("GA4_ARBORIST")
 
-    elif (
-        parsed_host == "powerup.lu"
-        or parsed_host == "www.powerup.lu"
-        or parsed_host == "entreprinder.lu"
-        or parsed_host == "www.entreprinder.lu"
-    ):
-        # PowerUP / Entreprinder business networking
+    elif parsed_host == "powerup.lu" or parsed_host == "www.powerup.lu":
+        # PowerUP
         context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = os.getenv("GA4_POWERUP")
 
     elif parsed_host == "localhost" or parsed_host == "127.0.0.1":

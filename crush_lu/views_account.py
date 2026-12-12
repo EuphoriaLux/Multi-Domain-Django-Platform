@@ -809,9 +809,8 @@ ACCOUNT_ERASURE_PURGE_OTHER_APPS = (
     ("hub", "HubRequest", ("user",)),
     ("hub", "HubProfile", ("user",)),
     ("hub", "EventCoachAvailability", ("user",)),
-    ("entreprinder", "EntrepreneurProfile", ("user",)),
-    ("entreprinder", "UserPixelStats", ("user",)),
-    ("entreprinder", "UserPixelCooldown", ("user",)),
+    ("power_up", "UserPixelStats", ("user",)),
+    ("power_up", "UserPixelCooldown", ("user",)),
 )
 # Tables left in the shared database by apps whose code moved to the
 # power-up-platform repo (Oracle server). Django no longer knows these models,
@@ -826,10 +825,16 @@ ACCOUNT_LEGACY_USER_TABLES = (
         "user_id",
         (("delegations_accesslog", "profile_id"),),
     ),
+    (
+        "entreprinder",
+        "entreprinder_entrepreneurprofile",
+        "user_id",
+        (("entreprinder_entrepreneurprofile_skills", "entrepreneurprofile_id"),),
+    ),
 )
 ACCOUNT_ERASURE_ANONYMIZE_OTHER_APPS = (
-    ("entreprinder", "Pixel", "placed_by"),
-    ("entreprinder", "PixelHistory", "placed_by"),
+    ("power_up", "Pixel", "placed_by"),
+    ("power_up", "PixelHistory", "placed_by"),
 )
 # Deliberately NOT handled for other apps (listed in the PR for a decision):
 # hub.SocialPost, hub.WhatsAppMessage (staff-authored business records),
@@ -1808,7 +1813,7 @@ def delete_full_account(user):
 
     for account in accounts:
         # Then the other platforms' personal data on this account (hub,
-        # entreprinder, leftover delegations rows): the User row survives, so it never
+        # Pixel War, leftover delegations/entreprinder rows): the User row survives, so it never
         # cascades. A stored-file delete here can fail, so this runs for every
         # account before any User row below is tombstoned: a tombstoned member
         # can no longer sign in to retry.
@@ -3623,7 +3628,6 @@ def _export_account(user):
     from crush_lu.models.crush_connect_questions import MemberGateQuestion
     from crush_lu.models.event_polls import EventPollSuggestion, EventPollVote
     from crush_lu.models.profiles import UserDataConsent
-    from entreprinder.models import EntrepreneurProfile
     from hub.models import HubProfile, HubRequest, HubTimelineEvent
 
     data = {
@@ -3731,26 +3735,7 @@ def _export_account(user):
             "phone": hub_profile.phone,
             "created_at": hub_profile.created_at.isoformat(),
         }
-    entrepreneur = EntrepreneurProfile.objects.filter(user=user).first()
-    if entrepreneur is not None:
-        other_platforms["entreprinder"] = {
-            "tagline": entrepreneur.tagline,
-            "bio": entrepreneur.bio,
-            "company": entrepreneur.company,
-            "industry": str(entrepreneur.industry) if entrepreneur.industry else None,
-            "location": entrepreneur.location,
-            "looking_for": entrepreneur.looking_for,
-            "offering": entrepreneur.offering,
-            "website": entrepreneur.website,
-            "linkedin_profile": entrepreneur.linkedin_profile,
-            "years_of_experience": entrepreneur.years_of_experience,
-            "is_mentor": entrepreneur.is_mentor,
-            "is_looking_for_funding": entrepreneur.is_looking_for_funding,
-            "is_investor": entrepreneur.is_investor,
-            "linkedin_photo_url": entrepreneur.linkedin_photo_url,
-            "skills": [skill.name for skill in entrepreneur.skills.all()],
-        }
-    from entreprinder.vibe.models import Pixel, PixelHistory, UserPixelStats
+    from power_up.pixel_war.models import Pixel, PixelHistory, UserPixelStats
 
     pixel_stats = list(
         UserPixelStats.objects.filter(user=user).values(
@@ -3768,7 +3753,7 @@ def _export_account(user):
         .values("canvas_id", "x", "y", "color", "placed_at")
     )
     if pixel_stats or pixel_history or pixels:
-        other_platforms.setdefault("entreprinder", {})["pixel_canvas"] = {
+        other_platforms.setdefault("power_up", {})["pixel_canvas"] = {
             "stats": [
                 {
                     **row,

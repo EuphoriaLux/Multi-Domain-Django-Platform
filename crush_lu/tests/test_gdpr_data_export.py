@@ -197,7 +197,6 @@ class ExportProfileCompletenessTests(TestCase):
         self.assertEqual(exported["defects"], ["Messy"])
 
     def test_other_platform_profiles_are_exported_without_tokens(self):
-        from entreprinder.models import EntrepreneurProfile
         from hub.models import HubProfile
 
         HubProfile.objects.create(
@@ -206,10 +205,8 @@ class ExportProfileCompletenessTests(TestCase):
             primary_contact="Ann",
             phone="+352621000111",
         )
-        EntrepreneurProfile.objects.create(user=self.user, tagline="Hi")
         other = self._export()["other_platforms"]
         self.assertEqual(other["hub"]["organization"], "Acme")
-        self.assertEqual(other["entreprinder"]["tagline"], "Hi")
 
     def test_leftover_tables_of_moved_apps_are_exported(self):
         """delegations moved to power-up-platform; its tables can outlive it."""
@@ -364,10 +361,9 @@ class ExportRegistryCompletenessTests(TestCase):
         self.assertNotIn("unsubscribe_token", self.data["email_preferences"])
         self.assertNotIn("apple_auth_token", self.data["profile"])
 
-    def test_draft_data_hub_requests_timeline_and_skills_are_exported(self):
+    def test_draft_data_hub_requests_and_timeline_are_exported(self):
         from django.utils import timezone
 
-        from entreprinder.models import EntrepreneurProfile, Skill
         from hub.models import HubRequest, HubTimelineEvent
 
         CrushProfile.objects.filter(user=self.user).update(
@@ -379,8 +375,6 @@ class ExportRegistryCompletenessTests(TestCase):
         HubTimelineEvent.objects.create(
             user=self.user, title="Called", body="we spoke", occurred_at=timezone.now()
         )
-        entrepreneur = EntrepreneurProfile.objects.create(user=self.user)
-        entrepreneur.skills.add(Skill.objects.create(name="Welding"))
         data = self._export()
         self.assertEqual(
             data["profile"]["draft_data"], {"bio": "newer bio from autosave"}
@@ -388,14 +382,13 @@ class ExportRegistryCompletenessTests(TestCase):
         hub = data["other_platforms"]["hub"]
         self.assertEqual(hub["requests"][0]["subject"], "Need help")
         self.assertEqual(hub["timeline"][0]["title"], "Called")
-        self.assertEqual(data["other_platforms"]["entreprinder"]["skills"], ["Welding"])
 
 
 class ExportPixelActivityTests(TestCase):
     def test_pixel_canvas_activity_is_exported_without_an_entrepreneur_profile(self):
         from django.utils import timezone
 
-        from entreprinder.vibe.models import (
+        from power_up.pixel_war.models import (
             Pixel,
             PixelCanvas,
             PixelHistory,
@@ -422,7 +415,7 @@ class ExportPixelActivityTests(TestCase):
 
         data = json.loads(export_user_data(request).content)
 
-        pixel = data["other_platforms"]["entreprinder"]["pixel_canvas"]
+        pixel = data["other_platforms"]["power_up"]["pixel_canvas"]
         self.assertEqual(pixel["stats"][0]["total_pixels_placed"], 3)
         self.assertEqual(pixel["placements"][0]["color"], "#FF0000")
         self.assertEqual(

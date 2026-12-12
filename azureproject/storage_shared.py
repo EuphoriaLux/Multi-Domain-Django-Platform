@@ -42,7 +42,7 @@ def is_azurite_mode():
 def local_storage_for_tests():
     """Return local filesystem storage under the pytest harness, else None.
 
-    The platform media factories (here and in crush_lu, entreprinder and
+    The platform media factories (here and in crush_lu and
     power_up) are model fields' ``storage=`` callables. Django calls them while
     importing models, which pytest-django does before any conftest hook runs,
     and again on every field clone, so conftest.py's STORAGES rewrite never

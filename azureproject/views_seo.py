@@ -1,6 +1,6 @@
 # azureproject/views_seo.py
 """
-SEO-related views for all domains (Entreprinder, Power-Up, Arborist).
+SEO-related views for all domains (Power-Up, Arborist).
 
 This module provides domain-specific robots.txt generation.
 Crush.lu has its own views_seo.py in the crush_lu app.
@@ -9,67 +9,6 @@ Crush.lu has its own views_seo.py in the crush_lu app.
 from django.http import HttpResponse
 from django.views.decorators.cache import cache_page
 from django.views.decorators.http import require_GET
-
-
-@require_GET
-@cache_page(60 * 60 * 24)  # Cache for 24 hours
-def robots_txt_entreprinder(request):
-    """
-    Generate robots.txt for Entreprinder business networking platform.
-
-    Allows crawling of public pages while blocking admin,
-    API endpoints, and user account areas.
-    """
-    lines = [
-        "# Robots.txt for Entreprinder",
-        "# https://entreprinder.lu/robots.txt",
-        "",
-        "User-agent: *",
-        "",
-        "# Allow public pages",
-        "Allow: /",
-        "Allow: /about/",
-        "Allow: /features/",
-        "Allow: /pricing/",
-        "Allow: /contact/",
-        "",
-        "# Block admin and private areas",
-        "Disallow: /admin/",
-        "Disallow: /powerup-admin/",
-        "Disallow: /accounts/",
-        "Disallow: /api/",
-        "Disallow: /profile/",
-        "Disallow: /dashboard/",
-        "Disallow: /matching/",
-        "Disallow: /finops/",
-        "Disallow: /media/",
-        "",
-        "# Block language-prefixed private areas",
-        "Disallow: /en/admin/",
-        "Disallow: /en/accounts/",
-        "Disallow: /en/api/",
-        "Disallow: /en/profile/",
-        "Disallow: /en/dashboard/",
-        "Disallow: /de/admin/",
-        "Disallow: /de/accounts/",
-        "Disallow: /de/api/",
-        "Disallow: /de/profile/",
-        "Disallow: /de/dashboard/",
-        "Disallow: /fr/admin/",
-        "Disallow: /fr/accounts/",
-        "Disallow: /fr/api/",
-        "Disallow: /fr/profile/",
-        "Disallow: /fr/dashboard/",
-        "",
-        "# Crawl delay (be nice to our server)",
-        "Crawl-delay: 1",
-        "",
-        "# Sitemap location",
-        "Sitemap: https://entreprinder.lu/sitemap.xml",
-        "",
-    ]
-
-    return HttpResponse("\n".join(lines), content_type="text/plain")
 
 
 @require_GET
