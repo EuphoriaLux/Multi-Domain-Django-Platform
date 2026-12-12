@@ -1,8 +1,5 @@
 {# Domain-aware verified email required template router #}
-{% if 'entreprinder' in request.get_host %}
-{# Entreprinder has its own Bootstrap-based branded layout #}
-{% include "account/verified_email_required_entreprinder.html" %}
-{% elif 'crush.lu' in request.get_host or request.get_host == 'localhost' or request.get_host == 'crush.localhost' or '127.0.0.1' in request.get_host %}
+{% if 'crush.lu' in request.get_host or request.get_host == 'localhost' or request.get_host == 'crush.localhost' or '127.0.0.1' in request.get_host %}
 {# Crush.lu and local dev — full branded template using crush_lu/base.html #}
 {% include "account/verified_email_required_crush.html" %}
 {% else %}

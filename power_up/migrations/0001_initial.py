@@ -18,10 +18,11 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-        # Depend on the entreprinder migration that transfers ownership
-        ("entreprinder", "0005_move_finops_models"),
-    ]
+    # Used to depend on ("entreprinder", "0005_move_finops_models"). The
+    # entreprinder app left the codebase (moved to power-up-platform); this
+    # migration is applied everywhere it matters, and 0002 creates the
+    # finops tables on a fresh database.
+    dependencies = []
 
     operations = [
         # Use SeparateDatabaseAndState: only update Django state, don't touch database

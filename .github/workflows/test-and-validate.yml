@@ -316,7 +316,7 @@ jobs:
           DJANGO_DEBUG: 'False'
           SECRET_KEY: 'ci-deploy-check-secret-key-not-for-production-use-xyz1234567890'
           POSTGRESQLCONNSTR_DEFAULT: 'dbname=ci host=localhost user=ci password=ci'
-          CUSTOM_DOMAINS: 'crush.lu,entreprinder.lu,power-up.lu,arborist.lu'
+          CUSTOM_DOMAINS: 'crush.lu,power-up.lu,arborist.lu'
           USE_AZURE_STORAGE: 'False'
           APPLICATIONINSIGHTS_CONNECTION_STRING: ''
         run: |

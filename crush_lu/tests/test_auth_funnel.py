@@ -148,7 +148,6 @@ class EmailVerificationRedirectAdapterTests(TestCase):
 
     def test_other_domains_keep_the_global_setting(self):
         for host in (
-            "entreprinder.lu",
             "power-up.lu",
             "arborist.lu",
         ):
@@ -206,7 +205,7 @@ class EmailConfirmationFlowTests(TestCase):
         self.assertFalse(_has_autofocus(html, "id_login"))
 
     def test_other_domain_confirmation_is_unchanged(self):
-        for host in ("entreprinder.lu", "power-up.lu"):
+        for host in ("arborist.lu", "power-up.lu"):
             with self.subTest(host=host):
                 _client, response = self._confirm(host, f"user@{host}")
                 self.assertEqual(response.status_code, 302)
@@ -391,7 +390,6 @@ class AllauthPasswordResetPagesEveryHostTests(TestCase):
     def test_other_hosts_get_the_neutral_pages(self):
         hosts = (
             "arborist.lu",
-            "entreprinder.lu",
             "powerup.lu",
             "portal.powerup.lu",
         )
@@ -504,11 +502,6 @@ class AllauthSignedInPagesEveryHostTests(TestCase):
             "crush.lu": {
                 "/accounts/password/change/": "account/password_change_crush.html",
                 "/accounts/logout/": "account/logout_crush.html",
-            },
-            "entreprinder.lu": {
-                **self.NEUTRAL,
-                "/accounts/email/": "account/email_entreprinder.html",
-                "/accounts/logout/": "account/logout_powerup.html",
             },
             "arborist.lu": self.NEUTRAL,
             "power-up.lu": self.NEUTRAL,

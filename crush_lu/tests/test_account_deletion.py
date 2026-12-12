@@ -550,17 +550,14 @@ class AccountErasureCompletenessTests(TestCase):
     @patch("crush_lu.storage.delete_user_storage", return_value=(True, 0))
     def test_full_deletion_purges_other_app_profiles_profile_only_does_not(self, _s):
         from crush_lu.views import delete_crushlu_profile_only, delete_full_account
-        from entreprinder.models import EntrepreneurProfile
         from hub.models import HubProfile
 
         for user in (self.user, self.other):
             HubProfile.objects.create(user=user, organization="Acme")
-            EntrepreneurProfile.objects.create(user=user)
         delete_crushlu_profile_only(self.user)
         self.assertTrue(HubProfile.objects.filter(user=self.user).exists())
         delete_full_account(self.user)
         self.assertFalse(HubProfile.objects.filter(user=self.user).exists())
-        self.assertFalse(EntrepreneurProfile.objects.filter(user=self.user).exists())
         self.assertTrue(HubProfile.objects.filter(user=self.other).exists())
 
     @patch("crush_lu.storage.delete_user_storage", return_value=(True, 0))

@@ -30,7 +30,6 @@ import urllib.request
 # (checked 2026-07-06).
 SITES = [
     {"prod": "crush.lu", "staging": "test.crush.lu", "deep": True},
-    {"prod": "entreprinder.lu", "staging": "test.entreprinder.lu"},
     {"prod": "power-up.lu", "staging": "test.power-up.lu"},
     {"prod": "powerup.lu", "staging": "test.powerup.lu"},
     # portal has no root URL by design — probe the CRM entry point (an

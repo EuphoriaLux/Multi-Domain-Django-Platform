@@ -298,7 +298,6 @@ CSRF_TRUSTED_ORIGINS += [
     "http://crush.localhost:8000",
     "http://power-up.localhost:8000",
     "http://powerup.localhost:8000",
-    "http://entreprinder.localhost:8000",
     "http://portal.localhost:8000",
 ]
 
@@ -315,10 +314,9 @@ INSTALLED_APPS = [
     "django.contrib.sites",
     "django.contrib.sitemaps",  # SEO: Dynamic sitemap generation
     # App templates must come BEFORE allauth to override default allauth templates
-    # Order matters: crush_lu before entreprinder so its account/ templates take priority
+    # crush_lu's account/ templates route every host to its branded or neutral page
     "core",  # Shared templates (cookie_banner, etc.) across all domains
-    "crush_lu",  # Must be before entreprinder for account/ template override on crush.lu
-    "entreprinder",  # Includes merged: matching, finops, vibe_coding
+    "crush_lu",
     "power_up",  # Corporate/investor site for power-up.lu
     "power_up.finops",  # FinOps Hub - Azure cost analytics (submodule)
     "power_up.crm",  # CRM - Customer relationship management (submodule)
@@ -889,7 +887,7 @@ ACCOUNT_RATE_LIMITS = {"confirm_email": "1/180s/key,3/d/key"}
 # still authenticate with their password. Use allauth's /accounts/login/
 # (mounted globally via allauth.urls) instead of Crush's /login/ — the latter
 # only exists in crush_lu/urls.py, so non-Crush domains
-# (entreprinder, power-up, arborist, portal) would 404
+# (power-up, arborist, portal) would 404
 # on the post-confirm redirect. Crush.lu overrides this per request:
 # MultiDomainAccountAdapter.get_email_verification_redirect_url sends
 # anonymous crush.lu members to the tabbed /<lang>/login/ page (active
@@ -991,9 +989,6 @@ SOCIALACCOUNT_EMAIL_VERIFIED_PROVIDERS = [
     "luxid",
 ]
 
-
-# Use CustomSignupForm for Entreprinder (will be overridden by adapters for other domains)
-ACCOUNT_FORMS = {"signup": "entreprinder.forms.CustomSignupForm"}
 
 # Specify where to redirect after successful sign-up
 ACCOUNT_SIGNUP_REDIRECT_URL = "/profile/"  # Redirect to profile page after signup
@@ -1649,9 +1644,6 @@ if AZURITE_MODE:
         "crush_private": {
             "BACKEND": "crush_lu.storage.CrushProfilePhotoStorage",
         },
-        "entreprinder_media": {
-            "BACKEND": "entreprinder.storage.EntreprinderMediaStorage",
-        },
         "powerup_media": {
             "BACKEND": "power_up.storage.PowerUpMediaStorage",
         },
@@ -1748,9 +1740,6 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "crush_private": {
-            "BACKEND": "django.core.files.storage.FileSystemStorage",
-        },
-        "entreprinder_media": {
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "powerup_media": {

@@ -54,14 +54,6 @@ ADMIN_PLATFORMS = [
         "description": "Dating platform coach panel",
     },
     {
-        "name": "Entreprinder",
-        "icon": "",
-        "domain": "entreprinder.lu",
-        "path": "/entreprinder-admin/",
-        "key": "entreprinder",
-        "description": "Business networking admin",
-    },
-    {
         "name": "Power-Up",
         "icon": "",
         "domain": "power-up.lu",
@@ -74,7 +66,6 @@ ADMIN_PLATFORMS = [
 # Development domain mappings - maps production domains to localhost paths
 DEV_DOMAIN_PATHS = {
     "crush.lu": "/crush-admin/",
-    "entreprinder.lu": "/entreprinder-admin/",
     "power-up.lu": "/power-admin/",
 }
 
@@ -93,8 +84,6 @@ def _get_current_platform_key(request):
     # Order matters: check specific paths before generic /admin/
     if "/crush-admin/" in path:
         return "crush"
-    if "/entreprinder-admin/" in path:
-        return "entreprinder"
     if "/power-admin/" in path:
         return "power_up"
 

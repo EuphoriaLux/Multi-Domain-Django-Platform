@@ -59,7 +59,7 @@ ALLOWED_HOSTS = []
 if "WEBSITE_HOSTNAME" in os.environ:
     ALLOWED_HOSTS.append(os.environ["WEBSITE_HOSTNAME"])
 # Slot hosts must be configured explicitly; other Azure tenants are untrusted.
-# Add custom domains (crush.lu, entreprinder.lu, vinsdelux.com, etc.)
+# Add custom domains (crush.lu, power-up.lu, arborist.lu, etc.)
 ALLOWED_HOSTS += CUSTOM_DOMAINS
 # Add any additional hosts from environment
 ALLOWED_HOSTS += [
@@ -146,8 +146,8 @@ MIDDLEWARE.insert(
 )
 
 # Set default URL configuration; this will be overridden by our middleware as needed.
-# Using entreprinder as default to match middleware fallback behavior
-ROOT_URLCONF = "azureproject.urls_entreprinder"
+# crush.lu, matching PRODUCTION_DEFAULT (the middleware fallback)
+ROOT_URLCONF = "azureproject.urls_crush"
 
 STATIC_URL = "/static/"
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
@@ -175,9 +175,6 @@ STORAGES = {
     },
     "crush_private": {
         "BACKEND": "crush_lu.storage.CrushProfilePhotoStorage",
-    },
-    "entreprinder_media": {
-        "BACKEND": "entreprinder.storage.EntreprinderMediaStorage",
     },
     "powerup_media": {
         "BACKEND": "power_up.storage.PowerUpMediaStorage",
@@ -448,11 +445,11 @@ CSRF_COOKIE_HTTPONLY = True
 
 # Multi-domain cookie configuration
 # ============================================================================
-# IMPORTANT: For multi-domain apps serving crush.lu, entreprinder.lu, vinsdelux.com,
+# IMPORTANT: For multi-domain apps serving crush.lu, power-up.lu, arborist.lu,
 # we must NOT set a fixed SESSION_COOKIE_DOMAIN or CSRF_COOKIE_DOMAIN.
 #
 # Setting a fixed domain (e.g., '.crush.lu') would make cookies ONLY work for
-# that domain, breaking auth on other domains like entreprinder.lu.
+# that domain, breaking auth on other domains like power-up.lu.
 #
 # By leaving these unset, Django uses the default behavior:
 # - Cookie domain matches the request host
