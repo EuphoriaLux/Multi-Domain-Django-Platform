@@ -154,7 +154,6 @@ class EmailVerificationRedirectAdapterTests(TestCase):
             "entreprinder.lu",
             "power-up.lu",
             "delegations.lu",
-            "vinsdelux.com",
             "arborist.lu",
         ):
             with self.subTest(host=host), translation.override("de"):
@@ -313,7 +312,7 @@ class AllauthLoginPageEveryHostTests(TestCase):
                 self.assertLess(response.status_code, 500)
 
     def test_other_domains_get_the_neutral_login_page(self):
-        for host in ("arborist.lu", "vinsdelux.com"):
+        for host in ("arborist.lu",):
             with self.subTest(host=host):
                 response = Client(HTTP_HOST=host).get(
                     "/accounts/login/?next=/dashboard/"
@@ -461,7 +460,6 @@ class AllauthPasswordResetPagesEveryHostTests(TestCase):
     def test_other_hosts_get_the_neutral_pages(self):
         hosts = (
             "arborist.lu",
-            "vinsdelux.com",
             "entreprinder.lu",
             "powerup.lu",
             "portal.powerup.lu",
@@ -608,7 +606,6 @@ class AllauthSignedInPagesEveryHostTests(TestCase):
                 "/accounts/logout/": "account/logout_delegation.html",
             },
             "arborist.lu": self.NEUTRAL,
-            "vinsdelux.com": self.NEUTRAL,
             "power-up.lu": self.NEUTRAL,
             "powerup.lu": self.NEUTRAL,
             "portal.powerup.lu": self.NEUTRAL,

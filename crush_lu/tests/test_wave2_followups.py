@@ -68,8 +68,7 @@ def test_setup_cookie_groups_registers_real_ga4_property_cookies(monkeypatch):
     monkeypatch.setenv("GA4_CRUSH_LU", "G-ABC123XYZ")
     monkeypatch.setenv("GA4_POWERUP", " g-POWER42 ")
     monkeypatch.setenv("GA4_ARBORIST", "G-ABC123XYZ")  # shared property
-    monkeypatch.setenv("GA4_DELEGATIONS", "")
-    monkeypatch.setenv("GA4_VINSDELUX", "not a measurement id")
+    monkeypatch.setenv("GA4_DELEGATIONS", "not a measurement id")
 
     _run_setup_cookie_groups()
     names = _analytics_cookie_names()

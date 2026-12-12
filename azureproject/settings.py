@@ -298,9 +298,7 @@ CSRF_TRUSTED_ORIGINS += [
     "http://crush.localhost:8000",
     "http://power-up.localhost:8000",
     "http://powerup.localhost:8000",
-    "http://vinsdelux.localhost:8000",
     "http://entreprinder.localhost:8000",
-    "http://tableau.localhost:8000",
     "http://delegation.localhost:8000",
     "http://portal.localhost:8000",
 ]
@@ -322,7 +320,6 @@ INSTALLED_APPS = [
     "core",  # Shared templates (cookie_banner, etc.) across all domains
     "crush_lu",  # Must be before entreprinder for account/ template override on crush.lu
     "delegations",
-    "vinsdelux",
     "entreprinder",  # Includes merged: matching, finops, vibe_coding
     "power_up",  # Corporate/investor site for power-up.lu
     "power_up.finops",  # FinOps Hub - Azure cost analytics (submodule)
@@ -330,7 +327,6 @@ INSTALLED_APPS = [
     "power_up.onboarding",  # Onboarding - Customer onboarding email builder (submodule)
     "power_up.atmos",  # Atmos - QR bar ordering prototype (submodule)
     "power_up.restophone",  # Restophone - Table-to-table WebRTC phones (submodule)
-    "tableau",  # AI Art e-commerce site for tableau.lu
     "arborist",  # Tree care informational site for arborist.lu
     "hub",  # JSON API for hub.crush.lu SPA (served on api.crush.lu)
     # Allauth apps
@@ -1052,7 +1048,6 @@ DEFAULT_FROM_EMAIL = os.getenv(
 # Domain-specific email configurations
 # Crush.lu uses Microsoft Graph API (SMTP disabled by M365)
 #   Set CRUSH_GRAPH_TENANT_ID, CRUSH_GRAPH_CLIENT_ID, CRUSH_GRAPH_CLIENT_SECRET
-# VinsDelux can use VINSDELUX_EMAIL_* variables for custom configuration
 # See azureproject/email_utils.py for implementation
 
 # ============================================================================

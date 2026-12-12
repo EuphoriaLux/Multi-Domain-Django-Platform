@@ -1,7 +1,7 @@
 # azureproject/email_utils.py
 """
 Domain-specific email configuration utilities.
-Supports sending emails from different domains (powerup.lu, crush.lu, vinsdelux.com)
+Supports sending emails from different domains (powerup.lu, crush.lu, arborist.lu)
 """
 
 import html
@@ -121,16 +121,6 @@ def _get_domain_email_configs():
             "GRAPH_CLIENT_SECRET": os.getenv("GRAPH_CLIENT_SECRET"),
             "DEFAULT_FROM_EMAIL": os.getenv(
                 "POWERUP_DEFAULT_FROM_EMAIL", "info@powerup.lu"
-            ),
-        },
-        "vinsdelux.com": {
-            "DOMAIN": "vinsdelux.com",
-            "USE_GRAPH_API": True,
-            "GRAPH_TENANT_ID": os.getenv("GRAPH_TENANT_ID"),
-            "GRAPH_CLIENT_ID": os.getenv("GRAPH_CLIENT_ID"),
-            "GRAPH_CLIENT_SECRET": os.getenv("GRAPH_CLIENT_SECRET"),
-            "DEFAULT_FROM_EMAIL": os.getenv(
-                "VINSDELUX_DEFAULT_FROM_EMAIL", "info@vinsdelux.com"
             ),
         },
         "arborist.lu": {

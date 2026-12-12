@@ -182,7 +182,7 @@ class OtherSitesCookieSheetTests(TestCase):
         cache.clear()
 
     def test_other_sites_keep_the_plain_bottom_sheet(self):
-        response = Client(HTTP_HOST="vinsdelux.com").get("/", follow=True)
+        response = Client(HTTP_HOST="arborist.lu").get("/", follow=True)
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         start = html.index('id="cookie-consent-banner"')

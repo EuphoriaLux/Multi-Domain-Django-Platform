@@ -181,14 +181,14 @@ class CrushCookieBannerTests(TestCase):
 
 
 class OtherSiteCookieBannerTests(TestCase):
-    """vinsdelux.com stands in for the four non-crush includes."""
+    """arborist.lu stands in for the non-crush includes."""
 
     def setUp(self):
         cache.clear()
-        self.client = Client(HTTP_HOST="vinsdelux.com")
+        self.client = Client(HTTP_HOST="arborist.lu")
 
     def _get(self, **extra):
-        response = self.client.get("/", **extra)
+        response = self.client.get("/", follow=True, **extra)
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
@@ -1569,7 +1569,6 @@ class CookieSettingsTriggerTests(TestCase):
         # behind it extend the base that carries the link.
         for host, path in (
             ("crush.lu", "/en/"),
-            ("vinsdelux.com", "/"),
             ("entreprinder.lu", "/"),
             ("arborist.lu", "/"),
         ):
