@@ -130,7 +130,7 @@ class LuxidVerifierCardTests(_Base):
         self.client.force_login(user)
         response = self._get("/en/dashboard/")
         self.assertIsNone(response.context["verifier"])
-        self.assertContains(response, "Verified with LuxID")
+        self.assertContains(response, "Identity verified")
         self.assertNotContains(response, "Your digital verifier")
 
 
