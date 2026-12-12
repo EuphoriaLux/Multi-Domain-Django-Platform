@@ -4,8 +4,6 @@
 {% include "socialaccount/signup_crush.html" %}
 {% elif 'powerup.lu' in request.get_host or 'azurewebsites.net' in request.get_host %}
 {% include "socialaccount/signup_powerup.html" %}
-{% elif 'vinsdelux.com' in request.get_host %}
-{% include "socialaccount/signup_powerup.html" %}
 {% else %}
 {# Default fallback to PowerUP template #}
 {% include "socialaccount/signup_powerup.html" %}

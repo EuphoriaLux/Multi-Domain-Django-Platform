@@ -141,14 +141,6 @@ class SignupAllowlistTest(TestCase):
                     self.account_adapter.is_open_for_signup(self._request(host))
                 )
 
-    def test_social_signup_stays_open_for_delegations(self):
-        """delegations.lu has no signup form but onboards via Microsoft OAuth."""
-        self.assertTrue(
-            self.social_adapter.is_open_for_signup(
-                self._request("delegations.lu"), sociallogin=None
-            )
-        )
-
     def test_social_signup_closed_on_unmaintained_domains(self):
         for host in ("entreprinder.lu", "vinsdelux.com", "power-up.lu"):
             with self.subTest(host=host):

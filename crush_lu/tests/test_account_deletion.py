@@ -671,21 +671,32 @@ class AccountErasureCompletenessTests(TestCase):
         self.assertEqual((gift.recipient_name, gift.recipient_email), ("", ""))
 
     @patch("crush_lu.storage.delete_user_storage", return_value=(True, 0))
-    def test_other_app_files_are_deleted_from_their_storage(self, _s):
-        from django.core.files.base import ContentFile
-        from django.core.files.storage import InMemoryStorage
+    def test_leftover_tables_of_moved_apps_are_purged(self, _s):
+        """delegations moved to power-up-platform; its tables can outlive it."""
+        from django.db import connection
 
         from crush_lu.views import delete_full_account
-        from delegations.models import DelegationProfile
 
-        storage = InMemoryStorage()
-        name = storage.save("delegations/me.jpg", ContentFile(b"img"))
-        DelegationProfile.objects.create(user=self.user, profile_photo=name)
-        field = DelegationProfile._meta.get_field("profile_photo")
-        with patch.object(field, "storage", storage):
-            delete_full_account(self.user)
-        self.assertFalse(storage.exists(name))
-        self.assertFalse(DelegationProfile.objects.filter(user=self.user).exists())
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE TABLE delegations_delegationprofile "
+                "(id integer PRIMARY KEY, user_id integer)"
+            )
+            cursor.execute(
+                "CREATE TABLE delegations_accesslog "
+                "(id integer PRIMARY KEY, profile_id integer)"
+            )
+            cursor.execute(
+                "INSERT INTO delegations_delegationprofile VALUES (7, %s), (8, %s)",
+                [self.user.pk, self.other.pk],
+            )
+            cursor.execute("INSERT INTO delegations_accesslog VALUES (1, 7), (2, 8)")
+        delete_full_account(self.user)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM delegations_delegationprofile")
+            self.assertEqual(cursor.fetchall(), [(8,)])
+            cursor.execute("SELECT id FROM delegations_accesslog")
+            self.assertEqual(cursor.fetchall(), [(2,)])
 
     @patch("crush_lu.storage.delete_user_storage", return_value=(True, 0))
     def test_consent_is_revoked_before_anything_is_purged(self, _s):

@@ -492,7 +492,6 @@ def list_user_storage_folders():
 DOMAIN_PREFIXES = {
     "crush_lu": "",
     "powerup": "",
-    "vinsdelux": "",
     "shared": "",
 }
 
@@ -534,20 +533,6 @@ def _make_upload_path(domain: str, subfolder: str = ""):
     """
     prefix = DOMAIN_PREFIXES.get(domain, domain)
     return partial(_domain_upload_path, prefix, subfolder)
-
-
-def vinsdelux_upload_path(subfolder: str = ""):
-    """
-    Create upload path for VinsDelux assets.
-
-    Examples:
-        upload_to=vinsdelux_upload_path('producers/logos')
-        -> producers/logos/{uuid}.{ext}
-
-        upload_to=vinsdelux_upload_path('products/gallery')
-        -> products/gallery/{uuid}.{ext}
-    """
-    return _make_upload_path("vinsdelux", subfolder)
 
 
 def crush_upload_path(subfolder: str = ""):

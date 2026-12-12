@@ -57,7 +57,7 @@ class Command(RunserverCommand):
         )
         self.stdout.write(
             "  Edit azureproject/domains.py and set:\n"
-            "  DEV_DEFAULT = 'vinsdelux.com'  # or any other domain\n"
+            "  DEV_DEFAULT = 'power-up.lu'  # or any other domain\n"
         )
 
         self.stdout.write(self.style.SUCCESS(f"\n{'='*70}\n"))
