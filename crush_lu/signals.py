@@ -2481,6 +2481,9 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
     LuxID provides standard OIDC claims (Annex C6 of CIAM Agreement):
     - given_name, family_name, email (mapped in adapter populate_user)
     - birthdate, gender, phone_number, locale (mapped here to CrushProfile)
+
+    Birthdate and gender are locked once the profile is approved, as they are
+    for the member: from then on LuxID only fills one that is still empty.
     """
     # Diagnostic — see what provider id allauth actually stores on the
     # SocialAccount for this login. For generic OpenID Connect providers
@@ -2660,12 +2663,29 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                 profile = CrushProfile.objects.get(user=_sl_user)
                 updated_fields = []
 
+                # Gender and date of birth are locked once the profile is
+                # approved: CrushProfileForm and the wizard's step 1 endpoint
+                # refuse a change then. LuxID's values are the member's own
+                # entries in their LuxID account, so a sign-in must not be
+                # the way around that lock. It used to overwrite both on
+                # every login: a member approved with one age or gender came
+                # back with another, and a wrong LuxID date (production holds
+                # some that make a member 0 years old) replaced the right one
+                # on the profile, also after an administrator corrected it. A
+                # value that was never set is still filled in; one that is
+                # wrong is corrected in crush-admin. The age rule is not
+                # affected: it reads LuxID's own date
+                # (``services.profile_verification.luxid_birth_date``).
+                dob_locked = bool(profile.is_approved and profile.date_of_birth)
+                gender_locked = bool(profile.is_approved and profile.gender)
+
                 # Map birthdate (OIDC format: YYYY-MM-DD)
                 # For the dedicated 'luxid' provider, treat as authoritative
-                # and overwrite any existing value. For the generic
-                # 'openid_connect' fallback, only fill if empty — that path
-                # matches any OIDC app, so we stay conservative in case a
-                # second OIDC provider is ever configured on crush.lu.
+                # and overwrite any existing value until the profile is
+                # approved. For the generic 'openid_connect' fallback, only
+                # fill if empty — that path matches any OIDC app, so we stay
+                # conservative in case a second OIDC provider is ever
+                # configured on crush.lu.
                 birthdate = _claims.get("birthdate")
                 if birthdate and (_prov == "luxid" or not profile.date_of_birth):
                     try:
@@ -2678,9 +2698,18 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                         # feeds the post_save fan-out, dragged the Outlook
                         # Graph sync onto the request thread behind it.
                         if profile.date_of_birth != parsed_dob:
-                            profile.date_of_birth = parsed_dob
-                            updated_fields.append("date_of_birth")
-                            _warn_if_luxid_minor(profile, parsed_dob)
+                            if dob_locked:
+                                logger.warning(
+                                    "[LUXID] Date of birth differs from the "
+                                    "approved profile pk=%s (user pk=%s): "
+                                    "kept the profile's",
+                                    profile.pk,
+                                    profile.user_id,
+                                )
+                            else:
+                                profile.date_of_birth = parsed_dob
+                                updated_fields.append("date_of_birth")
+                                _warn_if_luxid_minor(profile, parsed_dob)
                     except (ValueError, TypeError):
                         logger.warning("Invalid birthdate format from LuxID")
 
@@ -2696,8 +2725,17 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                         and (_prov == "luxid" or not profile.gender)
                         and profile.gender != mapped
                     ):
-                        profile.gender = mapped
-                        updated_fields.append("gender")
+                        if gender_locked:
+                            logger.warning(
+                                "[LUXID] Gender differs from the approved "
+                                "profile pk=%s (user pk=%s): kept the "
+                                "profile's",
+                                profile.pk,
+                                profile.user_id,
+                            )
+                        else:
+                            profile.gender = mapped
+                            updated_fields.append("gender")
 
                 # Map phone_number. LuxID only releases verified numbers
                 # (POST Luxembourg confirmed `phone_number_verified` is
