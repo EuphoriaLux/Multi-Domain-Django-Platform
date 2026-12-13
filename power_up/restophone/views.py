@@ -19,7 +19,7 @@ from .models import RestophoneTable, RestophoneVenue
 
 @require_GET
 def table_kiosk(request, device_token: str):
-    """Render the Crush.lu-branded table kiosk screen for one table tablet."""
+    """Render the table kiosk screen for one table tablet, in the venue's theme."""
     table = get_object_or_404(
         RestophoneTable.objects.select_related("venue"),
         device_token=device_token,
@@ -37,7 +37,10 @@ def table_kiosk(request, device_token: str):
             kwargs={"device_token": table.device_token},
         ),
         "icebreakers": venue.icebreaker_list(),
-        "initialSnapshot": serialize_venue_snapshot(venue.id, include_host_details=False),
+        "strings": venue.kiosk_strings(),
+        "initialSnapshot": serialize_venue_snapshot(
+            venue.id, include_host_details=False
+        ),
     }
     response = render(
         request,
@@ -45,6 +48,7 @@ def table_kiosk(request, device_token: str):
         {
             "table": table,
             "venue": venue,
+            "t": config["strings"],
             "config": config,
         },
     )
@@ -84,7 +88,9 @@ def host_console(request, venue_slug: str):
     config = {
         "venueSlug": venue.slug,
         "wsPath": f"/ws/restophone/host/{venue.slug}/",
-        "initialSnapshot": serialize_venue_snapshot(venue.id, include_host_details=True),
+        "initialSnapshot": serialize_venue_snapshot(
+            venue.id, include_host_details=True
+        ),
     }
     return render(
         request,

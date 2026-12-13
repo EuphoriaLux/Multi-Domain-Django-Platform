@@ -1,26 +1,30 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ venue.language }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{{ venue.effective_title }} · Restophone — {{ table.label }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  {% if venue.branding == "mamashelter" %}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Caveat:wght@600;700&display=swap" />
+  {% else %}
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..700&display=swap" />
-  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}?v=4" />
+  {% endif %}
+  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}?v=5" />
 </head>
 <body class="brand-{{ venue.branding }}">
   <!-- Native modal dialogs (top layer, accessible, scroll-contained) -->
   <dialog id="ringDialog" class="call-dialog" closedby="none" aria-labelledby="ringTitle">
     <div class="dialog-body">
       <div class="ring-emblem" aria-hidden="true">☎</div>
-      <p class="dialog-eyebrow" id="ringEyebrow">Incoming Call</p>
+      <p class="dialog-eyebrow" id="ringEyebrow">{{ t.incoming_call }}</p>
       <h1 id="ringTitle">Table</h1>
-      <p id="ringSub" class="dialog-sub">Pick up the red handset &amp; press the button</p>
+      <p id="ringSub" class="dialog-sub">{{ t.ring_sub_handset }}</p>
       <div class="dialog-actions">
-        <button id="answerBtn" type="button" class="btn-answer" autofocus>Answer Call</button>
-        <button id="declineBtn" type="button" class="btn-decline">Not Now</button>
+        <button id="answerBtn" type="button" class="btn-answer" autofocus>{{ t.answer }}</button>
+        <button id="declineBtn" type="button" class="btn-decline">{{ t.not_now }}</button>
       </div>
     </div>
   </dialog>
@@ -30,25 +34,25 @@
       <div class="voice-wave" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span>
       </div>
-      <p class="dialog-eyebrow">Connected</p>
+      <p class="dialog-eyebrow">{{ t.connected }}</p>
       <h1 id="activeTitle">Table</h1>
-      <p id="activeSub" class="dialog-sub">Speak into the red handset</p>
+      <p id="activeSub" class="dialog-sub">{{ t.speak_into_handset }}</p>
       <div id="callTimer" class="call-timer">00:00</div>
-      <p class="dialog-hint">Press the handset button or tap below to hang up</p>
+      <p class="dialog-hint">{{ t.hangup_hint }}</p>
       <div class="dialog-actions">
-        <button id="hangupBtn" type="button" class="btn-hangup">Hang Up</button>
+        <button id="hangupBtn" type="button" class="btn-hangup">{{ t.hang_up }}</button>
       </div>
     </div>
   </dialog>
 
   <dialog id="icebreakerDialog" class="sheet-dialog" closedby="any" aria-labelledby="icebreakerHeading">
     <div class="dialog-body">
-      <p class="dialog-eyebrow">Send a Spark</p>
-      <h1 id="icebreakerHeading">Break the Ice</h1>
-      <p id="icebreakerTargetLabel" class="dialog-sub">Pick a prompt</p>
+      <p class="dialog-eyebrow">{{ t.spark_eyebrow }}</p>
+      <h1 id="icebreakerHeading">{{ t.spark_heading }}</h1>
+      <p id="icebreakerTargetLabel" class="dialog-sub">{{ t.spark_pick }}</p>
       <div id="icebreakerChoices" class="icebreaker-list"></div>
       <div class="dialog-actions">
-        <button id="icebreakerCloseBtn" type="button" class="secondary" autofocus>Cancel</button>
+        <button id="icebreakerCloseBtn" type="button" class="secondary" autofocus>{{ t.cancel }}</button>
       </div>
     </div>
   </dialog>
@@ -66,43 +70,50 @@
             width="44"
             height="44"
           />
+        {% elif venue.branding == "mamashelter" %}
+          <div class="brand-mark mama-mark" aria-hidden="true">☎</div>
         {% else %}
           <div class="brand-mark" aria-hidden="true">☎</div>
         {% endif %}
         <div class="brand-copy">
-          <div class="brand-title">{{ venue.effective_title }} · Restophone</div>
-          <div class="brand-sub">{{ venue.name }}</div>
+          {% if venue.branding == "mamashelter" %}
+            <div class="brand-title mama-wordmark">Mama Shelter <span class="mama-x">×</span> <span class="mama-crush">Crush.lu</span></div>
+            <div class="brand-sub">Restophone · {{ venue.name }}</div>
+          {% else %}
+            <div class="brand-title">{{ venue.effective_title }} · Restophone</div>
+            <div class="brand-sub">{{ venue.name }}</div>
+          {% endif %}
         </div>
       </div>
 
       <div class="top-actions">
-        <span id="wsPill" class="pill is-calm">Connecting...</span>
-        <span id="handsetPill" class="pill is-calm">Checking handset...</span>
-        <button id="dndBtn" type="button" class="secondary sm">Quiet Mode: OFF</button>
-        <button id="safetyBtn" type="button" class="secondary sm">Host Help</button>
+        <span id="wsPill" class="pill is-calm">{{ t.connecting }}</span>
+        <span id="handsetPill" class="pill is-calm">{{ t.checking_handset }}</span>
+        <button id="dndBtn" type="button" class="secondary sm">{{ t.quiet_off }}</button>
+        <button id="safetyBtn" type="button" class="secondary sm">{{ t.host_help }}</button>
       </div>
     </header>
 
     <section class="card hero-table">
       <div class="hero-main">
-        <span class="hero-eyebrow">You are seated at</span>
+        <span class="hero-eyebrow">{{ t.seated_at }}</span>
         <h1 class="hero-label">{{ table.label }}</h1>
-        <p class="hero-subtitle">{{ venue.subtitle }}</p>
+        <p class="hero-subtitle">{{ venue.effective_subtitle }}</p>
       </div>
       <div class="hero-meta">
-        <span id="roomSummary" class="room-summary">Connecting to the room...</span>
+        <span id="roomSummary" class="room-summary">{{ t.connecting_room }}</span>
       </div>
     </section>
 
     <div id="pausedBanner" class="banner paused hidden">
-      Calls are paused right now for a host announcement.
+      {{ t.paused_banner }}
     </div>
     <div id="venueBanner" class="banner hidden"></div>
 
     <section class="card room-section">
       <div class="room-header">
-        <h2 class="section-title">Tables in the Room</h2>
-        <span class="room-tip">Lift the red handset or tap Ring Table to say hi</span>
+        <h2 class="section-title">{{ t.room_title }}</h2>
+        <span class="room-tip">{{ t.room_tip }}</span>
       </div>
       <div id="tableGrid" class="table-grid"></div>
     </section>
@@ -110,6 +121,6 @@
 
   <audio id="remoteAudio" autoplay playsinline></audio>
   {{ config|json_script:"restophone-config" }}
-  <script src="{% static 'restophone/kiosk.js' %}?v=3" defer></script>
+  <script src="{% static 'restophone/kiosk.js' %}?v=4" defer></script>
 </body>
 </html>

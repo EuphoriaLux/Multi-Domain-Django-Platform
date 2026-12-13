@@ -17,13 +17,20 @@ from .models import (
 class RestophoneTableInline(admin.TabularInline):
     model = RestophoneTable
     extra = 1
-    fields = ("number", "label", "is_active", "dnd_enabled", "is_blocked", "device_token")
+    fields = (
+        "number",
+        "label",
+        "is_active",
+        "dnd_enabled",
+        "is_blocked",
+        "device_token",
+    )
     readonly_fields = ("device_token",)
 
 
 class RestophoneVenueAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "branding", "is_live", "updated_at")
-    list_filter = ("branding", "is_live")
+    list_display = ("name", "slug", "branding", "language", "is_live", "updated_at")
+    list_filter = ("branding", "language", "is_live")
     prepopulated_fields = {"slug": ("name",)}
     inlines = [RestophoneTableInline]
 
@@ -82,7 +89,14 @@ class RestophoneCallAdmin(admin.ModelAdmin):
 
 
 class RestophoneAlertAdmin(admin.ModelAdmin):
-    list_display = ("venue", "from_table", "reported_table", "note", "resolved", "created_at")
+    list_display = (
+        "venue",
+        "from_table",
+        "reported_table",
+        "note",
+        "resolved",
+        "created_at",
+    )
     list_filter = ("venue", "resolved")
     readonly_fields = ("created_at",)
 

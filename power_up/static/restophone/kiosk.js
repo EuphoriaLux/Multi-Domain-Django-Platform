@@ -4,6 +4,18 @@
   const cfgEl = document.getElementById("restophone-config");
   if (!cfgEl) return;
   const CFG = JSON.parse(cfgEl.textContent);
+  const STRINGS = CFG.strings || {};
+
+  // Tablet copy comes from the venue (language + theme); fall back to the key.
+  function T(key, vars) {
+    let text = key in STRINGS ? STRINGS[key] : key;
+    if (vars) {
+      Object.keys(vars).forEach((name) => {
+        text = text.split(`{${name}}`).join(String(vars[name]));
+      });
+    }
+    return text;
+  }
 
   const tableGrid = document.getElementById("tableGrid");
   const roomSummary = document.getElementById("roomSummary");
@@ -145,15 +157,15 @@
   }
 
   function startRingUi(fromLabel, isIncoming) {
-    ringEyebrow.textContent = isIncoming ? "Incoming Call" : "Ringing";
+    ringEyebrow.textContent = isIncoming ? T("incoming_call") : T("ringing");
     ringTitle.textContent = fromLabel;
     ringSub.textContent = isIncoming
       ? (hasNativeBridge()
-        ? "Pick up the red handset & press the button, or tap Answer"
-        : "Tap Answer Call to connect")
-      : `Waiting for ${fromLabel} to pick up...`;
+        ? T("ring_sub_handset")
+        : T("ring_sub_browser"))
+      : T("waiting_for", { label: fromLabel });
     answerBtn.classList.toggle("hidden", !isIncoming);
-    declineBtn.textContent = isIncoming ? "Not Now" : "Cancel Call";
+    declineBtn.textContent = isIncoming ? T("not_now") : T("cancel_call");
     openModal(ringDialog);
 
     if (isIncoming) {
@@ -271,10 +283,10 @@
     pc.onconnectionstatechange = () => {
       if (!pc) return;
       if (pc.connectionState === "connected") {
-        activeSub.textContent = "Live audio connected — speak into the handset";
+        activeSub.textContent = T("audio_live");
         startTimer();
       } else if (pc.connectionState === "failed") {
-        showToast("Audio connection failed — ending call");
+        showToast(T("audio_failed"));
         hangupCall();
       }
     };
@@ -301,7 +313,7 @@
       }
       sendWs({ action: "call", target_table_id: targetId });
     } catch (e) {
-      showToast("Microphone permission required to place calls");
+      showToast(T("mic_required"));
     }
   }
 
@@ -310,13 +322,13 @@
     stopRingUi();
     phase = "active";
     activeTitle.textContent = peerLabel;
-    activeSub.textContent = "Connecting audio...";
+    activeSub.textContent = T("connecting_audio");
     openModal(activeDialog);
     try {
       await ensurePeerConnection();
       sendWs({ action: "answer", call_id: activeCallId });
     } catch (e) {
-      showToast("Microphone error: " + e.message);
+      showToast(T("mic_error", { message: e.message }));
       hangupCall();
     }
   }
@@ -332,7 +344,7 @@
 
   function openIcebreakerPicker(targetId, targetLabel) {
     icebreakerTargetId = targetId;
-    icebreakerTargetLabel.textContent = `Send a conversation starter to ${targetLabel}`;
+    icebreakerTargetLabel.textContent = T("spark_to", { label: targetLabel });
     icebreakerChoices.innerHTML = "";
     (CFG.icebreakers || []).forEach((prompt, idx) => {
       const btn = document.createElement("button");
@@ -379,12 +391,12 @@
 
   function statusBadge(status) {
     const map = {
-      available: { cls: "ok", label: "Ready to Talk" },
-      ringing: { cls: "warn", label: "Ringing" },
-      in_call: { cls: "warn", label: "On a Call" },
-      dnd: { cls: "warn", label: "Quiet Mode" },
-      blocked: { cls: "bad", label: "Unavailable" },
-      offline: { cls: "is-offline", label: "Offline" },
+      available: { cls: "ok", label: T("status_available") },
+      ringing: { cls: "warn", label: T("status_ringing") },
+      in_call: { cls: "warn", label: T("status_in_call") },
+      dnd: { cls: "warn", label: T("status_dnd") },
+      blocked: { cls: "bad", label: T("status_blocked") },
+      offline: { cls: "is-offline", label: T("status_offline") },
     };
     return map[status] || { cls: "bad", label: status };
   }
@@ -411,11 +423,14 @@
 
     const availableCount = otherTables.filter((t) => t.status === "available").length;
     if (venue.is_live === false) {
-      roomSummary.textContent = "Calls paused by host";
+      roomSummary.textContent = T("room_paused");
     } else if (availableCount === 1) {
-      roomSummary.textContent = `1 table ready to talk · ${otherTables.length} others in room`;
+      roomSummary.textContent = T("room_one", { total: otherTables.length });
     } else {
-      roomSummary.textContent = `${availableCount} tables ready to talk · ${otherTables.length} others in room`;
+      roomSummary.textContent = T("room_many", {
+        count: availableCount,
+        total: otherTables.length,
+      });
     }
 
     pausedBanner.classList.toggle("hidden", venue.is_live !== false);
@@ -428,7 +443,7 @@
 
     const me = allTables.find((t) => t.id === CFG.tableId);
     if (me) {
-      dndBtn.textContent = me.dnd_enabled ? "Quiet Mode: ON" : "Quiet Mode: OFF";
+      dndBtn.textContent = me.dnd_enabled ? T("quiet_on") : T("quiet_off");
       dndBtn.className = me.dnd_enabled ? "amber sm" : "secondary sm";
     }
 
@@ -471,7 +486,7 @@
       const callBtn = document.createElement("button");
       callBtn.type = "button";
       callBtn.appendChild(createIconSvg("phone"));
-      callBtn.appendChild(document.createTextNode("Ring Table"));
+      callBtn.appendChild(document.createTextNode(T("ring_table")));
       callBtn.disabled = venue.is_live === false || !isAvail || phase !== "idle";
       callBtn.addEventListener("click", () => callTable(t.id));
 
@@ -479,7 +494,7 @@
       iceBtn.type = "button";
       iceBtn.className = "secondary";
       iceBtn.appendChild(createIconSvg("chat"));
-      iceBtn.appendChild(document.createTextNode("Flirt"));
+      iceBtn.appendChild(document.createTextNode(T("flirt")));
       iceBtn.disabled = venue.is_live === false || isMuted;
       iceBtn.addEventListener("click", () => openIcebreakerPicker(t.id, t.label));
 
@@ -498,7 +513,7 @@
       return;
     }
     if (msg.type === "call_error") {
-      showToast(msg.message || "Call failed");
+      showToast(msg.message || T("call_failed"));
       if (phase === "outgoing") cleanupCall();
       return;
     }
@@ -524,7 +539,7 @@
       stopRingUi();
       phase = "active";
       activeTitle.textContent = peerLabel;
-      activeSub.textContent = "Negotiating audio...";
+      activeSub.textContent = T("negotiating_audio");
       openModal(activeDialog);
       try {
         const peer = await ensurePeerConnection();
@@ -537,7 +552,7 @@
           payload: offer,
         });
       } catch (e) {
-        showToast("WebRTC offer failed");
+        showToast(T("offer_failed"));
         hangupCall();
       }
       return;
@@ -573,11 +588,11 @@
     if (msg.type === "call_ended" && (!activeCallId || msg.call_id === activeCallId)) {
       cleanupCall();
       if (msg.reason === "terminated_by_host") {
-        showToast("Call ended by host");
+        showToast(T("ended_by_host"));
       } else if (msg.reason === "declined") {
-        showToast("Call declined");
+        showToast(T("call_declined"));
       } else {
-        showToast("Call ended");
+        showToast(T("call_ended"));
       }
       renderSnapshot();
       return;
@@ -587,22 +602,22 @@
       showToast(
         `💬 ${msg.from_table_label}: "${msg.prompt}"`,
         8000,
-        canCallBack ? `Call ${msg.from_table_label}` : null,
+        canCallBack ? T("call_back", { label: msg.from_table_label }) : null,
         canCallBack ? () => callTable(msg.from_table_id) : null
       );
       return;
     }
     if (msg.type === "icebreaker_sent") {
-      showToast(`Sent icebreaker to ${msg.to_table_label}`);
+      showToast(T("icebreaker_sent", { label: msg.to_table_label }));
       return;
     }
     if (msg.type === "alert_confirmed") {
-      showToast("Host notified — someone will come check in");
+      showToast(T("host_notified"));
       return;
     }
     if (msg.type === "host_ring_test") {
       if (phase === "idle") {
-        showToast("Host triggered a ring check");
+        showToast(T("ring_check"));
         if (hasNativeBridge()) {
           window.RestophoneDevice.startRing();
           setTimeout(() => {
@@ -636,10 +651,10 @@
   function updateHandsetBadge(connected, name) {
     if (connected) {
       handsetPill.className = "pill is-calm";
-      handsetPill.textContent = "Handset ready";
+      handsetPill.textContent = T("handset_ready");
     } else {
       handsetPill.className = "pill bad";
-      handsetPill.textContent = "Plug in red handset";
+      handsetPill.textContent = T("plug_handset");
     }
   }
 
@@ -650,7 +665,7 @@
 
     ws.onopen = () => {
       wsPill.className = "pill is-calm";
-      wsPill.textContent = "Room live";
+      wsPill.textContent = T("room_live");
       sendHeartbeat();
     };
 
@@ -662,7 +677,7 @@
 
     ws.onclose = () => {
       wsPill.className = "pill bad";
-      wsPill.textContent = "Reconnecting...";
+      wsPill.textContent = T("reconnecting");
       setTimeout(connectWs, 2500);
     };
   }
@@ -684,7 +699,7 @@
 
   dndBtn.addEventListener("click", () => sendWs({ action: "toggle_dnd" }));
   safetyBtn.addEventListener("click", () =>
-    sendWs({ action: "safety_alert", note: "Guest requested host assistance" })
+    sendWs({ action: "safety_alert", note: T("safety_note") })
   );
   answerBtn.addEventListener("click", answerCall);
   declineBtn.addEventListener("click", hangupCall);
