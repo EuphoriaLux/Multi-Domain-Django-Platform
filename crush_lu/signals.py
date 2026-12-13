@@ -1808,21 +1808,38 @@ def check_special_user_experience(sender, request, user, **kwargs):
             if special_experience.auto_approve_profile:
                 try:
                     profile = CrushProfile.objects.get(user=user)
-                    if not profile.is_approved:
-                        profile.is_approved = True
-                        profile.approved_at = timezone.now()
-                        profile.verification_status = "verified"
-                        if not profile.verification_method:
-                            profile.verification_method = "admin"
-                        profile.save()
-                        from crush_lu.services import funnel_events
+                    # The shared conditional claim, like every other
+                    # verification path: an unconditional save approved a
+                    # profile from any state, a rejected one included, on
+                    # the member's next login. A rejection is lifted only at
+                    # the door or by an administrator acting on that profile.
+                    from .services.profile_verification import (
+                        claim_profile_verification,
+                    )
 
-                        funnel_events.record_profile_verified(
-                            user.pk, profile.verification_method
-                        )
+                    if claim_profile_verification(
+                        profile,
+                        method=profile.verification_method or "admin",
+                        approved_at=timezone.now(),
+                        claim_from=("incomplete", "pending"),
+                    ):
                         logger.info(
                             f"Auto-approved profile for special user: {user.email}"
                         )
+                        # The claim is a QuerySet.update() and skips post_save:
+                        # re-run the contact sync the full save used to trigger.
+                        try:
+                            sync_profile_to_outlook(
+                                sender=CrushProfile,
+                                instance=profile,
+                                created=False,
+                                update_fields=None,
+                            )
+                        except Exception:
+                            logger.exception(
+                                "Outlook sync failed for auto-approved profile %s",
+                                profile.pk,
+                            )
                         # Award referral bonus points to referrer (if referred)
                         from .referrals import check_and_apply_profile_approved_reward
 
@@ -2332,6 +2349,29 @@ def _luxid_claims(extra_data):
     return merged if merged else extra_data
 
 
+def _warn_if_luxid_minor(profile, birth_date):
+    """Log a LuxID birth date under 18 at the moment it reaches a profile.
+
+    The date is stored as LuxID gives it: it is the evidence every
+    verification path then refuses on
+    (``services.profile_verification.is_underage``). Typed dates never get
+    this far, they are refused under 18 when they are entered.
+    """
+    today = timezone.now().date()
+    age = (
+        today.year
+        - birth_date.year
+        - ((today.month, today.day) < (birth_date.month, birth_date.day))
+    )
+    if age < 18:
+        logger.warning(
+            "[LUXID] Birth date under 18 stored for profile pk=%s (user pk=%s): "
+            "this member cannot be verified",
+            profile.pk,
+            profile.user_id,
+        )
+
+
 _LUXID_TRUSTED_PREFIXES = ("+352", "+33", "+32", "+49", "+351")
 
 
@@ -2352,20 +2392,24 @@ def _is_trusted_luxid_phone(phone):
 
 
 def _luxid_phone_available(phone, profile):
-    """Return True if ``phone`` can be written to ``profile`` without
-    violating the ``unique_non_empty_phone_number`` constraint.
+    """Return True if ``phone`` can be written to ``profile``.
 
     CrushProfile has a partial-unique index on phone_number, so we must
-    not assign a number another profile already owns. If we hit that
-    case, log a warning (two accounts sharing the same LuxID-verified
-    number is a data-integrity signal worth investigating) and skip
-    the phone fields so the rest of the profile still saves.
+    not assign a number another member has verified. If we hit that
+    case, log a warning (two accounts sharing the same verified number is
+    a data-integrity signal worth investigating) and skip the phone fields
+    so the rest of the profile still saves.
+
+    A number another profile only typed is not a clash: LuxID has just
+    proven whose it is, and the write takes it off the profile that never
+    proved it (``_luxid_release_unproven_phone``). It used to be skipped
+    too, which left the LuxID member without a phone number for good.
     """
     if not phone:
         return False
-    clash = (
-        CrushProfile.objects.filter(phone_number=phone).exclude(pk=profile.pk).exists()
-    )
+    from .services.phone_ownership import verified_elsewhere
+
+    clash = verified_elsewhere(phone, exclude_pk=profile.pk)
     if clash:
         logger.warning(
             "LuxID phone_number clash detected; skipping phone prefill for "
@@ -2378,6 +2422,15 @@ def _luxid_phone_available(phone, profile):
 
 
 _PHONE_FIELDS = frozenset(["phone_number", "phone_verified", "phone_verified_at"])
+
+
+def _luxid_release_unproven_phone(profile, updated_fields):
+    """Before a LuxID-verified number is written: take it off the profiles
+    that only typed it. Call inside the transaction of the write."""
+    if "phone_number" in updated_fields and profile.phone_verified:
+        from .services.phone_ownership import release_unproven_claims
+
+        release_unproven_claims(profile.phone_number, keep_pk=profile.pk)
 
 
 def _luxid_save_profile(profile, updated_fields):
@@ -2395,6 +2448,7 @@ def _luxid_save_profile(profile, updated_fields):
     """
     all_fields = frozenset(updated_fields)
     with transaction.atomic():
+        _luxid_release_unproven_phone(profile, all_fields)
         CrushProfile.objects.filter(pk=profile.pk).update(
             **{f: getattr(profile, f) for f in all_fields}
         )
@@ -2617,6 +2671,7 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                         if profile.date_of_birth != parsed_dob:
                             profile.date_of_birth = parsed_dob
                             updated_fields.append("date_of_birth")
+                            _warn_if_luxid_minor(profile, parsed_dob)
                     except (ValueError, TypeError):
                         logger.warning("Invalid birthdate format from LuxID")
 
@@ -2826,6 +2881,7 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
                         birthdate, "%Y-%m-%d"
                     ).date()
                     updated_fields.append("date_of_birth")
+                    _warn_if_luxid_minor(profile, profile.date_of_birth)
                 except (ValueError, TypeError):
                     pass
 
@@ -2862,7 +2918,9 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
                     updated_fields.append("preferred_language")
 
             if updated_fields:
-                profile.save(update_fields=updated_fields)
+                with transaction.atomic():
+                    _luxid_release_unproven_phone(profile, updated_fields)
+                    profile.save(update_fields=updated_fields)
 
             logger.info(
                 f"Created CrushProfile for LuxID user {instance.user.email} "
@@ -2886,6 +2944,7 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
                         birthdate, "%Y-%m-%d"
                     ).date()
                     updated_fields.append("date_of_birth")
+                    _warn_if_luxid_minor(profile, profile.date_of_birth)
                 except (ValueError, TypeError):
                     pass
 
@@ -3009,14 +3068,43 @@ def _execute_luxid_direct_verify(user, profile, submission, request):
     If a submission is passed (e.g. revision path), it is also approved.
     """
     now = timezone.now()
-    with transaction.atomic():
-        # Keep this local: signals are registered during AppConfig.ready(), so
-        # importing the service only when the handler runs avoids an app-load
-        # dependency cycle through the models package.
-        from .services.profile_verification import (
-            claim_profile_verification,
-            release_booked_screening_slots,
+    # Keep this local: signals are registered during AppConfig.ready(), so
+    # importing the service only when the handler runs avoids an app-load
+    # dependency cycle through the models package.
+    from .services.profile_verification import (
+        claim_profile_verification,
+        is_underage,
+        release_booked_screening_slots,
+    )
+
+    # LuxID is the one identity source that reports a birth date nobody
+    # typed, so it is the one that can report a minor. The date is written
+    # to the profile as it is; verifying on it skipped the 18+ rule every
+    # typed date has to pass.
+    if is_underage(profile):
+        logger.warning(
+            "[LUXID-VERIFY] Refused: a date of birth on file says under 18 "
+            "(profile pk=%s, user pk=%s)",
+            profile.pk,
+            user.pk,
         )
+        if request is not None:
+            try:
+                from django.utils.translation import gettext
+
+                messages.error(
+                    request,
+                    gettext(
+                        "Crush.lu is for adults only. Your date of birth shows "
+                        "that you are under 18, so your profile cannot be "
+                        "verified."
+                    ),
+                )
+            except Exception:
+                pass
+        return False
+
+    with transaction.atomic():
 
         # Conditional claim, matching the coach/check-in verification paths
         # through their shared service. An unconditional save here

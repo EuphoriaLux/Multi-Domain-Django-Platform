@@ -583,7 +583,9 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         self.assertEqual(fresh.count(), 1)
         self.assertEqual(fresh.first().coach_id, self.coach.id)
 
-    def test_rejected_profile_is_overturned_and_noted(self):
+    def test_rejected_profile_is_not_overturned_from_the_panel(self):
+        """A rejection is lifted at the door or by an administrator only
+        (Tom, 2026-12-13). The panel used to verify a rejected member."""
         from crush_lu.models import ProfileSubmission
 
         profile = self._profile("rejected@example.com", status="rejected")
@@ -592,14 +594,17 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         )
 
         self.client.force_login(self.coach_user)
-        with patch("crush_lu.views_coach._run_post_verification_side_effects"):
+        with patch(
+            "crush_lu.views_coach._run_post_verification_side_effects"
+        ) as side_effects:
             self._post(profile)
 
         profile.refresh_from_db()
-        self.assertEqual(profile.verification_status, "verified")
+        self.assertEqual(profile.verification_status, "rejected")
+        self.assertFalse(profile.is_approved)
         submission.refresh_from_db()
-        self.assertEqual(submission.status, "approved")
-        self.assertIn("rejection overturned", submission.coach_notes)
+        self.assertEqual(submission.status, "rejected")
+        side_effects.assert_not_called()
 
     def test_missing_confirmation_verifies_nobody(self):
         profile = self._profile("noconfirm@example.com")

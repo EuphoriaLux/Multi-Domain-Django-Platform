@@ -154,10 +154,14 @@ def video_channel_requests(coach):
             entitled_q(now=now), user_id=OuterRef("profile__user_id")
         )
     )
+    # The queryset form of `CrushProfile.premium_coach_lock`: a deactivated
+    # coach no longer keeps their Premium members from other coaches.
     qs = qs.annotate(_premium=has_premium).filter(
         Q(_premium=False)
         | Q(profile__assigned_coach__isnull=True)
         | Q(profile__assigned_coach=coach)
+        | Q(profile__assigned_coach__is_active=False)
+        | Q(profile__assigned_coach__user__is_active=False)
     )
     return [
         check

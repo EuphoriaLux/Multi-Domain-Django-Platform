@@ -670,6 +670,13 @@ def live_connect_chat(connection):
         # One of them left or paused Connect: the Connect chat would 404, so
         # the pair falls back to the chat on the connection page.
         return None
+    for member in (chat.participant_1, chat.participant_2):
+        profile = getattr(member, "crushprofile", None)
+        if profile is None or profile.verification_status != "verified":
+            # The Connect chat 404s for a member who is no longer verified
+            # (views_connect_chat._participants_available), and the
+            # connection page then closes the connection for both.
+            return None
     from crush_lu.services.event_lobby import hidden_encounter_user_ids
 
     if chat.participant_2_id in hidden_encounter_user_ids(chat.participant_1):

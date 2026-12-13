@@ -52,6 +52,10 @@ def _open_chats(user):
         participant_2__is_active=True,
         participant_1__crushprofile__is_active=True,
         participant_2__crushprofile__is_active=True,
+        # Same rule as views_connect_chat._participants_available: a chat
+        # needs both members verified.
+        participant_1__crushprofile__verification_status="verified",
+        participant_2__crushprofile__verification_status="verified",
         participant_1__crush_connect_membership__onboarded_at__isnull=False,
         participant_2__crush_connect_membership__onboarded_at__isnull=False,
     ).exclude(

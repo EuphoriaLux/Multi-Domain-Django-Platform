@@ -18,12 +18,16 @@
         <div>
             <div class="text-center">
 
-            {% if not submission %}
+            {% if not submission or claim_lapsed %}
             {# ═══════════════════════════════════════════════════════════════ #}
             {# DEFAULT STATE — profile complete, now get verified.            #}
             {# No pre-event coach review: verification happens in person at   #}
             {# an event or via LuxID. The two paths + Premium teaser are      #}
             {# rendered by _verification_options.html at the bottom.          #}
+            {# claim_lapsed: a coach took this member from the call queue and #}
+            {# is no longer on them (quiet for a week, three weeks passed, or #}
+            {# deactivated). The member never asked for that hold, so the     #}
+            {# page reads as if it had never happened.                        #}
             {# ═══════════════════════════════════════════════════════════════ #}
 
             {# One status line, then straight into the verification paths below. #}
@@ -59,14 +63,12 @@
 
             {% else %}
             {# ═══════════════════════════════════════════════════════════════ #}
-            {# PREMIUM COACH PATH — a ProfileSubmission only exists for the     #}
-            {# paid/Premium coach flow (or a revision re-submit). Free users    #}
-            {# verify via event/LuxID and never reach this branch (see the      #}
-            {# `not submission` block above). The states below branch on        #}
+            {# COACH PATH — a ProfileSubmission exists when the member asked    #}
+            {# for a coach call, when a coach took the member from the call     #}
+            {# queue (call_claim_coach, see the pending state below), or for a  #}
+            {# review in revision or recontact. The states below branch on      #}
             {# submission.status — which is the coach-review tracker, distinct   #}
-            {# from profile.verification_status that the *view* gates on. Keep   #}
-            {# this fenced as Premium so the two status systems don't read as    #}
-            {# the default flow.                                                 #}
+            {# from profile.verification_status that the *view* gates on.        #}
             {# ═══════════════════════════════════════════════════════════════ #}
                 {% if submission.status == 'pending' or submission.status == 'under_review' or submission.status == 'recontact_coach' or submission.is_paused %}
                 {# ═══════════════════════════════════════════════════════ #}
@@ -173,7 +175,26 @@
                     </div>
                     {% endif %}
 
-                    {% if luxid_connect_url %}
+                    {% if call_claim_coach %}
+                    {# ══════════════════════════════════════════════════════════ #}
+                    {# A COACH TOOK THIS MEMBER FOR A VERIFICATION CALL.          #}
+                    {# Since the call queue, a pending submission with a coach is #}
+                    {# that coach's hold on the member, taken before the call.    #}
+                    {# There is no review queue behind it, so no position and no  #}
+                    {# estimated wait: one line says who will call, and the ways  #}
+                    {# to get verified stay on offer below.                       #}
+                    {# ══════════════════════════════════════════════════════════ #}
+                    <div class="flex justify-center mb-4">
+                        <div class="w-14 h-14 md:w-20 md:h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                            {% include "shared/icons/phone.html" with class="w-8 h-8 md:w-10 md:h-10 text-white" %}
+                        </div>
+                    </div>
+                    <h1 data-status-line data-call-claim class="mt-4 mb-2 text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{% if call_claim_name %}{% blocktrans with coach=call_claim_name %}{{ coach }} will call you to verify your profile{% endblocktrans %}{% else %}{% trans "A Crush coach will call you to verify your profile" %}{% endif %}</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                        {% trans "Your Crush coach will get in touch by phone or message to arrange a short call." %}
+                    </p>
+
+                    {% elif luxid_connect_url %}
                     {# ══════════════════════════════════════════════════════════ #}
                     {# LUXID-FIRST LAYOUT — LuxID is the primary verification    #}
                     {# path. Coach review is shown as a secondary fallback below. #}
@@ -373,7 +394,7 @@
                         </div>
                     </div>
 
-                    {% endif %}{# end luxid_connect_url / coach-first split #}
+                    {% endif %}{# end call claim / luxid_connect_url / coach-first split #}
 
                     {# ── Section 4: Your Coach Card ── #}
                     {% if submission.coach %}
@@ -414,6 +435,23 @@
                             <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{{ submission.coach.bio }}</p>
                             {% endif %}
                         </div>
+                        {% if call_claim_coach %}
+                        {# The coach took this member from the call queue: only a Crush number is offered, #}
+                        {# never the coach's own phone or email (services.premium_coach_contact).          #}
+                        {% if call_claim_whatsapp %}
+                        <div class="px-5 py-3 border-t border-purple-100 dark:border-purple-800/30 bg-purple-50/50 dark:bg-purple-900/10">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">{% trans "Have a question? Reach out:" %}</p>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ call_claim_whatsapp.url }}" data-call-claim-whatsapp
+                                   target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white text-xs font-semibold transition-colors">
+                                    {% include "shared/icons/whatsapp.html" with class="w-3.5 h-3.5" %}
+                                    {% trans "WhatsApp" %}
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% else %}
                         <div class="px-5 py-3 border-t border-purple-100 dark:border-purple-800/30 bg-purple-50/50 dark:bg-purple-900/10">
                             <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">{% trans "Have a question? Reach out:" %}</p>
                             <div class="flex flex-wrap gap-2">
@@ -437,6 +475,7 @@
                                 </a>
                             </div>
                         </div>
+                        {% endif %}{# end call claim / review contact split #}
                     </div>
                     {% else %}
                     {# No coach yet #}
@@ -831,7 +870,7 @@
 
 {# The two ways to get verified (event / LuxID), then the Premium teaser below them #}
 {% include "crush_lu/partials/_verification_options.html" with luxid_connected=has_luxid_account collapse_luxid=luxid_unavailable %}
-{% if not submission %}
+{% if not submission or claim_lapsed %}
 <div class="flex justify-center px-4 pb-10">
     <a href="{% url 'crush_lu:create_profile' %}?edit=1" class="btn-crush-outline btn-sm inline-flex items-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>

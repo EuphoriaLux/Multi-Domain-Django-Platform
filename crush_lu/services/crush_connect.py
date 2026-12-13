@@ -26,7 +26,10 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q, QuerySet
 from django.utils import timezone
-from crush_lu.real_person_check_rules import COACH_ATTESTED_VERIFICATION_METHODS
+from crush_lu.real_person_check_rules import (
+    COACH_ATTESTED_VERIFICATION_METHODS,
+    COACH_CALL_VERIFICATION_METHOD,
+)
 from crush_lu.services.photo_publication import primary_photo_in_review
 
 if TYPE_CHECKING:
@@ -125,6 +128,12 @@ def filter_connect_identity_verified(qs: QuerySet) -> QuerySet:
     applies the same coach-provenance requirement. The narrowing excludes an
     admin/legacy-verified member whose only attendance was self-scanned; see
     ``test_self_scanned_attendance_alone_does_not_satisfy_the_identity_gate``.
+
+    A coach call is the third arm (owner decision, 2026-12-13): a member a
+    coach verified on a call may enter Connect and the Mix, so they may be
+    shown here too. It is not part of ``coach_attested_attendance_q``, because
+    nobody saw them: the Connect Week gate and the real-person check cohort
+    keep treating them as not yet seen by a coach.
     """
     return (
         annotate_connect_identity_arms(qs)
@@ -134,6 +143,7 @@ def filter_connect_identity_verified(qs: QuerySet) -> QuerySet:
         .filter(
             Q(_has_luxid_native=True)
             | Q(_has_luxid_oidc=True)
+            | Q(crushprofile__verification_method=COACH_CALL_VERIFICATION_METHOD)
             | coach_attested_attendance_q()
         )
     )
@@ -573,7 +583,8 @@ def filter_catalogue_eligible(qs, *, require_recent_login=True):
 def is_catalogue_eligible(user) -> bool:
     """
     Whether ``user`` currently qualifies for the candidate catalogue:
-    verified profile WITH a published photo + LuxID linked + onboarded (not
+    verified profile WITH a published photo + Connect identity gate (coach
+    call, LuxID or coach-attested attendance) + onboarded (not
     coach-excluded) + active within CONNECT_INACTIVITY_WINDOW_DAYS +
     photo not flagged or awaiting revision.
     """

@@ -68,15 +68,29 @@ def premium_coach_whatsapp(user) -> CoachWhatsAppLink | None:
 
     coach_name = (coach.user.first_name or "").strip() or _("your coach")
     member_name = (user.first_name or "").strip() or profile.display_name
+    names = {"coach": coach_name, "member": member_name}
+    return _crush_number_link(
+        coach,
+        coach_name,
+        direct_text=_("Hi %(coach)s, it's %(member)s from Crush.lu Premium.") % names,
+        team_text=_(
+            "Hi, it's %(member)s, a Crush.lu Premium member. "
+            "I'd like to talk to my coach %(coach)s."
+        )
+        % names,
+    )
 
+
+def _crush_number_link(coach, coach_name, *, direct_text, team_text):
+    """A ``wa.me`` link to ``coach`` that only ever uses a Crush number.
+
+    The coach's own Crush number when they have one, otherwise the main
+    Crush.lu number. None when neither is reachable on WhatsApp.
+    """
     coach_number = _digits(coach.phone_number)
     if coach.whatsapp_phone_number_id and coach_number:
-        text = _("Hi %(coach)s, it's %(member)s from Crush.lu Premium.") % {
-            "coach": coach_name,
-            "member": member_name,
-        }
         return CoachWhatsAppLink(
-            url=f"https://wa.me/{coach_number}?text={quote(text)}",
+            url=f"https://wa.me/{coach_number}?text={quote(direct_text)}",
             coach_id=coach.pk,
             coach_name=coach_name,
             via_team=False,
@@ -85,15 +99,44 @@ def premium_coach_whatsapp(user) -> CoachWhatsAppLink | None:
     main_number = _main_number()
     if not main_number:
         return None
-    text = _(
-        "Hi, it's %(member)s, a Crush.lu Premium member. "
-        "I'd like to talk to my coach %(coach)s."
-    ) % {"coach": coach_name, "member": member_name}
     return CoachWhatsAppLink(
-        url=f"https://wa.me/{main_number}?text={quote(text)}",
+        url=f"https://wa.me/{main_number}?text={quote(team_text)}",
         coach_id=coach.pk,
         coach_name=coach_name,
         via_team=True,
+    )
+
+
+def verification_call_whatsapp(user, coach) -> CoachWhatsAppLink | None:
+    """The WhatsApp link from a pending member to the coach who took them.
+
+    A coach who takes a member from the call queue is shown on that member's
+    status page. The page used to offer the coach's ``phone_number`` for
+    WhatsApp and calls, which is the coach's private number unless it moved
+    into the Crush WABA. Same rule as for Premium members: a Crush number or
+    nothing.
+    """
+    if coach is None or not coach.is_active:
+        return None
+    profile = getattr(user, "crushprofile", None)
+    coach_name = (coach.user.first_name or "").strip() or _("your coach")
+    member_name = (user.first_name or "").strip() or (
+        profile.display_name if profile is not None else ""
+    )
+    names = {"coach": coach_name, "member": member_name}
+    return _crush_number_link(
+        coach,
+        coach_name,
+        direct_text=_(
+            "Hi %(coach)s, it's %(member)s from Crush.lu. "
+            "I'd like to arrange my verification call."
+        )
+        % names,
+        team_text=_(
+            "Hi, it's %(member)s from Crush.lu. I'd like to arrange my "
+            "verification call with my coach %(coach)s."
+        )
+        % names,
     )
 
 

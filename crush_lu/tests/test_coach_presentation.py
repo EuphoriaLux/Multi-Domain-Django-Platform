@@ -186,6 +186,94 @@ class TestCoachFlow:
 
         assert resp.status_code == 404
 
+    def test_rejected_member_has_no_call_page(self, caller, coach):
+        """A call cannot verify them (only the door or an administrator lifts
+        a rejection), and the call queue never listed them."""
+        CrushProfile.objects.filter(user=caller).update(verification_status="rejected")
+        client = _client(coach.user)
+        base = f"/en/coach/call/{caller.crushprofile.pk}/"
+
+        assert client.get(base).status_code == 404
+        assert client.post(f"{base}claim/").status_code == 404
+        assert client.post(f"{base}prepare/", {"candidates": []}).status_code == 404
+
+    def _prepare(self, coach, caller, *candidates):
+        return _client(coach.user).post(
+            f"/en/coach/call/{caller.crushprofile.pk}/prepare/",
+            {
+                "candidates": [c.pk for c in candidates],
+                "genders": ["F"],
+                "age_min": 25,
+                "age_max": 35,
+            },
+            follow=True,
+        )
+
+    def test_prepare_is_refused_while_a_colleague_holds_the_member(self, caller, coach):
+        """Preparing ends whatever is open, so any coach could end the
+        presentation of the coach who had taken the member."""
+        from crush_lu.services.verification_claim import claim_member
+
+        anna = _member("anna", born=_years_old(29))
+        other = _make_coach("other_coach")
+        claim_member(other, caller.crushprofile)
+        theirs = svc.prepare(other, caller, [anna.pk])
+
+        resp = self._prepare(coach, caller, anna)
+
+        assert "is already on this member" in resp.content.decode()
+        theirs.refresh_from_db()
+        assert theirs.status == "prepared"
+        assert CoachPresentation.objects.filter(member=caller).count() == 1
+
+    def test_prepare_is_refused_while_a_colleague_is_presenting(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        other = _make_coach("other_coach")
+        theirs = svc.prepare(other, caller, [anna.pk])
+        svc.go_live(theirs)
+
+        resp = self._prepare(coach, caller, anna)
+
+        assert "is presenting to this member right now" in resp.content.decode()
+        theirs.refresh_from_db()
+        assert theirs.status == "live"
+
+    def test_prepare_still_replaces_a_draft_nobody_holds(self, caller, coach):
+        anna = _member("anna", born=_years_old(29))
+        other = _make_coach("other_coach")
+        stale = svc.prepare(other, caller, [anna.pk])
+
+        self._prepare(coach, caller, anna)
+
+        stale.refresh_from_db()
+        assert stale.status == "ended"
+        assert CoachPresentation.objects.get(
+            member=caller, status="prepared"
+        ).coach == (coach)
+
+    def test_a_second_go_live_does_not_start_over(self, caller, coach):
+        """It used to restart the 60 minutes with a new code and put the
+        member back outside."""
+        anna = _member("anna", born=_years_old(29))
+        presentation = svc.prepare(coach, caller, [anna.pk])
+        client = _client(coach.user)
+        url = f"/en/coach/presentations/{presentation.pk}/"
+        client.post(url, {"action": "live"})
+        started = timezone.now() - timedelta(minutes=50)
+        joined = timezone.now() - timedelta(minutes=49)
+        CoachPresentation.objects.filter(pk=presentation.pk).update(
+            started_at=started, joined_at=joined, code="4242"
+        )
+
+        resp = client.post(url, {"action": "live"})
+
+        assert resp.status_code == 302
+        presentation.refresh_from_db()
+        assert presentation.status == "live"
+        assert presentation.code == "4242"
+        assert presentation.started_at == started
+        assert presentation.joined_at == joined
+
 
 class TestMemberLive:
     def _live(self, coach, caller, *candidates):
@@ -276,6 +364,31 @@ class TestMemberLive:
 
         assert can_view_profile_photo(caller, anna.crushprofile)
         assert not can_view_profile_photo(caller, anna.crushprofile, "photo_2")
+
+    def test_a_presented_photo_gets_a_short_lived_link(self, caller, coach, settings):
+        """The access ends when the card leaves the screen; a 30 minute
+        storage link outlived it."""
+        from unittest.mock import MagicMock, patch
+
+        from crush_lu.views_media import PRESENTED_PHOTO_LINK_SECONDS
+
+        anna = _member("anna", born=_years_old(29))
+        presentation = self._live(coach, caller, anna)
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+        settings.AZURE_ACCOUNT_NAME = "teststore"
+        storage = MagicMock()
+        storage.url.return_value = "https://teststore.example/photo.jpg?sig=x"
+        url = f"/en/media/profile/{anna.pk}/photo_1/"
+
+        with patch("crush_lu.storage.CrushProfilePhotoStorage", return_value=storage):
+            shown = _client(caller).get(url)
+            reviewed = _client(coach.user).get(url)
+
+        assert shown.status_code == 302 and reviewed.status_code == 302
+        expiries = [call.kwargs["expire"] for call in storage.url.call_args_list]
+        assert expiries == [PRESENTED_PHOTO_LINK_SECONDS, 1800]
+        assert PRESENTED_PHOTO_LINK_SECONDS <= 300
 
 
 def test_call_queue_links_to_call_page(caller, coach):

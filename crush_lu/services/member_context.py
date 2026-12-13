@@ -68,6 +68,12 @@ class MemberContextData:
             EventConnection.objects.active_for_user(self.user)
             .excluding_unshared_crushes()
             .exclude(Q(requester_id__in=hidden_ids) | Q(recipient_id__in=hidden_ids))
+            # Same rule as the list it counts (views_connections.my_connections):
+            # a connection needs both members verified.
+            .filter(
+                requester__crushprofile__verification_status="verified",
+                recipient__crushprofile__verification_status="verified",
+            )
             .count()
         )
 

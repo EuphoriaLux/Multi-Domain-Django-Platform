@@ -56,6 +56,14 @@ def _get_participant_chat(user, chat_id):
 
 
 def _participants_available(chat):
+    """Both members may still talk to each other in this chat.
+
+    A chat outlives catalogue eligibility, but not a verification: a member
+    who was rejected, or whose approval was withdrawn, used to keep every
+    open conversation, and their partner kept seeing them as a verified
+    member. The chat comes back if the member is verified again. Twins:
+    ``views_media._are_connect_paired`` and ``connect_summary._open_chats``.
+    """
     for member in (chat.participant_1, chat.participant_2):
         membership = getattr(member, "crush_connect_membership", None)
         profile = getattr(member, "crushprofile", None)
@@ -63,6 +71,7 @@ def _participants_available(chat):
             not member.is_active
             or not profile
             or not profile.is_active
+            or profile.verification_status != "verified"
             or not membership
             or not membership.is_onboarded
             or membership.excluded_by_coach

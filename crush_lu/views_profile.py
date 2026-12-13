@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
-from django.db import transaction
+from django.db import IntegrityError, transaction
 import json
 import logging
 import traceback
@@ -23,6 +23,7 @@ from .models import CrushProfile, CrushCoach, ProfileSubmission
 from .decorators import crush_login_required
 from .coach_notifications import broadcast_new_submission_to_channel
 from .utils.image_processing import process_uploaded_image
+from .services.phone_ownership import PHONE_IN_USE_MESSAGE, other_holders
 from . import onboarding
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,33 @@ def _rejected_profile_json_response(profile):
     )
 
 
+def _phone_in_use_response(profile, data, date_of_birth_str):
+    """400 JSON for a phone number another account holds (wizard step 1).
+
+    Keeps what the member typed as a draft, like the other step 1 refusals,
+    and names the field so the wizard marks it.
+    """
+    if not profile.draft_data:
+        profile.draft_data = {}
+    profile.draft_data["step1"] = {
+        "phone_number": data.get("phone_number", ""),
+        "date_of_birth": date_of_birth_str or "",
+        "gender": data.get("gender", ""),
+        "location": data.get("location", ""),
+    }
+    profile.save(update_fields=["draft_data"])
+    message = str(PHONE_IN_USE_MESSAGE)
+    return JsonResponse(
+        {
+            "success": False,
+            "error": message,
+            "errors": {"phone_number": message},
+            "error_code": "phone_already_in_use",
+        },
+        status=400,
+    )
+
+
 @crush_login_required
 @require_http_methods(["POST"])
 def save_profile_step1(request):
@@ -69,7 +97,7 @@ def save_profile_step1(request):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": "Coaches cannot create dating profiles.",
+                        "error": _("Coaches cannot create dating profiles."),
                     },
                     status=403,
                 )
@@ -80,10 +108,23 @@ def save_profile_step1(request):
         if blocked:
             return blocked
 
+        # Gender and date of birth are locked once the profile is approved:
+        # CrushProfileForm and the step 1 form disable both fields then, and
+        # this endpoint is the wizard's own write path for the same data. A
+        # verified member could otherwise post a new gender or birth date
+        # here, or leave the date out and blank it, after a coach or LuxID
+        # confirmed them. A value that was never set can still be filled in.
+        dob_locked = bool(profile.is_approved and profile.date_of_birth)
+        gender_locked = bool(profile.is_approved and profile.gender)
+
         # Validate date of birth and parse to date object
         date_of_birth_str = data.get("date_of_birth")
-        date_of_birth = None  # Will be set to a date object if valid
-        if date_of_birth_str:
+        # No date sent keeps the stored one: a submitted profile must not
+        # lose its birth date (the age checks all skip a missing date).
+        date_of_birth = profile.date_of_birth
+        if dob_locked:
+            date_of_birth_str = str(profile.date_of_birth)
+        elif date_of_birth_str:
             from datetime import datetime
 
             try:
@@ -116,7 +157,9 @@ def save_profile_step1(request):
                     return JsonResponse(
                         {
                             "success": False,
-                            "error": "You must be at least 18 years old to join Crush.lu",
+                            "error": _(
+                                "You must be at least 18 years old to join Crush.lu"
+                            ),
                         },
                         status=400,
                     )
@@ -136,7 +179,7 @@ def save_profile_step1(request):
                     return JsonResponse(
                         {
                             "success": False,
-                            "error": "Please enter a valid date of birth",
+                            "error": _("Please enter a valid date of birth"),
                         },
                         status=400,
                     )
@@ -156,20 +199,21 @@ def save_profile_step1(request):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": "Invalid date format. Please use YYYY-MM-DD",
+                        "error": _("Invalid date format. Please use YYYY-MM-DD"),
                     },
                     status=400,
                 )
 
         # Validate required fields: gender and location
         from .forms import CrushProfileForm
-        from django.utils.translation import gettext as _
 
         errors = {}
 
         # Validate gender
-        gender = data.get("gender", "").strip()
-        if not gender:
+        gender = (data.get("gender") or "").strip()
+        if gender_locked:
+            gender = profile.gender
+        elif not gender:
             errors["gender"] = _("Please select your gender")
         else:
             valid_genders = [choice[0] for choice in CrushProfile.GENDER_CHOICES]
@@ -243,27 +287,49 @@ def save_profile_step1(request):
             )
             new_phone_number = profile.phone_number
 
+        # A number another account holds cannot be typed onto this profile:
+        # the unique constraint refuses it, and the member used to get a
+        # bare "An error occurred" for it. Typing proves nothing, so the
+        # number stays where it is; a code (SMS, WhatsApp) or LuxID moves it
+        # to the member who proves it (services.phone_ownership).
+        if (
+            new_phone_number
+            and not profile.phone_verified
+            and new_phone_number != profile.phone_number
+            and other_holders(new_phone_number, exclude_pk=profile.pk)
+        ):
+            return _phone_in_use_response(profile, data, date_of_birth_str)
+
         profile.phone_number = new_phone_number
         profile.date_of_birth = date_of_birth
-        profile.gender = data.get("gender", "")
+        profile.gender = gender
         profile.location = data.get("location", "")
         if event_languages:
             profile.event_languages = event_languages
 
         # Mark as incomplete until submitted — wizard_step property derives exact step
-        profile.completion_status = (
-            "step1"  # legacy field; remove after migration cleanup
-        )
         # A pending/verified user editing via ?edit=1 must not be yanked back
-        # into incomplete — that drops them from the verification funnel.
+        # into incomplete — that drops them from the verification funnel. The
+        # legacy step marker stays "submitted" for them too: the "finish your
+        # profile" reminders select on it.
         if profile.verification_status not in ("pending", "verified"):
+            profile.completion_status = (
+                "step1"  # legacy field; remove after migration cleanup
+            )
             profile.verification_status = "incomplete"
 
         # Clear step1 draft data on successful save (data now officially saved)
         if profile.draft_data and "step1" in profile.draft_data:
             del profile.draft_data["step1"]
 
-        profile.save()
+        try:
+            # Savepoint: the lost race for a number rolls back this save only.
+            with transaction.atomic():
+                profile.save()
+        except IntegrityError:
+            # Another profile stored the same number since the check above.
+            profile.refresh_from_db()
+            return _phone_in_use_response(profile, data, date_of_birth_str)
 
         # Note: Welcome email was already sent after signup
         # No need to send another email here
@@ -357,12 +423,14 @@ def save_profile_step2(request):
                 status=400,
             )
 
-        profile.completion_status = (
-            "step2"  # legacy field; remove after migration cleanup
-        )
         # A pending/verified user editing via ?edit=1 must not be yanked back
-        # into incomplete — that drops them from the verification funnel.
+        # into incomplete — that drops them from the verification funnel, and
+        # the legacy step marker would put them back in the "finish your
+        # profile" reminders.
         if profile.verification_status not in ("pending", "verified"):
+            profile.completion_status = (
+                "step2"  # legacy field; remove after migration cleanup
+            )
             profile.verification_status = "incomplete"
 
         # Clear step2 draft data on successful save (no UI-only fields remain
@@ -685,12 +753,14 @@ def save_profile_step3(request):
         # Note: interest_category checkboxes are UI-only (not stored in model)
         # They're used for filtering/display purposes only
 
-        profile.completion_status = (
-            "step3"  # legacy field; remove after migration cleanup
-        )
         # A pending/verified user editing via ?edit=1 must not be yanked back
-        # into incomplete — that drops them from the verification funnel.
+        # into incomplete — that drops them from the verification funnel, and
+        # the legacy step marker would put them back in the "finish your
+        # profile" reminders.
         if profile.verification_status not in ("pending", "verified"):
+            profile.completion_status = (
+                "step3"  # legacy field; remove after migration cleanup
+            )
             profile.verification_status = "incomplete"
 
         # Clear step3 draft data on successful save

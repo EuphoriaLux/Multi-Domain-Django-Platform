@@ -518,7 +518,8 @@
                     {% endif %}
                 </div>
 
-                <!-- Action buttons -->
+                <!-- Action buttons: only while the review is open -->
+                {% if review_open %}
                 <div class="flex items-center gap-2 flex-shrink-0">
                     {% if latest_submission.coach != coach %}
                         <!-- Claim button: visible when assigned to someone else or unassigned -->
@@ -550,6 +551,7 @@
                         </button>
                     </form>
                 </div>
+                {% endif %}
             </div>
         </div>
 

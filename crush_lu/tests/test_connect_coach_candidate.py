@@ -7,7 +7,7 @@ from crush_lu.services.crush_connect import (
     get_eligible_pool,
     is_assigned_coach_pair,
 )
-from crush_lu.tests.test_crush_connect import _make_user
+from crush_lu.tests.test_crush_connect import _make_user, _seen_by_coach
 from crush_lu.views_crush_connect import _connect_done_url
 
 
@@ -79,9 +79,14 @@ def test_coach_pool_excludes_own_assigned_members():
 
 
 @pytest.mark.django_db
-def test_onboarding_destination_is_connect_week_when_launched(settings):
+def test_onboarding_destination_at_launch_follows_the_coach_check(settings):
+    """Launch alone does not open Connect Week (owner decision 2026-12-13)."""
     settings.CRUSH_CONNECT_LAUNCHED = True
     member = _make_user(username="member", premium=False)
+
+    assert _connect_done_url(member) == "crush_lu:crush_connect_catalogue_status"
+
+    _seen_by_coach(member)
 
     assert _connect_done_url(member) == "crush_lu:connect_week_home"
 

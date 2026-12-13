@@ -337,11 +337,16 @@ def test_undelivered_revision_is_never_retracted(safe_side_effects, undo_during_
 def test_generation_pools_exclude_moderated_candidates(settings, decision):
     from crush_lu.services.crush_connect import get_eligible_pool
     from crush_lu.services.connect_cycle import get_cycle_eligible_pool
-    from crush_lu.tests.test_crush_connect import _make_user, _set_gate_questions
+    from crush_lu.tests.test_crush_connect import (
+        _make_user,
+        _seen_by_coach,
+        _set_gate_questions,
+    )
 
     settings.CRUSH_CONNECT_LAUNCHED = True
     settings.CRUSH_CONNECT_CYCLE_ENABLED = True
-    requester = _make_user(username="requester", gender="M")
+    # Connect Week needs a coach to have seen the requester, also at launch.
+    requester = _seen_by_coach(_make_user(username="requester", gender="M"))
     candidate = _make_user(username="candidate", gender="F", premium=False)
     _set_gate_questions(candidate)
     # Establish the positive path so exclusion cannot pass vacuously.

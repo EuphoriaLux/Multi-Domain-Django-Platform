@@ -189,7 +189,9 @@ class PremiumRenewalLifecycleTests(TestCase):
 
     # -- lapse sweep ----------------------------------------------------------
 
-    def test_sweep_ends_lapsed_membership_and_releases_coach(self):
+    def test_sweep_ends_lapsed_membership_and_the_member_keeps_the_coach(self):
+        """Owner decision 2026-12-13: the coach chosen for Premium stays the
+        member's coach after Premium ends, without the Premium services."""
         m = self._confirmed(onboarding_fee=Decimal("10.00"), at=_at(2027, 1, 10))
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.assigned_coach, self.coach)
@@ -202,7 +204,21 @@ class PremiumRenewalLifecycleTests(TestCase):
         m.refresh_from_db()
         self.profile.refresh_from_db()
         self.assertEqual(m.status, "cancelled")
+        self.assertEqual(self.profile.assigned_coach, self.coach)
+        # The entitlement is gone, and with it every lock and Premium service.
+        self.assertFalse(self.profile.has_active_premium)
+        self.assertIsNone(self.profile.premium_coach_lock)
+        self.assertEqual(self.coach.get_premium_members_count(), 0)
+
+    def test_a_returned_payment_still_gives_the_coach_back(self):
+        """A refund undoes the purchase: the coach it assigned goes with it."""
+        m = self._confirmed(onboarding_fee=Decimal("10.00"), at=_at(2027, 1, 10))
+
+        self.assertTrue(m.cancel_active(reason="refund"))
+
+        self.profile.refresh_from_db()
         self.assertIsNone(self.profile.assigned_coach)
+        self.assertIsNone(self.profile.assigned_coach_at)
 
     def test_sweep_keeps_coach_reassigned_by_a_newer_membership(self):
         """Lapsed past grace, not yet swept, bought again with the same coach:
@@ -328,7 +344,9 @@ class PremiumRenewalLifecycleTests(TestCase):
         self.assertEqual(m.status, "cancelled")
         self.assertEqual(m.ended_at, _at(2027, 1, 20))
         self.assertEqual(m.payment_date, _at(2027, 1, 10))
-        self.assertIsNone(self.profile.assigned_coach)
+        # The member keeps the coach they chose (owner decision 2026-12-13).
+        self.assertEqual(self.profile.assigned_coach, self.coach)
+        self.assertFalse(self.profile.has_active_premium)
 
         def entitled(at):
             return PremiumMembership.objects.filter(

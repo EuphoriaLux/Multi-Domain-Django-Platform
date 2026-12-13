@@ -445,17 +445,20 @@ class FunnelEventsTests(TestCase):
         from unittest.mock import patch
 
         from django.db import DatabaseError
+        from django.db.models.query import QuerySet
 
-        real_save = CrushProfile.save
+        # The admin approval writes through the shared conditional UPDATE
+        # (claim_profile_verification), so that is the write to fail.
+        real_update = QuerySet.update
 
-        def save_fails_on_approval(profile, *args, **kwargs):
-            if profile.verification_status == "verified":
+        def update_fails_on_approval(queryset, **kwargs):
+            if kwargs.get("verification_status") == "verified":
                 raise DatabaseError("write failed")
-            return real_save(profile, *args, **kwargs)
+            return real_update(queryset, **kwargs)
 
         with self.assertRaises(DatabaseError):
             with self.captureOnCommitCallbacks(execute=True):
-                with patch.object(CrushProfile, "save", save_fails_on_approval):
+                with patch.object(QuerySet, "update", update_fails_on_approval):
                     self._approve_from_admin()
         self.assertEqual(_names(self.user), [])
         # No dedupe marker either: a retry that succeeds is still counted.

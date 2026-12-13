@@ -16,7 +16,12 @@ import pytest
 from django.conf import settings as dj_settings
 from django.core.cache import cache
 
-from crush_lu.tests.test_crush_connect import HUB_URL, _login_eligible, _make_user
+from crush_lu.tests.test_crush_connect import (
+    HUB_URL,
+    _login_eligible,
+    _make_user,
+    _seen_by_coach,
+)
 
 pytestmark = pytest.mark.urls("azureproject.urls_crush")
 
@@ -42,7 +47,11 @@ def _tile(body):
 @pytest.mark.django_db
 def test_hub_tile_says_almost_when_not_visible(client, settings):
     settings.CRUSH_CONNECT_LAUNCHED = True
-    me = _make_user(username="tilehidden", premium=False, photo_share_consent=True)
+    # With Connect Week open, "Today" links to the week and the tile is the
+    # first link to the catalogue page (what ``_tile`` looks for).
+    me = _seen_by_coach(
+        _make_user(username="tilehidden", premium=False, photo_share_consent=True)
+    )
     me.crushprofile.photo_1 = ""
     me.crushprofile.save(update_fields=["photo_1"])
     _login_eligible(client, me)
@@ -57,7 +66,7 @@ def test_hub_tile_says_almost_when_not_visible(client, settings):
 @pytest.mark.django_db
 def test_hub_tile_says_in_the_mix_when_visible(client, settings):
     settings.CRUSH_CONNECT_LAUNCHED = True
-    me = _make_user(username="tilevisible", premium=False)
+    me = _seen_by_coach(_make_user(username="tilevisible", premium=False))
     _login_eligible(client, me)
 
     tile = _tile(_body(client.get(HUB_URL)))

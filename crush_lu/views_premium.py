@@ -420,6 +420,17 @@ def premium_choose_coach(request):
     return render(request, "crush_lu/premium/choose_coach.html", context)
 
 
+def _refuse_own_coach(request):
+    """A coach who is also a member cannot be their own Premium coach.
+
+    Only a Premium member's own coach may verify them, and nobody verifies
+    themself: a coach who picked their own name could be verified by no one,
+    while holding one of their own Premium places.
+    """
+    messages.error(request, _("You cannot choose yourself as your coach."))
+    return redirect("crush_lu:premium_choose_coach")
+
+
 @login_required
 @require_POST
 def premium_select_coach(request, coach_id):
@@ -452,6 +463,8 @@ def premium_select_coach(request, coach_id):
         # Founders' campaign: Premium is already paid for; this step only
         # gives the founder their coach, first contributor first.
         coach = get_object_or_404(CrushCoach, id=coach_id)
+        if coach.user_id == request.user.id:
+            return _refuse_own_coach(request)
         free = _free_coach_places(list(_coaches_with_free_places()))
         if (waitlist_position(founder) or 1) > free or not coach.can_accept_premium():
             messages.error(
@@ -505,6 +518,8 @@ def premium_select_coach(request, coach_id):
         return redirect("crush_lu:premium_choose_coach")
 
     coach = get_object_or_404(CrushCoach, id=coach_id)
+    if coach.user_id == request.user.id:
+        return _refuse_own_coach(request)
     if not coach.can_accept_premium():
         messages.error(
             request,

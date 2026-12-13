@@ -194,12 +194,6 @@ class DashboardRequestDataTests(TestCase):
     def test_new_request_reloads_profile_submission_and_block_changes(self):
         first = crush_user_context(self._request())
         self.assertTrue(first["profile_is_approved"])
-        CrushProfile.objects.filter(pk=self.profile.pk).update(
-            verification_status="pending", is_approved=False
-        )
-        submission = ProfileSubmission.objects.create(
-            profile=self.profile, status="revision"
-        )
         other = _make_member("later-block@example.com")
         event = _make_event("Later connection", days_from_now=-10)
         EventConnection.objects.create(
@@ -208,6 +202,17 @@ class DashboardRequestDataTests(TestCase):
         before_block = crush_user_context(self._request())
         self.assertEqual(before_block["connection_count"], 1)
         UserBlock.objects.create(blocker=self.user, blocked=other)
+        blocked = crush_user_context(self._request())
+        self.assertEqual(blocked["connection_count"], 0)
+        # The profile changes after the block was read: a connection counts
+        # only while both members are verified, so a member who lost their
+        # approval first would show 0 before the block as well.
+        CrushProfile.objects.filter(pk=self.profile.pk).update(
+            verification_status="pending", is_approved=False
+        )
+        submission = ProfileSubmission.objects.create(
+            profile=self.profile, status="revision"
+        )
         after_block = crush_user_context(self._request())
         self.assertEqual(after_block["connection_count"], 0)
         self.assertFalse(after_block["profile_is_approved"])

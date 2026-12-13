@@ -348,11 +348,15 @@ def real_person_check_queue(coach, now=None):
             ).values("user_id"),
         )
         # Same rule as views_coach.coach_verify_member: Premium belongs to the
-        # member's own coach. An assigned coach alone is not Premium.
+        # member's own coach. An assigned coach alone is not Premium, and a
+        # deactivated coach no longer holds the lock: the queryset form of
+        # `CrushProfile.premium_coach_lock`.
         .filter(
             Q(_rpc_premium=False)
             | Q(crushprofile__assigned_coach__isnull=True)
             | Q(crushprofile__assigned_coach=coach)
+            | Q(crushprofile__assigned_coach__is_active=False)
+            | Q(crushprofile__assigned_coach__user__is_active=False)
         )
         .select_related("crushprofile")
         .order_by(F("last_login").desc(nulls_last=True), "pk")
@@ -437,10 +441,7 @@ def check_guards(
         # claim POST or a report filed mid-claim must not get around that
         # while a superuser has yet to act.
         failures.append(GUARD_FAKE_REPORT_PENDING)
-    if profile.has_active_premium and profile.assigned_coach_id not in (
-        None,
-        coach.pk,
-    ):
+    if profile.premium_locked_to_other_coach(coach):
         failures.append(GUARD_OTHER_COACH_PREMIUM)
     if confirmed is not None and not confirmed:
         failures.append(GUARD_NOT_CONFIRMED)

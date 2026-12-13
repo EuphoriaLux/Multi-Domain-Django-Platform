@@ -80,13 +80,15 @@ class CoachMarkVerifiedTests(SiteTestMixin, TestCase):
             title="Verify Night",
             description="event",
             event_type="speed_dating",
-            date_time=timezone.now() + timedelta(days=2),
+            # Inside the door window: the Verify button only works around
+            # the event (see _door_verification_refusal).
+            date_time=timezone.now() + timedelta(hours=2),
             location="Luxembourg",
             address="1 Test St",
             max_participants=20,
             min_age=18,
             max_age=99,
-            registration_deadline=timezone.now() + timedelta(days=1),
+            registration_deadline=timezone.now() + timedelta(hours=1),
             registration_fee=0,
             is_published=True,
         )

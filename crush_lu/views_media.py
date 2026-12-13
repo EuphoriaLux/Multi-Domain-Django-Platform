@@ -18,6 +18,10 @@ from .oauth_statekit import get_client_ip
 
 logger = logging.getLogger(__name__)
 
+#: How long the storage link of a photo lives when the only reason to show it
+#: is a live coach presentation (see ``serve_profile_photo``).
+PRESENTED_PHOTO_LINK_SECONDS = 120
+
 
 def can_view_profile_photo(viewer, profile_owner, photo_field="photo_1"):
     """
@@ -181,6 +185,7 @@ def _are_connect_paired(viewer, owner):
         pk__in=(viewer.pk, owner.pk),
         is_active=True,
         crushprofile__is_active=True,
+        crushprofile__verification_status="verified",
         crush_connect_membership__onboarded_at__isnull=False,
         crush_connect_membership__excluded_by_coach=False,
     )
@@ -411,8 +416,22 @@ def serve_profile_photo(request, user_id, photo_field):
 
         storage = CrushProfilePhotoStorage()
 
-        # Redirect to Azure with time-limited SAS token
-        secure_url = storage.url(photo.name, expire=1800)  # 30 min expiry
+        # Redirect to Azure with time-limited SAS token: 30 minutes, or two
+        # for a photo shown only because a coach is presenting it right now.
+        # That access ends when the card leaves the screen, and a 30 minute
+        # link outlived it.
+        expire = 1800
+        if (
+            photo_field == "photo_1"
+            and request.user.pk != profile.user_id
+            and not is_coach
+            and not request.user.is_superuser
+        ):
+            from .services.coach_presentation import is_presented_to
+
+            if is_presented_to(request.user, profile.user_id):
+                expire = PRESENTED_PHOTO_LINK_SECONDS
+        secure_url = storage.url(photo.name, expire=expire)
         from django.shortcuts import redirect
 
         return redirect(secure_url)

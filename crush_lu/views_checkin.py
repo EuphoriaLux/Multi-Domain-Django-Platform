@@ -27,10 +27,14 @@ from .decorators import coach_required
 from .models import CrushProfile, EventRegistration, ProfileSubmission
 from .models.events import SEAT_HOLDING_STATUSES
 from .services.profile_verification import (
+    UNDERAGE_REFUSAL,
+    account_block_reason,
     claim_profile_verification,
+    is_underage,
     reject_door_verification,
     transition_unverified_profile,
 )
+from .services.verification_claim import grant_verifying_coach
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +56,79 @@ def _scanning_coach(request):
         return None
     coach = getattr(user, "crushcoach", None)
     return coach if coach is not None and coach.is_active else None
+
+
+def _vouching_coach(request, registration):
+    """The scanning coach, unless that coach is the attendee.
+
+    A coach who is also a member can scan their own ticket or tap their own
+    row. That may record that they came, but it never vouches for them: no
+    verification, no photo attestation, no scanning coach and no coach grant
+    (which would make the coach their own coach and count as "seen by a
+    coach" in ``CrushProfile.has_attended_event``).
+    """
+    coach = _scanning_coach(request)
+    if coach is not None and coach.user_id == registration.user_id:
+        return None
+    return coach
+
+
+def _blocked_account_refusal(user):
+    """Refuse a door action for an account staff banned or switched off.
+
+    A ban keeps the member's event seats and their signed ticket, so the door
+    is where it has to be enforced: the coach is told instead of the scan
+    quietly admitting, verifying and welcoming the member (see
+    ``services.profile_verification.account_block_reason``).
+    """
+    if not account_block_reason(user):
+        return None
+    return JsonResponse(
+        {
+            "success": False,
+            "code": "account_blocked",
+            "error": str(
+                _(
+                    "This account is blocked. Do not check this person in, "
+                    "and tell an administrator."
+                )
+            ),
+        },
+        status=403,
+    )
+
+
+def _door_verification_refusal(event, now):
+    """Why a door verification decision cannot be made right now, or None.
+
+    The Verify and Photo mismatch buttons record that a coach stood in front
+    of the member at this event (method ``coach_event`` alone counts as "seen
+    in person"). Without this, any seat on any event, past or future, was
+    enough to verify or reject a member from a stale check-in page. Same
+    window and cancellation rule as the scan itself; a coach who checks a
+    member some other way uses the coach panel, which records that method.
+    """
+    if event.is_cancelled:
+        return JsonResponse(
+            {"success": False, "error": str(_("This event has been cancelled."))},
+            status=409,
+        )
+    if not _within_checkin_window(event, now):
+        return JsonResponse(
+            {
+                "success": False,
+                "error": str(
+                    _(
+                        "Door verification is only open within %(hours)s hours "
+                        "of the event. Use the member's page in the coach "
+                        "panel instead."
+                    )
+                )
+                % {"hours": getattr(settings, "EVENT_CHECKIN_WINDOW_HOURS", 12)},
+            },
+            status=400,
+        )
+    return None
 
 
 #: Fields every check-in write names. `updated_at` is `auto_now`, so it is only
@@ -328,8 +405,14 @@ def _auto_verify_on_attendance(request, registration, now):
     Returns the verified profile (so the caller can run the side effects once
     the transaction commits), or ``None``.
     """
-    coach = _scanning_coach(request)
+    # Never the attendee's own coach account: a coach does not verify
+    # themselves by scanning their own ticket.
+    coach = _vouching_coach(request, registration)
     if coach is None:
+        return None
+    # Belt and braces for the callers that do not refuse first (the quiz
+    # host panel): a banned or switched-off account is never verified.
+    if account_block_reason(registration.user):
         return None
 
     profile = (
@@ -338,6 +421,16 @@ def _auto_verify_on_attendance(request, registration, now):
         .first()
     )
     if profile is None:
+        return None
+    # A date of birth on file says under 18: the scan still records the
+    # attendance, but it attests no photo and verifies nobody.
+    if profile.verification_status != "verified" and is_underage(profile):
+        logger.warning(
+            "[CHECKIN-VERIFY] Not verifying profile pk=%s at event pk=%s: "
+            "date of birth under 18",
+            profile.pk,
+            registration.event_id,
+        )
         return None
     # The coach-authenticated scan attests the exact photo visible at the
     # door, independently of whether LuxID (or an earlier coach) already won
@@ -458,6 +551,12 @@ def event_checkin_api(request, registration_id, token):
             {"success": False, "error": "Token does not match event."},
             status=400,
         )
+
+    # A ban leaves the seat and the signed ticket in place. Refuse before
+    # anything is written, re-scans included.
+    refusal = _blocked_account_refusal(registration.user)
+    if refusal is not None:
+        return refusal
 
     # A signed ticket proves that this registration once held a seat; it does
     # not freeze the member's verification forever. A door rejection is an
@@ -633,7 +732,7 @@ def event_checkin_api(request, registration_id, token):
             # The scanning coach becomes the member's permanent coach (when they
             # have none): read by `assign_coach_on_first_attendance` during the
             # save below, in preference to `event.coaches.first()`.
-            registration._checkin_coach = _scanning_coach(request)
+            registration._checkin_coach = _vouching_coach(request, registration)
             _record_checkin_provenance(registration, registration._checkin_coach)
             registration.status = "attended"
             registration.checked_in_at = now
@@ -810,6 +909,34 @@ def coach_mark_verified(request, event_id, registration_id):
                 status=400,
             )
 
+        # "Verified at the door" has to mean the door: this event, around
+        # the time it runs. Verify-before-scan stays possible inside it.
+        refusal = _door_verification_refusal(registration.event, now)
+        if refusal is not None:
+            return refusal
+
+        # Same rule as the coach panel: a coach who is also a member does not
+        # verify themselves. The scanner lists the coach's own row like any
+        # other, with the Verify button on it.
+        if registration.user_id == coach.user_id:
+            logger.warning(
+                "[CHECKIN-VERIFY] Refused self-verification: coach %s tapped "
+                "Verify on their own registration %s",
+                coach.pk,
+                registration.pk,
+            )
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": str(_("You cannot verify your own profile.")),
+                },
+                status=403,
+            )
+
+        refusal = _blocked_account_refusal(registration.user)
+        if refusal is not None:
+            return refusal
+
         try:
             profile = registration.user.crushprofile
         except Exception:
@@ -818,14 +945,23 @@ def coach_mark_verified(request, event_id, registration_id):
                 status=404,
             )
 
+        # A date of birth on file (typed, or LuxID's own) says under 18.
+        if profile.verification_status != "verified" and is_underage(profile):
+            return JsonResponse(
+                {"success": False, "error": str(UNDERAGE_REFUSAL)}, status=403
+            )
+
         # Premium members may only be verified by their own assigned coach.
         # Gate on the real entitlement, not on `assigned_coach`. A coach is
         # granted free on first attendance (`assign_coach_on_first_attendance`),
         # so keying off the FK made an ordinary attendee "premium" the moment
         # they were scanned — and every coach except the event's `.first()` one
         # then got a 403 trying to verify them at the door.
+        # The lock opens once the chosen coach is deactivated
+        # (`CrushProfile.premium_coach_lock`): any coach at the door may then
+        # verify the member, still recorded as a Premium verification.
         if profile.has_active_premium:
-            if profile.assigned_coach_id and profile.assigned_coach_id != coach.id:
+            if profile.premium_locked_to_other_coach(coach):
                 return JsonResponse(
                     {
                         "success": False,
@@ -893,6 +1029,12 @@ def coach_mark_verified(request, event_id, registration_id):
                     "row": _row_state(registration, coach_authenticated=True),
                 }
             )
+
+        # The coach who verified becomes the member's coach, as on the coach
+        # panel and on a call. Only a scan did that here, so a member verified
+        # with this button before their ticket was scanned by somebody else
+        # got another coach, or none. A member who has a coach keeps them.
+        grant_verifying_coach(profile, coach, now)
 
     logger.info(
         "Coach %s verified registration %s (user %s) at event %s via %s",
@@ -983,6 +1125,12 @@ def coach_reject_verification(request, event_id, registration_id):
                 status=400,
             )
 
+        # Same door window as the Verify button: "the person at the event did
+        # not match the photos" is only something a coach can say at the event.
+        refusal = _door_verification_refusal(registration.event, now)
+        if refusal is not None:
+            return refusal
+
         try:
             profile = registration.user.crushprofile
         except Exception:
@@ -996,17 +1144,16 @@ def coach_reject_verification(request, event_id, registration_id):
         # destructive without a restore path for anyone else — a coach whom
         # the verify endpoint's 403 stops from restoring verification must be
         # stopped from destroying it too.
-        if profile.has_active_premium:
-            if profile.assigned_coach_id and profile.assigned_coach_id != coach.id:
-                return JsonResponse(
-                    {
-                        "success": False,
-                        "error": str(
-                            _("This premium member is verified by their own coach.")
-                        ),
-                    },
-                    status=403,
-                )
+        if profile.premium_locked_to_other_coach(coach):
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": str(
+                        _("This premium member is verified by their own coach.")
+                    ),
+                },
+                status=403,
+            )
 
         if not reject_door_verification(profile, target_status="rejected"):
             # The conditional claim failed: another reject already moved the
@@ -1185,10 +1332,16 @@ def coach_undo_checkin(request, event_id, registration_id):
       would otherwise keep a chair their table is short of and points on the
       individual leaderboard.
 
-    What it deliberately does NOT revert: the verification. The welcome email
-    and the referral credit have already gone out, and un-verifying a member
-    who is standing in the room is worse than an over-verified walk-in. The
-    coach can see the profile is verified and act accordingly.
+    - The verification, only when this scan is what verified the member
+      (``checkin_auto_verified``) and nothing else carries it. A member with
+      LuxID stays verified, recorded as LuxID from then on; so does one with
+      another coach-authenticated attendance, which takes the flag over.
+      Otherwise the profile returns to ``pending`` and the referral credit is
+      revoked. The welcome email has already gone out and cannot be recalled.
+
+    What it deliberately does NOT revert: a verification a coach gave with
+    the Verify button (``coach_mark_verified``). That is a separate decision,
+    and undoing a scan must not undo it.
 
     Refused for a row with no ``checked_in_at``. The window is what keeps this
     a correction rather than an attendance editor, and a row with no timestamp
@@ -1593,6 +1746,11 @@ def coach_promote_from_waitlist(request, event_id, registration_id):
         refusal = _door_action_refusal(walk_up.event, now)
         if refusal is not None:
             return refusal
+        # Before the seat is given, not after: a refusal below would leave a
+        # banned member seated in the rebuilt groups.
+        refusal = _blocked_account_refusal(walk_up.user)
+        if refusal is not None:
+            return refusal
         from .services.curated_group_workflow import seat_not_selected_member
 
         try:
@@ -1639,8 +1797,11 @@ def coach_promote_from_waitlist(request, event_id, registration_id):
         refusal = _door_action_refusal(registration.event, now)
         if refusal is not None:
             return refusal
+        refusal = _blocked_account_refusal(registration.user)
+        if refusal is not None:
+            return refusal
 
-        registration._checkin_coach = _scanning_coach(request)
+        registration._checkin_coach = _vouching_coach(request, registration)
         # Records `waitlist` as the prior status, which is the whole reason an
         # undo of this action can put the walk-up back where they were instead
         # of promoting them to a confirmed seat by accident. A curated walk-up

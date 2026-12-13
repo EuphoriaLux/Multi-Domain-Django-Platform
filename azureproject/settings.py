@@ -749,7 +749,9 @@ PRE_SCREENING_ENABLED = _env_bool("PRE_SCREENING_ENABLED", default=False)
 
 # Crush Connect (Crush.lu) — global launch flag. When False, all Crush Connect
 # routes fall back to the waitlist teaser; when True, eligible members can use
-# Connect Week and the catalogue.
+# Connect Week and the catalogue. Launch does not open Connect Week to members
+# no coach has seen: connect_phase.cycle_access_open keeps that gate in every
+# phase (owner decision 2026-12-13).
 CRUSH_CONNECT_LAUNCHED = _env_bool("CRUSH_CONNECT_LAUNCHED", default=False)
 
 # Crush Connect BETA phase (candidate-open). When True (and LAUNCHED still False),

@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 from crush_lu.decorators import coach_required
 from crush_lu.models import CallAttempt, CoachPresentation, CrushProfile
 from crush_lu.services import coach_presentation as svc
-from crush_lu.services.profile_verification import coach_visible_unverified_profiles
+from crush_lu.services.call_invites import callable_profiles
 
 logger = logging.getLogger(__name__)
 
@@ -27,14 +27,14 @@ GENDER_CHOICES = [c for c in CrushProfile.GENDER_CHOICES if c[0] != "P"]
 
 
 def _call_profile(profile_id):
-    """Members the team may call: not verified yet, with a verified phone."""
-    return get_object_or_404(
-        coach_visible_unverified_profiles()
-        .filter(phone_verified=True)
-        .exclude(phone_number="")
-        .select_related("user"),
-        pk=profile_id,
-    )
+    """Members the team may call: waiting for the call or stuck in the
+    profile steps, with a verified phone.
+
+    The same definition as the call queue and the call invitations. This
+    page used to open for rejected members too, whom a call cannot verify
+    (only the door or an administrator lifts a rejection).
+    """
+    return get_object_or_404(callable_profiles().select_related("user"), pk=profile_id)
 
 
 def _int(value, default, low=18, high=99):
@@ -204,8 +204,35 @@ def coach_call_whatsapp(request, profile_id):
 @coach_required
 @require_POST
 def coach_call_prepare(request, profile_id):
+    from crush_lu.services.verification_claim import claim_state
+
     profile = _call_profile(profile_id)
     member = profile.user
+    # Preparing replaces whatever is open for this member, so it is refused
+    # while the member is another coach's: taken from the call queue, chosen
+    # as a Premium coach, or in the middle of a live presentation. Any coach
+    # could end a colleague's presentation before.
+    claim = claim_state(request.coach, profile)
+    refusal = None
+    if claim.kind == "taken":
+        refusal = _("%(name)s is already on this member.")
+    elif claim.kind == "premium_other":
+        refusal = _("This Premium member chose %(name)s as their coach.")
+    if refusal:
+        messages.error(request, refusal % {"name": claim.coach.user.first_name})
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    other_live = _open_presentation(member)
+    if (
+        other_live is not None
+        and other_live.is_live
+        and other_live.coach_id != request.coach.pk
+    ):
+        messages.error(
+            request,
+            _("%(name)s is presenting to this member right now.")
+            % {"name": other_live.coach.user.first_name},
+        )
+        return redirect("crush_lu:coach_call", profile_id=profile.pk)
     filters = _filters(request, profile)
     allowed = {u.pk for u in svc.presentation_pool(member, request.user, **filters)}
     picked = [
@@ -235,8 +262,12 @@ def coach_presentation_action(request, presentation_id):
         coach=request.coach,
     )
     action = request.POST.get("action")
-    if action == "live" and presentation.status != "ended":
+    if action == "live" and presentation.status == "prepared":
         svc.go_live(presentation)
+    elif action == "live" and presentation.is_live:
+        # Already live: a second tap changes nothing. It used to start the
+        # 60 minutes again, with a new code and the member put back outside.
+        pass
     elif action in ("next", "prev") and presentation.is_live:
         step = 1 if action == "next" else -1
         last = len(presentation.candidate_ids) - 1

@@ -14,6 +14,13 @@ from datetime import timedelta
 # in CrushProfile.has_attended_event; a member with one never needs a call.
 COACH_ATTESTED_VERIFICATION_METHODS = ("coach_event", "premium_coach")
 
+# A coach spoke with the member on a call and never saw them. Since 2026-12-13
+# that is enough to enter Crush Connect and the Mix, beside LuxID and
+# coach-attested attendance. It is deliberately NOT a coach-attested method:
+# Connect Week still needs a coach to have seen the member (an event check-in
+# or a video check), so `has_attended_event` and `cycle_access_open` ignore it.
+COACH_CALL_VERIFICATION_METHOD = "coach_call"
+
 MEDIUM_VIDEO = "video"
 MEDIUM_VOICE = "voice"
 MEDIUMS = (MEDIUM_VIDEO, MEDIUM_VOICE)

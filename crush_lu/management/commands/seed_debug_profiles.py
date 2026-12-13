@@ -507,7 +507,8 @@ class Command(BaseCommand):
                     "  Connect surfaces are CLOSED (prelaunch). To debug the beta, add to "
                     ".env:\n    CRUSH_CONNECT_CANDIDATE_OPEN=true\n"
                     "  (debug_premium_1/debug_premium_2 are seeded beta testers), or "
-                    "CRUSH_CONNECT_LAUNCHED=true to open everything — then restart runserver."
+                    "CRUSH_CONNECT_LAUNCHED=true to open the public launch phase (Connect "
+                    "Week still needs a member a coach has seen) — then restart runserver."
                 )
             )
         elif not launched and candidate_open:

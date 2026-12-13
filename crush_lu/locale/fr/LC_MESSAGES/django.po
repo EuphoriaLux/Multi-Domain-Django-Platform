@@ -8781,13 +8781,8 @@ msgstr ""
 "Votre identité a été vérifiée via LuxID. Votre profil est maintenant actif !"
 
 #: signals.py:2233
-#, fuzzy
-#| msgid ""
-#| "Your LuxID is now connected — you can join the Crush Connect catalogue."
 msgid "Your LuxID is now connected — you can join Crush Connect."
-msgstr ""
-"Votre LuxID est maintenant connecté — vous pouvez rejoindre le catalogue "
-"Crush Connect."
+msgstr "Votre LuxID est maintenant connecté — vous pouvez rejoindre Crush Connect."
 
 #: signals.py:2822
 msgid "Email verified — please sign in to continue."
@@ -37097,7 +37092,7 @@ msgstr "Tentative enregistrée."
 msgid ""
 "This submission was closed out — the member now verifies their identity "
 "self-serve. It can no longer be reviewed."
-msgstr ""
+msgstr "Cette soumission a été clôturée — le membre vérifie désormais son identité lui-même. Elle ne peut plus être examinée."
 
 #: views_coach.py:1312
 msgid ""
@@ -38258,46 +38253,36 @@ msgid "Phone number verified successfully"
 msgstr "Numéro de téléphone vérifié avec succès"
 
 #: views_phone_verification.py:350
-#, fuzzy
-#| msgid "Your phone number is verified."
 msgid "A valid phone number is required"
-msgstr "Votre numéro de téléphone est vérifié."
+msgstr "Un numéro de téléphone valide est requis"
 
 #: views_phone_verification.py:368
-#, fuzzy
-#| msgid "WhatsApp notification preference updated."
 msgid "WhatsApp verification is currently unavailable."
-msgstr "Préférence de notification WhatsApp mise à jour."
+msgstr "La vérification par WhatsApp est actuellement indisponible."
 
 #: views_phone_verification.py:379
 msgid "This number isn't on WhatsApp. Try SMS verification instead."
-msgstr ""
+msgstr "Ce numéro n’est pas sur WhatsApp. Essayez plutôt la vérification par SMS."
 
 #: views_phone_verification.py:385
-#, fuzzy
-#| msgid "Could not process QR code. Please try again."
 msgid "Could not send the WhatsApp code. Please try again."
-msgstr "Impossible de traiter le code QR. Veuillez réessayer."
+msgstr "Impossible d’envoyer le code WhatsApp. Veuillez réessayer."
 
 #: views_phone_verification.py:399
 msgid "Verification code sent to your WhatsApp."
-msgstr ""
+msgstr "Code de vérification envoyé sur votre WhatsApp."
 
 #: views_phone_verification.py:439
-#, fuzzy
-#| msgid "option_id is required"
 msgid "Code is required"
-msgstr "option_id est requis."
+msgstr "Le code est requis"
 
 #: views_phone_verification.py:484
 msgid "Your code has expired. Please request a new one."
-msgstr ""
+msgstr "Votre code a expiré. Veuillez en demander un nouveau."
 
 #: views_phone_verification.py:492
-#, fuzzy
-#| msgid "Incorrect PIN. Please try again."
 msgid "Incorrect code. Please try again."
-msgstr "PIN incorrect. Réessaie."
+msgstr "Code incorrect. Veuillez réessayer."
 
 #: views_pre_screening.py:140 views_pre_screening.py:334
 msgid "Saved."
@@ -51792,3 +51777,120 @@ msgstr "Votre vérification vidéo ouvre la Connect Week."
 
 msgid "by %(coach)s"
 msgstr "par %(coach)s"
+
+msgid "%(coach)s will call you to verify your profile"
+msgstr "%(coach)s vous appellera pour vérifier votre profil"
+
+msgid "A Crush coach will call you to verify your profile"
+msgstr "Un coach Crush vous appellera pour vérifier votre profil"
+
+msgid "Your Crush coach will get in touch by phone or message to arrange a short call."
+msgstr "Votre coach Crush vous contactera par téléphone ou par message pour convenir d’un court appel."
+
+msgid "Hi %(coach)s, it's %(member)s from Crush.lu. I'd like to arrange my verification call."
+msgstr "Bonjour %(coach)s, c’est %(member)s de Crush.lu. J’aimerais convenir de mon appel de vérification."
+
+msgid "Hi, it's %(member)s from Crush.lu. I'd like to arrange my verification call with my coach %(coach)s."
+msgstr "Bonjour, c’est %(member)s de Crush.lu. J’aimerais convenir de mon appel de vérification avec mon coach %(coach)s."
+
+msgid "Verified by a coach call"
+msgstr "Vérifié lors d’un appel avec un coach"
+
+msgid "A Crush coach spoke with you and approved your profile, so you can join Crush Connect and the Mix. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+msgstr "Un coach Crush a parlé avec vous et a approuvé votre profil : vous pouvez donc rejoindre Crush Connect et le Mix. La participation à un événement Crush débloque le parcours Connect actif et jusqu’à deux nouveaux profils par jour, une fois les autres étapes terminées."
+
+msgid "A coach verified you on a call and your card is visible to eligible members. You can receive requests and be considered for private coach curation."
+msgstr "Un coach a vérifié votre profil lors d’un appel et votre carte est visible pour les membres autorisés. Vous pouvez recevoir des demandes et être présenté dans le cadre de la sélection privée d’un coach."
+
+msgid "Crush.lu is for adults only. Your date of birth shows that you are under 18, so your profile cannot be verified."
+msgstr "Crush.lu est réservé aux adultes. D’après votre date de naissance, vous avez moins de 18 ans : votre profil ne peut donc pas être vérifié."
+
+msgid "You cannot choose yourself as your coach."
+msgstr "Vous ne pouvez pas vous choisir vous-même comme coach."
+
+msgid "Coaches cannot create dating profiles."
+msgstr "Les coachs ne peuvent pas créer de profil de rencontre."
+
+msgid "Invalid date format. Please use YYYY-MM-DD"
+msgstr "Format de date invalide. Veuillez utiliser AAAA-MM-JJ"
+
+msgid "This member's date of birth says they are under 18. Crush.lu is for adults only: do not verify them, and tell an administrator."
+msgstr "D’après sa date de naissance, ce membre a moins de 18 ans. Crush.lu est réservé aux adultes : ne le vérifie pas et préviens un administrateur."
+
+msgid "This member was rejected. Only a coach who sees them at an event, or an administrator, can approve them again."
+msgstr "Ce membre a été rejeté. Seul un coach qui le voit lors d’un événement, ou un administrateur, peut l’approuver de nouveau."
+
+msgid "A coach cannot review their own profile."
+msgstr "Un coach ne peut pas examiner son propre profil."
+
+msgid "This review is closed."
+msgstr "Cet examen est clôturé."
+
+msgid "They become yours for up to three weeks: other coaches see you are on it, and you get the contact tools to arrange the call. If you verify them, you become their coach."
+msgstr "Ce membre devient le tien pendant trois semaines au plus : les autres coachs voient que tu t’en occupes, et tu obtiens les outils de contact pour organiser l’appel. Si tu le vérifies, tu deviens son coach."
+
+msgid "Pick someone else from the call queue. You can take this member over after a week without contact, or three weeks after their coach took them, unless a call time is proposed or booked."
+msgstr "Choisis quelqu’un d’autre dans la file d’appels. Tu pourras reprendre ce membre après une semaine sans contact, ou trois semaines après sa prise en charge par son coach, sauf si un créneau d’appel est proposé ou réservé."
+
+msgid "%(name)s is presenting to this member right now."
+msgstr "%(name)s est en pleine présentation en direct avec ce membre."
+
+msgid "This member was already verified by another path. The review was saved without changing their verification."
+msgstr "Ce membre a déjà été vérifié par une autre voie. L’examen a été enregistré sans modifier sa vérification."
+
+msgid "This member was already verified by another path. The rejection review was saved without de-verifying them."
+msgstr "Ce membre a déjà été vérifié par une autre voie. Le rejet a été enregistré sans annuler sa vérification."
+
+msgid "This member was already verified by another path. The revision review was saved without de-verifying them."
+msgstr "Ce membre a déjà été vérifié par une autre voie. La demande de révision a été enregistrée sans annuler sa vérification."
+
+msgid "Door verification is only open within %(hours)s hours of the event. Use the member's page in the coach panel instead."
+msgstr "La vérification à l’entrée n’est possible que dans les %(hours)s heures autour de l’événement. Utilise plutôt la page du membre dans le panel coach."
+
+msgid "This account is blocked. Do not check this person in, and tell an administrator."
+msgstr "Ce compte est bloqué. N’enregistre pas cette personne et préviens un administrateur."
+
+msgid "Authentication required."
+msgstr "Authentification requise."
+
+msgid "Only confirmed or checked-in attendees can have their verification rejected."
+msgstr "Seule la vérification de participants confirmés ou enregistrés peut être rejetée."
+
+msgid "This verification has already been rejected."
+msgstr "Cette vérification a déjà été rejetée."
+
+msgid "Verification rejected for %(name)s (photo mismatch)."
+msgstr "Vérification rejetée pour %(name)s (la photo ne correspond pas)."
+
+msgid "Photo mismatch"
+msgstr "Photo non conforme"
+
+msgid "Reject verification for this attendee? Their profile will be marked unverified due to photo mismatch."
+msgstr "Rejeter la vérification de cette personne ? Son profil sera marqué comme non vérifié, car la photo ne correspond pas."
+
+msgid "Could not reject verification"
+msgstr "Impossible de rejeter la vérification"
+
+msgid "Undo check-in"
+msgstr "Annuler l’enregistrement"
+
+msgid "Print"
+msgstr "Imprimer"
+
+msgid "Reprint Ticket"
+msgstr "Réimprimer le billet"
+
+msgid "Test Bon"
+msgstr "Bon de test"
+
+msgid "Printer: ON"
+msgstr "Imprimante : ON"
+
+msgid "Printer: OFF"
+msgstr "Imprimante : OFF"
+
+msgid "Thermal printer active (RawBT)"
+msgstr "Imprimante thermique active (RawBT)"
+
+msgid "Thermal printer disabled"
+msgstr "Imprimante thermique désactivée"

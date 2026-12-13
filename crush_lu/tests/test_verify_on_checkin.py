@@ -228,7 +228,11 @@ def test_coach_scanning_their_own_ticket_does_not_self_attest_photo(event, coach
 def test_coach_cannot_self_verify_their_own_photo_via_manual_button(
     event, coach, client
 ):
-    """Same self-attestation guard applies to the manual Verify button."""
+    """The manual Verify button refuses the coach's own row outright.
+
+    It used to answer 200 and verify the coach as a member, refusing only the
+    photo attestation.
+    """
     profile = CrushProfile.objects.create(
         user=coach.user,
         date_of_birth=date(1994, 3, 2),
@@ -246,10 +250,12 @@ def test_coach_cannot_self_verify_their_own_photo_via_manual_button(
 
     client.force_login(coach.user)
     resp = client.post(f"/api/events/{event.id}/verify/{reg.id}/")
-    assert resp.status_code == 200
+    assert resp.status_code == 403
 
     profile.refresh_from_db()
     reg.refresh_from_db()
+    assert profile.verification_status == "pending"
+    assert not profile.is_approved
     assert not profile.is_photo_verified
     assert profile.photo_verification_key == ""
     assert reg.checkin_attested_photo_key == ""

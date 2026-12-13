@@ -76,11 +76,12 @@ def _user_has_connect_premium(user) -> bool:
 
 
 def _user_is_connect_candidate_eligible(user) -> bool:
-    """Verified profile + identity verified (LuxID or in-person event attended): may opt in to candidate catalogue.
+    """Verified profile + Connect identity gate: may opt in to candidate catalogue.
 
-    LuxID or verified in-person event attendance is the ticket into the catalogue.
-    Members without LuxID (e.g. cross-border attendees) qualify once they have attended
-    at least 1 in-person event where their identity/age was verified (Issue #539).
+    A coach call, LuxID or verified in-person event attendance is the ticket
+    into the catalogue. Members without LuxID (e.g. cross-border attendees)
+    qualify once a coach verified them on a call or at the door of an event
+    (Issue #539; coach call added 2026-12-13).
     """
     profile = getattr(user, "crushprofile", None)
     if (
@@ -94,13 +95,13 @@ def _user_is_connect_candidate_eligible(user) -> bool:
 
 
 def _user_passes_pre_onboarding_gate(user) -> bool:
-    """Identity-verified first: a verified profile with LuxID or attended event may opt in.
+    """Identity-verified first: a verified profile that passes the Connect identity gate may opt in.
 
     Identity verification is the entry requirement for collecting ANY extended Crush Connect
     data — Premium and non-Premium members must have verified identity
-    (LuxID connected or at least 1 in-person event attended) before starting the onboarding wizard.
-    Already-onboarded members are grandfathered by the callers (they completed opt-in under
-    the rules that applied then).
+    (a coach call, LuxID connected or at least 1 in-person event attended) before starting
+    the onboarding wizard. Already-onboarded members are grandfathered by the callers (they
+    completed opt-in under the rules that applied then).
     """
     profile = getattr(user, "crushprofile", None)
     if (
@@ -254,6 +255,16 @@ def _connect_trust_status(profile):
                 )
             ),
         }
+    if profile.is_coach_call_verified:
+        # In Connect and the Mix on the strength of a call alone (2026-12-13).
+        # Say what the call covers, and what still opens Connect Week.
+        return {
+            "kind": "coach_call",
+            "label": _("Verified by a coach call"),
+            "explanation": _(
+                "A Crush coach spoke with you and approved your profile, so you can join Crush Connect and the Mix. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+            ),
+        }
     return None
 
 
@@ -368,8 +379,12 @@ def _connect_readiness(user):
         if is_onboarded
         else onboarding_url
     )
+    # An approved member has nothing left on the verify page, which sends them
+    # back to Crush ID: the step's own button then looped (review 2026-12-13,
+    # M10). The Connect page is where an approved member links LuxID or picks
+    # an event, so send them there.
     identity_url = (
-        reverse("crush_lu:profile_submitted")
+        reverse("crush_lu:crush_connect_teaser") + "#connect-eligibility-heading"
         if profile_approved
         else reverse("crush_lu:edit_profile")
     )

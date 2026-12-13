@@ -75,8 +75,11 @@ from .notification_service import (
 )
 from .referrals import check_and_apply_profile_approved_reward
 from .services.profile_verification import (
+    UNDERAGE_REFUSAL,
     claim_profile_verification,
+    coach_verification_refusal,
     coach_visible_unverified_profiles,
+    is_underage,
     release_booked_screening_slots,
     transition_unverified_profile,
 )
@@ -1932,6 +1935,37 @@ def coach_log_whatsapp_sent(request, submission_id):
     return redirect("crush_lu:coach_review_profile", submission_id=submission.id)
 
 
+#: A rejection is lifted only by a coach who sees the member at an event (the
+#: door Verify button) or by an administrator in crush-admin (Tom,
+#: 2026-12-13). A rejection usually means the person or the photos did not
+#: match, which a call cannot settle, so the two remote coach paths (the
+#: review page and the panel) refuse a rejected profile.
+REJECTION_LIFT_REFUSAL = _(
+    "This member was rejected. Only a coach who sees them at an event, or an "
+    "administrator, can approve them again."
+)
+
+
+def _close_overtaken_review(submission, decision, when):
+    """A reject or revision decision reached a member verified elsewhere.
+
+    The profile stays verified (`transition_unverified_profile` refused), so
+    the row must not be saved as "rejected" or "revision": the member's pages
+    read their latest submission, and `complete_profile_submission` treats any
+    rejected row as a rejected member. The coach's notes are kept and the row
+    is closed the way the pivot cleanup closes a review nobody will finish.
+    Does not save: the caller's `submission.save()` follows.
+    """
+    submission.status = "expired"
+    note = (
+        f"[{when.isoformat()}] Coach decision '{decision}' not applied: the "
+        "member was already verified by another path."
+    )
+    submission.coach_notes = (
+        (submission.coach_notes + "\n" if submission.coach_notes else "") + note
+    ).strip()
+
+
 @coach_required
 def coach_review_profile(request, submission_id):
     """Review a profile submission"""
@@ -1994,13 +2028,37 @@ def coach_review_profile(request, submission_id):
                     return render(
                         request, "crush_lu/coach_review_profile.html", context
                     )
+                # The same refusals the coach panel and the door apply. This
+                # page only needs the coach to hold the review, and a review
+                # can be older than what makes it wrong to approve: the coach's
+                # own profile, a banned account, a member who has since chosen
+                # another coach as Premium.
+                refusal = {
+                    "self": _("You cannot verify your own profile."),
+                    "inactive": _("This member's account is not active."),
+                    "banned": _("This member is banned from Crush.lu."),
+                    "premium_other": _(
+                        "This premium member is verified by their own coach."
+                    ),
+                    "underage": UNDERAGE_REFUSAL,
+                }.get(coach_verification_refusal(coach, submission.profile))
+                if not refusal and (
+                    submission.profile.verification_status == "rejected"
+                ):
+                    refusal = REJECTION_LIFT_REFUSAL
+                if refusal:
+                    messages.error(request, refusal)
+                    return redirect(
+                        "crush_lu:coach_review_profile", submission_id=submission.id
+                    )
                 # The screening call is required above, so this is a
-                # verification on a call.
+                # verification on a call. Never from "rejected": see
+                # REJECTION_LIFT_REFUSAL.
                 claimed = claim_profile_verification(
                     submission.profile,
                     method="coach_call",
                     approved_at=reviewed_at,
-                    claim_from=("incomplete", "pending", "rejected"),
+                    claim_from=("incomplete", "pending"),
                 )
                 if claimed:
                     from .services.verification_claim import grant_verifying_coach
@@ -2091,6 +2149,7 @@ def coach_review_profile(request, submission_id):
                             f"Failed to send profile rejection notification: {e}"
                         )
                 else:
+                    _close_overtaken_review(submission, "rejected", reviewed_at)
                     messages.info(
                         request,
                         _(
@@ -2100,18 +2159,6 @@ def coach_review_profile(request, submission_id):
                     )
 
             elif submission.status == "revision":
-                # Track that this submission has been through a coach review
-                # cycle. The next time a coach opens it (after the user
-                # resubmits) the review template surfaces a "resubmission"
-                # banner with the prior feedback already saved on the row.
-                submission.revision_round = (submission.revision_round or 0) + 1
-
-                # Release the submission back to the verification channel so any
-                # coach can pick it up again once the user resubmits. The user's
-                # resubmission flow also clears coach=None, but setting it here
-                # keeps state consistent between request and resubmit.
-                submission.coach = None
-
                 # Unlock only a profile that is still unverified. A LuxID or
                 # event claim that committed first must never be undone by
                 # this stale coach form.
@@ -2120,6 +2167,20 @@ def coach_review_profile(request, submission_id):
                     target_status="incomplete",
                 )
                 if transitioned:
+                    # Track that this submission has been through a coach
+                    # review cycle. The next time a coach opens it (after the
+                    # user resubmits) the review template surfaces a
+                    # "resubmission" banner with the prior feedback already
+                    # saved on the row.
+                    submission.revision_round = (submission.revision_round or 0) + 1
+
+                    # Release the submission back to the verification channel
+                    # so any coach can pick it up again once the user
+                    # resubmits. The user's resubmission flow also clears
+                    # coach=None, but setting it here keeps state consistent
+                    # between request and resubmit.
+                    submission.coach = None
+
                     messages.info(request, _("Revision requested."))
 
                     # Send revision request to user (push first, email fallback)
@@ -2137,6 +2198,7 @@ def coach_review_profile(request, submission_id):
                     except Exception as e:
                         logger.error(f"Failed to send profile revision request: {e}")
                 else:
+                    _close_overtaken_review(submission, "revision", reviewed_at)
                     messages.info(
                         request,
                         _(
@@ -4835,6 +4897,12 @@ def coach_member_overview(request, user_id):
         "member": member,
         "profile": profile,
         "latest_submission": latest_submission,
+        # Claim and Reassign only act on a review that is still open: on a
+        # closed one they would rewrite who reviewed the member.
+        "review_open": bool(
+            latest_submission
+            and latest_submission.status in ProfileSubmission.ACTIVE_REVIEW_STATUSES
+        ),
         "all_submissions": all_submissions,
         "social_account": social_account,
         "event_registrations": event_registrations,
@@ -4976,10 +5044,20 @@ def coach_verify_member(request, user_id):
     # reason: `assigned_coach` is granted free on first attendance, so keying
     # off the FK would make an ordinary member "premium" and lock every other
     # coach out of verifying them.
-    if profile.has_active_premium and profile.assigned_coach_id not in (None, coach.id):
+    if profile.premium_locked_to_other_coach(coach):
         messages.error(
             request, _("This premium member is verified by their own coach.")
         )
+        return redirect("crush_lu:coach_member_overview", user_id=user_id)
+
+    # This page never meets the member in person: see REJECTION_LIFT_REFUSAL.
+    if profile.verification_status == "rejected":
+        messages.error(request, REJECTION_LIFT_REFUSAL)
+        return redirect("crush_lu:coach_member_overview", user_id=user_id)
+
+    # A date of birth on file (typed, or LuxID's own) says under 18.
+    if is_underage(profile):
+        messages.error(request, UNDERAGE_REFUSAL)
         return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
     reason = (request.POST.get("reason") or "").strip()[:500]
@@ -4993,7 +5071,7 @@ def coach_verify_member(request, user_id):
             profile,
             method=method,
             approved_at=now,
-            claim_from=("incomplete", "pending", "rejected"),
+            claim_from=("incomplete", "pending"),
         )
         if not claimed:
             profile.refresh_from_db()
@@ -5380,30 +5458,45 @@ def coach_match_pairs(request):
 
 @coach_required
 @require_http_methods(["POST"])
-@transaction.atomic
 def coach_reassign_submission(request, submission_id):
-    """Claim or reassign a profile submission to a different coach"""
+    """Claim or reassign an open profile review.
+
+    Both actions follow the call-queue claim rules
+    (``services.verification_claim``): this view used to write
+    ``submission.coach`` directly, which let any coach take a member another
+    coach was working on, a Premium member who chose someone else, or their
+    own profile, and rewrote the coach on reviews that were already closed.
+    """
+    from .services.verification_claim import (
+        ClaimError,
+        hand_over_review,
+        take_review,
+    )
+
+    # Not locked here: the services lock the profile first and the
+    # submission second, the order every verification path uses.
     submission = get_object_or_404(
-        ProfileSubmission.objects.select_for_update(of=("self",)).select_related(
-            "profile__user", "coach"
-        ),
+        ProfileSubmission.objects.select_related("profile__user", "coach"),
         id=submission_id,
+    )
+    overview = redirect(
+        "crush_lu:coach_member_overview", user_id=submission.profile.user_id
     )
     if has_active_call_invite(submission):
         messages.error(
             request, _("Cancel the current call invitation before changing coaches.")
         )
-        return redirect(
-            "crush_lu:coach_member_overview", user_id=submission.profile.user_id
-        )
+        return overview
 
     action = request.POST.get("action")
 
     if action == "claim":
-        # Current coach claims this submission for themselves
         old_coach = submission.coach
-        submission.coach = request.coach
-        submission.save(update_fields=["coach"])
+        try:
+            take_review(request.coach, submission)
+        except ClaimError as exc:
+            messages.error(request, exc.message)
+            return overview
         logger.info(
             f"Coach {request.coach} claimed submission #{submission.id} "
             f"(was: {old_coach})"
@@ -5417,14 +5510,19 @@ def coach_reassign_submission(request, submission_id):
         target_coach_id = request.POST.get("target_coach_id")
         if not target_coach_id:
             messages.error(request, _("Please select a coach."))
-            return redirect(
-                "crush_lu:coach_member_overview",
-                user_id=submission.profile.user.id,
-            )
+            return overview
         target_coach = get_object_or_404(CrushCoach, id=target_coach_id, is_active=True)
         old_coach = submission.coach
-        submission.coach = target_coach
-        submission.save(update_fields=["coach"])
+        try:
+            hand_over_review(
+                request.coach,
+                submission,
+                target_coach,
+                override=request.user.is_superuser,
+            )
+        except ClaimError as exc:
+            messages.error(request, exc.message)
+            return overview
         logger.info(
             f"Coach {request.coach} reassigned submission #{submission.id} "
             f"from {old_coach} to {target_coach}"
@@ -5437,9 +5535,7 @@ def coach_reassign_submission(request, submission_id):
     else:
         messages.error(request, _("Invalid action."))
 
-    return redirect(
-        "crush_lu:coach_member_overview", user_id=submission.profile.user.id
-    )
+    return overview
 
 
 @coach_required
@@ -7361,45 +7457,47 @@ def api_coach_claim_submission(request):
             {"success": False, "error": str(_("You are at capacity"))}, status=409
         )
 
-    with transaction.atomic():
-        submission = (
-            ProfileSubmission.objects.select_for_update()
-            .filter(id=submission_id, status="pending")
-            .first()
+    from .services.verification_claim import ClaimError, take_review
+
+    # Not locked here: `take_review` locks the profile first and the
+    # submission second, the order every verification path uses.
+    submission = (
+        ProfileSubmission.objects.select_related("profile", "coach")
+        .filter(id=submission_id, status="pending")
+        .first()
+    )
+
+    if not submission:
+        return JsonResponse(
+            {
+                "success": False,
+                "error": str(_("Submission not found or no longer pending")),
+            },
+            status=404,
         )
 
-        if not submission:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": str(_("Submission not found or no longer pending")),
-                },
-                status=404,
-            )
+    if has_active_call_invite(submission):
+        return JsonResponse(
+            {
+                "success": False,
+                "error": str(
+                    _("Cancel the current call invitation before changing coaches.")
+                ),
+            },
+            status=409,
+        )
 
-        if has_active_call_invite(submission):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": str(
-                        _("Cancel the current call invitation before changing coaches.")
-                    ),
-                },
-                status=409,
-            )
-
-        # Re-check capacity inside the lock
-        current_pending = ProfileSubmission.objects.filter(
-            coach=coach, status="pending"
-        ).count()
-        if current_pending >= coach.max_active_reviews:
-            return JsonResponse(
-                {"success": False, "error": str(_("You are at capacity"))}, status=409
-            )
-
-        old_coach = submission.coach
-        submission.coach = coach
-        submission.save(update_fields=["coach"])
+    old_coach = submission.coach
+    try:
+        # Same rules as the call queue: not a member another coach is on, not
+        # a Premium member who chose someone else, not the coach's own
+        # profile, and capacity re-checked under the lock.
+        submission = take_review(coach, submission)
+    except ClaimError as exc:
+        return JsonResponse(
+            {"success": False, "error": str(exc.message)},
+            status=403 if exc.code == "self" else 409,
+        )
 
     logger.info(
         "Coach %s claimed submission #%d (was: %s)", coach, submission.id, old_coach

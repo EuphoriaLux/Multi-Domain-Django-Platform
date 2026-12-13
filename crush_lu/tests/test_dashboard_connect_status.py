@@ -21,7 +21,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from crush_lu.models import CrushConnectMembership
+from crush_lu.models import CrushConnectMembership, CrushConnectWaitlist
 from crush_lu.tests.test_crush_connect import _set_gate_questions
 from crush_lu.tests.test_profile_edit_connect_card import _make_coach, _make_member
 
@@ -413,12 +413,30 @@ class DashboardConnectStatusStripTests(TestCase):
 class DashboardStripFollowsTheWeekGateTests(TestCase):
     """The strip reads cycle_access_open, never an attendance count."""
 
-    def test_launched_luxid_member_is_offered_the_week_the_gate_opens(self):
-        user = _make_member("launched@example.com")
+    def _dashboard(self, email, *, tester=False):
+        user = _make_member(email)
         _link_luxid(user)
-        self.client.login(username="launched@example.com", password="testpass123")
-        response = self.client.get(reverse("crush_lu:dashboard"), HTTP_HOST="crush.lu")
+        if tester:
+            CrushConnectWaitlist.objects.create(user=user, selected_as_tester=True)
+        self.client.login(username=email, password="testpass123")
+        return self.client.get(reverse("crush_lu:dashboard"), HTTP_HOST="crush.lu")
+
+    def test_member_the_gate_admits_without_attendance_is_offered_the_week(self):
+        """A selected tester has no check-in, and the gate opens all the same.
+
+        Launch alone used to be the example here. Since 2026-12-13 it no
+        longer opens Connect Week to everyone (see the next test).
+        """
+        response = self._dashboard("tester@example.com", tester=True)
         self.assertTrue(response.context["connect_week_open"])
         self.assertFalse(response.context["met_in_person"])
         self.assertContains(response, "Start my Connect Week")
         self.assertNotContains(response, "highest trust level")
+
+    def test_launch_alone_does_not_offer_the_week_to_a_luxid_only_member(self):
+        """Owner decision 2026-12-13: after launch a coach must still have
+        seen the member, so the strip does not offer a Week the gate refuses."""
+        response = self._dashboard("launched@example.com")
+        self.assertFalse(response.context["connect_week_open"])
+        self.assertFalse(response.context["met_in_person"])
+        self.assertNotContains(response, "Start my Connect Week")

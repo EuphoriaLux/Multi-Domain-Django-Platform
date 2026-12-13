@@ -49,7 +49,8 @@ def _local_photos(settings, tmp_path):
     """Serve from a temp MEDIA_ROOT (no SAS redirect) so allowed means 200."""
     settings.AZURE_ACCOUNT_NAME = ""
     settings.MEDIA_ROOT = str(tmp_path)
-    # Connect Week open to every eligible member (not the beta subset).
+    # Launched phase. Connect Week itself still needs a coach to have seen the
+    # viewer (owner decision 2026-12-13), which ``_member`` provides.
     settings.CRUSH_CONNECT_LAUNCHED = True
     cache.clear()
     yield
@@ -70,6 +71,8 @@ def _member(
         location="Luxembourg City",
         is_approved=verified,
         verification_status="verified" if verified else "incomplete",
+        # Coach-attested, so a verified member reaches Connect Week.
+        verification_method="coach_event" if verified else "",
         is_active=True,
     )
     if photo:
