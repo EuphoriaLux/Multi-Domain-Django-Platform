@@ -435,6 +435,15 @@ def create_crush_profile_on_login(sender, request, user, **kwargs):
         )
         return
 
+    # An account that is shut out of Crush.lu gets no profile here. A member
+    # who deleted theirs was told it is gone, and gets a new one the moment
+    # they choose to come back (views_account.account_rejoin); a banned
+    # account has no use for one.
+    from .models.profiles import UserDataConsent
+
+    if UserDataConsent.objects.filter(user=user, crushlu_banned=True).exists():
+        return
+
     preferred_language = "en"
     request_language = getattr(request, "LANGUAGE_CODE", None)
     if is_valid_language(request_language):
@@ -3058,6 +3067,78 @@ def verify_email_on_social_account_connect(sender, request, sociallogin, **kwarg
             user.pk,
             sociallogin.account.provider,
         )
+
+
+# =============================================================================
+# A STAFF BAN OR REJECTION SURVIVES A DELETED ACCOUNT (review M15, decision D7)
+# =============================================================================
+#
+# Placed here on purpose: receivers run in the order they are connected. These
+# come after the ones that create the profile at sign-in and mark an email
+# address verified on a social connect (so there is something to recognise),
+# and before the one that verifies a member on a LuxID connect (so a rejection
+# on record is back in place when it looks at the profile). The shared claim
+# in `services.profile_verification` checks once more, as the net.
+
+
+def _enforce_return_blocks(user, profile=None):
+    """Give a returning member the team's earlier decision back.
+
+    Never raises: a sign-in, a confirmed email address or a new profile must
+    not fail because this lookup did.
+    """
+    # Local import: the service imports the models package, which is still
+    # loading when this module is.
+    from .services import return_blocks
+
+    return_blocks.enforce_quietly(user, profile=profile)
+
+
+@receiver(post_save, sender=CrushProfile)
+def enforce_return_blocks_on_new_profile(
+    sender, instance, created, raw=False, **kwargs
+):
+    """A profile appears: at sign-in, at signup, or when a member comes back."""
+    if raw or not created:
+        return
+    _enforce_return_blocks(instance.user, profile=instance)
+
+
+@receiver(user_logged_in)
+def enforce_return_blocks_on_login(sender, request, user, **kwargs):
+    """Crush hosts only: the same accounts log into the other platforms."""
+    if not _is_crush_domain(request):
+        return
+    _enforce_return_blocks(user)
+
+
+@receiver(email_confirmed)
+def enforce_return_blocks_on_email_confirmed(sender, request, email_address, **kwargs):
+    """The address is proven from here on, and only from here on: one that was
+    merely typed is never looked up (see `services.return_blocks`)."""
+    _enforce_return_blocks(getattr(email_address, "user", None))
+
+
+@receiver(social_account_added)
+def enforce_return_blocks_on_social_connect(sender, request, sociallogin, **kwargs):
+    """A connected LuxID, or an email address the provider vouches for."""
+    _enforce_return_blocks(getattr(sociallogin, "user", None))
+
+
+@receiver(pre_delete, sender=User)
+def record_return_blocks_before_account_row_is_deleted(sender, instance, **kwargs):
+    """An administrator deletes a login account outright, in crush-admin.
+
+    That is how a member the team banned gets erased when they ask for it by
+    email: their login is switched off, so the deletion pages are out of
+    their reach. It must leave the same trace as their own deletion would
+    have, or the ban ends with the request. Everything that hangs off the
+    account is still in place here: every ``pre_delete`` is sent before the
+    first row goes. Never raises: the deletion goes on whatever this does.
+    """
+    from .services import return_blocks
+
+    return_blocks.record_quietly([instance], account_survives=False)
 
 
 def _execute_luxid_direct_verify(user, profile, submission, request):

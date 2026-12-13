@@ -3353,10 +3353,16 @@ class UserDataConsent(models.Model):
     crushlu_consent_ip = models.GenericIPAddressField(null=True, blank=True)
     crushlu_terms_version = models.CharField(max_length=10, default="1.0")
 
-    # Permanent ban from Crush.lu
+    # Shut out of Crush.lu. The reason says by whom: the team (a ban), or the
+    # member, who deleted their own profile and may come back by themselves
+    # (``views_account.account_rejoin``). Every list that must leave such
+    # accounts alone reads this one flag.
     crushlu_banned = models.BooleanField(
         default=False,
-        help_text=_("User is permanently banned from creating new Crush.lu profiles"),
+        help_text=_(
+            "Shut out of Crush.lu: banned by the team, or the member deleted "
+            "their own profile (see the reason)"
+        ),
     )
     crushlu_ban_date = models.DateTimeField(null=True, blank=True)
     crushlu_ban_reason = models.CharField(
@@ -3365,6 +3371,9 @@ class UserDataConsent(models.Model):
             ("user_deletion", _("User deleted profile")),
             ("admin_action", _("Admin action")),
             ("terms_violation", _("Terms violation")),
+            # Applied by ``services.return_blocks``: this account proved an
+            # identifier of a member the team had banned before they deleted.
+            ("returned_after_ban", _("Returned after a ban")),
         ],
         null=True,
         blank=True,

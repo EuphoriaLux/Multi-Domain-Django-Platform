@@ -195,6 +195,7 @@
                     <li>{% trans "Two-tier consent: separate records for Crush.lu account and Crush.lu Profile, each with IP address, timestamp, and terms version accepted" %}</li>
                     <li>{% trans "Marketing consent: separate opt-in with timestamp" %}</li>
                     <li>{% trans "Ban records: if applicable, ban date and reason (user deletion, admin action, terms violation)" %}</li>
+                    <li>{% trans "Decisions kept after a deletion: if our team suspended your account or did not approve your profile, and you then delete your profile or your account, we keep that decision together with a coded fingerprint (a keyed hash) of your account, of the email address and the phone number you had verified, and of your LuxID identifier. We cannot read them back from the fingerprint. It is only used to recognise them if they are used to sign up again, so that the decision still applies. Nothing of this kind is kept when a member simply leaves." %}</li>
                 </ul>
 
                 <!-- 4. How We Use Your Data -->
@@ -270,6 +271,11 @@
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "Fraud prevention & safety" %}</td>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "Legitimate interest (Art. 6(1)(f))" %}</td>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "IP addresses, consent records, ban records" %}</td>
+                            </tr>
+                            <tr>
+                                <td class="border dark:border-gray-600 px-3 py-2">{% trans "Keeping a suspension or a profile refusal in force after a deletion" %}</td>
+                                <td class="border dark:border-gray-600 px-3 py-2">{% trans "Legitimate interest (Art. 6(1)(f))" %}</td>
+                                <td class="border dark:border-gray-600 px-3 py-2">{% trans "Coded fingerprints of the account, verified email address, verified phone number and LuxID identifier" %}</td>
                             </tr>
                             <tr>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "Legal compliance" %}</td>
@@ -448,6 +454,10 @@
                             <tr>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "Consent records" %}</td>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "5 years after withdrawal" %}</td>
+                            </tr>
+                            <tr>
+                                <td class="border dark:border-gray-600 px-3 py-2">{% trans "Coded fingerprints kept after a suspended or refused member deletes" %}</td>
+                                <td class="border dark:border-gray-600 px-3 py-2">{% trans "3 years after the deletion" %}</td>
                             </tr>
                             <tr>
                                 <td class="border dark:border-gray-600 px-3 py-2">{% trans "Application Insights telemetry" %}</td>

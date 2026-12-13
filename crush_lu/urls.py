@@ -822,7 +822,11 @@ urlpatterns = [
     ),  # Retroactive consent confirmation
     path(
         "account/banned/", views.account_banned, name="account_banned"
-    ),  # Banned user info page
+    ),  # Where an account shut out of Crush.lu lands (left, or banned)
+    # A member who deleted their own profile comes back. Under
+    # /account/banned/ on purpose: the consent middleware lets that prefix
+    # through for exactly these accounts.
+    path("account/banned/rejoin/", views.account_rejoin, name="account_rejoin"),
     # Email unsubscribe (public access with token)
     path(
         "unsubscribe/<uuid:token>/", views.email_unsubscribe, name="email_unsubscribe"

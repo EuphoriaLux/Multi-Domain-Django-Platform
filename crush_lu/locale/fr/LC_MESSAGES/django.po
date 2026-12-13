@@ -51894,3 +51894,108 @@ msgstr "Imprimante thermique active (RawBT)"
 
 msgid "Thermal printer disabled"
 msgstr "Imprimante thermique désactivée"
+
+msgid "You left Crush.lu"
+msgstr "Vous avez quitté Crush.lu"
+
+msgid "You deleted your Crush.lu profile. Your profile, your photos and your event history are gone. Your login account still exists."
+msgstr "Vous avez supprimé votre profil Crush.lu. Votre profil, vos photos et votre historique d’événements ont été supprimés. Votre compte de connexion existe toujours."
+
+msgid "Want to come back?"
+msgstr "Envie de revenir ?"
+
+msgid "You are welcome back at any time. You start again with a new profile, and it has to be verified again."
+msgstr "Vous pouvez revenir quand vous le souhaitez. Vous recommencez avec un nouveau profil, qui devra être vérifié à nouveau."
+
+msgid "Our team did not approve your earlier profile. That decision still applies if you come back."
+msgstr "Notre équipe n’a pas approuvé votre profil précédent. Cette décision reste valable si vous revenez."
+
+msgid "Come back to Crush.lu"
+msgstr "Revenir sur Crush.lu"
+
+msgid "Delete my login account too"
+msgstr "Supprimer aussi mon compte de connexion"
+
+msgid "Welcome back! Your earlier profile was deleted, so you start again with a new one."
+msgstr "Bon retour ! Votre profil précédent a été supprimé, vous recommencez donc avec un nouveau."
+
+msgid "Your deletion is not finished"
+msgstr "Votre suppression n’est pas terminée"
+
+msgid "Part of your Crush.lu data could not be deleted yet. Until the deletion is complete, this account cannot be used for anything else."
+msgstr "Une partie de vos données Crush.lu n’a pas encore pu être supprimée. Tant que la suppression n’est pas terminée, ce compte ne peut servir à rien d’autre."
+
+msgid "Finish the deletion"
+msgstr "Terminer la suppression"
+
+msgid "Our team suspended an earlier account that used the same email address, phone number or LuxID. That decision also applies to this account."
+msgstr "Notre équipe a suspendu un compte précédent qui utilisait la même adresse e-mail, le même numéro de téléphone ou le même LuxID. Cette décision s’applique aussi à ce compte."
+
+msgid "Download or delete my data"
+msgstr "Télécharger ou supprimer mes données"
+
+msgid "Your Crush.lu profile and its data have been permanently deleted."
+msgstr "Votre profil Crush.lu et ses données ont été définitivement supprimés."
+
+msgid "Does not ban you: you can come back later and start again with a new, unverified profile"
+msgstr "Ne vous bannit pas : vous pourrez revenir plus tard et recommencer avec un nouveau profil, non vérifié"
+
+msgid "Are you absolutely sure? Your profile and its data cannot be restored."
+msgstr "Êtes-vous absolument sûr(e) ? Votre profil et ses données ne pourront pas être restaurés."
+
+msgid "Are you sure? Your profile and its data cannot be restored."
+msgstr "Êtes-vous sûr(e) ? Votre profil et ses données ne pourront pas être restaurés."
+
+msgid "Warning: This cannot be undone."
+msgstr "Attention : cette action est irréversible."
+
+msgid "You can come back later, and start again with a new, unverified profile."
+msgstr "Vous pourrez revenir plus tard et recommencer avec un nouveau profil, non vérifié."
+
+msgid "Our team suspended your account or did not approve your profile. That decision stays in place after the deletion: we keep a coded fingerprint of your verified email address, your verified phone number and your LuxID. Nobody can read them back from it. It only lets us recognise them if they are used to sign up again."
+msgstr "Notre équipe a suspendu votre compte ou n’a pas approuvé votre profil. Cette décision reste en vigueur après la suppression : nous conservons une empreinte codée de votre adresse e-mail vérifiée, de votre numéro de téléphone vérifié et de votre LuxID. Personne ne peut retrouver ces informations à partir de cette empreinte. Elle sert uniquement à les reconnaître si elles sont utilisées pour une nouvelle inscription."
+
+msgid "Decisions kept after a deletion: if our team suspended your account or did not approve your profile, and you then delete your profile or your account, we keep that decision together with a coded fingerprint (a keyed hash) of your account, of the email address and the phone number you had verified, and of your LuxID identifier. We cannot read them back from the fingerprint. It is only used to recognise them if they are used to sign up again, so that the decision still applies. Nothing of this kind is kept when a member simply leaves."
+msgstr "Décisions conservées après une suppression : si notre équipe a suspendu votre compte ou n’a pas approuvé votre profil et que vous supprimez ensuite votre profil ou votre compte, nous conservons cette décision avec une empreinte codée (un hachage à clé) de votre compte, de l’adresse e-mail et du numéro de téléphone que vous aviez vérifiés, ainsi que de votre identifiant LuxID. Nous ne pouvons pas retrouver ces informations à partir de l’empreinte. Elle sert uniquement à les reconnaître si elles sont utilisées pour une nouvelle inscription, afin que la décision continue de s’appliquer. Rien de tel n’est conservé lorsqu’un membre s’en va simplement."
+
+msgid "Keeping a suspension or a profile refusal in force after a deletion"
+msgstr "Maintien d’une suspension ou d’un refus de profil après une suppression"
+
+msgid "Coded fingerprints of the account, verified email address, verified phone number and LuxID identifier"
+msgstr "Empreintes codées du compte, de l’adresse e-mail vérifiée, du numéro de téléphone vérifié et de l’identifiant LuxID"
+
+msgid "Coded fingerprints kept after a suspended or refused member deletes"
+msgstr "Empreintes codées conservées après la suppression par un membre suspendu ou refusé"
+
+msgid "3 years after the deletion"
+msgstr "3 ans après la suppression"
+
+msgid "Shut out of Crush.lu: banned by the team, or the member deleted their own profile (see the reason)"
+msgstr "Exclu de Crush.lu : banni par l’équipe, ou le membre a supprimé son propre profil (voir le motif)"
+
+msgid "Returned after a ban"
+msgstr "Revenu après un bannissement"
+
+msgid "Banned by the team"
+msgstr "Banni par l’équipe"
+
+msgid "Profile rejected by the team"
+msgstr "Profil refusé par l’équipe"
+
+msgid "Return block"
+msgstr "Blocage au retour"
+
+msgid "Return blocks"
+msgstr "Blocages au retour"
+
+msgid "Decisions of Our Team:"
+msgstr "Décisions de notre équipe :"
+
+msgid "If our team suspended your account or did not approve your profile, we keep that decision for 3 years with a coded fingerprint of your account, your verified email address, your verified phone number and your LuxID identifier, so that it still applies if you sign up again"
+msgstr "Si notre équipe a suspendu votre compte ou n’a pas approuvé votre profil, nous conservons cette décision pendant 3 ans avec une empreinte codée de votre compte, de votre adresse e-mail vérifiée, de votre numéro de téléphone vérifié et de votre identifiant LuxID, afin qu’elle continue de s’appliquer si vous vous réinscrivez"
+
+msgid "Create a new account (you can use the same email address again)"
+msgstr "Créer un nouveau compte (vous pouvez réutiliser la même adresse e-mail)"
+
+msgid "If our team had suspended your account or had not approved your profile, that decision still applies to a new account."
+msgstr "Si notre équipe avait suspendu votre compte ou n’avait pas approuvé votre profil, cette décision s’applique aussi à un nouveau compte."

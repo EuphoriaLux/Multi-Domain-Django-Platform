@@ -1564,9 +1564,11 @@ class CuratedGroupWorkflowIntegrationTests(TestCase):
                 {"confirm_email": user.email},
             )
 
+        # The page that says they left and offers the way back; the account
+        # drill-down this used to name only redirected there.
         self.assertRedirects(
             retry_response,
-            "/en/id/profile/?section=account",
+            "/en/account/banned/",
             fetch_redirect_response=False,
         )
         self.assertEqual(delete_storage.call_count, 2)

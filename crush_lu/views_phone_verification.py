@@ -44,6 +44,19 @@ from .utils.i18n import validate_language
 _canonicalize_phone = canonical_phone
 
 
+def _enforce_return_blocks(user, profile):
+    """The number is proven from here on, so it can be recognised.
+
+    A member the team banned or rejected, who then deleted their account,
+    left a fingerprint of the number they had proven (review M15, decision
+    D7). Whoever proves that number again gets the decision back. Never
+    raises: the number is verified whatever this lookup does.
+    """
+    from .services import return_blocks
+
+    return_blocks.enforce_quietly(user, profile=profile)
+
+
 def _phone_taken_by_other(phone, *, exclude_user=None, exclude_pk=None):
     """True if another member has *verified* this real number.
 
@@ -199,6 +212,8 @@ def mark_phone_verified(request):
                 },
                 status=409,
             )
+
+        _enforce_return_blocks(request.user, profile)
 
         # Log without phone number (avoid clear-text PII - even redacted)
         logger.info(f"Phone verified for user ID: {request.user.id}")
@@ -591,6 +606,8 @@ def verify_whatsapp_otp(request):
                 )
         except IntegrityError:
             return phone_in_use_response()
+
+    _enforce_return_blocks(request.user, profile)
 
     logger.info("Phone verified via WhatsApp for user ID: %s", request.user.id)
     return JsonResponse(

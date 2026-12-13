@@ -173,6 +173,7 @@ from .users import (
     CrushProfileUserInline,
     CrushCoachUserInline,
     CrushUserAdmin,
+    ReturnBlockAdmin,
     UserDataConsentAdmin,
 )
 
@@ -313,6 +314,7 @@ from crush_lu.models import (
     EventInvitation,
     EventFeedback,
     CallAttempt,
+    ReturnBlock,
     UserDataConsent,
     Notification,
     EventConnection,
@@ -462,6 +464,9 @@ crush_admin_site.register(CallAttempt, CallAttemptAdmin)
 
 # GDPR Consent Audit
 crush_admin_site.register(UserDataConsent, UserDataConsentAdmin)
+
+# Bans and rejections kept after a member deletes (fingerprints only)
+crush_admin_site.register(ReturnBlock, ReturnBlockAdmin)
 
 # In-App Notifications (bell)
 crush_admin_site.register(Notification, NotificationAdmin)
@@ -728,6 +733,7 @@ __all__ = [
     "CrushProfileUserInline",
     "CrushCoachUserInline",
     "CrushUserAdmin",
+    "ReturnBlockAdmin",
     "UserDataConsentAdmin",
     # Wallet
     "WalletPassFilter",

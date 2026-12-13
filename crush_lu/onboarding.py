@@ -77,6 +77,15 @@ def get_current_step(profile) -> int:
     if profile is None:
         return 1
 
+    # Before the first steps on purpose. A rejection normally lands on a
+    # profile that is long past them, but a member the team rejected, who
+    # deleted and came back, starts with a new profile that carries the
+    # rejection from its first moment (`services.return_blocks`). Walking
+    # them through welcome, phone and coach intro would only postpone the
+    # answer.
+    if profile.verification_status == "rejected":
+        return STEP_REJECTED
+
     if not profile.welcome_seen_at:
         return 1
     if not profile.phone_verified:
@@ -87,8 +96,6 @@ def get_current_step(profile) -> int:
     # resets verification_status to incomplete) — back to the build step.
     if profile.verification_status == "incomplete":
         return 4
-    if profile.verification_status == "rejected":
-        return STEP_REJECTED
     # 'pending' (awaiting verification) and 'verified' both land on the final
     # "get verified" step.
     return 5

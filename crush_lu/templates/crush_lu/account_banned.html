@@ -1,14 +1,93 @@
 {% extends "crush_lu/base.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Account Suspended" %}{% endblock %}
+{% comment %}
+Three situations share this page (views_account.account_banned): a member
+who deleted their own profile ("left"), a deletion that stopped half-way
+("deleting"), and an account the team suspended. Only the last one is a
+suspension, and only the last one is told so.
+{% endcomment %}
+
+{% block title %}{% if state == "left" %}{% trans "You left Crush.lu" %}{% elif state == "deleting" %}{% trans "Your deletion is not finished" %}{% else %}{% trans "Account Suspended" %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="min-h-screen flex items-center justify-center px-4 py-12">
     <div class="max-w-lg w-full">
-        <div class="card border-2 border-red-300 dark:border-red-700">
+        {% if state == "left" %}
+        <div class="card" data-account-state="left">
             <div class="card-body text-center">
-                <div class="text-5xl mb-4">🚫</div>
+                <div class="text-5xl mb-4" aria-hidden="true">👋</div>
+                <h1 class="text-2xl font-bold mb-4">{% trans "You left Crush.lu" %}</h1>
+
+                <p class="text-secondary mb-4">
+                    {% trans "You deleted your Crush.lu profile. Your profile, your photos and your event history are gone. Your login account still exists." %}
+                </p>
+
+                {% if ban_date %}
+                <p class="text-sm text-secondary mb-6">
+                    {% trans "Since:" %} {{ ban_date|date:"DATE_FORMAT" }}
+                </p>
+                {% endif %}
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg mb-6">
+                    <h2 class="font-semibold mb-2 text-sm">{% trans "Want to come back?" %}</h2>
+                    <p class="text-sm text-secondary">
+                        {% trans "You are welcome back at any time. You start again with a new profile, and it has to be verified again." %}
+                    </p>
+                    {% if rejection_on_record %}
+                    <p class="text-sm text-secondary mt-2" data-rejection-on-record>
+                        {% trans "Our team did not approve your earlier profile. That decision still applies if you come back." %}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-3">
+                    {# Coming back and agreeing again are one step: the consent ended with the deletion (views_account.account_rejoin). #}
+                    <form method="post" action="{% url 'crush_lu:account_rejoin' %}" class="space-y-3">
+                        {% csrf_token %}
+                        <div class="space-y-3 text-left">
+                            {% include "crush_lu/partials/consent_checkboxes.html" %}
+                        </div>
+                        <button type="submit" class="btn-crush-primary w-full block py-3">
+                            {% trans "Come back to Crush.lu" %}
+                        </button>
+                    </form>
+                    <a href="{% url 'crush_lu:gdpr_data_management' %}" class="block text-sm text-secondary hover:text-red-500">
+                        {% trans "Delete my login account too" %}
+                    </a>
+                    <a href="{% url 'crush_lu:logout' %}" class="block text-sm text-secondary hover:text-red-500">
+                        {% trans "Log out" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% elif state == "deleting" %}
+        <div class="card border-2 border-amber-300 dark:border-amber-700" data-account-state="deleting">
+            <div class="card-body text-center">
+                <div class="text-5xl mb-4" aria-hidden="true">⏳</div>
+                <h1 class="text-2xl font-bold mb-4">{% trans "Your deletion is not finished" %}</h1>
+
+                <p class="text-secondary mb-6">
+                    {% trans "Part of your Crush.lu data could not be deleted yet. Until the deletion is complete, this account cannot be used for anything else." %}
+                </p>
+
+                <div class="space-y-3">
+                    <a href="{% url 'crush_lu:delete_crushlu_profile' %}" class="btn-crush-solid w-full block py-3">
+                        {% trans "Finish the deletion" %}
+                    </a>
+                    <a href="mailto:support@crush.lu" class="block text-sm text-secondary hover:text-red-500">
+                        {% trans "Contact Support" %}
+                    </a>
+                    <a href="{% url 'crush_lu:logout' %}" class="block text-sm text-secondary hover:text-red-500">
+                        {% trans "Log out" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-2 border-red-300 dark:border-red-700" data-account-state="suspended">
+            <div class="card-body text-center">
+                <div class="text-5xl mb-4" aria-hidden="true">🚫</div>
                 <h1 class="text-2xl font-bold mb-4">{% trans "Account Suspended" %}</h1>
 
                 <p class="text-secondary mb-4">
@@ -29,15 +108,21 @@
                 </div>
 
                 <div class="space-y-3">
-                    <a href="mailto:support@crush.lu" class="btn-crush-primary w-full block py-3">
+                    <a href="mailto:support@crush.lu" class="btn-crush-solid w-full block py-3">
                         {% trans "Contact Support" %}
                     </a>
+                    {% if can_manage_data %}
+                    <a href="{% url 'crush_lu:gdpr_data_management' %}" class="block text-sm text-secondary hover:text-red-500" data-manage-data>
+                        {% trans "Download or delete my data" %}
+                    </a>
+                    {% endif %}
                     <a href="{% url 'crush_lu:logout' %}" class="block text-sm text-secondary hover:text-red-500">
                         {% trans "Log out" %}
                     </a>
                 </div>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -662,6 +662,7 @@ GUARD_REVIEWED_SAFE = {
     "account_inactive": "information page",
     "account_signup": "creates a separate account",
     "account_banned": "information page",
+    "account_rejoin": "only undoes a profile deletion, which is blocked for them",
     "account_reauthenticate": "re-auth before a blocked action",
     "account_request_reauthentication_code": "re-auth before a blocked action",
     "account_confirm_reauthentication_code": "re-auth before a blocked action",

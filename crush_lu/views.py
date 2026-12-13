@@ -92,6 +92,7 @@ from .views_account import (  # noqa: F401
     gdpr_data_management,
     consent_confirm,
     account_banned,
+    account_rejoin,
     referral_redirect,
     signup,
     resend_verification_email,
@@ -875,18 +876,15 @@ def _render_create_profile(request, context):
 def create_profile(request):
     """Profile creation - coaches can also create dating profiles"""
 
-    # Check if user is banned from Crush.lu
+    # Shut out of Crush.lu (banned by the team, or the member deleted their
+    # profile and has not come back yet): the banned page says which, and
+    # offers the way back to a member who left. The consent middleware sends
+    # every such request there already; this is the same answer without it.
     if (
         hasattr(request.user, "data_consent")
         and request.user.data_consent.crushlu_banned
     ):
-        messages.error(
-            request,
-            _(
-                "You cannot create a new Crush.lu profile. Your previous profile was permanently deleted."
-            ),
-        )
-        return redirect(account_settings_url())
+        return redirect("crush_lu:account_banned")
 
     # Journey guard on GET: a user arriving at /create-profile/ without
     # having finished steps 1–3 (direct URL, stale bookmark, old email link)
