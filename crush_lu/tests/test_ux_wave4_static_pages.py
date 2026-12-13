@@ -342,25 +342,39 @@ class ErrorPagesTests(TestCase):
 
 
 class LegalVersionBumpTests(TestCase):
-    """Decision G is a clarification: bump the date and minor version."""
+    """Decision G is a clarification: bump the date and minor version.
+
+    Version 2.2 adds what is kept when a member the team suspended or did not
+    approve deletes their account (verification review of 2026-12-13, D7).
+    """
 
     def setUp(self):
         cache.clear()
 
-    def test_privacy_and_terms_show_version_2_1(self):
+    def test_privacy_and_terms_show_version_2_2(self):
         for path in ("/en/privacy-policy/", "/en/terms-of-service/"):
             response = self.client.get(path, **HOST)
             self.assertEqual(response.status_code, 200, path)
-            self.assertContains(response, "Version 2.1")
-            self.assertContains(response, "Last Updated: September 28, 2026")
-            self.assertNotContains(response, "Version 2.0 ")
+            self.assertContains(response, "Version 2.2")
+            self.assertContains(response, "Last Updated: December 13, 2026")
+            self.assertNotContains(response, "Version 2.1")
+
+    def test_the_date_is_translated(self):
+        cases = {
+            "de": "Zuletzt aktualisiert: 13. Dezember 2026",
+            "fr": "Dernière mise à jour : 13 décembre 2026",
+        }
+        for lang, text in cases.items():
+            for page in ("privacy-policy", "terms-of-service", "data-deletion"):
+                response = self.client.get(f"/{lang}/{page}/", **HOST)
+                self.assertContains(response, text, msg_prefix=f"{lang} {page}")
 
     def test_terms_consent_sentence_names_the_current_version(self):
         # Codex P1 on #1103: the Acceptance section still said 2.0.
         cases = {
-            "en": "This version is 2.1.",
-            "de": "Diese Version ist 2.1.",
-            "fr": "Cette version est la 2.1.",
+            "en": "This version is 2.2.",
+            "de": "Diese Version ist 2.2.",
+            "fr": "Cette version est la 2.2.",
         }
         bodies = {}
         for lang in cases:
@@ -369,4 +383,4 @@ class LegalVersionBumpTests(TestCase):
             bodies[lang] = response.content.decode()
         for lang, sentence in cases.items():
             self.assertIn(sentence, bodies[lang], lang)
-            self.assertNotIn(sentence.replace("2.1", "2.0"), bodies[lang], lang)
+            self.assertNotIn(sentence.replace("2.2", "2.1"), bodies[lang], lang)

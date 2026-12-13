@@ -176,6 +176,27 @@ STRINGS = [
         "Wenn unser Team dein Konto gesperrt oder dein Profil nicht genehmigt hatte, gilt diese Entscheidung auch für ein neues Konto.",
         "Si notre équipe avait suspendu votre compte ou n’avait pas approuvé votre profil, cette décision s’applique aussi à un nouveau compte.",
     ),
+    # --- the legal pages as version 2.2 (German: "Sie" on these pages)
+    (
+        "Last Updated: December 13, 2026",
+        "Zuletzt aktualisiert: 13. Dezember 2026",
+        "Dernière mise à jour : 13 décembre 2026",
+    ),
+    (
+        "Version 2.2",
+        "Version 2.2",
+        "Version 2.2",
+    ),
+    (
+        "This Privacy Policy applies to Version 2.2 of our terms. Your consent records reference this version number for traceability.",
+        "Diese Datenschutzrichtlinie gilt für Version 2.2 unserer Bedingungen. Ihre Einwilligungsdatensätze referenzieren diese Versionsnummer zur Nachverfolgbarkeit.",
+        "Cette politique de confidentialité s'applique à la version 2.2 de nos conditions. Vos enregistrements de consentement font référence à ce numéro de version pour la traçabilité.",
+    ),
+    (
+        "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.2.",
+        "Jede Einwilligung wird mit Ihrer IP-Adresse, einem Zeitstempel und der Version dieser Nutzungsbedingungen, die Sie akzeptiert haben, aufgezeichnet. Diese Version ist 2.2.",
+        "Chaque consentement est enregistré avec votre adresse IP, un horodatage et la version de ces conditions que vous avez acceptée. Cette version est la 2.2.",
+    ),
     # --- crush-admin (shown in English there; translated for completeness)
     (
         "Shut out of Crush.lu: banned by the team, or the member deleted their own profile (see the reason)",

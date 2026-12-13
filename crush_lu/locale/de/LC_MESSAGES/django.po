@@ -51880,3 +51880,15 @@ msgstr "Ein neues Konto erstellen (du kannst dieselbe E-Mail-Adresse wieder verw
 
 msgid "If our team had suspended your account or had not approved your profile, that decision still applies to a new account."
 msgstr "Wenn unser Team dein Konto gesperrt oder dein Profil nicht genehmigt hatte, gilt diese Entscheidung auch für ein neues Konto."
+
+msgid "Last Updated: December 13, 2026"
+msgstr "Zuletzt aktualisiert: 13. Dezember 2026"
+
+msgid "Version 2.2"
+msgstr "Version 2.2"
+
+msgid "This Privacy Policy applies to Version 2.2 of our terms. Your consent records reference this version number for traceability."
+msgstr "Diese Datenschutzrichtlinie gilt für Version 2.2 unserer Bedingungen. Ihre Einwilligungsdatensätze referenzieren diese Versionsnummer zur Nachverfolgbarkeit."
+
+msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.2."
+msgstr "Jede Einwilligung wird mit Ihrer IP-Adresse, einem Zeitstempel und der Version dieser Nutzungsbedingungen, die Sie akzeptiert haben, aufgezeichnet. Diese Version ist 2.2."
