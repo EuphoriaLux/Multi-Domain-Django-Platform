@@ -751,3 +751,214 @@ input[type="text"] {
 .hidden {
   display: none !important;
 }
+
+/* ------------------------------------------------------------------
+   Theme: Mama Shelter x Crush.lu (venue branding "mamashelter")
+   A light co-branded skin: blackboard background, chalk-white text,
+   hand-lettered headings and warm pink/red/yellow accents. Layout is
+   unchanged; only colours, type and a few textures are swapped.
+   ------------------------------------------------------------------ */
+body.brand-mamashelter {
+  --bg: #1b1b18;
+  --surface: #23231f;
+  --surface-2: #2c2c27;
+  --border: rgba(242, 233, 220, 0.18);
+  --text: #f2e9dc;
+  --muted: #c9bfae;
+
+  --crush-violet: #e2231a;
+  --crush-magenta: #ff4f8b;
+  --crush-lavender: #ffd23f;
+  --crush-rose: #ff4f8b;
+  --crush-grad: linear-gradient(135deg, #ff4f8b, #e2231a);
+  --shadow-glow: 0 8px 22px rgba(226, 35, 26, 0.32);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.4), 0 16px 36px rgba(0, 0, 0, 0.5);
+
+  --mama-chalk: #f2e9dc;
+  --mama-yellow: #ffd23f;
+  --mama-pink: #ff4f8b;
+  --mama-red: #e2231a;
+
+  background:
+    /* faint chalk smudges, like a wiped blackboard */
+    radial-gradient(ellipse at 15% 10%, rgba(242, 233, 220, 0.07), transparent 40%),
+    radial-gradient(ellipse at 85% 85%, rgba(242, 233, 220, 0.05), transparent 45%),
+    radial-gradient(circle at 92% 6%, rgba(255, 79, 139, 0.16), transparent 38%),
+    var(--bg);
+}
+
+body.brand-mamashelter .topbar {
+  background: rgba(35, 35, 31, 0.92);
+}
+
+body.brand-mamashelter .mama-mark {
+  background: var(--mama-yellow);
+  color: #1b1b18;
+  transform: rotate(-6deg);
+  border-radius: 12px;
+}
+
+body.brand-mamashelter .mama-wordmark {
+  font-family: "Permanent Marker", "Comic Sans MS", cursive;
+  font-weight: 400;
+  font-size: 1.22rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter .mama-x {
+  color: var(--mama-yellow);
+  margin-inline: 2px;
+}
+
+body.brand-mamashelter .mama-crush {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  font-size: 1.02rem;
+  color: var(--mama-pink);
+}
+
+body.brand-mamashelter .hero-table {
+  background:
+    repeating-linear-gradient(-8deg, rgba(242, 233, 220, 0.025) 0 2px, transparent 2px 14px),
+    var(--surface);
+  border: 2px dashed rgba(242, 233, 220, 0.35);
+}
+
+body.brand-mamashelter .hero-eyebrow {
+  font-family: "Caveat", cursive;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mama-yellow);
+}
+
+body.brand-mamashelter .hero-label,
+body.brand-mamashelter .section-title,
+body.brand-mamashelter .dialog-body h1 {
+  font-family: "Permanent Marker", "Comic Sans MS", cursive;
+  font-weight: 400;
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter .hero-label {
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  transform: rotate(-1.5deg);
+  transform-origin: left center;
+}
+
+body.brand-mamashelter .hero-subtitle {
+  color: var(--muted);
+}
+
+body.brand-mamashelter .room-summary {
+  background: var(--mama-yellow);
+  border-color: transparent;
+  color: #1b1b18;
+}
+
+body.brand-mamashelter .room-tip {
+  font-family: "Caveat", cursive;
+  font-size: 1.2rem;
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter .banner {
+  background: rgba(255, 210, 63, 0.14);
+  border-color: rgba(255, 210, 63, 0.5);
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter .table-card {
+  background: var(--surface-2);
+}
+
+body.brand-mamashelter .table-card.is-available {
+  border-color: rgba(255, 79, 139, 0.55);
+  box-shadow: 0 6px 18px rgba(255, 79, 139, 0.14);
+}
+
+body.brand-mamashelter .table-medallion {
+  font-family: "Permanent Marker", "Comic Sans MS", cursive;
+  font-weight: 400;
+  background: var(--mama-chalk);
+  color: #1b1b18;
+  box-shadow: none;
+}
+
+body.brand-mamashelter .table-card:nth-child(3n + 2) .table-medallion {
+  background: var(--mama-yellow);
+}
+
+body.brand-mamashelter .table-card:nth-child(3n) .table-medallion {
+  background: var(--mama-pink);
+}
+
+body.brand-mamashelter .table-card.is-muted-card .table-medallion {
+  background: #3a3a34;
+  color: var(--muted);
+}
+
+body.brand-mamashelter button.secondary,
+body.brand-mamashelter .btn.secondary {
+  background: transparent;
+  border: 2px solid rgba(242, 233, 220, 0.45);
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter button:disabled {
+  background: #2a2a25;
+  border: 1px solid rgba(242, 233, 220, 0.08);
+  color: #77705f;
+}
+
+body.brand-mamashelter button:focus-visible {
+  outline-color: var(--mama-yellow);
+}
+
+body.brand-mamashelter dialog.call-dialog[open] {
+  background: linear-gradient(155deg, rgba(255, 79, 139, 0.97), rgba(226, 35, 26, 0.97));
+  border: 2px dashed rgba(242, 233, 220, 0.6);
+}
+
+body.brand-mamashelter dialog.call-dialog.is-active-call[open] {
+  background: #1b1b18;
+  border-color: rgba(255, 210, 63, 0.6);
+}
+
+body.brand-mamashelter .is-active-call .dialog-eyebrow {
+  color: var(--mama-yellow);
+}
+
+body.brand-mamashelter .voice-wave span {
+  background: var(--mama-yellow);
+}
+
+body.brand-mamashelter dialog.sheet-dialog[open] {
+  background: var(--surface);
+  border: 2px dashed rgba(242, 233, 220, 0.3);
+}
+
+body.brand-mamashelter .icebreaker-list button {
+  font-family: "Caveat", cursive;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+body.brand-mamashelter .table-card-actions button {
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+
+body.brand-mamashelter .call-timer {
+  color: var(--mama-chalk);
+}
+
+body.brand-mamashelter .toast {
+  background: #1b1b18;
+  border-color: rgba(255, 210, 63, 0.6);
+  color: var(--mama-chalk);
+}

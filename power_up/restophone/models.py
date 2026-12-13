@@ -9,13 +9,7 @@ from datetime import timedelta
 from django.db import models
 from django.utils import timezone
 
-DEFAULT_ICEBREAKERS = [
-    "What brought you out tonight?",
-    "Coffee, cocktails, or a surprise?",
-    "Best hidden spot in Luxembourg?",
-    "Two truths and a lie — you go first!",
-    "Pick the next song for the room?",
-]
+from .i18n import DEFAULT_SUBTITLES, default_icebreakers, kiosk_strings
 
 
 def _generate_device_token() -> str:
@@ -28,7 +22,12 @@ class RestophoneVenue(models.Model):
     class Branding(models.TextChoices):
         CRUSH = "crush", "Crush.lu"
         POWERUP = "powerup", "Power Up"
+        MAMA_SHELTER = "mamashelter", "Mama Shelter x Crush.lu"
         CUSTOM = "custom", "Custom"
+
+    class Language(models.TextChoices):
+        EN = "en", "English"
+        FR = "fr", "Français"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=160)
@@ -37,6 +36,12 @@ class RestophoneVenue(models.Model):
         max_length=20,
         choices=Branding.choices,
         default=Branding.CRUSH,
+    )
+    language = models.CharField(
+        max_length=5,
+        choices=Language.choices,
+        default=Language.EN,
+        help_text="Language of the guest-facing table tablet screen.",
     )
     display_title = models.CharField(max_length=120, blank=True)
     subtitle = models.CharField(
@@ -67,11 +72,24 @@ class RestophoneVenue(models.Model):
             return "Crush.lu"
         if self.branding == self.Branding.POWERUP:
             return "Power Up"
+        if self.branding == self.Branding.MAMA_SHELTER:
+            return "Mama Shelter"
         return self.name
+
+    @property
+    def effective_subtitle(self) -> str:
+        """Subtitle, translated when the venue still uses the English default."""
+        subtitle = self.subtitle.strip()
+        if not subtitle or subtitle == DEFAULT_SUBTITLES["en"]:
+            return DEFAULT_SUBTITLES.get(self.language, DEFAULT_SUBTITLES["en"])
+        return subtitle
+
+    def kiosk_strings(self) -> dict[str, str]:
+        return kiosk_strings(self.language, self.branding)
 
     def icebreaker_list(self) -> list[str]:
         lines = [line.strip() for line in self.icebreakers.splitlines() if line.strip()]
-        return lines if lines else list(DEFAULT_ICEBREAKERS)
+        return lines if lines else default_icebreakers(self.language, self.branding)
 
 
 class RestophoneTable(models.Model):

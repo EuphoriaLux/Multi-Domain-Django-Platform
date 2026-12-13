@@ -38,6 +38,22 @@ class RestophoneModelTests(TestCase):
         )
         self.assertEqual(venue.effective_title, "Crush.lu")
         self.assertEqual(len(venue.icebreaker_list()), 5)
+        self.assertEqual(
+            venue.effective_subtitle, "Pick a table to start a conversation"
+        )
+
+    def test_custom_icebreakers_and_subtitle_win_over_theme_defaults(self):
+        venue = RestophoneVenue.objects.create(
+            name="Mama",
+            slug="mama",
+            branding=RestophoneVenue.Branding.MAMA_SHELTER,
+            language=RestophoneVenue.Language.FR,
+            subtitle="Bonsoir !",
+            icebreakers="Salut\n\n Ça va ? ",
+        )
+        self.assertEqual(venue.effective_title, "Mama Shelter")
+        self.assertEqual(venue.effective_subtitle, "Bonsoir !")
+        self.assertEqual(venue.icebreaker_list(), ["Salut", "Ça va ?"])
 
         t1 = RestophoneTable.objects.create(venue=venue, number=1, label="Table 1")
         self.assertTrue(t1.device_token)
@@ -69,6 +85,33 @@ class RestophoneViewTests(TestCase):
         self.assertContains(resp, "Crush.lu · Restophone")
         self.assertContains(resp, "Table 1")
         self.assertIn("microphone=(self)", resp["Permissions-Policy"])
+
+    def test_table_kiosk_mama_shelter_theme_in_french(self):
+        venue = RestophoneVenue.objects.create(
+            name="Mama Shelter Luxembourg",
+            slug="mama-shelter-demo",
+            branding=RestophoneVenue.Branding.MAMA_SHELTER,
+            language=RestophoneVenue.Language.FR,
+        )
+        table = RestophoneTable.objects.create(venue=venue, number=4, label="Table 4")
+        resp = self.client.get(f"/restophone/t/{table.device_token}/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '<html lang="fr">')
+        self.assertContains(resp, 'class="brand-mamashelter"')
+        self.assertContains(resp, "Mama Shelter")
+        self.assertContains(resp, "Mama vous a installés à la")
+        self.assertContains(resp, "Choisissez une table pour lancer la conversation")
+        self.assertNotContains(resp, "Tables in the Room")
+        config = resp.context["config"]
+        self.assertEqual(config["strings"]["ring_table"], "Appeler")
+        self.assertEqual(config["strings"]["flirt"], "Clin d'œil")
+        self.assertIn("On se retrouve au bar ?", config["icebreakers"])
+
+    def test_default_venue_keeps_english_copy(self):
+        resp = self.client.get(f"/restophone/t/{self.table.device_token}/")
+        self.assertContains(resp, '<html lang="en">')
+        self.assertContains(resp, "Tables in the Room")
+        self.assertEqual(resp.context["config"]["strings"]["ring_table"], "Ring Table")
 
     def test_table_kiosk_404_for_inactive_or_unknown_token(self):
         resp_missing = self.client.get("/restophone/t/does-not-exist-123/")
@@ -125,9 +168,15 @@ class RestophoneConsumerTests(TestCase):
             slug="crush-pilot",
             branding=RestophoneVenue.Branding.CRUSH,
         )
-        self.t1 = RestophoneTable.objects.create(venue=self.venue, number=1, label="Table 1")
-        self.t2 = RestophoneTable.objects.create(venue=self.venue, number=2, label="Table 2")
-        self.t3 = RestophoneTable.objects.create(venue=self.venue, number=3, label="Table 3")
+        self.t1 = RestophoneTable.objects.create(
+            venue=self.venue, number=1, label="Table 1"
+        )
+        self.t2 = RestophoneTable.objects.create(
+            venue=self.venue, number=2, label="Table 2"
+        )
+        self.t3 = RestophoneTable.objects.create(
+            venue=self.venue, number=3, label="Table 3"
+        )
 
         group, _ = Group.objects.get_or_create(name=POWER_UP_STAFF_GROUP)
         self.staff_user = User.objects.create_user("host1", "host1@example.com", "pw")
@@ -185,13 +234,17 @@ class RestophoneConsumerTests(TestCase):
 
         # Table 1 calls Table 2
         c1.channel_layer.group_send.reset_mock()
-        async_to_sync(c1.receive_json)({"action": "call", "target_table_id": str(self.t2.id)})
+        async_to_sync(c1.receive_json)(
+            {"action": "call", "target_table_id": str(self.t2.id)}
+        )
         call = RestophoneCall.objects.get()
         self.assertEqual(call.status, RestophoneCall.Status.RINGING)
         self.assertEqual(call.caller_table_id, self.t1.id)
         self.assertEqual(call.callee_table_id, self.t2.id)
 
-        sent_groups = [args[0] for args, _ in c1.channel_layer.group_send.call_args_list]
+        sent_groups = [
+            args[0] for args, _ in c1.channel_layer.group_send.call_args_list
+        ]
         self.assertIn(table_group_name(self.t2.id), sent_groups)
 
         # Table 2 answers
@@ -255,7 +308,9 @@ class RestophoneConsumerTests(TestCase):
         self.assertTrue(self.t2.dnd_enabled)
 
         c1.send_json.reset_mock()
-        async_to_sync(c1.receive_json)({"action": "call", "target_table_id": str(self.t2.id)})
+        async_to_sync(c1.receive_json)(
+            {"action": "call", "target_table_id": str(self.t2.id)}
+        )
         self.assertEqual(RestophoneCall.objects.count(), 0)
         c1.send_json.assert_awaited_with(
             {"type": "call_error", "message": "Table 2 has Do Not Disturb enabled."}
@@ -264,13 +319,19 @@ class RestophoneConsumerTests(TestCase):
         # Safety alert
         c1.channel_layer.group_send.reset_mock()
         async_to_sync(c1.receive_json)(
-            {"action": "safety_alert", "reported_table_id": str(self.t2.id), "note": "Need host"}
+            {
+                "action": "safety_alert",
+                "reported_table_id": str(self.t2.id),
+                "note": "Need host",
+            }
         )
         alert = RestophoneAlert.objects.get()
         self.assertEqual(alert.from_table_id, self.t1.id)
         self.assertEqual(alert.reported_table_id, self.t2.id)
         self.assertFalse(alert.resolved)
-        sent_groups = [args[0] for args, _ in c1.channel_layer.group_send.call_args_list]
+        sent_groups = [
+            args[0] for args, _ in c1.channel_layer.group_send.call_args_list
+        ]
         self.assertIn(host_group_name(self.venue.id), sent_groups)
 
     def test_host_auth_and_moderation_actions(self):
@@ -305,7 +366,9 @@ class RestophoneConsumerTests(TestCase):
             callee_table=self.t2,
             status=RestophoneCall.Status.ACTIVE,
         )
-        async_to_sync(host.receive_json)({"action": "terminate_call", "call_id": str(call.id)})
+        async_to_sync(host.receive_json)(
+            {"action": "terminate_call", "call_id": str(call.id)}
+        )
         call.refresh_from_db()
         self.assertEqual(call.status, RestophoneCall.Status.TERMINATED_BY_HOST)
 
@@ -313,8 +376,12 @@ class RestophoneConsumerTests(TestCase):
         alert = RestophoneAlert.objects.create(
             venue=self.venue, from_table=self.t1, note="Check"
         )
-        async_to_sync(host.receive_json)({"action": "toggle_block", "table_id": str(self.t2.id)})
-        async_to_sync(host.receive_json)({"action": "resolve_alert", "alert_id": str(alert.id)})
+        async_to_sync(host.receive_json)(
+            {"action": "toggle_block", "table_id": str(self.t2.id)}
+        )
+        async_to_sync(host.receive_json)(
+            {"action": "resolve_alert", "alert_id": str(alert.id)}
+        )
         self.t2.refresh_from_db()
         alert.refresh_from_db()
         self.assertTrue(self.t2.is_blocked)
