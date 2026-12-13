@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Host Console — {{ venue.name }}</title>
-  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}" />
+  <link rel="stylesheet" href="{% static 'restophone/restophone.css' %}?v=6" />
 </head>
 <body class="brand-{{ venue.branding }}">
   <main class="shell">
@@ -20,6 +20,7 @@
       <div class="top-actions">
         <span id="hostWsPill" class="pill warn">○ Connecting...</span>
         <button id="liveToggleBtn" type="button" class="amber">⏸ Pause All Calls</button>
+        <button id="reloadAllBtn" type="button" class="secondary">↻ Reload Tablets</button>
         <a class="btn secondary sm" href="{% url 'restophone:host_home' %}">All Venues</a>
       </div>
     </header>
@@ -44,12 +45,15 @@
     </section>
 
     <section class="card">
-      <h2 class="section-title">Table Fleet &amp; Telemetry</h2>
+      <div class="room-header">
+        <h2 class="section-title">Table Fleet &amp; Telemetry</h2>
+        <span id="fleetSummary" class="room-summary"></span>
+      </div>
       <div id="hostTableGrid" class="table-grid"></div>
     </section>
   </main>
 
   {{ config|json_script:"restophone-host-config" }}
-  <script src="{% static 'restophone/host.js' %}" defer></script>
+  <script src="{% static 'restophone/host.js' %}?v=2" defer></script>
 </body>
 </html>

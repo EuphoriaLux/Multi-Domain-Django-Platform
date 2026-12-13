@@ -70,6 +70,12 @@ KIOSK_STRINGS: dict[str, dict[str, str]] = {
         "handset_ready": "Handset ready",
         "plug_handset": "Plug in red handset",
         "safety_note": "Guest requested host assistance",
+        "missed_call": "Missed call from {label}",
+        "no_answer": "No answer from {label}",
+        "mute_mic": "Mute Mic",
+        "unmute_mic": "Mic Muted — Unmute",
+        "host_help_confirm": "Tap again to confirm",
+        "host_help_sent": "Team notified",
     },
     "fr": {
         "incoming_call": "Appel entrant",
@@ -130,6 +136,12 @@ KIOSK_STRINGS: dict[str, dict[str, str]] = {
         "handset_ready": "Combiné prêt",
         "plug_handset": "Branchez le combiné rouge",
         "safety_note": "Une table demande l'équipe",
+        "missed_call": "Appel manqué de {label}",
+        "no_answer": "Pas de réponse de {label}",
+        "mute_mic": "Couper micro",
+        "unmute_mic": "Micro coupé — Réactiver",
+        "host_help_confirm": "Toucher encore pour confirmer",
+        "host_help_sent": "Équipe prévenue",
     },
 }
 
@@ -144,6 +156,7 @@ THEME_STRINGS: dict[str, dict[str, dict[str, str]]] = {
             "spark_heading": "Mama's little words",
             "host_help": "Call Mama",
             "host_notified": "Mama is on her way",
+            "host_help_sent": "Mama notified",
         },
         "fr": {
             "seated_at": "Mama vous a installés à la",
@@ -153,6 +166,7 @@ THEME_STRINGS: dict[str, dict[str, dict[str, str]]] = {
             "spark_heading": "Les petits mots de Mama",
             "host_help": "Appeler Mama",
             "host_notified": "Mama arrive",
+            "host_help_sent": "Mama prévenue",
         },
     },
 }
