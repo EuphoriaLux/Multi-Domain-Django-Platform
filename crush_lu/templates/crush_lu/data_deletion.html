@@ -12,7 +12,7 @@
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20">
             <div class="p-5 sm:p-8">
                 {% include "crush_lu/components/page_header.html" with title=_("Data Deletion Request") class="mb-4" %}
-                <p class="text-muted-fg mb-6"><small>{% trans "Last Updated: January 14, 2025" %}</small></p>
+                <p class="text-muted-fg mb-6"><small>{% trans "Last Updated: December 13, 2026" %}</small></p>
 
                 <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-4 mb-6 flex items-start gap-3">
                     {% include "shared/icons/info.html" with class="w-5 h-5 flex-shrink-0 mt-0.5" %}
@@ -44,6 +44,7 @@
                     <li><strong>{% trans "Event Attendance Records:" %}</strong> {% trans "Anonymized attendance logs for safety and capacity planning" %}</li>
                     <li><strong>{% trans "Coach Notes:" %}</strong> {% trans "Internal coach notes (without identifying information) for platform improvement" %}</li>
                     <li><strong>{% trans "Moderation Records:" %}</strong> {% trans "Reports of policy violations for safety purposes" %}</li>
+                    <li><strong>{% trans "Decisions of Our Team:" %}</strong> {% trans "If our team suspended your account or did not approve your profile, we keep that decision for 3 years with a coded fingerprint of your account, your verified email address, your verified phone number and your LuxID identifier, so that it still applies if you sign up again" %}</li>
                     <li><strong>{% trans "Financial Records:" %}</strong> {% trans "Payment transaction records required by law (up to 7 years)" %}</li>
                     <li><strong>{% trans "Backup Systems:" %}</strong> {% trans "Data in automated backups (deleted within 90 days)" %}</li>
                 </ul>
@@ -167,10 +168,13 @@
                     {% trans "Once your account is deleted, it cannot be recovered. If you wish to use Crush.lu again, you must:" %}
                 </p>
                 <ul class="list-disc list-inside space-y-2 mb-6 text-gray-700 dark:text-gray-300">
-                    <li>{% trans "Create a new account with a new email address" %}</li>
+                    <li>{% trans "Create a new account (you can use the same email address again)" %}</li>
                     <li>{% trans "Complete profile creation and coach review again" %}</li>
                     <li>{% trans "Your previous event history and connections will not be restored" %}</li>
                 </ul>
+                <p class="dark:text-gray-300 mb-6">
+                    {% trans "If our team had suspended your account or had not approved your profile, that decision still applies to a new account." %}
+                </p>
 
                 <h3 class="text-xl font-semibold dark:text-white mt-8 mb-4">{% trans "9. Contact Information" %}</h3>
                 <p class="dark:text-gray-300 mb-4">
@@ -201,7 +205,7 @@
                         <strong>{% trans "Need Help?" %}</strong><br>
                         {% trans "Our team is here to assist with any privacy concerns or technical issues." %}
                     </p>
-                    <a href="mailto:privacy@crush.lu" class="btn-crush-primary inline-flex items-center gap-2 px-6 py-3">
+                    <a href="mailto:privacy@crush.lu" class="btn-crush-solid inline-flex items-center gap-2 px-6 py-3">
                         {% include "shared/icons/envelope.html" with class="w-4 h-4" %}
                         {% trans "Contact Privacy Team" %}
                     </a>

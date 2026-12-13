@@ -7,10 +7,11 @@ Includes:
 - CrushUserAdmin
 """
 
-from django.contrib import admin
+from collections import Counter
+
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -20,7 +21,27 @@ from crush_lu.admin.credits import (
     credit_balance_column,
     issue_goodwill_credit,
 )
-from crush_lu.models import CrushProfile, CrushCoach, UserDataConsent
+from crush_lu.models import CrushProfile, CrushCoach, ReturnBlock, UserDataConsent
+from crush_lu.services import return_blocks
+
+
+def ban_status_html(consent):
+    """Why an account is shut out of Crush.lu, for the admin pages.
+
+    A member who deleted their own profile carries the same flag as a banned
+    one, but leaving is not a ban (they can come back by themselves), so it
+    is not shown as one.
+    """
+    state, text = return_blocks.admin_summary(consent)
+    if state == "banned":
+        return format_html(
+            '<span style="color: red; font-weight: bold;">🚫 {}</span>', text
+        )
+    if state == "left":
+        return format_html(
+            '<span style="color: #b45309; font-weight: bold;">🚪 {}</span>', text
+        )
+    return mark_safe('<span style="color: green;">✅ Not banned</span>')
 
 
 class UserDataConsentInline(admin.StackedInline):
@@ -75,27 +96,8 @@ class UserDataConsentInline(admin.StackedInline):
     crushlu_consent_status.short_description = "Crush.lu Consent (Profile Layer)"
 
     def crushlu_ban_status(self, obj):
-        """Display ban status"""
-        if obj.crushlu_banned:
-            reason_map = {
-                "user_deletion": "User deleted profile",
-                "admin_action": "Admin action",
-                "terms_violation": "Terms violation",
-            }
-            reason = reason_map.get(
-                obj.crushlu_ban_reason, obj.crushlu_ban_reason or "Unknown"
-            )
-            date_str = (
-                obj.crushlu_ban_date.strftime("%Y-%m-%d")
-                if obj.crushlu_ban_date
-                else "Unknown"
-            )
-            return format_html(
-                '<span style="color: red; font-weight: bold;">🚫 BANNED since {} ({})</span>',
-                date_str,
-                reason,
-            )
-        return mark_safe('<span style="color: green;">✅ Not banned</span>')
+        """A ban by the team, or a member who deleted their own profile."""
+        return ban_status_html(obj)
 
     crushlu_ban_status.short_description = "Crush.lu Ban Status"
 
@@ -173,19 +175,31 @@ class BannedUserFilter(admin.SimpleListFilter):
 
     def lookups(self, request, model_admin):
         return (
-            ("banned", "🚫 Banned"),
+            ("banned", "🚫 Banned by the team"),
+            ("left", "🚪 Left (deleted their own profile)"),
             ("not_banned", "✅ Not Banned"),
         )
 
     def queryset(self, request, queryset):
         from django.db.models import Exists, OuterRef
 
+        # Both carry the flag; the reason tells a ban from a member who left.
+        shut_out = UserDataConsent.objects.filter(
+            user_id=OuterRef("id"), crushlu_banned=True
+        )
         if self.value() == "banned":
             return queryset.filter(
                 Exists(
-                    UserDataConsent.objects.filter(
-                        user_id=OuterRef("id"),
-                        crushlu_banned=True,
+                    shut_out.exclude(
+                        crushlu_ban_reason__in=return_blocks.SELF_DELETION_REASONS
+                    )
+                )
+            )
+        elif self.value() == "left":
+            return queryset.filter(
+                Exists(
+                    shut_out.filter(
+                        crushlu_ban_reason__in=return_blocks.SELF_DELETION_REASONS
                     )
                 )
             )
@@ -203,38 +217,54 @@ class BannedUserFilter(admin.SimpleListFilter):
 
 def ban_users(modeladmin, request, queryset):
     """Admin action to ban selected users from Crush.lu."""
-    count = 0
-    for user in queryset:
-        consent, _ = UserDataConsent.objects.get_or_create(user=user)
-        if not consent.crushlu_banned:
-            consent.crushlu_banned = True
-            consent.crushlu_ban_reason = "admin_action"
-            consent.crushlu_ban_date = timezone.now()
-            consent.crushlu_consent_given = False
-            consent.save()
-            user.is_active = False
-            user.save(update_fields=["is_active"])
-            count += 1
+    count = sum(1 for user in queryset if return_blocks.ban(user))
     modeladmin.message_user(request, f"{count} user(s) banned from Crush.lu.")
 
 
 ban_users.short_description = "🚫 Ban selected users from Crush.lu"
 
 
+def report_unban(modeladmin, request, results):
+    """Say what an unban action did. ``results`` counts ``return_blocks.unban``."""
+    unbanned = results["unbanned"]
+    if unbanned:
+        modeladmin.message_user(
+            request, f"{unbanned} user(s) unbanned.", level=messages.SUCCESS
+        )
+    if results["erased"]:
+        modeladmin.message_user(
+            request,
+            f"Skipped {results['erased']} deleted account(s): the account was "
+            "erased, so there is nobody to let back in.",
+            level=messages.WARNING,
+        )
+    if results["deleting"]:
+        modeladmin.message_user(
+            request,
+            f"Skipped {results['deleting']} account(s) whose deletion is not "
+            "finished. The member finishes it by logging in; then they can "
+            "come back by themselves.",
+            level=messages.WARNING,
+        )
+    if not (unbanned or results["erased"] or results["deleting"]):
+        modeladmin.message_user(
+            request, "No users to unban (none were banned).", level=messages.WARNING
+        )
+
+
 def unban_users(modeladmin, request, queryset):
-    """Admin action to unban selected users."""
-    count = 0
-    for user in queryset:
-        if hasattr(user, "data_consent") and user.data_consent.crushlu_banned:
-            consent = user.data_consent
-            consent.crushlu_banned = False
-            consent.crushlu_ban_reason = ""
-            consent.crushlu_ban_date = None
-            consent.save()
-            user.is_active = True
-            user.save(update_fields=["is_active"])
-            count += 1
-    modeladmin.message_user(request, f"{count} user(s) unbanned.")
+    """Admin action to unban selected users.
+
+    Also lets a member back in who deleted their own profile (the same as
+    their "come back" button), and drops the fingerprints that would bring a
+    ban back after the member deleted their account. Erased accounts and
+    unfinished deletions are skipped.
+    """
+    report_unban(
+        modeladmin,
+        request,
+        Counter(return_blocks.unban(user) for user in queryset),
+    )
 
 
 unban_users.short_description = "✅ Unban selected users"
@@ -442,4 +472,85 @@ class UserDataConsentAdmin(admin.ModelAdmin):
         # Deleting a consent row would erase the GDPR audit trail and the
         # crushlu_banned flag (effectively lifting a ban). Rows are only
         # removed by app-level cascades (e.g. account deletion).
+        return False
+
+
+class ReturnBlockAdmin(admin.ModelAdmin):
+    """
+    🚷 BANS AND REJECTIONS KEPT AFTER A DELETION
+
+    One row per identifier (login account, verified email address, verified
+    phone number, LuxID) of a member the team banned or rejected and who then
+    deleted their profile or account. Whoever proves one of them again gets
+    the decision back (``services.return_blocks``).
+
+    Only a keyed fingerprint is stored, so nothing can be read back and
+    nobody can be listed by name. To find out whether somebody is on record,
+    type their complete email address, phone number or LuxID identifier into
+    the search box.
+
+    Superusers only, and read-only. The usual ways to lift a decision remove
+    these rows by themselves: "Unban selected users" for a ban, verifying the
+    member at the door or in crush-admin for a rejection. The action here is
+    for the case where the account that came back cannot be found.
+    """
+
+    list_display = ("created_at", "block", "identifier", "short_digest", "group")
+    list_filter = ("block", "identifier")
+    ordering = ("-created_at",)
+    date_hierarchy = "created_at"
+    list_per_page = 50
+    # The box searches by fingerprint, not by this column: see get_search_results.
+    search_fields = ("digest",)
+    search_help_text = (
+        "Type a complete email address, phone number (with country code) or "
+        "LuxID identifier. Only fingerprints are stored, so a name or a part "
+        "of an address finds nothing."
+    )
+    readonly_fields = ("created_at", "block", "identifier", "digest", "group")
+    actions = ["lift_for_person"]
+
+    @admin.display(description="Fingerprint")
+    def short_digest(self, obj):
+        return f"{obj.digest[:12]}…"
+
+    def get_search_results(self, request, queryset, search_term):
+        if not (search_term or "").strip():
+            return queryset, False
+        matches = return_blocks.lookup(search_term).values("pk")
+        return queryset.filter(pk__in=matches), False
+
+    @admin.action(
+        description="Lift for the selected people (removes every fingerprint "
+        "of the same person and decision)"
+    )
+    def lift_for_person(self, request, queryset):
+        removed = 0
+        for group, block in set(queryset.values_list("group", "block")):
+            count, _per_model = ReturnBlock.objects.filter(
+                group=group, block=block
+            ).delete()
+            removed += count
+        self.message_user(
+            request,
+            f"Removed {removed} fingerprint(s). An account that is already "
+            "banned or rejected again stays so until you unban or verify it.",
+            level=messages.SUCCESS,
+        )
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        # Rows are written when a banned or rejected member deletes.
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        # One row is never deleted alone: the action removes the whole person.
         return False

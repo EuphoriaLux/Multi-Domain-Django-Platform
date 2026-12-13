@@ -1,0 +1,42 @@
+{% load i18n %}
+{% comment %}
+The consent a member gives to use Crush.lu, and the optional one for
+marketing mail. Shared by the consent page and by the "come back" form of a
+member who deleted their profile (account_banned.html): both post
+crushlu_consent and marketing_consent.
+{% endcomment %}
+<!-- Required Consent -->
+<div class="border-2 border-purple-200 dark:border-purple-800 rounded-lg p-4">
+    <label class="flex items-start cursor-pointer">
+        <input
+            type="checkbox"
+            name="crushlu_consent"
+            id="id_crushlu_consent"
+            required
+            class="mt-1 mr-3 h-5 w-5 text-purple-600 focus:ring-purple-500 border-gray-300 dark:border-gray-600 rounded"
+        >
+        <span class="text-sm">
+            <strong class="block mb-1">{% trans "Required: Crush.lu Terms & Privacy" %}</strong>
+            {% url 'crush_lu:terms_of_service' as terms_url %}{% url 'crush_lu:privacy_policy' as privacy_url %}
+            {% with link_class="text-crush-purple hover:underline" %}{% blocktrans trimmed %}I agree to the <a href="{{ terms_url }}" target="_blank" class="{{ link_class }}">Terms of Service</a> and <a href="{{ privacy_url }}" target="_blank" class="{{ link_class }}">Privacy Policy</a>{% endblocktrans %}{% endwith %}
+        </span>
+    </label>
+</div>
+
+<!-- Optional Marketing Consent -->
+<div class="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+    <label class="flex items-start cursor-pointer">
+        <input
+            type="checkbox"
+            name="marketing_consent"
+            id="id_marketing_consent"
+            class="mt-1 mr-3 h-5 w-5 text-purple-600 focus:ring-purple-500 border-gray-300 dark:border-gray-600 rounded"
+        >
+        <span class="text-sm">
+            <strong class="block mb-1">{% trans "Optional: Marketing Communications" %}</strong>
+            <span class="text-secondary">
+                {% trans "I consent to receive marketing emails about new features, events, and promotions." %}
+            </span>
+        </span>
+    </label>
+</div>

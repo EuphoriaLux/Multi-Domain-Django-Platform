@@ -15,6 +15,7 @@ Categories and default windows (override via ``settings.GDPR_RETENTION``)::
         "custom_sms_batch_days": 365, # Custom SMS batches (message + member ids)
         "event_preference_days": 30, # preferences + named group schedule
         "erased_phone_days": 90,     # ErasedPhoneNumber erasure tombstones
+        "return_block_days": 1095,   # ReturnBlock: ban/rejection fingerprints
         "real_person_check_notes_days": 365,  # coach notes + checklist, blanked
     }
 
@@ -61,6 +62,7 @@ from crush_lu.models.oauth_state import OAuthState
 from crush_lu.models.phone_otp import PhoneOTP
 from crush_lu.models.profiles import CallAttempt, DailyUserActivity
 from crush_lu.models.real_person_check import ConnectRealPersonCheck
+from crush_lu.models.return_block import ReturnBlock
 from crush_lu.social_photos import sweep_orphaned_social_photo_cache
 from hub.models import ErasedPhoneNumber
 
@@ -92,6 +94,11 @@ DEFAULT_RETENTION = {
     # arrive within minutes or days, so the suppression record is not kept
     # beyond this window (it also bounds retention if a number is reassigned).
     "erased_phone_days": 90,
+    # ReturnBlock: keyed fingerprints that keep a ban or a rejection by the
+    # team in force after the member deleted their account (review M15,
+    # decision D7). Three years, counted from the deletion that recorded
+    # them; after that the member may sign up again like anybody else.
+    "return_block_days": 1095,
     # Connect real-person check: the coach's notes and checklist about a member
     # are blanked once the check is this old. The outcome row itself stays.
     "real_person_check_notes_days": 365,
@@ -116,6 +123,7 @@ class Command(BaseCommand):
         parser.add_argument("--custom-sms-batch-days", type=int, default=None)
         parser.add_argument("--event-preference-days", type=int, default=None)
         parser.add_argument("--erased-phone-days", type=int, default=None)
+        parser.add_argument("--return-block-days", type=int, default=None)
         parser.add_argument("--real-person-check-notes-days", type=int, default=None)
 
     def handle(self, *args, **options):
@@ -136,6 +144,7 @@ class Command(BaseCommand):
         batch_days = _window(options["custom_sms_batch_days"], "custom_sms_batch_days")
         pref_days = _window(options["event_preference_days"], "event_preference_days")
         erased_days = _window(options["erased_phone_days"], "erased_phone_days")
+        block_days = _window(options["return_block_days"], "return_block_days")
         rpc_days = _window(
             options["real_person_check_notes_days"], "real_person_check_notes_days"
         )
@@ -153,6 +162,7 @@ class Command(BaseCommand):
             ("custom_sms_batch_days", batch_days),
             ("event_preference_days", pref_days),
             ("erased_phone_days", erased_days),
+            ("return_block_days", block_days),
             ("real_person_check_notes_days", rpc_days),
         ):
             if value < 0:
@@ -334,6 +344,27 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"  ErasedPhoneNumber older than {erased_days}d: "
                     f"{erased_qs.count()} row(s)"
+                )
+
+        # 6b. ReturnBlock — fingerprints of members the team banned or
+        # rejected before they deleted. Once the window is over the decision
+        # no longer follows them.
+        if not budget_hit:
+            block_qs = ReturnBlock.objects.filter(
+                created_at__lt=now - timedelta(days=block_days)
+            )
+            if apply_changes:
+                deleted, budget_hit = self._delete_in_chunks(
+                    block_qs, deadline, order_by="created_at"
+                )
+                total_deleted += deleted
+                self.stdout.write(
+                    f"  ReturnBlock older than {block_days}d: deleted {deleted}"
+                )
+            else:
+                self.stdout.write(
+                    f"  ReturnBlock older than {block_days}d: "
+                    f"{block_qs.count()} row(s)"
                 )
 
         # 7. Connect real-person checks: close lapsed claims, blank old notes.

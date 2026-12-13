@@ -281,9 +281,33 @@ def claim_profile_verification(
         )
         return False
 
+    # A ban or a rejection by the team survives the member deleting their
+    # account (review M15, decision D7). Signing in, confirming an email
+    # address or a phone number, connecting LuxID and creating a profile all
+    # put it back as soon as the member is recognised; this is the net under
+    # them, for an identifier that was proven some other way. The two paths
+    # allowed to overrule a rejection (the door and crush-admin, decision D6)
+    # say so by claiming from "rejected": for them the rejection is not put
+    # back first, and their verification lifts it for good.
+    from crush_lu.services import return_blocks
+
+    claim_from = tuple(claim_from)
+    overrules_rejection = "rejected" in claim_from
+    on_record = return_blocks.enforce(
+        profile.user, rejection=not overrules_rejection, profile=profile
+    )
+    if on_record.banned:
+        logger.warning(
+            "[VERIFY] Refused %s verification of profile pk=%s: the team "
+            "banned this member before they deleted an earlier account",
+            method,
+            profile.pk,
+        )
+        return False
+
     claimed = CrushProfile.objects.filter(
         pk=profile.pk,
-        verification_status__in=tuple(claim_from),
+        verification_status__in=claim_from,
     ).update(
         is_approved=True,
         approved_at=approved_at,
@@ -299,6 +323,8 @@ def claim_profile_verification(
     profile.approved_at = approved_at
     profile.verification_status = "verified"
     profile.verification_method = method
+    if overrules_rejection and on_record.rejected:
+        return_blocks.lift(profile.user, return_blocks.REJECTED)
     from crush_lu.services import funnel_events
 
     funnel_events.record_profile_verified(profile.user_id, method)

@@ -221,6 +221,27 @@ class CrushConsentMiddleware:
             ):
                 return self.get_response(request)
 
+        # A member who deleted only their profile keeps a login account, and
+        # may want that gone too. The data page is the one place that does
+        # it, so it stays open to them (verification review of 2026-12-13,
+        # finding M15: they could not "erase the rest"). The same goes for an
+        # account that was suspended because it was recognised as a banned
+        # member's: its login stays on, and it must be able to see and erase
+        # its own data. Nothing else opens: coming back is the button on the
+        # banned page, and an appeal goes to the team.
+        if (
+            self.is_on_crush_domain(request)
+            and request.user.is_authenticated
+            and self._is_own_data_path(request.path)
+        ):
+            consent = getattr(request.user, "data_consent", None)
+            if (
+                consent is not None
+                and consent.crushlu_banned
+                and consent.crushlu_ban_reason in self.OWN_DATA_BAN_REASONS
+            ):
+                return self.get_response(request)
+
         # Check ban status before anything else (for authenticated Crush.lu users)
         if self.is_on_crush_domain(request) and request.user.is_authenticated:
             if self.is_banned(request.user):
@@ -355,6 +376,20 @@ class CrushConsentMiddleware:
             "/id/data/",
             "/id/data/delete-profile/",
             "/id/data/gdpr/",
+        }
+
+    #: Reasons that leave the login switched on by design (a ban from
+    #: crush-admin switches it off): the member deleted their own profile, or
+    #: the account was recognised as a banned member's.
+    OWN_DATA_BAN_REASONS = ("user_deletion", "returned_after_ban")
+
+    def _is_own_data_path(self, path):
+        """The data page: download a copy, delete the whole login account."""
+        return self._strip_language_prefix(path) in {
+            "/account/gdpr/",
+            "/account/gdpr/export/",
+            "/id/data/gdpr/",
+            "/id/data/gdpr/export/",
         }
 
     def is_on_crush_domain(self, request):

@@ -86,7 +86,9 @@ def test_legacy_account_delete_post_performs_gdpr_deletion(client):
         **HOST,
     )
     assert resp.status_code == 302
-    assert resp["Location"] == "/en/id/profile/?section=account"
+    # Straight to the page that says they left and offers the way back: the
+    # account drill-down it used to name only redirected there.
+    assert resp["Location"] == "/en/account/banned/"
     assert not CrushProfile.objects.filter(user=user).exists()
     assert User.objects.filter(pk=user.pk).exists()
 

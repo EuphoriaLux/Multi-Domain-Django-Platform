@@ -1,9 +1,12 @@
 """Deployment-time configuration checks for the azureproject settings.
 
 ``ERASURE_DIGEST_KEY`` keys the digests in ``hub.ErasedPhoneNumber`` (GDPR
-erasure tombstones). It must be a dedicated key that is never rotated: the
-numbers are gone after erasure, so a digest cannot be rebuilt, and falling back
-to ``SECRET_KEY`` would orphan every tombstone when that key is rotated. The
+erasure tombstones) and in ``crush_lu.ReturnBlock`` (the fingerprints that
+keep a ban or a rejection by the team in force after the member deletes their
+account, kept for three years). It must be a dedicated key that is never
+rotated: the numbers and addresses are gone after erasure, so a digest cannot
+be rebuilt, and falling back to ``SECRET_KEY`` would orphan every row when
+that key is rotated. The
 Bicep configuration does not provision it, so a redeploy from infra, or a
 manually configured production slot losing the setting, would silently fall
 back. This module makes that loud without blocking startup: the staging slot
@@ -35,8 +38,9 @@ def erasure_key_problem(environ=None):
         return None
     return (
         "ERASURE_DIGEST_KEY is not set on the production slot: erased phone "
-        "number tombstones fall back to SECRET_KEY and will be orphaned when "
-        "it is rotated."
+        "number tombstones, and the fingerprints that keep a ban or a "
+        "rejection in force after a deletion, fall back to SECRET_KEY and "
+        "will be orphaned when it is rotated."
     )
 
 

@@ -542,8 +542,13 @@ class CrushLuAdminSite(admin.AdminSite):
                 "icon": "🔏",
                 "group": "Technical & Debug",
             },  # GDPR audit
-            "eventcheckoutcreationclaim": {
+            "returnblock": {
                 "order": 4,
+                "icon": "🚷",
+                "group": "Technical & Debug",
+            },  # bans/rejections kept after a deletion
+            "eventcheckoutcreationclaim": {
+                "order": 5,
                 "icon": "🧾",
                 "group": "Technical & Debug",
             },

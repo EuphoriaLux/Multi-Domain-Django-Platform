@@ -75,6 +75,16 @@
         <div class="card-body">
             <h2 class="card-title text-red-700 dark:text-red-400">{% trans "Account Deletion" %}</h2>
 
+            {% if keeps_fingerprint %}
+            {# Said before the member confirms: a ban or a rejection by the team outlives the deletion (services/return_blocks.py). #}
+            <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-6" data-keeps-fingerprint>
+                <p class="text-sm text-muted-fg">
+                    {% trans "Our team suspended your account or did not approve your profile. That decision stays in place after the deletion: we keep a coded fingerprint of your verified email address, your verified phone number and your LuxID. Nobody can read them back from it. It only lets us recognise them if they are used to sign up again." %}
+                    <a href="{% url 'crush_lu:privacy_policy' %}#pp-retention" class="text-crush-purple-dark dark:text-purple-300 hover:underline">{% trans "Privacy Policy" %}</a>
+                </p>
+            </div>
+            {% endif %}
+
             <div class="space-y-6">
                 <!-- Option 1: Delete Crush.lu Only -->
                 {% if has_crushlu_profile %}
@@ -82,11 +92,12 @@
                     <h3 class="font-semibold mb-2 text-gray-900 dark:text-white">{% trans "Option 1: Delete Crush.lu Profile Only" %}</h3>
                     <p class="text-sm text-muted-fg mb-4">
                         {% trans "Removes your dating profile, photos, and event history. Your login account stays active." %}
-                        <strong class="text-red-700 dark:text-red-400">{% trans "Warning: This cannot be undone and you cannot rejoin Crush.lu with this account." %}</strong>
+                        <strong class="text-red-700 dark:text-red-400">{% trans "Warning: This cannot be undone." %}</strong>
+                        {% trans "You can come back later, and start again with a new, unverified profile." %}
                     </p>
 
                     <form method="post" class="space-y-4"
-                          data-confirm="{% trans 'Are you sure? This cannot be undone and you cannot rejoin Crush.lu.' %}"
+                          data-confirm="{% trans 'Are you sure? Your profile and its data cannot be restored.' %}"
                           data-confirm-label="{% trans 'Delete profile' %}">
                         {% csrf_token %}
                         <input type="hidden" name="deletion_type" value="crushlu_only">

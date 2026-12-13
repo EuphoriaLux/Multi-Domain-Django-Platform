@@ -9,6 +9,7 @@ Includes:
 """
 
 import logging
+from collections import Counter
 
 from django import forms
 from django.contrib import admin
@@ -25,6 +26,7 @@ from modeltranslation.admin import TranslationAdmin
 
 from azureproject.admin_translation_mixin import AutoTranslateMixin
 
+from crush_lu.services import return_blocks
 from crush_lu.services.profile_verification import (
     claim_profile_verification,
     is_underage,
@@ -47,7 +49,6 @@ from crush_lu.models import (
     JourneyProgress,
     ReferralCode,
     ReferralAttribution,
-    UserDataConsent,
 )
 from crush_lu.notification_service import (
     notify_profile_approved,
@@ -78,6 +79,7 @@ from .filters import (
     ProfileSubmissionDetailFilter,
     ConnectionActivityFilter,
 )
+from .users import ban_status_html, report_unban
 from .verification_queues import in_legacy_review_state, never_submitted_profiles
 
 logger = logging.getLogger(__name__)
@@ -115,13 +117,27 @@ def _admin_revoke_profile(profile, target_status):
     the method, the photo attestation, the door evidence and the video
     admission all go with the status instead of surviving the rejection.
     """
+    was_rejected = profile.verification_status == "rejected"
     if target_status == "rejected":
         changed = reject_door_verification(profile, target_status="rejected")
     else:
         changed = transition_unverified_profile(profile, target_status=target_status)
     if changed:
         _resync_profile_contact(profile)
+        if was_rejected and target_status != "rejected":
+            _lift_overruled_rejection(profile)
     return changed
+
+
+def _lift_overruled_rejection(profile):
+    """An administrator took a profile out of "rejected" (decision D6).
+
+    A member the team rejected, who deleted their account and came back, is
+    rejected again wherever they are recognised (``services.return_blocks``).
+    Once an administrator overrules that, what was kept to recognise them
+    goes too, or their next sign-in would quietly put the rejection back.
+    """
+    return_blocks.lift(profile.user, return_blocks.REJECTED)
 
 
 def _warn_about_skipped_minors(request, count):
@@ -695,12 +711,24 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
                         obj.end_real_person_badge_if_deverified(
                             old_instance.verification_status == "verified"
                         )
+                self._lift_rejection_if_overruled(obj, old_instance)
                 return
 
             self._reconcile_verification_fields(obj, form, old_instance)
 
         # Normal save for all other cases
         super().save_model(request, obj, form, change)
+        if change:
+            self._lift_rejection_if_overruled(obj, old_instance)
+
+    @staticmethod
+    def _lift_rejection_if_overruled(obj, old_instance):
+        """The form moved the profile out of "rejected": see the helper."""
+        if (
+            old_instance.verification_status == "rejected"
+            and obj.verification_status != "rejected"
+        ):
+            _lift_overruled_rejection(obj)
 
     @staticmethod
     def _reconcile_verification_fields(obj, form, old_instance):
@@ -1283,12 +1311,16 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
 
         consent = obj.user.data_consent
         crushlu_icon = "✅" if consent.crushlu_consent_given else "❌"
-        ban_icon = " 🚫" if consent.crushlu_banned else ""
+        # The flag alone does not say "banned": a member who deleted their
+        # own profile carries it too.
+        state, _text = return_blocks.admin_summary(consent)
+        ban_icon = {"banned": " 🚫", "left": " 🚪"}.get(state, "")
+        ban_label = {"banned": " (BANNED)", "left": " (left)"}.get(state, "")
 
         return format_html(
             '<span title="Crush.lu: {}{}">Crush:{}{}</span>',
             "Given" if consent.crushlu_consent_given else "Not given",
-            " (BANNED)" if consent.crushlu_banned else "",
+            ban_label,
             crushlu_icon,
             ban_icon,
         )
@@ -1548,24 +1580,8 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
             else:
                 crushlu_status = '<span style="color: red;">❌ Not given</span>'
 
-            # Ban status
-            if consent.crushlu_banned:
-                reason_map = {
-                    "user_deletion": "User deleted profile",
-                    "admin_action": "Admin action",
-                    "terms_violation": "Terms violation",
-                }
-                reason = reason_map.get(
-                    consent.crushlu_ban_reason, consent.crushlu_ban_reason or "Unknown"
-                )
-                ban_date = (
-                    consent.crushlu_ban_date.strftime("%Y-%m-%d")
-                    if consent.crushlu_ban_date
-                    else "Unknown"
-                )
-                ban_status = f'<span style="color: red; font-weight: bold;">🚫 BANNED since {ban_date} ({reason})</span>'
-            else:
-                ban_status = '<span style="color: green;">✅ Not banned</span>'
+            # A ban by the team, or a member who deleted their own profile.
+            ban_status = ban_status_html(consent)
 
             consent_html = f"""
                 <tr>
@@ -1856,19 +1872,11 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
     @admin.action(description=_("🚫 Ban selected users from Crush.lu"))
     def ban_users(self, request, queryset):
         """Ban selected users from Crush.lu via their profiles."""
-        count = 0
-        for profile in queryset.select_related("user"):
-            user = profile.user
-            consent, _created = UserDataConsent.objects.get_or_create(user=user)
-            if not consent.crushlu_banned:
-                consent.crushlu_banned = True
-                consent.crushlu_ban_reason = "admin_action"
-                consent.crushlu_ban_date = timezone.now()
-                consent.crushlu_consent_given = False
-                consent.save()
-                user.is_active = False
-                user.save(update_fields=["is_active"])
-                count += 1
+        count = sum(
+            1
+            for profile in queryset.select_related("user")
+            if return_blocks.ban(profile.user)
+        )
         if count > 0:
             django_messages.success(
                 request, _("Banned %(count)s user(s) from Crush.lu.") % {"count": count}
@@ -1878,25 +1886,15 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
 
     @admin.action(description=_("✅ Unban selected users"))
     def unban_users(self, request, queryset):
-        """Unban selected users via their profiles."""
-        count = 0
-        for profile in queryset.select_related("user"):
-            user = profile.user
-            if hasattr(user, "data_consent") and user.data_consent.crushlu_banned:
-                consent = user.data_consent
-                consent.crushlu_banned = False
-                consent.crushlu_ban_reason = ""
-                consent.crushlu_ban_date = None
-                consent.save()
-                user.is_active = True
-                user.save(update_fields=["is_active"])
-                count += 1
-        if count > 0:
-            django_messages.success(
-                request, _("Unbanned %(count)s user(s).") % {"count": count}
-            )
-        else:
-            django_messages.warning(request, _("No users to unban (none were banned)."))
+        """Unban selected users via their profiles (see ``users.unban_users``)."""
+        report_unban(
+            self,
+            request,
+            Counter(
+                return_blocks.unban(profile.user)
+                for profile in queryset.select_related("user")
+            ),
+        )
 
     @admin.action(description=_("Reset phone verification (allows re-verification)"))
     def reset_phone_verification(self, request, queryset):

@@ -752,7 +752,7 @@ ACCOUNT_ERASURE_CONSENT_RETAINED = {
     "crushlu_terms_version": "version string, not personal data",
     "crushlu_banned": "blocks profile re-creation; the minimal audit record",
     "crushlu_ban_date": "audit: when the ban/revocation happened",
-    "crushlu_ban_reason": "audit: why (user_deletion)",
+    "crushlu_ban_reason": "audit: why (user_deletion, or the team's ban)",
     "created_at": "audit timestamp",
     "updated_at": "audit timestamp",
 }
@@ -1287,14 +1287,38 @@ def _purge_user_keyed_personal_data(user, full_account=False):
 
 
 def _finalize_deletion(user):
-    """Make the ban reason permanent once every erasure stage has succeeded.
+    """Write the lasting reason once every erasure stage has succeeded.
 
     Until then the reason is ``deletion_in_progress``, which lets a member
     whose deletion failed part-way retry through the deletion endpoints.
-    """
-    from crush_lu.models.profiles import UserDataConsent
 
-    UserDataConsent.objects.filter(user=user).update(crushlu_ban_reason="user_deletion")
+    "user_deletion" is the member's own doing and never a ban: they may come
+    back by themselves (``account_rejoin``). An account the team had banned
+    keeps a staff reason instead. Its fingerprint was recorded before the
+    erasure began (``return_blocks.record_for_deletion``), and that record is
+    what still says so here, also on a retry, long after
+    ``deletion_in_progress`` replaced the original reason. Only the
+    fingerprint of this very account counts: a coach whose phone number once
+    belonged to a banned member was never banned, and has only left.
+
+    Which staff reason depends on the login. An administrator's ban switches
+    it off, and so does erasing the whole account. Where it still works, the
+    ban came from a match (``returned_after_ban``) and the member deleted only
+    their profile: they keep that reason, because it is the one that still
+    lets them open the data page and delete the login account too.
+    """
+    from django.contrib.auth import get_user_model
+
+    from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.services import return_blocks
+
+    if not return_blocks.recorded_as_banned(user):
+        reason = "user_deletion"
+    elif get_user_model().objects.filter(pk=user.pk, is_active=True).exists():
+        reason = return_blocks.RETURNED_AFTER_BAN
+    else:
+        reason = "admin_action"
+    UserDataConsent.objects.filter(user=user).update(crushlu_ban_reason=reason)
 
 
 def _accounts_to_erase(user):
@@ -1335,7 +1359,10 @@ def delete_crushlu_profile_only(user, finalize=True, full_account=False):
       may keep signing in with that provider (login use only)
     - PowerUp consent flag
 
-    Sets permanent ban preventing future Crush.lu profile creation.
+    Leaves the account shut out of Crush.lu ("user_deletion") until the
+    member decides to come back: leaving never bans (``account_rejoin``). A
+    member the team had banned or rejected keeps that decision through the
+    deletion (``services.return_blocks``).
 
     Every account merged into ``user`` gets the same erasure (see
     ``_accounts_to_erase``). No account is finalized until all of them have
@@ -1343,6 +1370,13 @@ def delete_crushlu_profile_only(user, finalize=True, full_account=False):
     ``deletion_in_progress`` and the whole request retryable.
     """
     accounts = _accounts_to_erase(user)
+
+    if not full_account:
+        # First of all, while the ban reason and the profile's rejection can
+        # still be read (delete_full_account does it for its own path).
+        from crush_lu.services import return_blocks
+
+        return_blocks.record_for_deletion(accounts)
 
     # First make every event checkout non-payable and retire provider state,
     # on every account. Nothing personal is erased until this succeeds: a late
@@ -1446,11 +1480,12 @@ def _erase_crushlu_profile(user, full_account=False):
     #
     # Credit hangs off User, not CrushProfile, so nothing here cascades it: a
     # member with a balance would leave it sitting `active` in the ledger on an
-    # account that is now permanently banned from creating a Crush profile and
-    # can never reach an event checkout to spend it. That is worse than either
-    # honest outcome — the ledger would keep reporting a live liability that
-    # cannot be discharged, and any "outstanding credit" figure read off it
-    # would be wrong.
+    # account that has left Crush.lu and cannot reach an event checkout to
+    # spend it (the member may come back later, but deleting is an explicit
+    # withdrawal from what Crush.lu owed them in kind). That is worse than
+    # either honest outcome — the ledger would keep reporting a live liability
+    # that cannot be discharged, and any "outstanding credit" figure read off
+    # it would be wrong.
     #
     # Voided rather than deleted, with the reason on the row: this is an
     # append-only ledger, and "the holder deleted their account" is exactly the
@@ -1547,7 +1582,7 @@ def _erase_crushlu_profile(user, full_account=False):
     # cascades on its own (#1183).
     _purge_user_keyed_personal_data(user, full_account=full_account)
 
-    # Clear Crush.lu consent and set permanent ban
+    # Clear Crush.lu consent and shut the account out of Crush.lu
     if hasattr(user, "data_consent"):
         consent = user.data_consent
         consent.crushlu_consent_given = False
@@ -1786,6 +1821,15 @@ def delete_full_account(user):
     """
     logger.info(f"Starting full account deletion for user {user.id}")
     accounts = _accounts_to_erase(user)
+
+    # A member the team banned or rejected keeps that decision: fingerprint
+    # what they have proven to be theirs before any of it is erased, and
+    # before the tombstone below replaces the ban reason. This deletion is
+    # the one that frees the email address, the phone number and the LuxID
+    # identity for a new signup.
+    from crush_lu.services import return_blocks
+
+    return_blocks.record_for_deletion(accounts)
 
     # WhatsApp inbound messages have no User FK; correlate by phone number
     # while the profile still holds it.
@@ -2297,10 +2341,12 @@ def apple_relay_link_prompt(request):
 def delete_crushlu_profile_view(request):
     """
     Simplified view for deleting Crush.lu profile only (default action).
-    Permanent deletion - user cannot rejoin Crush.lu with this account.
+    The data is gone for good; the member may come back later and starts
+    again with a new, unverified profile (``account_rejoin``).
     """
     from crush_lu.forms_account import DeletionEmailConfirmForm
     from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.services import return_blocks
 
     profile = CrushProfile.objects.filter(user=request.user).first()
     deletion_retry_in_progress = (
@@ -2326,16 +2372,17 @@ def delete_crushlu_profile_view(request):
             messages.error(request, _("Email confirmation does not match"))
             return redirect("crush_lu:delete_crushlu_profile")
 
-        # Delete Crush.lu profile (sets permanent ban)
+        # Delete the Crush.lu profile. The account is shut out of Crush.lu
+        # until the member comes back by themselves (account_rejoin).
         try:
             delete_crushlu_profile_only(request.user)
             messages.success(
                 request,
-                _(
-                    "Your Crush.lu profile has been permanently deleted. You cannot create a new profile with this account."
-                ),
+                _("Your Crush.lu profile and its data have been permanently deleted."),
             )
-            return redirect(account_settings_url())
+            # Straight to the page that says what happens now and offers the
+            # way back. Every other page would only redirect there.
+            return redirect("crush_lu:account_banned")
         except Exception as e:
             logger.exception(
                 f"Error deleting Crush.lu profile for user {request.user.id}: {e}"
@@ -2349,6 +2396,8 @@ def delete_crushlu_profile_view(request):
     context = {
         "profile": profile,
         "confirm_form": DeletionEmailConfirmForm(),
+        # Said before the member confirms: what stays after this deletion.
+        "keeps_fingerprint": return_blocks.keeps_fingerprint(request.user),
     }
     return render(request, "crush_lu/delete_crushlu_profile_confirm.html", context)
 
@@ -2407,6 +2456,7 @@ def gdpr_data_management(request):
     """
     from crush_lu.forms_account import DeletionEmailConfirmForm
     from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.services import return_blocks
 
     consent, created = UserDataConsent.objects.get_or_create(
         user=request.user,
@@ -2414,6 +2464,13 @@ def gdpr_data_management(request):
             "powerup_consent_given": True,
             "powerup_consent_date": timezone.now(),
         },
+    )
+    # A member who deleted their profile and now wants the login account gone
+    # too (the consent middleware lets this page through for them). There is
+    # no profile left to delete, so only the whole-account option is offered.
+    left_crushlu = consent.crushlu_banned and consent.crushlu_ban_reason in (
+        "user_deletion",
+        "deletion_in_progress",
     )
 
     if request.method == "POST":
@@ -2434,7 +2491,7 @@ def gdpr_data_management(request):
                         "Your Crush.lu profile has been deleted. Your login account remains active."
                     ),
                 )
-                return redirect(account_settings_url())
+                return redirect("crush_lu:account_banned")
             except Exception as e:
                 logger.exception(
                     f"Error deleting Crush.lu profile for user {request.user.id}: {e}"
@@ -2463,7 +2520,9 @@ def gdpr_data_management(request):
 
     context = {
         "consent": consent,
-        "has_crushlu_profile": hasattr(request.user, "crushprofile"),
+        "has_crushlu_profile": hasattr(request.user, "crushprofile")
+        and not left_crushlu,
+        "keeps_fingerprint": return_blocks.keeps_fingerprint(request.user),
         "profile_confirm_form": DeletionEmailConfirmForm(auto_id="id_profile_%s"),
         "account_confirm_form": DeletionEmailConfirmForm(auto_id="id_account_%s"),
     }
@@ -2481,7 +2540,6 @@ def consent_confirm(request):
     was implemented.
     """
     from crush_lu.models.profiles import UserDataConsent
-    from crush_lu.oauth_statekit import get_client_ip
 
     # The page the consent gate interrupted (CrushConsentMiddleware), if safe.
     next_url = _safe_consent_next(
@@ -2520,20 +2578,7 @@ def consent_confirm(request):
 
         # Update or create consent record
         consent, created = UserDataConsent.objects.get_or_create(user=request.user)
-        consent.crushlu_consent_given = True
-        consent.crushlu_consent_date = timezone.now()
-        consent.crushlu_consent_ip = get_client_ip(request)
-        consent.marketing_consent = marketing_consent
-        consent.marketing_consent_date = timezone.now() if marketing_consent else None
-        consent.save()
-        # Newsletters need both flags (newsletter_service.NEWSLETTER_OPT_IN), so
-        # an explicit opt-in here must switch the newsletter flag on as well.
-        preference_defaults = {"email_marketing": marketing_consent}
-        if marketing_consent:
-            preference_defaults["email_newsletter"] = True
-        EmailPreference.objects.update_or_create(
-            user=request.user, defaults=preference_defaults
-        )
+        _give_crushlu_consent(request, consent, marketing_consent)
 
         logger.info(f"User {request.user.id} retroactively gave Crush.lu consent")
         messages.success(request, _("Thank you for confirming your consent!"))
@@ -2542,6 +2587,28 @@ def consent_confirm(request):
     # GET request - show consent form
     context = {"next_url": next_url}
     return render(request, "crush_lu/consent_confirm.html", context)
+
+
+def _give_crushlu_consent(request, consent, marketing_consent):
+    """Record on ``consent`` that the member agreed just now, and their choice
+    about marketing mail. Shared by the consent page and by the "come back"
+    button of a member who had deleted their profile."""
+    from crush_lu.oauth_statekit import get_client_ip
+
+    consent.crushlu_consent_given = True
+    consent.crushlu_consent_date = timezone.now()
+    consent.crushlu_consent_ip = get_client_ip(request)
+    consent.marketing_consent = marketing_consent
+    consent.marketing_consent_date = timezone.now() if marketing_consent else None
+    consent.save()
+    # Newsletters need both flags (newsletter_service.NEWSLETTER_OPT_IN), so
+    # an explicit opt-in here must switch the newsletter flag on as well.
+    preference_defaults = {"email_marketing": marketing_consent}
+    if marketing_consent:
+        preference_defaults["email_newsletter"] = True
+    EmailPreference.objects.update_or_create(
+        user=request.user, defaults=preference_defaults
+    )
 
 
 def _safe_consent_next(request, candidate):
@@ -2567,34 +2634,135 @@ def _safe_consent_next(request, candidate):
 @login_required
 def account_banned(request):
     """
-    Info page shown to banned users explaining their account status.
-    """
-    reason = None
-    ban_date = None
+    Where an account that is shut out of Crush.lu lands, whatever the reason.
 
-    if hasattr(request.user, "data_consent"):
-        consent = request.user.data_consent
-        if not consent.crushlu_banned:
-            return redirect("crush_lu:dashboard")
-        reason = consent.crushlu_ban_reason
-        ban_date = consent.crushlu_ban_date
-    else:
-        # No consent record means not banned - redirect
+    Three different situations share the ``crushlu_banned`` flag, and this
+    page used to tell all three "Account Suspended" (verification review of
+    2026-12-13, findings M15 and L18):
+
+    - the member deleted their own profile ("user_deletion"): they left, and
+      may come back with one button, or delete the login account as well;
+    - a deletion stopped half-way ("deletion_in_progress"): they can finish it;
+    - the team banned the account: the only one that is a suspension.
+    """
+    from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.services import return_blocks
+
+    consent = UserDataConsent.objects.filter(user=request.user).first()
+    if consent is None or not consent.crushlu_banned:
         return redirect("crush_lu:dashboard")
 
+    reason = consent.crushlu_ban_reason
+    if reason == "user_deletion":
+        state = "left"
+    elif reason == "deletion_in_progress":
+        state = "deleting"
+    else:
+        state = "suspended"
+
     reason_display = {
-        "user_deletion": _("You deleted your Crush.lu profile."),
         "admin_action": _("Your account was suspended by an administrator."),
         "terms_violation": _(
             "Your account was suspended due to a terms of service violation."
         ),
+        "returned_after_ban": _(
+            "Our team suspended an earlier account that used the same email "
+            "address, phone number or LuxID. That decision also applies to "
+            "this account."
+        ),
     }
 
     context = {
+        "state": state,
         "ban_reason": reason_display.get(reason, _("Your account has been suspended.")),
-        "ban_date": ban_date,
+        "ban_date": consent.crushlu_ban_date,
+        # This suspension leaves the login on (it was applied by a match, not
+        # by an administrator), so the data page is within reach: say so.
+        "can_manage_data": reason == "returned_after_ban",
+        # A member whose profile the team had rejected reads, before they
+        # press the button, that coming back does not clear it.
+        "rejection_on_record": state == "left"
+        and return_blocks.REJECTED in return_blocks.blocks_that_apply(request.user),
     }
     return render(request, "crush_lu/account_banned.html", context)
+
+
+@login_required
+@require_http_methods(["POST"])
+def account_rejoin(request):
+    """A member who deleted their own profile comes back.
+
+    Owner decision D7 of 2026-12-13: leaving never bans. Deleting only the
+    profile used to shut the account out for good, until an administrator
+    unbanned it by hand, while deleting the whole account allowed an
+    immediate new signup: the milder choice had the harsher consequence.
+
+    Coming back and agreeing again are one step. The consent ended with the
+    deletion, so the form carries the same two boxes as the consent page; an
+    account that has come back but not agreed would be a third state nobody
+    needs. The member then starts with the same blank, unverified profile a
+    first sign-in creates.
+
+    What the team decided stays decided (``services.return_blocks``): a ban
+    on record turns this account's "left" into a ban instead, and a rejection
+    on record lands on the new profile the moment it exists.
+    """
+    from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.services import return_blocks
+    from crush_lu.utils.i18n import validate_language
+
+    return_blocks.enforce(request.user)
+
+    agreed = request.POST.get("crushlu_consent") == "on"
+    marketing_consent = request.POST.get("marketing_consent") == "on"
+
+    with transaction.atomic():
+        consent = (
+            UserDataConsent.objects.select_for_update()
+            .filter(user=request.user, crushlu_banned=True)
+            .first()
+        )
+        if consent is None:
+            return redirect("crush_lu:dashboard")
+        if consent.crushlu_ban_reason != "user_deletion":
+            # Suspended by the team, or a deletion that has not finished:
+            # the page explains which, and neither is cleared from here.
+            return redirect("crush_lu:account_banned")
+        if not agreed:
+            messages.error(request, _("You must consent to continue using Crush.lu."))
+            return redirect("crush_lu:account_banned")
+        consent.crushlu_banned = False
+        consent.crushlu_ban_reason = ""
+        consent.crushlu_ban_date = None
+        _give_crushlu_consent(request, consent, marketing_consent)
+        CrushProfile.objects.get_or_create(
+            user=request.user,
+            defaults={
+                "completion_status": "not_started",
+                "preferred_language": validate_language(
+                    getattr(request, "LANGUAGE_CODE", "en"), default="en"
+                ),
+            },
+        )
+
+    logger.info(
+        "User %s came back to Crush.lu after deleting their profile", request.user.id
+    )
+    # A member the team had rejected lands on the page that says so, as the
+    # page they came from announced. "You start again" would contradict it.
+    if not CrushProfile.objects.filter(
+        user=request.user, verification_status="rejected"
+    ).exists():
+        messages.success(
+            request,
+            _(
+                "Welcome back! Your earlier profile was deleted, so you start "
+                "again with a new one."
+            ),
+        )
+    # The first step of a new profile, or the rejected page
+    # (onboarding.get_current_step).
+    return redirect("crush_lu:onboarding_entry")
 
 
 # Onboarding

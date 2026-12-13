@@ -251,8 +251,10 @@ AZURE_POSTGRESQL_CONNECTIONSTRING=<connection-string>
 AZURE_ACCOUNT_NAME=<storage-account>
 AZURE_ACCOUNT_KEY=<storage-key>
 # Dedicated, NEVER-rotated key for the GDPR erased-phone-number tombstones
-# (hub.ErasedPhoneNumber). Production slot only, slot-sticky. Unlike SECRET_KEY
-# it must not change: the numbers are gone, so a digest cannot be rebuilt.
+# (hub.ErasedPhoneNumber) and for the fingerprints that keep a staff ban or
+# rejection in force after a deletion (crush_lu.ReturnBlock, kept 3 years).
+# Production slot only, slot-sticky. Unlike SECRET_KEY it must not change: the
+# numbers and addresses are gone, so a digest cannot be rebuilt.
 # Missing => a startup ERROR log and a `check --deploy` warning (azureproject.W001).
 ERASURE_DIGEST_KEY=<random-key>
 
