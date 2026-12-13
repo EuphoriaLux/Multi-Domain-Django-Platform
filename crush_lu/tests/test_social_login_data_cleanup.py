@@ -52,11 +52,13 @@ class _SocialCacheMixin:
 
     def setUp(self):
         cache.clear()
-        # The Facebook post_save handler creates a profile when this thread-
+        # A provider's post_save handler creates a profile when its thread-
         # local flag leaks in from an earlier login test on the same worker.
+        # The tests here use Facebook and Google accounts.
         from crush_lu import signals
 
         signals._thread_local.is_crush_facebook_login = False
+        signals._thread_local.is_crush_google_login = False
 
         tmpdir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmpdir, ignore_errors=True)
