@@ -62,14 +62,27 @@ if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 & $adb -s $Serial shell "dumpsys deviceidle whitelist +$PackageName"
 & $adb -s $Serial shell "appops set $PackageName RUN_ANY_IN_BACKGROUND allow"
 
-# 2. Apply restaurant-kiosk OS settings
+# 2. Apply restaurant-kiosk OS settings (rotation left unlocked per venue preference)
 & $adb -s $Serial shell "settings put global stay_on_while_plugged_in 7"
 & $adb -s $Serial shell "settings put system screen_off_timeout 1800000"
 & $adb -s $Serial shell "settings put system screen_brightness_mode 0"
 & $adb -s $Serial shell "settings put system screen_brightness 140"
 & $adb -s $Serial shell "settings put secure ui_night_mode 2"
 & $adb -s $Serial shell "settings put system sound_effects_enabled 0"
+& $adb -s $Serial shell "settings put system haptic_feedback_enabled 0"
+& $adb -s $Serial shell "settings put system dtmf_tone 0"
+& $adb -s $Serial shell "settings put global charging_sounds_enabled 0"
+& $adb -s $Serial shell "settings put system lockscreen_sounds_enabled 0"
+& $adb -s $Serial shell "cmd media_session volume --stream 5 --set 0 >/dev/null 2>&1 || true"
+& $adb -s $Serial shell "cmd media_session volume --stream 1 --set 0 >/dev/null 2>&1 || true"
+& $adb -s $Serial shell "settings put global heads_up_notifications_enabled 0"
+& $adb -s $Serial shell "settings put secure screensaver_enabled 0"
+& $adb -s $Serial shell "settings put secure accessibility_shortcut_enabled 0"
 & $adb -s $Serial shell "settings put global wifi_sleep_policy 2"
+& $adb -s $Serial shell "settings put global wifi_scan_always_enabled 0"
+& $adb -s $Serial shell "settings put global ble_scan_always_enabled 0"
+& $adb -s $Serial shell "settings put global wifi_suspend_optimizations_enabled 0"
+& $adb -s $Serial shell "settings put global app_standby_enabled 0"
 & $adb -s $Serial shell "settings put global adaptive_battery_management_enabled 0"
 # Use gesture navigation so bottom-up swipes in Lock Task Mode do not reveal a Back button
 & $adb -s $Serial shell "cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true"

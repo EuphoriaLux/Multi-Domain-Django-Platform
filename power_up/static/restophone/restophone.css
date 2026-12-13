@@ -374,6 +374,11 @@ p {
   opacity: 0.72;
 }
 
+.table-card.is-alert-card {
+  border-color: rgba(220, 38, 38, 0.65);
+  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.22);
+}
+
 .table-card-head {
   display: flex;
   align-items: center;
@@ -419,6 +424,10 @@ p {
 .table-meta {
   font-size: 0.82rem;
   color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
 
 /* Controls & WCAG touch targets */
@@ -879,6 +888,11 @@ body.brand-mamashelter .table-card {
 body.brand-mamashelter .table-card.is-available {
   border-color: rgba(255, 79, 139, 0.55);
   box-shadow: 0 6px 18px rgba(255, 79, 139, 0.14);
+}
+
+body.brand-mamashelter .table-card.is-alert-card {
+  border-color: rgba(226, 35, 26, 0.75);
+  box-shadow: 0 6px 18px rgba(226, 35, 26, 0.22);
 }
 
 body.brand-mamashelter .table-medallion {

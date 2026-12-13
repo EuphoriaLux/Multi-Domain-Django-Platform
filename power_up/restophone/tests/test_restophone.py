@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 from asgiref.sync import async_to_sync
@@ -17,6 +18,7 @@ from power_up.restophone.consumers import (
     RestophoneTableConsumer,
     host_group_name,
     table_group_name,
+    venue_group_name,
 )
 from power_up.restophone.models import (
     RestophoneAlert,
@@ -84,6 +86,9 @@ class RestophoneViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Crush.lu · Restophone")
         self.assertContains(resp, "Table 1")
+        self.assertContains(resp, 'id="batteryPill"')
+        self.assertContains(resp, 'id="muteBtn"')
+        self.assertContains(resp, "Mute Mic")
         self.assertIn("microphone=(self)", resp["Permissions-Policy"])
 
     def test_table_kiosk_mama_shelter_theme_in_french(self):
@@ -105,6 +110,9 @@ class RestophoneViewTests(TestCase):
         config = resp.context["config"]
         self.assertEqual(config["strings"]["ring_table"], "Appeler")
         self.assertEqual(config["strings"]["flirt"], "Clin d'œil")
+        self.assertEqual(config["strings"]["mute_mic"], "Couper micro")
+        self.assertEqual(config["strings"]["host_help_sent"], "Mama prévenue")
+        self.assertIn("Appel manqué", config["strings"]["missed_call"])
         self.assertIn("On se retrouve au bar ?", config["icebreakers"])
 
     def test_default_venue_keeps_english_copy(self):
@@ -148,6 +156,8 @@ class RestophoneViewTests(TestCase):
         ok_resp = self.client.get(f"/restophone/host/{self.venue.slug}/")
         self.assertEqual(ok_resp.status_code, 200)
         self.assertContains(ok_resp, "Host Console")
+        self.assertContains(ok_resp, 'id="reloadAllBtn"')
+        self.assertContains(ok_resp, 'id="fleetSummary"')
 
         # Home page also works for superuser
         su = User.objects.create_superuser("su", "su@example.com", "pw")
@@ -386,3 +396,80 @@ class RestophoneConsumerTests(TestCase):
         alert.refresh_from_db()
         self.assertTrue(self.t2.is_blocked)
         self.assertTrue(alert.resolved)
+
+        # Host reload broadcast (all tables + single table)
+        host.channel_layer.group_send.reset_mock()
+        async_to_sync(host.receive_json)({"action": "reload_tables"})
+        host.channel_layer.group_send.assert_awaited_once_with(
+            venue_group_name(self.venue.id),
+            {"type": "table_event", "payload": {"type": "host_reload"}},
+        )
+
+        host.channel_layer.group_send.reset_mock()
+        async_to_sync(host.receive_json)(
+            {"action": "reload_tables", "table_id": str(self.t2.id)}
+        )
+        host.channel_layer.group_send.assert_awaited_once_with(
+            table_group_name(self.t2.id),
+            {"type": "table_event", "payload": {"type": "host_reload"}},
+        )
+
+    def test_stale_ring_expires_caller_hangup_metadata_and_alert_dedupe(self):
+        # A stale ringing call older than 45s expires to MISSED on table connect
+        stale_call = RestophoneCall.objects.create(
+            venue=self.venue,
+            caller_table=self.t3,
+            callee_table=self.t1,
+            status=RestophoneCall.Status.RINGING,
+        )
+        RestophoneCall.objects.filter(pk=stale_call.pk).update(
+            started_at=timezone.now() - timedelta(seconds=60)
+        )
+
+        c1 = self._table_consumer(self.t1.device_token, "chan-t1")
+        c2 = self._table_consumer(self.t2.device_token, "chan-t2")
+        async_to_sync(c1.connect)()
+        async_to_sync(c2.connect)()
+
+        stale_call.refresh_from_db()
+        self.assertEqual(stale_call.status, RestophoneCall.Status.MISSED)
+        self.assertIsNotNone(stale_call.ended_at)
+        sent_types = [call.args[0]["type"] for call in c1.send_json.call_args_list]
+        self.assertNotIn("incoming_call", sent_types)
+
+        # Caller cancelling a ringing call sends caller_id + caller_label for missed toast
+        async_to_sync(c1.receive_json)(
+            {"action": "call", "target_table_id": str(self.t2.id)}
+        )
+        ringing_call = RestophoneCall.objects.get(status=RestophoneCall.Status.RINGING)
+        c1.channel_layer.group_send.reset_mock()
+        async_to_sync(c1.receive_json)(
+            {"action": "hangup", "call_id": str(ringing_call.id)}
+        )
+        ringing_call.refresh_from_db()
+        self.assertEqual(ringing_call.status, RestophoneCall.Status.MISSED)
+        callee_payloads = [
+            call.args[1]["payload"]
+            for call in c1.channel_layer.group_send.call_args_list
+            if call.args[0] == table_group_name(self.t2.id)
+        ]
+        self.assertEqual(len(callee_payloads), 1)
+        self.assertEqual(callee_payloads[0]["type"], "call_ended")
+        self.assertEqual(callee_payloads[0]["reason"], RestophoneCall.Status.MISSED)
+        self.assertEqual(callee_payloads[0]["caller_id"], str(self.t1.id))
+        self.assertEqual(callee_payloads[0]["caller_label"], "Table 1")
+
+        # Duplicate safety_alert within 15s does not create a second DB row or spam host
+        c1.send_json.reset_mock()
+        c1.channel_layer.group_send.reset_mock()
+        async_to_sync(c1.receive_json)({"action": "safety_alert", "note": "Help"})
+        async_to_sync(c1.receive_json)({"action": "safety_alert", "note": "Help"})
+        self.assertEqual(RestophoneAlert.objects.count(), 1)
+        self.assertEqual(c1.send_json.await_count, 2)
+        host_alerts = [
+            call
+            for call in c1.channel_layer.group_send.call_args_list
+            if call.args[0] == host_group_name(self.venue.id)
+            and call.args[1].get("type") == "host_alert"
+        ]
+        self.assertEqual(len(host_alerts), 1)

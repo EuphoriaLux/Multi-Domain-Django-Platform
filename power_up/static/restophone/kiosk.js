@@ -21,6 +21,7 @@
   const roomSummary = document.getElementById("roomSummary");
   const wsPill = document.getElementById("wsPill");
   const handsetPill = document.getElementById("handsetPill");
+  const batteryPill = document.getElementById("batteryPill");
   const dndBtn = document.getElementById("dndBtn");
   const safetyBtn = document.getElementById("safetyBtn");
   const venueBanner = document.getElementById("venueBanner");
@@ -38,6 +39,7 @@
   const activeTitle = document.getElementById("activeTitle");
   const activeSub = document.getElementById("activeSub");
   const callTimerEl = document.getElementById("callTimer");
+  const muteBtn = document.getElementById("muteBtn");
   const hangupBtn = document.getElementById("hangupBtn");
 
   const icebreakerDialog = document.getElementById("icebreakerDialog");
@@ -55,16 +57,75 @@
   let peerLabel = "";
   let icebreakerTargetId = null;
 
+  const RING_TIMEOUT_MS = 35000;
+  const IDLE_DIM_MS = 90000;
+
   let pc = null;
   let localStream = null;
   let pendingCandidates = [];
   let timerHandle = null;
+  let ringTimeoutHandle = null;
+  let idleDimHandle = null;
   let callStartedAt = 0;
   let toastHandle = null;
   let browserRingCtx = null;
+  let isMuted = false;
+  let pendingReload = false;
+  let safetyConfirmHandle = null;
+  let safetyCooldownHandle = null;
+  let safetyConfirmArmed = false;
 
   function hasNativeBridge() {
     return typeof window.RestophoneDevice !== "undefined";
+  }
+
+  function applyNativeBrightness(percent) {
+    if (!hasNativeBridge()) return;
+    try {
+      window.RestophoneDevice.setScreenBrightness(percent);
+    } catch (_) {}
+  }
+
+  function scheduleIdleDim() {
+    if (idleDimHandle) {
+      clearTimeout(idleDimHandle);
+      idleDimHandle = null;
+    }
+    if (!hasNativeBridge() || phase !== "idle") return;
+    idleDimHandle = setTimeout(() => {
+      if (phase === "idle") {
+        applyNativeBrightness(55);
+      }
+    }, IDLE_DIM_MS);
+  }
+
+  function wakeScreen() {
+    applyNativeBrightness(100);
+    scheduleIdleDim();
+  }
+
+  function clearRingTimeout() {
+    if (ringTimeoutHandle) {
+      clearTimeout(ringTimeoutHandle);
+      ringTimeoutHandle = null;
+    }
+  }
+
+  function syncMuteUi() {
+    if (!muteBtn) return;
+    muteBtn.textContent = isMuted ? T("unmute_mic") : T("mute_mic");
+    muteBtn.className = isMuted ? "amber" : "secondary";
+    muteBtn.setAttribute("aria-pressed", isMuted ? "true" : "false");
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    if (localStream) {
+      localStream.getAudioTracks().forEach((track) => {
+        track.enabled = !isMuted;
+      });
+    }
+    syncMuteUi();
   }
 
   function openModal(dialog) {
@@ -157,6 +218,7 @@
   }
 
   function startRingUi(fromLabel, isIncoming) {
+    clearRingTimeout();
     ringEyebrow.textContent = isIncoming ? T("incoming_call") : T("ringing");
     ringTitle.textContent = fromLabel;
     ringSub.textContent = isIncoming
@@ -170,17 +232,26 @@
 
     if (isIncoming) {
       if (hasNativeBridge()) {
+        wakeScreen();
         try {
-          window.RestophoneDevice.setScreenBrightness(100);
           window.RestophoneDevice.startRing();
         } catch (_) {}
       } else {
         startBrowserFallbackBeep();
       }
+    } else {
+      ringTimeoutHandle = setTimeout(() => {
+        if (phase === "outgoing") {
+          const targetLabel = peerLabel;
+          hangupCall();
+          showToast(T("no_answer", { label: targetLabel }));
+        }
+      }, RING_TIMEOUT_MS);
     }
   }
 
   function stopRingUi() {
+    clearRingTimeout();
     closeModal(ringDialog);
     stopBrowserFallbackBeep();
     if (hasNativeBridge()) {
@@ -214,7 +285,6 @@
     if (hasNativeBridge()) {
       try {
         window.RestophoneDevice.setCallActive(false);
-        window.RestophoneDevice.setScreenBrightness(55);
       } catch (_) {}
     }
     if (pc) {
@@ -235,6 +305,13 @@
     activeCallId = null;
     callRole = null;
     peerLabel = "";
+    isMuted = false;
+    syncMuteUi();
+    scheduleIdleDim();
+    if (pendingReload) {
+      pendingReload = false;
+      setTimeout(() => window.location.reload(), 300);
+    }
   }
 
   async function fetchIceConfig() {
@@ -258,6 +335,9 @@
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     }
+    localStream.getAudioTracks().forEach((track) => {
+      track.enabled = !isMuted;
+    });
     const iceConfig = await fetchIceConfig();
     pc = new RTCPeerConnection(iceConfig);
     localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
@@ -306,7 +386,7 @@
   async function callTable(targetId) {
     if (phase !== "idle") return;
     try {
-      if (!localStream) {
+      if (!hasNativeBridge() && !localStream) {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
@@ -320,6 +400,7 @@
   async function answerCall() {
     if (phase !== "incoming" || !activeCallId) return;
     stopRingUi();
+    wakeScreen();
     phase = "active";
     activeTitle.textContent = peerLabel;
     activeSub.textContent = T("connecting_audio");
@@ -586,15 +667,35 @@
       return;
     }
     if (msg.type === "call_ended" && (!activeCallId || msg.call_id === activeCallId)) {
+      const wasIncoming = phase === "incoming";
+      const endedCallerId = msg.caller_id;
+      const endedCallerLabel = msg.caller_label || peerLabel;
       cleanupCall();
       if (msg.reason === "terminated_by_host") {
         showToast(T("ended_by_host"));
       } else if (msg.reason === "declined") {
         showToast(T("call_declined"));
+      } else if (msg.reason === "missed" && wasIncoming && endedCallerId) {
+        showToast(
+          T("missed_call", { label: endedCallerLabel }),
+          8000,
+          T("call_back", { label: endedCallerLabel }),
+          () => callTable(endedCallerId)
+        );
+      } else if (msg.reason === "missed") {
+        showToast(T("no_answer", { label: endedCallerLabel }));
       } else {
         showToast(T("call_ended"));
       }
       renderSnapshot();
+      return;
+    }
+    if (msg.type === "host_reload") {
+      if (phase === "idle") {
+        window.location.reload();
+      } else {
+        pendingReload = true;
+      }
       return;
     }
     if (msg.type === "icebreaker_received") {
@@ -622,7 +723,7 @@
           window.RestophoneDevice.startRing();
           setTimeout(() => {
             if (phase === "idle") window.RestophoneDevice.stopRing();
-          }, 2800);
+          }, 3000);
         } else {
           startBrowserFallbackBeep();
           setTimeout(stopBrowserFallbackBeep, 1500);
@@ -641,11 +742,53 @@
         payload.handset_connected = st.handsetConnected;
         payload.handset_name = st.handsetName;
         updateHandsetBadge(st.handsetConnected, st.handsetName);
+        updateBatteryBadge(st.batteryPct, st.isCharging);
       } catch (_) {}
     } else {
       updateHandsetBadge(true, "Browser Mic");
     }
     sendWs(payload);
+  }
+
+  function updateBatteryBadge(pct, isCharging) {
+    if (!batteryPill) return;
+    if (pct === null || pct === undefined || Number.isNaN(Number(pct)) || Number(pct) < 0) {
+      batteryPill.classList.add("hidden");
+      return;
+    }
+    const val = Math.max(0, Math.min(100, Math.round(Number(pct))));
+    batteryPill.classList.remove("hidden");
+    if (isCharging) {
+      batteryPill.className = "pill is-calm";
+      batteryPill.textContent = `⚡ ${val}%`;
+    } else if (val <= 15) {
+      batteryPill.className = "pill bad";
+      batteryPill.textContent = `🔋 ${val}%`;
+    } else if (val <= 25) {
+      batteryPill.className = "pill warn";
+      batteryPill.textContent = `🔋 ${val}%`;
+    } else {
+      batteryPill.className = "pill is-calm";
+      batteryPill.textContent = `🔋 ${val}%`;
+    }
+  }
+
+  function initBatteryBadge() {
+    if (hasNativeBridge()) {
+      try {
+        const st = JSON.parse(window.RestophoneDevice.getStatusJson());
+        updateBatteryBadge(st.batteryPct, st.isCharging);
+      } catch (_) {}
+      return;
+    }
+    if (typeof navigator.getBattery === "function") {
+      navigator.getBattery().then((bat) => {
+        const sync = () => updateBatteryBadge(Math.round(bat.level * 100), bat.charging);
+        sync();
+        bat.addEventListener("levelchange", sync);
+        bat.addEventListener("chargingchange", sync);
+      }).catch(() => {});
+    }
   }
 
   function updateHandsetBadge(connected, name) {
@@ -697,15 +840,54 @@
     }
   };
 
+  function resetSafetyButton() {
+    safetyConfirmArmed = false;
+    if (safetyConfirmHandle) {
+      clearTimeout(safetyConfirmHandle);
+      safetyConfirmHandle = null;
+    }
+    safetyBtn.disabled = false;
+    safetyBtn.className = "secondary sm";
+    safetyBtn.textContent = T("host_help");
+  }
+
   dndBtn.addEventListener("click", () => sendWs({ action: "toggle_dnd" }));
-  safetyBtn.addEventListener("click", () =>
-    sendWs({ action: "safety_alert", note: T("safety_note") })
-  );
+  safetyBtn.addEventListener("click", () => {
+    if (safetyBtn.disabled) return;
+    if (!safetyConfirmArmed) {
+      safetyConfirmArmed = true;
+      safetyBtn.className = "amber sm";
+      safetyBtn.textContent = T("host_help_confirm");
+      safetyConfirmHandle = setTimeout(resetSafetyButton, 5000);
+      return;
+    }
+    if (safetyConfirmHandle) {
+      clearTimeout(safetyConfirmHandle);
+      safetyConfirmHandle = null;
+    }
+    safetyConfirmArmed = false;
+    sendWs({ action: "safety_alert", note: T("safety_note") });
+    safetyBtn.disabled = true;
+    safetyBtn.className = "secondary sm";
+    safetyBtn.textContent = T("host_help_sent");
+    if (safetyCooldownHandle) clearTimeout(safetyCooldownHandle);
+    safetyCooldownHandle = setTimeout(() => {
+      safetyCooldownHandle = null;
+      resetSafetyButton();
+    }, 15000);
+  });
   answerBtn.addEventListener("click", answerCall);
   declineBtn.addEventListener("click", hangupCall);
+  if (muteBtn) muteBtn.addEventListener("click", toggleMute);
   hangupBtn.addEventListener("click", hangupCall);
   icebreakerCloseBtn.addEventListener("click", () => closeModal(icebreakerDialog));
 
+  if (hasNativeBridge()) {
+    applyNativeBrightness(55);
+    document.addEventListener("pointerdown", () => wakeScreen(), { passive: true });
+  }
+  syncMuteUi();
+  initBatteryBadge();
   renderSnapshot();
   connectWs();
   setInterval(sendHeartbeat, 30000);
