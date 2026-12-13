@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from datetime import timedelta
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
@@ -24,6 +25,19 @@ from .models import (
 MAX_MESSAGE_CHARS = 32 * 1024
 MAX_MESSAGES_PER_MINUTE = 240
 ALLOWED_SIGNAL_TYPES = ("offer", "answer", "ice")
+RING_TIMEOUT_SECONDS = 45
+ALERT_DEDUPE_SECONDS = 15
+
+
+def _expire_stale_ringing_calls(venue_id) -> int:
+    """Mark unanswered ringing calls older than RING_TIMEOUT_SECONDS as missed."""
+    now = timezone.now()
+    cutoff = now - timedelta(seconds=RING_TIMEOUT_SECONDS)
+    return RestophoneCall.objects.filter(
+        venue_id=venue_id,
+        status=RestophoneCall.Status.RINGING,
+        started_at__lt=cutoff,
+    ).update(status=RestophoneCall.Status.MISSED, ended_at=now)
 
 
 def venue_group_name(venue_id) -> str:
@@ -38,7 +52,9 @@ def table_group_name(table_id) -> str:
     return f"restophone.table.{table_id}"
 
 
-def _derive_table_status(table: RestophoneTable, ringing_ids: set, active_ids: set) -> str:
+def _derive_table_status(
+    table: RestophoneTable, ringing_ids: set, active_ids: set
+) -> str:
     if table.is_blocked:
         return "blocked"
     if table.id in ringing_ids:
@@ -114,9 +130,9 @@ def serialize_venue_snapshot(venue_id, include_host_details: bool = False) -> di
                     "is_charging": table.is_charging,
                     "handset_connected": table.handset_connected,
                     "handset_name": table.handset_name,
-                    "last_seen_at": table.last_seen_at.isoformat()
-                    if table.last_seen_at
-                    else None,
+                    "last_seen_at": (
+                        table.last_seen_at.isoformat() if table.last_seen_at else None
+                    ),
                 }
             )
         tables_payload.append(entry)
@@ -145,9 +161,9 @@ def serialize_venue_snapshot(venue_id, include_host_details: bool = False) -> di
             {
                 "id": str(alert.id),
                 "from_table_label": alert.from_table.label,
-                "reported_table_label": alert.reported_table.label
-                if alert.reported_table
-                else "",
+                "reported_table_label": (
+                    alert.reported_table.label if alert.reported_table else ""
+                ),
                 "note": alert.note,
                 "created_at": alert.created_at.isoformat(),
             }
@@ -203,8 +219,12 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
         if hasattr(self, "table_id"):
             await self._disconnect_table(self.table_id)
             if self.channel_layer is not None:
-                await self.channel_layer.group_discard(self.venue_group, self.channel_name)
-                await self.channel_layer.group_discard(self.table_group, self.channel_name)
+                await self.channel_layer.group_discard(
+                    self.venue_group, self.channel_name
+                )
+                await self.channel_layer.group_discard(
+                    self.table_group, self.channel_name
+                )
             await self._broadcast_snapshots()
 
     async def receive(self, text_data=None, bytes_data=None, **kwargs):
@@ -309,6 +329,8 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
             "call_id": result["call_id"],
             "reason": result["reason"],
             "ended_by_table_id": str(self.table_id),
+            "caller_id": result["caller_id"],
+            "caller_label": result["caller_label"],
         }
         if self.channel_layer is not None:
             for tid in (result["caller_id"], result["callee_id"]):
@@ -380,16 +402,18 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
         alert_data = await self._db_create_alert(reported_id, note)
         if alert_data is None:
             return
+        is_duplicate = bool(alert_data.pop("duplicate", False))
         await self.send_json({"type": "alert_confirmed"})
-        if self.channel_layer is not None:
-            await self.channel_layer.group_send(
-                self.host_group,
-                {
-                    "type": "host_alert",
-                    "alert": alert_data,
-                },
-            )
-        await self._broadcast_host_snapshot()
+        if not is_duplicate:
+            if self.channel_layer is not None:
+                await self.channel_layer.group_send(
+                    self.host_group,
+                    {
+                        "type": "host_alert",
+                        "alert": alert_data,
+                    },
+                )
+            await self._broadcast_host_snapshot()
 
     async def _broadcast_snapshots(self):
         if self.channel_layer is None:
@@ -427,6 +451,8 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
         table.last_seen_at = timezone.now()
         table.save(update_fields=["last_seen_at"])
 
+        _expire_stale_ringing_calls(table.venue_id)
+
         pending = (
             RestophoneCall.objects.filter(
                 callee_table_id=table.id,
@@ -446,7 +472,9 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
         return {
             "table_id": table.id,
             "venue_id": table.venue_id,
-            "snapshot": serialize_venue_snapshot(table.venue_id, include_host_details=False),
+            "snapshot": serialize_venue_snapshot(
+                table.venue_id, include_host_details=False
+            ),
             "pending_ring": pending_ring,
         }
 
@@ -522,13 +550,19 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
             if not callee.is_online:
                 return {"error": f"{callee.label} is currently offline."}
 
-            busy = RestophoneCall.objects.filter(
-                venue_id=self.venue_id,
-                status__in=RestophoneCall.ACTIVE_STATUSES,
-            ).filter(
-                Q(caller_table_id__in=(caller.id, callee.id))
-                | Q(callee_table_id__in=(caller.id, callee.id))
-            ).exists()
+            _expire_stale_ringing_calls(self.venue_id)
+
+            busy = (
+                RestophoneCall.objects.filter(
+                    venue_id=self.venue_id,
+                    status__in=RestophoneCall.ACTIVE_STATUSES,
+                )
+                .filter(
+                    Q(caller_table_id__in=(caller.id, callee.id))
+                    | Q(callee_table_id__in=(caller.id, callee.id))
+                )
+                .exists()
+            )
             if busy:
                 return {"error": "One of the tables is already on another call."}
 
@@ -579,11 +613,16 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
     @database_sync_to_async
     def _db_end_call(self, call_id: str, is_decline: bool):
         with transaction.atomic():
-            qs = RestophoneCall.objects.select_for_update().filter(
-                venue_id=self.venue_id,
-                status__in=RestophoneCall.ACTIVE_STATUSES,
-            ).filter(
-                Q(caller_table_id=self.table_id) | Q(callee_table_id=self.table_id)
+            qs = (
+                RestophoneCall.objects.select_for_update()
+                .select_related("caller_table")
+                .filter(
+                    venue_id=self.venue_id,
+                    status__in=RestophoneCall.ACTIVE_STATUSES,
+                )
+                .filter(
+                    Q(caller_table_id=self.table_id) | Q(callee_table_id=self.table_id)
+                )
             )
             if call_id:
                 try:
@@ -607,6 +646,7 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
             return {
                 "call_id": str(call.id),
                 "caller_id": str(call.caller_table_id),
+                "caller_label": call.caller_table.label,
                 "callee_id": str(call.callee_table_id),
                 "reason": call.status,
             }
@@ -647,7 +687,12 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
         callee = RestophoneTable.objects.filter(
             pk=target_uuid, venue_id=self.venue_id, is_active=True
         ).first()
-        if callee is None or callee.id == caller.id or callee.is_blocked or callee.dnd_enabled:
+        if (
+            callee is None
+            or callee.id == caller.id
+            or callee.is_blocked
+            or callee.dnd_enabled
+        ):
             return {"error": "Target table is unavailable."}
         return {
             "target_id": str(callee.id),
@@ -667,6 +712,28 @@ class RestophoneTableConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
             except ValueError:
                 reported = None
         caller = RestophoneTable.objects.get(pk=self.table_id)
+        cutoff = timezone.now() - timedelta(seconds=ALERT_DEDUPE_SECONDS)
+        existing = (
+            RestophoneAlert.objects.select_related("reported_table")
+            .filter(
+                venue_id=self.venue_id,
+                from_table=caller,
+                resolved=False,
+                created_at__gte=cutoff,
+            )
+            .first()
+        )
+        if existing is not None:
+            return {
+                "duplicate": True,
+                "id": str(existing.id),
+                "from_table_label": caller.label,
+                "reported_table_label": (
+                    existing.reported_table.label if existing.reported_table else ""
+                ),
+                "note": existing.note,
+                "created_at": existing.created_at.isoformat(),
+            }
         alert = RestophoneAlert.objects.create(
             venue_id=self.venue_id,
             from_table=caller,
@@ -767,10 +834,28 @@ class RestophoneHostConsumer(_RateLimitMixin, AsyncJsonWebsocketConsumer):
             await self._broadcast_host_snapshot()
         elif action == "ring_test":
             table_id = str(content.get("table_id", "")).strip()
-            if await self._db_table_in_venue(table_id) and self.channel_layer is not None:
+            if (
+                await self._db_table_in_venue(table_id)
+                and self.channel_layer is not None
+            ):
                 await self.channel_layer.group_send(
                     table_group_name(table_id),
                     {"type": "table_event", "payload": {"type": "host_ring_test"}},
+                )
+        elif action == "reload_tables":
+            if self.channel_layer is None:
+                return
+            table_id = str(content.get("table_id", "") or "").strip()
+            if table_id:
+                if await self._db_table_in_venue(table_id):
+                    await self.channel_layer.group_send(
+                        table_group_name(table_id),
+                        {"type": "table_event", "payload": {"type": "host_reload"}},
+                    )
+            else:
+                await self.channel_layer.group_send(
+                    self.venue_group,
+                    {"type": "table_event", "payload": {"type": "host_reload"}},
                 )
 
     async def host_snapshot(self, event):
