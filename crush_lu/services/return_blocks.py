@@ -203,12 +203,80 @@ def is_staff_rejected(user) -> bool:
     ).exists()
 
 
+def _staff_decisions(accounts) -> set:
+    """What the team decided about these accounts themselves."""
+    blocks = set()
+    for account in accounts:
+        if is_staff_banned(account):
+            blocks.add(BANNED)
+        if is_staff_rejected(account):
+            blocks.add(REJECTED)
+    return blocks
+
+
+def _carried_over(accounts, on_record, own) -> set:
+    """Which decisions ``on_record`` for something these accounts have proven
+    a deletion carries on to everything else they have proven.
+
+    A member who came back, was recognised by their LuxID and deletes again
+    must not shed the decision by having changed their email address in
+    between. Two matches are never carried on, because nothing was applied to
+    the account while it lived either (``enforce``):
+
+    * on an account of the team, which is exempt from any match;
+    * a rejection on a member somebody on the team verified after it.
+
+    ``own`` is what the team decided about these accounts themselves.
+    """
+    carried = set(on_record)
+    if not carried:
+        return carried
+    if any(_is_team_account(account) for account in accounts):
+        return set()
+    if (
+        REJECTED in carried
+        and REJECTED not in own
+        and CrushProfile.objects.filter(
+            user__in=accounts, verification_status="verified"
+        ).exists()
+    ):
+        carried.discard(REJECTED)
+    return carried
+
+
 def keeps_fingerprint(user) -> bool:
     """A deletion by this member will leave fingerprints behind. The deletion
-    pages say so before the member confirms."""
-    return (
-        is_staff_banned(user) or is_staff_rejected(user) or bool(blocks_on_record(user))
-    )
+    pages say so before the member confirms, so this answers exactly what
+    ``record_for_deletion`` is going to do."""
+    if user is None or not getattr(user, "pk", None):
+        return False
+    own = _staff_decisions([user])
+    return bool(own or _carried_over([user], blocks_on_record(user), own))
+
+
+def blocks_that_apply(user) -> set:
+    """The decisions on record that ``enforce`` acts on for this account:
+    none for an account of the team."""
+    blocks = blocks_on_record(user)
+    if blocks and _is_team_account(user):
+        return set()
+    return blocks
+
+
+def recorded_as_banned(user) -> bool:
+    """A ban was recorded for this very account when its deletion began.
+
+    ``record_for_deletion`` fingerprints the login account itself together
+    with everything it has proven, so this still answers long after the
+    erasure replaced the ban reason and removed the profile. It is narrower
+    than ``blocks_on_record`` on purpose: a team account that merely matches
+    somebody else's ban (a phone number that changed hands) was never banned,
+    and deleting its own profile must not turn that match into a ban.
+    """
+    if user is None or not getattr(user, "pk", None):
+        return False
+    digests = _digests(ReturnBlock.Identifier.ACCOUNT, str(user.pk))[1]
+    return ReturnBlock.objects.filter(digest__in=digests, block=BANNED).exists()
 
 
 # --- Recording, at deletion -------------------------------------------------
@@ -232,12 +300,7 @@ def record_for_deletion(accounts, *, account_survives=True) -> set:
     Returns the decisions recorded, a subset of ``{BANNED, REJECTED}``.
     """
     accounts = [a for a in accounts if a is not None and getattr(a, "pk", None)]
-    blocks = set()
-    for account in accounts:
-        if is_staff_banned(account):
-            blocks.add(BANNED)
-        if is_staff_rejected(account):
-            blocks.add(REJECTED)
+    blocks = _staff_decisions(accounts)
     if not blocks and not ReturnBlock.objects.exists():
         return set()
 
@@ -258,27 +321,18 @@ def record_for_deletion(accounts, *, account_survives=True) -> set:
         ReturnBlock.objects.filter(digest__in=every).values_list("block", "group")
     )
     # A decision already on record for one of these identifiers travels on
-    # with everything else this account has proven since: a member who came
-    # back, was recognised by their LuxID and deletes again must not shed the
-    # decision by having changed their email address in between.
-    inherited = {block for block, _group in on_record}
-    if (
-        REJECTED in inherited
-        and REJECTED not in blocks
-        and CrushProfile.objects.filter(
-            user__in=accounts, verification_status="verified"
-        ).exists()
-    ):
-        # Verified since, so somebody on the team vouched for them after the
-        # rejection: it does not spread to the identifiers of that account.
-        inherited.discard(REJECTED)
-    blocks |= inherited
+    # with everything else this account has proven since, unless it never
+    # applied to the account in the first place (``_carried_over``).
+    blocks |= _carried_over(accounts, {block for block, _group in on_record}, blocks)
     if not blocks or not current:
         return set()
 
     now = timezone.now()
     with transaction.atomic():
-        groups = {group for _block, group in on_record}
+        # One person, one group: the rows already on record for a decision
+        # that is recorded now. A match that was not carried over stays the
+        # other person's, in their own group.
+        groups = {group for block, group in on_record if block in blocks}
         group = min(groups, key=str) if groups else uuid.uuid4()
         if len(groups) > 1:
             # Two sets of fingerprints turn out to be one person.

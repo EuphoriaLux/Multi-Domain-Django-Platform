@@ -1297,7 +1297,9 @@ def _finalize_deletion(user):
     keeps a staff reason instead. Its fingerprint was recorded before the
     erasure began (``return_blocks.record_for_deletion``), and that record is
     what still says so here, also on a retry, long after
-    ``deletion_in_progress`` replaced the original reason.
+    ``deletion_in_progress`` replaced the original reason. Only the
+    fingerprint of this very account counts: a coach whose phone number once
+    belonged to a banned member was never banned, and has only left.
 
     Which staff reason depends on the login. An administrator's ban switches
     it off, and so does erasing the whole account. Where it still works, the
@@ -1310,7 +1312,7 @@ def _finalize_deletion(user):
     from crush_lu.models.profiles import UserDataConsent
     from crush_lu.services import return_blocks
 
-    if return_blocks.BANNED not in return_blocks.blocks_on_record(user):
+    if not return_blocks.recorded_as_banned(user):
         reason = "user_deletion"
     elif get_user_model().objects.filter(pk=user.pk, is_active=True).exists():
         reason = return_blocks.RETURNED_AFTER_BAN
@@ -2680,7 +2682,7 @@ def account_banned(request):
         # A member whose profile the team had rejected reads, before they
         # press the button, that coming back does not clear it.
         "rejection_on_record": state == "left"
-        and return_blocks.REJECTED in return_blocks.blocks_on_record(request.user),
+        and return_blocks.REJECTED in return_blocks.blocks_that_apply(request.user),
     }
     return render(request, "crush_lu/account_banned.html", context)
 

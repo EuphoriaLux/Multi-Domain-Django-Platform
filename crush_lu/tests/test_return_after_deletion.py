@@ -563,6 +563,27 @@ class RejectionSurvivesDeletionTests(TestCase):
         self.assertEqual(_status(again), "verified")
         self.assertIn("left verified", "\n".join(logs.output))
 
+    def test_a_member_verified_since_is_not_told_that_a_fingerprint_is_kept(self):
+        """The rejection was never put back on them, so their own deletion
+        records nothing, and the deletion pages must not say that it does."""
+        self._delete_whole_account()
+        again = _make_user("rejected@example.com")
+        _make_profile(again, "verified")
+        on_record = set(ReturnBlock.objects.values_list("pk", flat=True))
+
+        self.assertFalse(return_blocks.keeps_fingerprint(again))
+        self.client.force_login(again)
+        for path in (DELETE_PROFILE, DATA_PAGE):
+            html = self.client.get(path, HTTP_HOST=HOST).content.decode()
+            self.assertNotIn("data-keeps-fingerprint", html, path)
+
+        with no_storage:
+            delete_crushlu_profile_only(again)
+        self.assertEqual(
+            set(ReturnBlock.objects.values_list("pk", flat=True)), on_record
+        )
+        self.assertEqual(_consent(again).crushlu_ban_reason, "user_deletion")
+
     def test_deleting_only_the_profile_does_not_clear_it_either(self):
         self.client.force_login(self.old)
         with no_storage:
@@ -791,6 +812,54 @@ class BanSurvivesDeletionTests(TestCase):
         self.assertFalse(_consent(coach_user).crushlu_banned)
         # What is on record stays, for the day the number changes hands again.
         self.assertTrue(ReturnBlock.objects.exists())
+
+    def test_a_coach_who_only_matches_has_left_after_deleting_their_profile(self):
+        """Nothing was applied to them while they were there, so deleting
+        their own dating profile must not apply it either."""
+        from crush_lu.models import CrushCoach
+
+        coach_user = _make_user("coach@example.com")
+        CrushCoach.objects.create(user=coach_user, is_active=True)
+        _make_profile(coach_user, "verified", phone_number=PHONE, phone_verified=True)
+        on_record = set(ReturnBlock.objects.values_list("pk", flat=True))
+
+        # The deletion pages do not tell a coach that the team suspended them.
+        self.assertFalse(return_blocks.keeps_fingerprint(coach_user))
+        self.client.force_login(coach_user)
+        for path in (DELETE_PROFILE, DATA_PAGE):
+            html = self.client.get(path, HTTP_HOST=HOST).content.decode()
+            self.assertNotIn("data-keeps-fingerprint", html, path)
+
+        with no_storage:
+            delete_crushlu_profile_only(coach_user)
+
+        # They left: no ban, and none of their own identifiers was added to
+        # the banned member's.
+        self.assertEqual(_consent(coach_user).crushlu_ban_reason, "user_deletion")
+        self.assertEqual(
+            set(ReturnBlock.objects.values_list("pk", flat=True)), on_record
+        )
+        html = self.client.get(BANNED_PAGE, HTTP_HOST=HOST).content.decode()
+        self.assertIn('data-account-state="left"', html)
+        self.client.post(REJOIN, AGREED, HTTP_HOST=HOST)
+        self.assertFalse(_consent(coach_user).crushlu_banned)
+
+    def test_a_ban_of_somebody_on_the_team_is_kept_like_any_other(self):
+        """The exemption is for a match, not for the team's own decision."""
+        from crush_lu.models import CrushCoach
+
+        coach_user = _make_user("banned-coach@example.com")
+        CrushCoach.objects.create(user=coach_user, is_active=True)
+        _make_profile(coach_user, "verified")
+        _staff_ban(coach_user)
+        self.assertTrue(return_blocks.keeps_fingerprint(coach_user))
+        with no_storage:
+            delete_full_account(coach_user)
+
+        self.assertEqual(_consent(coach_user).crushlu_ban_reason, "admin_action")
+        again = _make_user("banned-coach@example.com")
+        _sign_in(again)
+        self.assertEqual(_consent(again).crushlu_ban_reason, "returned_after_ban")
 
     def test_a_ban_recognised_on_an_account_that_had_left_replaces_left(self):
         left = _make_user("banned@example.com")
