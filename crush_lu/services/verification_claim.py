@@ -12,6 +12,11 @@ pending ``ProfileSubmission`` owned by the coach. That keeps one notion of
 A claim protects the member from a second caller for ``CLAIM_QUIET_DAYS``
 after the coach took them or last contacted them. After that a quiet claim
 no longer blocks anyone: another coach may take the member over.
+
+Tom, 2026-12-13: a claim also ends ``CLAIM_MAX_DAYS`` after the coach took
+the member, however often a contact was logged. Before that, one SMS or one
+unanswered call a week kept a member with the same coach for ever. Only a
+call time that is proposed or booked holds the member longer.
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ from django.utils.translation import gettext_lazy as _
 logger = logging.getLogger(__name__)
 
 CLAIM_QUIET_DAYS = 7
+CLAIM_MAX_DAYS = 21
 
 
 @dataclass
@@ -55,21 +61,32 @@ class ClaimError(Exception):
 
 
 def _live_owner(submission, now):
-    """The coach still holding ``submission``, or None once it went quiet."""
+    """The coach still holding ``submission``, or None once the claim ended.
+
+    A claim ends when the coach has been quiet for ``CLAIM_QUIET_DAYS``, and
+    in any case ``CLAIM_MAX_DAYS`` after the coach took the member. A call
+    time that is proposed or booked holds the member past both limits.
+    """
     from crush_lu.models import CallAttempt
 
     coach = submission.coach
     if coach is None or not coach.is_active or not coach.user.is_active:
         return None
-    last = submission.assigned_at or submission.submitted_at
+    taken = submission.assigned_at or submission.submitted_at
+    last = taken
     invite = getattr(submission, "call_invite", None)
     if invite and invite.coach_id == coach.pk and submission.is_self_booking_open():
-        # A proposed time or confirmed booking can be more than a week away.
+        # A proposed time or confirmed booking can be more than a week away,
+        # and further away than the cap.
         if invite.status == "offered" and invite.starts[-1] > now:
             return coach
         if invite.status == "booked" and invite.slot and invite.slot.status == "booked":
+            if invite.slot.end_at > now:
+                return coach
             last = max(last, invite.slot.end_at)
         last = max(last, invite.updated_at)
+    if taken and taken < now - timedelta(days=CLAIM_MAX_DAYS):
+        return None
     contact = CallAttempt.objects.filter(submission=submission, coach=coach).aggregate(
         m=Max("attempt_date")
     )["m"]
@@ -78,6 +95,17 @@ def _live_owner(submission, now):
     if last and last >= now - timedelta(days=CLAIM_QUIET_DAYS):
         return coach
     return None
+
+
+def live_claim_coach(submission, now=None):
+    """The coach who holds this pending submission right now, or None.
+
+    For what the member is told: their status page and the verification
+    reminders speak of a coach only while one really is on them.
+    """
+    if submission is None or submission.status != "pending" or submission.is_paused:
+        return None
+    return _live_owner(submission, now or timezone.now())
 
 
 def _open_submission(profile):
@@ -94,10 +122,12 @@ def _open_submission(profile):
 
 
 def _premium_coach(profile, now=None):
-    """The coach a Premium member chose, or None when they are not Premium."""
-    if not profile.has_active_premium:
-        return None
-    return profile.assigned_coach
+    """The coach a Premium member is locked to, or None.
+
+    None when the member is not Premium, and also when the coach they chose
+    has been deactivated: see ``CrushProfile.premium_coach_lock``.
+    """
+    return profile.premium_coach_lock
 
 
 def claim_state(coach, profile, now=None):
@@ -111,7 +141,11 @@ def claim_state(coach, profile, now=None):
         if owner is not None:
             if owner.pk == coach.pk:
                 return ClaimState("mine", submission=submission, coach=owner)
-            return ClaimState("taken", submission=submission, coach=owner)
+            if premium_coach is None:
+                return ClaimState("taken", submission=submission, coach=owner)
+            # The member picked this coach after another one took them. The
+            # member's choice wins: their coach does not wait out the other
+            # coach's quiet week.
     return ClaimState("free", submission=submission)
 
 
@@ -175,6 +209,81 @@ def claim_member(coach, profile):
         submission.pk,
     )
     return submission
+
+
+def take_review(coach, submission):
+    """The "Claim review" buttons, under the same rules as the call queue.
+
+    They used to write ``submission.coach`` directly: any coach could take a
+    member another coach was working on, a Premium member who chose someone
+    else, or their own profile.
+    """
+    from crush_lu.models import ProfileSubmission
+
+    current = _open_submission(submission.profile)
+    if (
+        submission.status not in ProfileSubmission.ACTIVE_REVIEW_STATUSES
+        or current is None
+        or current.pk != submission.pk
+    ):
+        raise ClaimError("closed", _("This review is closed."))
+    return claim_member(coach, submission.profile)
+
+
+def hand_over_review(actor, submission, target, *, override=False):
+    """Give an open review to ``target``, the "Reassign" control.
+
+    Allowed for the coach who holds the member, or for anyone once nobody
+    holds them (no coach, a quiet week, an inactive coach). ``override`` is
+    for administrators. The target is held to the claim rules too: never the
+    member themself, and a Premium member only goes to the coach they chose.
+    """
+    from crush_lu.models import CrushProfile, ProfileSubmission
+
+    now = timezone.now()
+    with transaction.atomic():
+        # Profile first, then the submission: the lock order every
+        # verification path uses.
+        locked = (
+            CrushProfile.objects.select_for_update(of=("self",))
+            .select_related("user", "assigned_coach__user")
+            .get(pk=submission.profile_id)
+        )
+        current = (
+            ProfileSubmission.objects.select_for_update(of=("self",))
+            .select_related("coach__user", "call_invite__slot")
+            .get(pk=submission.pk)
+        )
+        if current.status not in ProfileSubmission.ACTIVE_REVIEW_STATUSES:
+            raise ClaimError("closed", _("This review is closed."))
+        if locked.user_id == target.user_id:
+            raise ClaimError("self", _("A coach cannot review their own profile."))
+        premium_coach = _premium_coach(locked, now)
+        if premium_coach is not None and premium_coach.pk != target.pk:
+            raise ClaimError(
+                "premium_other",
+                _("This Premium member chose %(name)s as their coach.")
+                % {"name": premium_coach.user.first_name},
+            )
+        owner = _live_owner(current, now)
+        if owner is not None and owner.pk != actor.pk and not override:
+            raise ClaimError(
+                "taken",
+                _("%(name)s is already on this member.")
+                % {"name": owner.user.first_name},
+            )
+        current.coach = target
+        current.assigned_at = now
+        # save(), not update(): the transfer releases the previous coach's
+        # call invitation through the submission's post_save handler.
+        current.save(update_fields=["coach", "assigned_at"])
+    logger.info(
+        "Coach %s handed submission %s to coach %s",
+        actor.pk,
+        current.pk,
+        target.pk,
+    )
+    return current
 
 
 def grant_verifying_coach(profile, coach, now=None):

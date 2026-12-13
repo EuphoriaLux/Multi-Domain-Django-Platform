@@ -167,7 +167,11 @@ class CoachReviewAtomicVerificationTests(TestCase):
         self.assertTrue(self.profile.is_approved)
         self.assertEqual(self.profile.verification_status, "verified")
         self.assertEqual(self.profile.verification_method, "coach_event")
-        self.assertEqual(self.submission.status, "rejected")
+        # The stale decision is not saved onto the row: a "rejected" review
+        # on a verified member sent them to the rejected page and blocked
+        # their next profile submit. The row is closed with the coach's note.
+        self.assertEqual(self.submission.status, "expired")
+        self.assertIn("'rejected' not applied", self.submission.coach_notes)
         notify.assert_not_called()
 
     @patch("crush_lu.views_coach.notify_profile_revision")
@@ -180,6 +184,10 @@ class CoachReviewAtomicVerificationTests(TestCase):
         self.assertTrue(self.profile.is_approved)
         self.assertEqual(self.profile.verification_status, "verified")
         self.assertEqual(self.profile.verification_method, "coach_event")
-        self.assertEqual(self.submission.status, "revision")
-        self.assertIsNone(self.submission.coach_id)
+        # Same as the stale rejection: closed, not saved as "revision" (which
+        # reopened the wizard in revision mode for a verified member), and
+        # not released to the channel, where nobody could pick it up.
+        self.assertEqual(self.submission.status, "expired")
+        self.assertIn("'revision' not applied", self.submission.coach_notes)
+        self.assertEqual(self.submission.revision_round, 0)
         notify.assert_not_called()

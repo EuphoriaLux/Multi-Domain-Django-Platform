@@ -6,9 +6,11 @@ Tests for the Crush Connect entry points added to the member-facing pages:
   hidden entirely pre-launch for non-staff).
 - The dashboard verifier card dedupe (the verifier highlight is dropped when
   the full "Your Crush Coach" section renders the same coach right below it).
+  That section shows the member's own coach: the assigned one first, else the
+  coach on their latest review.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
@@ -16,7 +18,13 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from crush_lu.models import CrushCoach, CrushConnectMembership
+from crush_lu.models import (
+    CrushCoach,
+    CrushConnectMembership,
+    EventRegistration,
+    MeetupEvent,
+    PremiumMembership,
+)
 from crush_lu.models.profiles import (
     CrushProfile,
     ProfileSubmission,
@@ -137,8 +145,6 @@ class EditProfileConnectCardTests(TestCase):
 @override_settings(ROOT_URLCONF="azureproject.urls_crush")
 class DashboardVerifierDedupeTests(TestCase):
     def setUp(self):
-        from crush_lu.models import PremiumMembership
-
         self.user = _make_member("dash@example.com")
         self.coach = _make_coach("coach_a", "+352111111")
         profile = self.user.crushprofile
@@ -162,22 +168,90 @@ class DashboardVerifierDedupeTests(TestCase):
         self.assertEqual(response.context["coach"].id, self.coach.id)
         self.assertIsNone(response.context["verifier"])
 
-    def test_verifier_card_kept_when_coaches_differ(self):
+    def test_own_coach_is_shown_when_another_coach_reviewed(self):
+        """The member's coach is the assigned one, not whoever reviewed them.
+
+        Only the review used to count: the reviewer filled the "Your Crush
+        Coach" section, under a text about "your personal coach" and with an
+        email button, next to a card for the coach the member had chosen.
+        """
         reviewer = _make_coach("coach_b", "+352222222")
         ProfileSubmission.objects.create(
             profile=self.user.crushprofile, coach=reviewer, status="approved"
         )
         response = self._get()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["coach"].id, reviewer.id)
-        self.assertIsNotNone(response.context["verifier"])
-        self.assertEqual(response.context["verifier"]["coach_id"], self.coach.id)
+        self.assertEqual(response.context["coach"].id, self.coach.id)
+        # The section shows that same coach in full, so no second card.
+        self.assertIsNone(response.context["verifier"])
 
-    def test_verifier_card_kept_without_submission(self):
+    def test_own_coach_is_shown_without_a_review(self):
+        """A member no coach ever reviewed (verified at a door or with LuxID,
+        or who chose a coach for Premium) still sees their coach, and with
+        them the way to ask for another one."""
+        response = self._get()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["coach"].id, self.coach.id)
+        self.assertIsNone(response.context["verifier"])
+        self.assertContains(response, "data-coach-change-link")
+
+    def test_coach_from_the_latest_review_is_the_fallback(self):
+        """Nobody assigned: the coach on the latest review, as before."""
+        reviewer = _make_coach("coach_b", "+352222222")
+        PremiumMembership.objects.filter(user=self.user).delete()
+        profile = self.user.crushprofile
+        profile.assigned_coach = None
+        profile.save()
+        ProfileSubmission.objects.create(
+            profile=profile, coach=reviewer, status="approved"
+        )
+        response = self._get()
+        self.assertEqual(response.context["coach"].id, reviewer.id)
+
+    def test_verifier_card_kept_when_coaches_differ(self):
+        """Their own coach in the section, and above it the card for the
+        other coach, who checked them in at an event."""
+        PremiumMembership.objects.filter(user=self.user).delete()
+        door_coach = _make_coach("coach_b", "+352222222")
+        when = timezone.now() - timedelta(days=10)
+        event = MeetupEvent.objects.create(
+            title="Past mixer",
+            description="x",
+            event_type="mixer",
+            date_time=when,
+            location="Luxembourg",
+            address="1 Test St",
+            max_participants=20,
+            duration_minutes=120,
+            registration_deadline=when - timedelta(days=2),
+            is_published=True,
+        )
+        event.coaches.add(door_coach)
+        EventRegistration.objects.create(
+            event=event,
+            user=self.user,
+            status="attended",
+            checkin_scanned_by_coach=door_coach,
+        )
+        response = self._get()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["coach"].id, self.coach.id)
+        self.assertIsNotNone(response.context["verifier"])
+        self.assertEqual(response.context["verifier"]["coach_id"], door_coach.id)
+
+    def test_coach_who_left_the_team_is_not_offered_as_a_contact(self):
+        """A switched-off coach is nobody's contact: no section with their
+        email button, for the assigned coach and for a reviewer alike."""
+        PremiumMembership.objects.filter(user=self.user).delete()
+        ProfileSubmission.objects.create(
+            profile=self.user.crushprofile, coach=self.coach, status="approved"
+        )
+        self.coach.is_active = False
+        self.coach.save()
         response = self._get()
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context["coach"])
-        self.assertEqual(response.context["verifier"]["coach_id"], self.coach.id)
+        self.assertNotContains(response, f"mailto:{self.coach.user.email}")
 
     def test_dead_waitlist_context_removed(self):
         response = self._get()

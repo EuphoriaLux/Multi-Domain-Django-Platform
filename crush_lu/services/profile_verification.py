@@ -1,14 +1,25 @@
 """Shared atomic claims for profile verification paths."""
 
+import logging
 from collections.abc import Iterable
 from datetime import datetime
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.db import transaction
 from django.db.models import Case, F, Q, Value, When
 
 from crush_lu.models import CrushProfile, EventRegistration, ProfilePhotoReviewState
 from crush_lu.models.profiles import UserDataConsent
+
+logger = logging.getLogger(__name__)
+
+#: What a coach is told when they try to verify a member whose date of birth
+#: says under 18 (``is_underage``).
+UNDERAGE_REFUSAL = _(
+    "This member's date of birth says they are under 18. Crush.lu is for "
+    "adults only: do not verify them, and tell an administrator."
+)
 
 
 def _photo_review_reset(target_status):
@@ -85,7 +96,112 @@ def coach_visible_unverified_profiles():
     )
 
 
-def _clear_door_photo_attestations(profile: CrushProfile) -> None:
+def account_block_reason(user) -> str:
+    """Why staff shut this account out of Crush.lu, or "" when they did not.
+
+    ``"inactive"``: the login is switched off (a ban, a merged duplicate, a
+    deleted account). ``"banned"``: ``UserDataConsent.crushlu_banned``.
+
+    A ban in crush-admin only writes those two flags. The profile, its
+    verification state and its event seats stay exactly as they were, so every
+    path that can verify a member or let them in has to ask here. The coach
+    panel always did; the door did not, so a banned member holding an old
+    ticket was checked in, verified, welcomed by email and credited to a
+    referrer.
+    """
+    if user is None or not user.is_active:
+        return "inactive"
+    if UserDataConsent.objects.filter(user_id=user.pk, crushlu_banned=True).exists():
+        return "banned"
+    return ""
+
+
+ADULT_AGE = 18
+
+
+def _age(birth_date, today=None):
+    today = today or timezone.now().date()
+    return (
+        today.year
+        - birth_date.year
+        - ((today.month, today.day) < (birth_date.month, birth_date.day))
+    )
+
+
+def says_under_18(birth_date, today=None) -> bool:
+    """``birth_date`` is a date and makes its owner a minor today."""
+    return hasattr(birth_date, "year") and _age(birth_date, today) < ADULT_AGE
+
+
+def luxid_birth_date(user):
+    """The birth date LuxID released for this member, or None.
+
+    Read from the LuxID account, not from the profile: until a profile is
+    approved, the member can retype its date of birth in the wizard, and the
+    wizard only knows what was typed.
+    """
+    from allauth.socialaccount.models import SocialAccount
+
+    native, oidc_token = CrushProfile.luxid_account_querysets(user.pk)
+    accounts = SocialAccount.objects.filter(
+        Q(pk__in=native.values("pk")) | Q(pk__in=oidc_token.values("account_id"))
+    )
+    dates = []
+    for extra_data in accounts.values_list("extra_data", flat=True):
+        if not isinstance(extra_data, dict):
+            continue
+        claims = {
+            **(extra_data.get("id_token") or {}),
+            **(extra_data.get("userinfo") or {}),
+        } or extra_data
+        try:
+            dates.append(datetime.strptime(claims["birthdate"], "%Y-%m-%d").date())
+        except (KeyError, TypeError, ValueError):
+            continue
+    # The latest date is the youngest age: the one that must not slip by.
+    return max(dates) if dates else None
+
+
+def is_underage(profile) -> bool:
+    """A date of birth on file says this member is under 18.
+
+    Typed dates are refused under 18 when they are entered (wizard step 1,
+    the profile form). A date that comes from LuxID is written to the profile
+    as it is, on every login, and used to be verified with it: the strongest
+    identity source was the only one that skipped the age rule. Every path
+    that can verify a member asks here, and looks at the profile's date and
+    at LuxID's own.
+    """
+    return says_under_18(profile.date_of_birth) or says_under_18(
+        luxid_birth_date(profile.user)
+    )
+
+
+def coach_verification_refusal(coach, profile) -> str:
+    """Why ``coach`` may not verify ``profile``, as a code, or "" when they may.
+
+    ``"self"``: the coach is the member. ``"inactive"`` / ``"banned"``: see
+    ``account_block_reason``. ``"premium_other"``: the member is Premium and
+    chose another coach. ``"underage"``: see ``is_underage``. The coach panel
+    and the door Verify button each check these; the review page did not, so
+    a coach holding an old review could approve their own profile, a banned
+    account, or a member who has since chosen another coach.
+    """
+    if profile.user_id == coach.user_id:
+        return "self"
+    blocked = account_block_reason(profile.user)
+    if blocked:
+        return blocked
+    if profile.premium_locked_to_other_coach(coach):
+        return "premium_other"
+    if is_underage(profile):
+        return "underage"
+    return ""
+
+
+def _clear_door_photo_attestations(
+    profile: CrushProfile, *, revoke_coach_grant: bool = False
+) -> None:
     """Drop the door provenance mirroring a photo attestation just revoked.
 
     ``CrushProfile.photo_verification_key`` is the member's current attestation;
@@ -102,13 +218,40 @@ def _clear_door_photo_attestations(profile: CrushProfile) -> None:
     # The scanning coach is the same kind of evidence ("a coach stood in front
     # of this member") and is revoked with it: a member rejected at the door
     # must not keep counting as seen in person through an earlier scan.
-    EventRegistration.objects.filter(user_id=profile.user_id).filter(
+    registrations = EventRegistration.objects.filter(user_id=profile.user_id)
+    registrations.filter(
         ~Q(checkin_attested_photo_key="") | Q(checkin_scanned_by_coach__isnull=False)
     ).update(
         checkin_attested_photo_key="",
         checkin_attested_photo_at=None,
         checkin_scanned_by_coach=None,
     )
+    if not revoke_coach_grant:
+        return
+
+    # A rejection also takes back the coach a check-in granted.
+    # `has_attended_event` reads `checkin_granted_coach` as proof of a coach
+    # at the door, and infers the same from an assigned coach who ran an
+    # attended event. Left in place, both made a rejected member count as
+    # "seen in person" again the moment LuxID or an administrator approved
+    # the profile later. The grant goes back the way `coach_undo_checkin`
+    # takes it back: only while the profile still holds exactly the coach and
+    # timestamp that check-in wrote, so a coach the member chose (Premium) or
+    # staff assigned is never touched. Only for a rejection: a revision
+    # request or an undone scan says nothing against the member's identity,
+    # and they keep their coach.
+    granted = registrations.filter(checkin_granted_coach__isnull=False)
+    for coach_id, granted_at in granted.exclude(
+        checkin_granted_coach_at__isnull=True
+    ).values_list("checkin_granted_coach_id", "checkin_granted_coach_at"):
+        if CrushProfile.objects.filter(
+            pk=profile.pk,
+            assigned_coach_id=coach_id,
+            assigned_coach_at=granted_at,
+        ).update(assigned_coach=None, assigned_coach_at=None):
+            profile.assigned_coach = None
+            profile.assigned_coach_at = None
+    granted.update(checkin_granted_coach=None, checkin_granted_coach_at=None)
 
 
 def claim_profile_verification(
@@ -125,6 +268,19 @@ def claim_profile_verification(
     the transition and its side effects; later paths leave both the stored
     method and approval timestamp untouched.
     """
+    # No path verifies a member whose date of birth says under 18. The pages
+    # where a coach or the member acts explain it first (``is_underage``);
+    # this is the net under the ones that verify quietly (the ticket scan,
+    # the bulk admin action, a special invitation).
+    if is_underage(profile):
+        logger.warning(
+            "[VERIFY] Refused %s verification of profile pk=%s: a date of "
+            "birth on file says under 18",
+            method,
+            profile.pk,
+        )
+        return False
+
     claimed = CrushProfile.objects.filter(
         pk=profile.pk,
         verification_status__in=tuple(claim_from),
@@ -227,7 +383,9 @@ def transition_unverified_profile(
     # Only once the CAS above won: a no-op transition means another path holds
     # the verification, and wiping the door's provenance would take evidence
     # away from a member somebody else just verified.
-    _clear_door_photo_attestations(profile)
+    _clear_door_photo_attestations(
+        profile, revoke_coach_grant=target_status == "rejected"
+    )
 
     profile.is_approved = False
     profile.approved_at = None
@@ -276,7 +434,9 @@ def reject_door_verification(
         _clear_reset_primary_photo_approval(profile)
 
     # See `transition_unverified_profile`: only after the CAS won.
-    _clear_door_photo_attestations(profile)
+    _clear_door_photo_attestations(
+        profile, revoke_coach_grant=target_status == "rejected"
+    )
 
     profile.is_approved = False
     profile.approved_at = None

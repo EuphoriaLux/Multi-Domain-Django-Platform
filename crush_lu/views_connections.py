@@ -37,6 +37,21 @@ logger = logging.getLogger(__name__)
 CONNECTION_MESSAGE_MAX_LENGTH = 500
 
 
+def _is_verified(user):
+    """The member still holds a verified profile.
+
+    A connection is made between two verified attendees
+    (``EventRegistration.can_make_connections``). A member rejected at the
+    door afterwards, or whose approval was withdrawn, used to keep the chat
+    and the contact exchange of every connection they already had: only new
+    swipes and responses were closed. Now a connection needs both members
+    verified for as long as it is used, and comes back if the member is
+    verified again.
+    """
+    profile = getattr(user, "crushprofile", None)
+    return profile is not None and profile.verification_status == "verified"
+
+
 def _approved_messages(connection):
     """Coach-approved messages for a connection, ready to render.
 
@@ -345,9 +360,12 @@ def respond_connection(request, connection_id, action):
 
     # A safety-removed encounter (removal_pending / removed) is treated like a
     # block: the pair stays mutually invisible, so it can't be accepted here.
-    if is_blocked_pair(
-        request.user, connection.requester
-    ) or connection.requester_id in hidden_encounter_user_ids(request.user):
+    # So is a requester who is no longer verified (see ``_is_verified``).
+    if (
+        is_blocked_pair(request.user, connection.requester)
+        or connection.requester_id in hidden_encounter_user_ids(request.user)
+        or not _is_verified(connection.requester)
+    ):
         if request.headers.get("HX-Request"):
             # A block placed after the dashboard rendered leaves its header,
             # badge and stats stale: refresh it like the other outcomes.
@@ -618,6 +636,23 @@ def my_connections(request):
         .order_by("-requested_at")
     )
 
+    # Both members verified (see ``_is_verified``). The crusher's private
+    # lead stays listed whatever became of the other member: nothing is
+    # exchanged on it, and hiding it would tell the crusher about them.
+    verified_requester = Q(requester__crushprofile__verification_status="verified")
+    verified_recipient = Q(recipient__crushprofile__verification_status="verified")
+    if _is_verified(request.user):
+        sent = sent.filter(
+            verified_recipient
+            | (Q(flow=EventConnection.FLOW_CRUSH) & ~Q(status="shared"))
+        )
+        received_pending = received_pending.filter(verified_requester)
+        active = active.filter(verified_requester, verified_recipient)
+    else:
+        sent = sent.none()
+        received_pending = received_pending.none()
+        active = active.none()
+
     # People I've Met cross-link — only when the member actually has confirmed
     # encounters (an empty collection link is noise for everyone else).
     from .services.event_lobby import get_people_ive_met, lobby_feature_enabled
@@ -753,6 +788,15 @@ def connection_detail(request, connection_id):
     if is_blocked_pair(
         request.user, other_user
     ) or other_user.pk in hidden_encounter_user_ids(request.user):
+        messages.error(request, _("This connection is no longer available."))
+        return redirect("crush_lu:my_connections")
+
+    # Both members verified (see ``_is_verified``). The other member is not
+    # checked on the crusher's private lead: that page exchanges nothing,
+    # and closing it would tell the crusher what became of them.
+    if not _is_verified(request.user) or not (
+        crush_lead_neutral or _is_verified(other_user)
+    ):
         messages.error(request, _("This connection is no longer available."))
         return redirect("crush_lu:my_connections")
 
@@ -1127,7 +1171,12 @@ def connection_messages(request, connection_id):
     if crush_lead_neutral and not is_requester:
         raise Http404
 
-    if connection.status == "declined" or is_blocked_pair(request.user, other_user):
+    if (
+        connection.status == "declined"
+        or is_blocked_pair(request.user, other_user)
+        or not _is_verified(request.user)
+        or not (crush_lead_neutral or _is_verified(other_user))
+    ):
         return HttpResponse(status=286)
 
     # Messaging locked for crush leads in every pre-`shared` status (§7) —

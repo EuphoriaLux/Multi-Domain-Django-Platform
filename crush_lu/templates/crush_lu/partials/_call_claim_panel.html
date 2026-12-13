@@ -11,12 +11,12 @@ crush_number_followup, booking_offer_enabled.
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Premium members choose their own coach, so only their coach contacts and verifies them." %}</p>
     {% elif claim.kind == 'taken' %}
         <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% blocktrans with name=claim.coach.user.first_name %}{{ name }} is on this member{% endblocktrans %}</h3>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Pick someone else from the call queue. If nobody contacts this member for a week, you can take them over." %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Pick someone else from the call queue. You can take this member over after a week without contact, or three weeks after their coach took them, unless a call time is proposed or booked." %}</p>
     {% elif claim.kind == 'free' %}
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
                 <h3 id="call-claim-heading" class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Take this member" %}</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "They become yours: other coaches see you are on it, and you get the contact tools to arrange the call. If you verify them, you become their coach." %}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "They become yours for up to three weeks: other coaches see you are on it, and you get the contact tools to arrange the call. If you verify them, you become their coach." %}</p>
             </div>
             <form method="post" action="{% url 'crush_lu:coach_call_claim' profile.pk %}" class="m-0">
                 {% csrf_token %}

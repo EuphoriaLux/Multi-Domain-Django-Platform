@@ -7,9 +7,12 @@ Access widens in stages through two settings:
 - **BETA** (candidate flag on, launch flag off): verified members can onboard
   and enter the Mix. Connect Week admits event-verified members, staff, and
   selected waitlist testers. Premium remains the human coach-pick layer.
-- **LAUNCHED** (``CRUSH_CONNECT_LAUNCHED`` on): everything public; the beta
-  flag is ignored. When the January human-verification policy applies,
-  event or explicit LuxID + video evidence is still required.
+- **LAUNCHED** (``CRUSH_CONNECT_LAUNCHED`` on): the candidate track is public
+  and the beta flag is ignored. Connect Week does NOT open to everyone: a
+  coach must still have seen the member, at an event or (where the January
+  human-verification policy applies) in a LuxID + video check. Owner decision
+  2026-12-13: the launch switch alone must never drop that requirement, so
+  there is no second switch to remember on launch day.
 
 ``candidate_access_open()`` gates onboarding, the Mix, catalogue, and profile
 surfaces. ``cycle_access_open(user)`` adds the member-specific Connect Week beta
@@ -50,27 +53,25 @@ def is_event_verified_member(user):
 def cycle_access_open(user):
     """Whether this user's phase lets them reach Connect Week.
 
-    The default policy preserves full-launch and beta behavior. The January
-    policy (global or pilot enrollment) requires event or explicit video
-    evidence even at full launch. Feature-level readiness gates stay separate.
+    Connect Week needs a coach to have seen the member, in every phase: staff
+    and selected testers aside, that is coach-attested event attendance, or,
+    where the January policy applies (global or pilot enrollment), event or
+    explicit video evidence. Full launch does not lift it: before 2026-12-13
+    ``CRUSH_CONNECT_LAUNCHED`` returned True here for everyone unless the
+    policy switch was also on, so launching with one switch would have opened
+    Connect Week to members no coach had seen. Feature-level readiness gates
+    stay separate.
     """
     from crush_lu.services.connect_verification import (
         human_verification_method,
         human_verification_policy_applies,
     )
 
-    if human_verification_policy_applies(user):
-        if not user or not getattr(user, "is_authenticated", False):
-            return False
-        if getattr(user, "is_staff", False) or is_selected_beta_tester(user):
-            return True
-        # Full launch widens the phase, not the personal verification policy.
-        return candidate_access_open() and bool(human_verification_method(user))
-
-    if getattr(settings, "CRUSH_CONNECT_LAUNCHED", False):
-        return True
     if not user or not getattr(user, "is_authenticated", False):
         return False
     if getattr(user, "is_staff", False) or is_selected_beta_tester(user):
         return True
+    if human_verification_policy_applies(user):
+        # Full launch widens the phase, not the personal verification policy.
+        return candidate_access_open() and bool(human_verification_method(user))
     return is_event_verified_member(user)

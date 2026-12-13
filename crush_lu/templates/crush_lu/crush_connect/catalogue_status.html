@@ -40,6 +40,9 @@
         <p class="text-gray-600 dark:text-gray-300">
             {% if profile.has_luxid_connected %}
                 {% trans "Your LuxID is verified and your card is visible to eligible members. You can receive requests and be considered for private coach curation." %}
+            {% elif profile.is_coach_call_verified and not profile.has_attended_event %}
+                {# In the Mix after a coach call alone: visible, cannot browse (2026-12-13). #}
+                {% trans "A coach verified you on a call and your card is visible to eligible members. You can receive requests and be considered for private coach curation." %}
             {% else %}
                 {% trans "Your profile is verified and your card is visible to eligible members. Open Today for daily discovery." %}
             {% endif %}

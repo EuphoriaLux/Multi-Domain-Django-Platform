@@ -16,6 +16,7 @@ from crush_lu.models import (
     ConnectRealPersonBadge,
     ConnectRealPersonCheck,
     CrushProfile,
+    ProfilePhotoReviewState,
 )
 from crush_lu.real_person_check_rules import REQUIRED_CHECKLIST_KEYS
 from crush_lu.services.real_person_check import (
@@ -292,11 +293,13 @@ def superuser():
 def test_ticking_a_member_verified_again_in_the_admin_form_revives_no_badge(
     flags_on, coach, member, superuser, outcome
 ):
-    """The form moves is_approved and verification_status but never approved_at.
+    """The form used to move is_approved and verification_status but never
+    approved_at.
 
-    The badge's approved_at snapshot therefore still matches after a
+    The badge's approved_at snapshot therefore still matched after a
     de-verify and re-verify made there, so the old badge came back with no
-    new call.
+    new call. The de-verifying save deletes the badge row; since the
+    verification review of 2026-12-13 the form also dates a new approval.
     """
     from crush_lu.services.real_person_check import real_person_check_queue
 
@@ -323,11 +326,30 @@ def test_ticking_a_member_verified_again_in_the_admin_form_revives_no_badge(
     )
     profile = profile_of(member)
     assert profile.verification_status == "verified"
-    # The precondition that made the bug: nothing moved the snapshot's anchor.
-    assert profile.approved_at == granted_at
+    # The form used to leave approved_at alone, which is what let the old
+    # badge match its snapshot again. A new approval made in the form now
+    # gets its own date (verification review of 2026-12-13), so the anchor
+    # moves as well; the badge row is gone either way.
+    assert profile.approved_at is not None
+    assert profile.approved_at != granted_at
     assert profile.real_person_badge == ""
-    # And the member is a candidate for a coach again.
-    assert member.pk in set(real_person_check_queue(coach).values_list("pk", flat=True))
+
+    def in_queue():
+        queue = real_person_check_queue(coach)
+        return member.pk in set(queue.values_list("pk", flat=True))
+
+    # A rejection made in the form goes through the same helper as a coach's
+    # since that review, so it also withdraws the online approval of the
+    # photo. The member is a candidate for a coach again once a coach has
+    # approved the photo again.
+    assert not in_queue()
+    ProfilePhotoReviewState.objects.create(
+        profile=profile,
+        photo_field="photo_1",
+        photo_key=profile.photo_1.name,
+        status="approved",
+    )
+    assert in_queue()
 
 
 def test_a_de_verifying_save_deletes_the_badge_row_but_keeps_the_history(

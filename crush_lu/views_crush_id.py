@@ -271,6 +271,8 @@ def crush_id_hub(request):
         "premium_coach": _("Premium coach"),
         "coach_call": _("Coach call"),
         "admin": _("Crush.lu"),
+        # Approvals from before methods were recorded: the team's own.
+        "legacy": _("Crush.lu"),
     }
     method_label = (
         method_labels.get(profile.verification_method, "")

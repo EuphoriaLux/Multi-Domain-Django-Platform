@@ -512,7 +512,20 @@ def dashboard(request):
         referral_code = ReferralCode.get_or_create_for_profile(profile)
         referral_url = build_referral_url(referral_code.code, request=request)
 
-        coach = latest_submission.coach if latest_submission else None
+        # The member's coach: the assigned one first (the coach who verified
+        # them at a door, on a call or from the coach panel, or the one they
+        # chose for Premium, who stays their contact after Premium ends),
+        # else the coach on their latest review. Only the review used to
+        # count, so members verified at a door saw no coach and no way to ask
+        # for another one. Same rule as the "different coach" page.
+        coach = (
+            profile.assigned_coach
+            if profile.assigned_coach_id
+            else (latest_submission.coach if latest_submission else None)
+        )
+        if coach is not None and not coach.is_active:
+            # A coach who left the team is nobody's contact.
+            coach = None
 
         def _event_is_visible(event):
             """Whether the member is still shown this event anywhere.
@@ -2487,6 +2500,34 @@ def profile_submitted(request):
             and not submission.review_call_completed
         )
 
+    # A coach who took this member from the call queue owns a pending
+    # submission. That is a hold before a call, not a review: the page names
+    # the coach instead of showing a queue position and an estimated wait,
+    # and offers a Crush number, never the coach's own. Once the coach is no
+    # longer on the member (quiet for a week, three weeks passed, or
+    # deactivated), the page reads as if nobody had taken them. A booking
+    # link, an escalation or a recontact request keeps its own banner.
+    call_claim_coach = None
+    call_claim_whatsapp = None
+    claim_lapsed = False
+    if (
+        submission is not None
+        and submission.status == "pending"
+        and submission.coach_id
+        and not submission.is_paused
+        and not submission.review_call_completed
+    ):
+        from .services.premium_coach_contact import verification_call_whatsapp
+        from .services.verification_claim import live_claim_coach
+
+        call_claim_coach = live_claim_coach(submission, now)
+        if call_claim_coach is not None:
+            call_claim_whatsapp = verification_call_whatsapp(
+                request.user, call_claim_coach
+            )
+        else:
+            claim_lapsed = hybrid_user_state in ("just_submitted", "coach_working")
+
     # Next current or upcoming event teaser.
     next_event = next_visible_event(request.user, now)
     from .services.verification_nudges import upcoming_entry_events
@@ -2494,6 +2535,14 @@ def profile_submitted(request):
     context = {
         "profile": profile,
         "submission": submission,
+        "call_claim_coach": call_claim_coach,
+        "call_claim_name": (
+            (call_claim_coach.user.first_name or "").strip()
+            if call_claim_coach is not None
+            else ""
+        ),
+        "call_claim_whatsapp": call_claim_whatsapp,
+        "claim_lapsed": claim_lapsed,
         "has_luxid_account": has_luxid_account,
         "luxid_connect_url": luxid_connect_url,
         # Not linked and nothing to connect (no LuxID app on this site, or the

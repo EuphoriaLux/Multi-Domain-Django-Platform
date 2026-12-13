@@ -208,9 +208,14 @@ class WhatsAppOTPTests(SiteTestMixin, TestCase):
 
     @patch("crush_lu.services.whatsapp.is_configured", return_value=True)
     @patch("crush_lu.services.whatsapp.send_otp")
-    def test_send_rejects_number_in_another_unverified_profile(self, mock_send, _cfg):
-        # The unique_non_empty_phone_number constraint covers unverified drafts
-        # too, so we must reject (not burn a send) before Meta is called.
+    def test_send_allowed_when_another_profile_only_typed_the_number(
+        self, mock_send, _cfg
+    ):
+        # A number somebody typed and never proved used to be refused here,
+        # which locked its real owner out for good. Only a verified holder
+        # keeps a number now; the code decides who owns a typed one
+        # (services.phone_ownership, test_phone_number_ownership.py).
+        mock_send.return_value = WhatsAppSendResult(ok=True, wa_message_id="wamid.1")
         other = User.objects.create_user(
             username="o3@e.com", email="o3@e.com", password="pw"
         )
@@ -218,9 +223,8 @@ class WhatsAppOTPTests(SiteTestMixin, TestCase):
             user=other, phone_number=PHONE, phone_verified=False
         )
         resp = self._post(self.send_url, {"phone_number": PHONE})
-        self.assertEqual(resp.status_code, 409)
-        self.assertEqual(resp.json()["error_code"], "phone_already_in_use")
-        mock_send.assert_not_called()
+        self.assertEqual(resp.status_code, 200)
+        mock_send.assert_called_once()
 
     @patch("crush_lu.services.whatsapp.is_configured", return_value=True)
     @patch("crush_lu.services.whatsapp.send_otp")

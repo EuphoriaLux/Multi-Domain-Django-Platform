@@ -2822,10 +2822,14 @@ def get_users_needing_reminder(reminder_type):
     # profile layer they haven't consented to. Requiring =True also drops users
     # with no data_consent row at all, which is correct — no consent recorded.
     # (Codex P1)
+    # verification_status is the source of truth: an already submitted or
+    # verified member whose legacy step marker was reset by a later edit is
+    # not an unfinished profile.
     users = (
         User.objects.filter(
             is_active=True,
             crushprofile__completion_status__in=incomplete_statuses,
+            crushprofile__verification_status="incomplete",
             crushprofile__is_active=True,
             crushprofile__created_at__gte=min_created,
             crushprofile__created_at__lte=max_created,

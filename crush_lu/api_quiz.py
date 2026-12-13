@@ -679,11 +679,17 @@ def mark_attended(request, quiz_id):
         from crush_lu.views_checkin import (
             _CHECKIN_UPDATE_FIELDS,
             _auto_verify_on_attendance,
+            _blocked_account_refusal,
             _record_checkin_provenance,
             _run_post_verification_side_effects,
-            _scanning_coach,
+            _vouching_coach,
             _within_checkin_window,
         )
+
+        # Same refusal as the door scan: a ban keeps the seat in place.
+        refusal = _blocked_account_refusal(registration.user)
+        if refusal is not None:
+            return refusal
 
         now = timezone.now()
         # Outside the door window (a host fixing attendance days later) the
@@ -692,7 +698,9 @@ def mark_attended(request, quiz_id):
         # attestation and no verification, the same limit the door scan
         # enforces for old tickets.
         in_window = _within_checkin_window(registration.event, now)
-        registration._checkin_coach = _scanning_coach(request) if in_window else None
+        registration._checkin_coach = (
+            _vouching_coach(request, registration) if in_window else None
+        )
         _record_checkin_provenance(registration, registration._checkin_coach)
         registration.status = "attended"
         registration.checked_in_at = now

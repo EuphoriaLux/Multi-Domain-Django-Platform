@@ -667,9 +667,12 @@ def test_attended_member_completion_redirects_to_connect_week(
 
 
 @pytest.mark.django_db
-def test_launched_candidate_completion_redirects_to_connect_week(
+def test_launched_candidate_without_a_coach_check_lands_in_the_mix(
     client, settings, mailoutbox
 ):
+    """Launch does not open Connect Week to a member no coach has seen
+    (owner decision 2026-12-13): they finish onboarding in the Mix, with the
+    welcome email that explains it, exactly as during the beta."""
     settings.CRUSH_CONNECT_LAUNCHED = True
     me = _make_user(
         username="me", preferred_genders=["F"], onboarded=False, premium=False
@@ -678,9 +681,9 @@ def test_launched_candidate_completion_redirects_to_connect_week(
 
     resp = _complete_steps(client, 1, 7)
     assert resp.status_code in (301, 302)
-    assert "/crush-connect/week/" in resp.url
+    assert "/crush-connect/catalogue/" in resp.url
     assert CrushConnectMembership.objects.get(user=me).onboarded_at is not None
-    assert len(mailoutbox) == 0
+    assert len(mailoutbox) == 1
 
 
 @pytest.mark.django_db

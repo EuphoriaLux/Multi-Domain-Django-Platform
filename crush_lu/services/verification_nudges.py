@@ -69,22 +69,69 @@ def upcoming_entry_events(limit=2, now=None):
     )
 
 
+def _call_claims():
+    """Open submissions that are only a coach's hold on a member.
+
+    A coach who takes a member from the call queue owns a pending
+    ``ProfileSubmission`` until the call is made. Whether that coach is still
+    on the member (``verification_claim.live_claim_coach``) depends on their
+    contact log and on call invitations, so it is decided at send time.
+    """
+    from crush_lu.models import ProfileSubmission
+
+    return ProfileSubmission.objects.filter(
+        status="pending",
+        coach__isnull=False,
+        is_paused=False,
+        review_call_completed=False,
+    )
+
+
+def _coach_is_on(profile):
+    """True while a coach holds this member for a verification call.
+
+    Looks at the same row the member's status page shows
+    (``ProfileSubmission.latest_for_profile``), so the page and the emails
+    tell one story. A lookup error must not send.
+    """
+    from crush_lu.models import ProfileSubmission
+    from crush_lu.services.verification_claim import live_claim_coach
+
+    try:
+        submission = ProfileSubmission.latest_for_profile(
+            profile, select_related=("coach__user", "call_invite__slot")
+        )
+        return live_claim_coach(submission) is not None
+    except Exception:  # noqa: BLE001
+        logger.exception("Claim lookup failed for profile pk=%s", profile.pk)
+        return True
+
+
 def _base_pending_users():
     """Pending members we may contact about verification.
 
     Mirrors get_users_needing_reminder's contact rules (active user and
     profile, consent given, not banned) and leaves out members who already
-    linked LuxID (their profile verifies on its own) or who are on the paid
-    coach path (an open ProfileSubmission: a coach is handling them).
+    linked LuxID (their profile verifies on its own) or whose verification is
+    with a coach (an open ProfileSubmission: a call they asked for, a review
+    in revision or recontact, a call that took place).
+
+    A submission that is only a coach's hold from the call queue does not
+    count here. The member never asked for it, and it used to silence these
+    emails for good, also long after the coach had moved on. Those members
+    are left out at send time, and only while the coach really is on them
+    (``_coach_is_on``).
     """
     from allauth.socialaccount.models import SocialAccount
 
     from crush_lu.models import ProfileSubmission
     from django.contrib.auth.models import User
 
-    open_submission = ProfileSubmission.objects.filter(
-        profile__user=OuterRef("pk")
-    ).exclude(status__in=("expired", "rejected"))
+    open_submission = (
+        ProfileSubmission.objects.filter(profile__user=OuterRef("pk"))
+        .exclude(status__in=("expired", "rejected"))
+        .exclude(pk__in=_call_claims().values("pk"))
+    )
     # The dedicated provider is cheap to exclude here; a LuxID linked through
     # the generic openid_connect app is caught at send time (_has_luxid).
     luxid_account = SocialAccount.objects.filter(user=OuterRef("pk"), provider="luxid")
@@ -234,6 +281,9 @@ def send_verification_reminder(user, reminder_type):
         return False
     # Re-check at send time: the member may have verified since the query ran.
     if profile.verification_status != "pending" or _has_luxid(user):
+        return False
+    # A coach took this member from the call queue and is still on them.
+    if _coach_is_on(profile):
         return False
     if ProfileReminder.objects.filter(user=user, reminder_type=reminder_type).exists():
         return False

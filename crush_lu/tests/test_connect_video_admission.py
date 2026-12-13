@@ -201,7 +201,9 @@ def test_pilot_enrollment_is_not_approval_and_pause_keeps_the_policy(
     settings.CRUSH_CONNECT_LAUNCHED = True
     settings.CONNECT_WEEK_HUMAN_VERIFICATION_REQUIRED = False
     settings.CONNECT_VIDEO_VERIFICATION_MODE = "pilot"
-    assert cycle_access_open(member)  # non-pilot: unchanged full-launch behavior
+    # Non-pilot at full launch: Connect Week still needs a coach to have seen
+    # the member (owner decision 2026-12-13); launch alone opens nothing.
+    assert not cycle_access_open(member)
     assert not video_verification_requests_open(member)
     group = Group.objects.create(name=CONNECT_VIDEO_PILOT_GROUP)
     member.groups.add(group)
@@ -227,15 +229,21 @@ def test_full_launch_and_phase_flags_do_not_replace_human_evidence(
     assert not cycle_access_open(member)
 
 
-def test_default_off_retains_existing_launch_and_event_access(member, settings):
+def test_default_off_keeps_the_event_gate_at_full_launch(member, settings):
+    """Launch with the policy switch off used to open Connect Week to everyone.
+
+    Owner decision 2026-12-13: a coach must have seen the member in every
+    phase, so the launch switch alone changes nothing here.
+    """
     settings.CONNECT_VIDEO_VERIFICATION_MODE = "off"
     settings.CONNECT_WEEK_HUMAN_VERIFICATION_REQUIRED = False
     assert not cycle_access_open(member)
     settings.CRUSH_CONNECT_LAUNCHED = True
-    assert cycle_access_open(member)
-    assert cycle_access_open(AnonymousUser())  # original phase helper contract
-    settings.CRUSH_CONNECT_LAUNCHED = False
+    assert not cycle_access_open(member)
+    assert not cycle_access_open(AnonymousUser())
     _mark_attended(member)
+    assert cycle_access_open(member)
+    settings.CRUSH_CONNECT_LAUNCHED = False
     assert cycle_access_open(member)
 
 
@@ -282,7 +290,14 @@ def test_admin_reverification_cannot_resurrect_an_approval(member, coach, phone_
         is_approved=True,
         verification_status="verified",
     )
-    assert profile_of(member).approved_at == original_epoch
+    # A new approval is a new approval: the form now stamps its own date
+    # instead of silently keeping the one the revoked approval carried.
+    assert profile_of(member).approved_at != original_epoch
+    assert not has_valid_video_admission(member)
+    # The invalidation is persistent, so even a row whose approval date is
+    # put back to the old value (the form used to leave it there) cannot
+    # bring the admission back.
+    CrushProfile.objects.filter(user=member).update(approved_at=original_epoch)
     assert not has_valid_video_admission(member)
     check.refresh_from_db()
     assert check.admission_invalidated_at is not None

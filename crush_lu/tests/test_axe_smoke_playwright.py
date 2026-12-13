@@ -182,14 +182,20 @@ def world(transactional_db, settings):
     from django.utils import timezone
 
     from crush_lu.models import MeetupEvent
-    from crush_lu.tests.test_crush_connect import _grant_consent, _make_user
+    from crush_lu.tests.test_crush_connect import (
+        _grant_consent,
+        _make_user,
+        _seen_by_coach,
+    )
     from crush_lu.tests.test_ux_wave4_advent import make_advent_user
 
     # SQLite reuses primary keys across tests and the nav badge cache key is
     # just the user pk, so a stale entry would change the rendered DOM.
     cache.clear()
     settings.CRUSH_CONNECT_LAUNCHED = True
-    member = _make_user(username="axe_smoke")
+    # The "connect-hub" page is Connect Week, which needs a coach to have
+    # seen the member, also after launch (owner decision 2026-12-13).
+    member = _seen_by_coach(_make_user(username="axe_smoke"))
     _grant_consent(member)
     # Connect onboarding sends a member without a main photo to Photos.
     no_photo = _make_user(username="axe_no_photo", onboarded=False)

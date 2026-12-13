@@ -240,4 +240,7 @@ class ConnectPhaseGatingTests(TestCase):
     @override_settings(CRUSH_CONNECT_LAUNCHED=True)
     def test_cycle_access_at_full_launch(self):
         self.assertTrue(cycle_access_open(self.event_user))
-        self.assertTrue(cycle_access_open(self.luxid_user))
+        # Launch does not open Connect Week to members no coach has seen
+        # (owner decision 2026-12-13): LuxID alone stays in the Mix.
+        self.assertFalse(cycle_access_open(self.luxid_user))
+        self.assertFalse(cycle_access_open(self.unverified_user))

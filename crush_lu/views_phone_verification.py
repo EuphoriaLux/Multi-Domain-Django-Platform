@@ -13,7 +13,6 @@ Security:
 
 import json
 import logging
-import re
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
@@ -31,55 +30,28 @@ from .google_idp_verify import (
 )
 from .models import CrushProfile, PhoneOTP
 from .services import whatsapp
+from .services.phone_ownership import (
+    canonical_phone,
+    release_unproven_claims,
+    verified_elsewhere,
+)
 from .decorators import ratelimit
 from .utils.i18n import validate_language
 
+# The canonical form and the ownership rule live in services.phone_ownership
+# (a number belongs to whoever proved it); the old private names stay here
+# for the callers and tests that import them.
+_canonicalize_phone = canonical_phone
 
-def _canonicalize_phone(raw: str) -> str:
-    """Collapse a typed number to a single canonical ``+<digits>`` form.
 
-    ``+352621…``, ``352621…`` and ``00352621…`` must all map to one string, or
-    the string-based uniqueness constraint and the dedup query miss a match: a
-    second account could verify the same real number under a different spelling
-    (Meta normalizes them all to the same recipient anyway). save() does not run
-    the model's ``+``-prefixed validator, so we must canonicalize here.
+def _phone_taken_by_other(phone, *, exclude_user=None, exclude_pk=None):
+    """True if another member has *verified* this real number.
 
-    Returns "" when the digit count is outside E.164's plausible range. The
-    upper bound matters before sending: a 20+ digit input still yields a
-    non-empty ``+<digits>`` string, so the send would reach Meta (billable) and
-    only then fail when ``PhoneOTP``/``CrushProfile`` try to store it in their
-    ``max_length=20`` columns. E.164 caps a real number at 15 digits, so reject
-    here and never burn a send on a number we can't store.
+    A number somebody only typed does not count as taken: it would lock the
+    real owner out (see ``services.phone_ownership``). Compared in canonical
+    form, because stored rows are not all canonical.
     """
-    digits = re.sub(r"[^\d]", "", raw or "")
-    digits = re.sub(r"^00", "", digits)  # international call prefix -> "+"
-    if not 8 <= len(digits) <= 15:  # E.164: up to 15 digits
-        return ""
-    return f"+{digits}"
-
-
-def _phone_taken_by_other(canonical_phone, *, exclude_user=None, exclude_pk=None):
-    """True if another profile already holds this real number.
-
-    Compares in canonical form because existing rows aren't guaranteed
-    canonical: save_profile_step1 stores the raw stripped value and the DB
-    uniqueness constraint is string-based, so a number saved elsewhere as
-    "+352 621 123 456" would slip past an exact match on "+352621123456".
-    (Repo-wide normalization is the real fix; this guards just this flow.)
-    """
-    qs = CrushProfile.objects.exclude(phone_number="")
-    if exclude_user is not None:
-        qs = qs.exclude(user=exclude_user)
-    if exclude_pk is not None:
-        qs = qs.exclude(pk=exclude_pk)
-    # Fast path: an exact (already-canonical) row uses the phone_number index.
-    if qs.filter(phone_number=canonical_phone).exists():
-        return True
-    # Otherwise compare canonically to catch formatting variants.
-    for stored in qs.values_list("phone_number", flat=True).iterator():
-        if _canonicalize_phone(stored) == canonical_phone:
-            return True
-    return False
+    return verified_elsewhere(phone, exclude_user=exclude_user, exclude_pk=exclude_pk)
 
 
 logger = logging.getLogger(__name__)
@@ -174,15 +146,10 @@ def mark_phone_verified(request):
                 }
             )
 
-        # Check if this phone number is already verified by another profile
-        existing = (
-            CrushProfile.objects.filter(
-                phone_number=phone_number,
-                phone_verified=True,
-            )
-            .exclude(pk=profile.pk)
-            .exists()
-        )
+        # Refused only when another member has verified this number. One
+        # that somebody merely typed goes to the member who just proved it
+        # (released below, with the write).
+        existing = verified_elsewhere(phone_number, exclude_pk=profile.pk)
         if existing:
             logger.warning(
                 "Phone already in use by another profile (user ID: %s)",
@@ -205,14 +172,17 @@ def mark_phone_verified(request):
         profile.phone_verified_at = timezone.now()
         profile.phone_verification_uid = firebase_uid
         try:
-            profile.save(
-                update_fields=[
-                    "phone_number",
-                    "phone_verified",
-                    "phone_verified_at",
-                    "phone_verification_uid",
-                ]
-            )
+            # One transaction: if the write fails, nobody loses their number.
+            with transaction.atomic():
+                release_unproven_claims(phone_number, keep_pk=profile.pk)
+                profile.save(
+                    update_fields=[
+                        "phone_number",
+                        "phone_verified",
+                        "phone_verified_at",
+                        "phone_verification_uid",
+                    ]
+                )
         except IntegrityError:
             # Race condition: another request verified this phone between check and save
             logger.warning(
@@ -287,20 +257,9 @@ def check_phone_available(request):
             {"available": False, "error": _("Phone number is required")}, status=400
         )
 
-    # Normalize: remove spaces/dashes for comparison
-    import re
-
-    phone_clean = re.sub(r"[\s\-\(\)]", "", phone_number)
-
-    # Check if this phone is already verified by a different user
-    already_taken = (
-        CrushProfile.objects.filter(
-            phone_number=phone_clean,
-            phone_verified=True,
-        )
-        .exclude(user=request.user)
-        .exists()
-    )
+    # Taken means verified by a different member, in any spelling. A number
+    # somebody only typed is available: the member who proves it gets it.
+    already_taken = verified_elsewhere(phone_number, exclude_user=request.user)
 
     if already_taken:
         return JsonResponse(
@@ -400,10 +359,10 @@ def send_whatsapp_otp(request):
             status=400,
         )
 
-    # Reject any number already held by another profile (verified or not, in
-    # any spelling) — matching the unique_non_empty_phone_number scope so we
-    # never burn a billable send on a number verify_whatsapp_otp() could only
-    # fail with an IntegrityError.
+    # Reject a number another member has verified (in any spelling) before
+    # the billable send. A number somebody only typed is not refused: the
+    # code proves who owns it, and verify_whatsapp_otp() then takes it off
+    # the profile that never proved it.
     if _phone_taken_by_other(phone_number, exclude_user=request.user):
         return JsonResponse(
             {
@@ -608,7 +567,7 @@ def verify_whatsapp_otp(request):
         if profile.phone_verified:
             return already_verified_response(profile)
 
-        # Same canonical, non-empty uniqueness scope as the send check.
+        # Same rule as the send check: only a verified holder keeps it.
         if _phone_taken_by_other(otp.phone_number, exclude_pk=profile.pk):
             return phone_in_use_response()
 
@@ -617,9 +576,11 @@ def verify_whatsapp_otp(request):
         profile.phone_verified_at = timezone.now()
         profile.phone_verification_uid = f"whatsapp:{otp.pk}"
         try:
-            # Savepoint so a unique-constraint race rolls back just this save,
-            # not the whole transaction, and we can return a clean 409.
+            # Savepoint so a unique-constraint race rolls back just this save
+            # (and the release that goes with it), not the whole transaction,
+            # and we can return a clean 409.
             with transaction.atomic():
+                release_unproven_claims(otp.phone_number, keep_pk=profile.pk)
                 profile.save(
                     update_fields=[
                         "phone_number",

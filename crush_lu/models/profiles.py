@@ -1255,14 +1255,39 @@ class CrushProfile(models.Model):
         return False
 
     @property
+    def is_coach_call_verified(self) -> bool:
+        """True while the profile is verified and a coach did it on a call.
+
+        A call shows that a real person answered; nobody saw them. It opens
+        Crush Connect and the Mix (see ``is_connect_identity_verified``) and
+        never Connect Week, which reads ``has_attended_event`` or a video
+        check instead.
+        """
+        from crush_lu.real_person_check_rules import COACH_CALL_VERIFICATION_METHOD
+
+        return (
+            self.verification_status == "verified"
+            and self.verification_method == COACH_CALL_VERIFICATION_METHOD
+        )
+
+    @property
     def is_connect_identity_verified(self) -> bool:
-        """True when the user meets Crush Connect identity & age verification criteria.
+        """True when the user may enter Crush Connect (onboarding, the Mix).
 
         Satisfied by:
-        1. LuxID connected (cryptographic government digital ID / DOB), OR
-        2. In-person event attendance (physically verified at door check-in by coaches).
+        1. A coach verified the member on a call (owner decision, 2026-12-13), OR
+        2. LuxID connected (cryptographic government digital ID / DOB), OR
+        3. In-person event attendance (physically verified at door check-in by coaches).
+
+        Kept in step with ``services.crush_connect.filter_connect_identity_verified``,
+        the queryset form of this gate. Connect Week is a separate, stricter
+        gate (``connect_phase.cycle_access_open``).
         """
-        return self.has_luxid_connected or self.has_attended_event
+        return (
+            self.is_coach_call_verified
+            or self.has_luxid_connected
+            or self.has_attended_event
+        )
 
     @property
     def is_photo_verified(self) -> bool:
@@ -1493,6 +1518,33 @@ class CrushProfile(models.Model):
         return PremiumMembership.objects.filter(
             entitled_q(), user_id=self.user_id
         ).exists()
+
+    @property
+    def premium_coach_lock(self):
+        """The coach who alone may claim and verify this member, or ``None``.
+
+        A Premium member chose their coach, and only that coach works on
+        them: the call queue, the coach panel, the review page, the door's
+        Verify and "photo mismatch" buttons and the Connect real-person and
+        video checks all ask here, so the rule exists once.
+
+        The lock opens when the chosen coach is deactivated (owner decision,
+        2026-12-13): a coach who left never comes back, and their Premium
+        members could otherwise be verified by nobody. A coach who is only
+        away keeps the lock, because the member paid to choose that coach and
+        can ask for another one for free.
+        """
+        if self.assigned_coach_id is None or not self.has_active_premium:
+            return None
+        coach = self.assigned_coach
+        if not coach.is_active or not coach.user.is_active:
+            return None
+        return coach
+
+    def premium_locked_to_other_coach(self, coach) -> bool:
+        """True when this member is a Premium member of a coach other than ``coach``."""
+        lock = self.premium_coach_lock
+        return lock is not None and lock.pk != getattr(coach, "pk", None)
 
     @classmethod
     def from_db(cls, db, field_names, values, *, fetch_mode=None):
@@ -3740,7 +3792,7 @@ class PremiumMembership(models.Model):
         return True
 
     def cancel_active(self, reason="", keep_payment_record=False):
-        """End an ``active`` membership and give back the coach it assigned.
+        """End an ``active`` membership; a returned payment also gives back the coach.
 
         The counterpart to :meth:`confirm`, and the one guarded door for ending a
         paid membership. :meth:`cancel` covers only the ``pending`` case, which
@@ -3749,13 +3801,25 @@ class PremiumMembership(models.Model):
         second caller (a staff-clicked cancellation, a lapsed subscription) does
         not have to rediscover the rules below.
 
-        The coach is cleared only when *this* membership is what assigned it. A
-        coach held for another reason (the attendance auto-assign, the 0150
-        backfill) names a different coach and is left alone — that one is the
-        service relationship, not the entitlement, and ending a payment must not
-        confiscate it. Accepted edge, carried over from the sweep this replaces:
-        a member who earned coach A by attending and later bought Premium with
-        that same coach A does lose the assignment here.
+        Whether the member keeps the coach follows ``keep_payment_record``
+        (owner decision, 2026-12-13):
+
+        * ``True``: the membership was paid for and simply ended (it ran out,
+          the member stopped renewing, staff ended it). The coach the member
+          chose stays their coach, as a free contact without the Premium
+          services. Premium is read from ``has_active_premium``, never from
+          the coach, so nothing Premium survives with it.
+        * ``False``: the money went back (refund, chargeback). The purchase is
+          undone, and the coach this membership assigned with it.
+
+        In the second case the coach is cleared only when *this* membership is
+        what assigned it. A coach held for another reason (the attendance
+        auto-assign, the 0150 backfill) names a different coach and is left
+        alone — that one is the service relationship, not the entitlement, and
+        returning a payment must not confiscate it. Accepted edge, carried
+        over from the sweep this replaces: a member who earned coach A by
+        attending, bought Premium with that same coach A and was refunded
+        does lose the assignment here.
         ``EventRegistration.checkin_granted_coach`` records the earned provenance,
         but restoring from it is a separate product decision.
 
@@ -3787,6 +3851,10 @@ class PremiumMembership(models.Model):
                         "payment_date",
                     ]
                 )
+
+            if keep_payment_record:
+                # Paid for and over: the member keeps the coach they chose.
+                return True
 
             profile = (
                 CrushProfile.objects.select_for_update()

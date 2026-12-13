@@ -232,10 +232,7 @@ def grant_video_admission(coach, check_id, *, confirmed=False, now=None):
             or _unresolved_fake_reports()
             .filter(reported_user_id=profile.user_id)
             .exists()
-            or (
-                profile.has_active_premium
-                and profile.assigned_coach_id not in (None, fresh_coach.pk)
-            )
+            or profile.premium_locked_to_other_coach(fresh_coach)
         ):
             raise RealPersonCheckError("restricted", 403)
         if (

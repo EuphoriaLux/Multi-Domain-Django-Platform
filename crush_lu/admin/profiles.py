@@ -25,7 +25,14 @@ from modeltranslation.admin import TranslationAdmin
 
 from azureproject.admin_translation_mixin import AutoTranslateMixin
 
-from crush_lu.services import funnel_events
+from crush_lu.services.profile_verification import (
+    claim_profile_verification,
+    is_underage,
+    luxid_birth_date,
+    reject_door_verification,
+    says_under_18,
+    transition_unverified_profile,
+)
 from crush_lu.models import (
     CrushCoach,
     CrushProfile,
@@ -74,6 +81,119 @@ from .filters import (
 from .verification_queues import in_legacy_review_state, never_submitted_profiles
 
 logger = logging.getLogger(__name__)
+
+
+#: States an administrator may approve a profile from. "rejected" is on the
+#: list on purpose: lifting a rejection is reserved for the door and for
+#: administrators (Tom, 2026-12-13).
+ADMIN_APPROVE_FROM = ("incomplete", "pending", "rejected")
+
+
+def _admin_approve_profile(profile, now):
+    """Approve ``profile`` from crush-admin. True when this call verified it.
+
+    The shared conditional claim every other verification path uses. The
+    actions used to write the fields themselves, which re-stamped
+    ``approved_at`` on members who were already verified (ending their
+    Connect real-person badge and video admission, both pinned to that
+    timestamp) and kept whatever method an earlier, since-revoked
+    verification had left behind. An already verified profile is left
+    exactly as it is; a new approval is recorded as "admin".
+    """
+    if not claim_profile_verification(
+        profile, method="admin", approved_at=now, claim_from=ADMIN_APPROVE_FROM
+    ):
+        return False
+    _resync_profile_contact(profile)
+    return True
+
+
+def _admin_revoke_profile(profile, target_status):
+    """Take a profile out of "verified"/"pending" from crush-admin.
+
+    Goes through the same helpers as the coach paths, so the approval date,
+    the method, the photo attestation, the door evidence and the video
+    admission all go with the status instead of surviving the rejection.
+    """
+    if target_status == "rejected":
+        changed = reject_door_verification(profile, target_status="rejected")
+    else:
+        changed = transition_unverified_profile(profile, target_status=target_status)
+    if changed:
+        _resync_profile_contact(profile)
+    return changed
+
+
+def _warn_about_skipped_minors(request, count):
+    """Say why an approve action left profiles out: under 18 on file."""
+    if count:
+        django_messages.warning(
+            request,
+            _(
+                "Skipped %(count)s profile(s): the date of birth (typed, or "
+                "the one LuxID holds) says under 18."
+            )
+            % {"count": count},
+        )
+
+
+def _resync_profile_contact(profile):
+    """The shared helpers write with QuerySet.update(), which skips post_save:
+    re-run the Outlook contact sync a full save used to trigger."""
+    try:
+        from crush_lu.signals import sync_profile_to_outlook
+
+        sync_profile_to_outlook(
+            sender=CrushProfile, instance=profile, created=False, update_fields=None
+        )
+    except Exception:
+        logger.exception("Outlook sync failed for profile %s", profile.pk)
+
+
+def _apply_coach_staff_status(coach_ids):
+    """Grant or revoke staff status for coaches changed by ``queryset.update()``.
+
+    ``manage_coach_staff_status`` only runs on save. The bulk actions below
+    update in one query, so a coach deactivated there kept ``is_staff``: still
+    able to open crush-admin, and still skipping the Connect gates staff skip.
+    """
+    from crush_lu.signals import manage_coach_staff_status
+
+    for coach in CrushCoach.objects.filter(pk__in=coach_ids).select_related("user"):
+        manage_coach_staff_status(sender=CrushCoach, instance=coach, created=False)
+
+
+def _warn_about_premium_members(request, coach_ids):
+    """Tell the administrator which deactivated coaches still have Premium members.
+
+    A Premium member is handled by the coach they chose. Once that coach is
+    deactivated any coach may verify the member
+    (``CrushProfile.premium_coach_lock``), but the member still has no coach
+    who can deliver the Premium service, and nothing else points that out.
+    """
+    from crush_lu.models import PremiumMembership
+    from crush_lu.services.premium_billing import entitled_q
+
+    premium_user_ids = PremiumMembership.objects.filter(entitled_q()).values("user_id")
+    for coach in CrushCoach.objects.filter(
+        pk__in=coach_ids, is_active=False
+    ).select_related("user"):
+        count = CrushProfile.objects.filter(
+            assigned_coach=coach, user_id__in=premium_user_ids
+        ).count()
+        if count:
+            django_messages.warning(
+                request,
+                _(
+                    "%(coach)s still has %(count)s Premium member(s). Any coach "
+                    "can verify them from now on, but they have no active "
+                    "coach: assign them a new one in Crush profiles."
+                )
+                % {
+                    "coach": coach.user.get_full_name() or coach.user.username,
+                    "count": count,
+                },
+            )
 
 
 def _assigned_event_ids(coach_queryset):
@@ -200,6 +320,11 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         ("Metadata", {"fields": ("created_at",), "classes": ("collapse",)}),
     )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "is_active" in form.changed_data and not obj.is_active:
+            _warn_about_premium_members(request, [obj.pk])
+
     def get_user_link(self, obj):
         """Display coach's full name (or username) with active status"""
         status = "🟢" if obj.is_active else "🔴"
@@ -253,7 +378,10 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
     def deactivate_coach_allow_dating(self, request, queryset):
         """Deactivate coach so they can create/use dating profile"""
         assigned_event_ids = _assigned_event_ids(queryset)
+        coach_ids = list(queryset.values_list("pk", flat=True))
         deactivated = queryset.update(is_active=False)
+        _apply_coach_staff_status(coach_ids)
+        _warn_about_premium_members(request, coach_ids)
         _notify_google_indexing_for_coaches(assigned_event_ids)
         django_messages.success(
             request,
@@ -266,7 +394,10 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
     @admin.action(description=_("Deactivate selected coaches"))
     def deactivate_coaches(self, request, queryset):
         assigned_event_ids = _assigned_event_ids(queryset)
+        coach_ids = list(queryset.values_list("pk", flat=True))
         updated = queryset.update(is_active=False)
+        _apply_coach_staff_status(coach_ids)
+        _warn_about_premium_members(request, coach_ids)
         _notify_google_indexing_for_coaches(assigned_event_ids)
         django_messages.success(
             request, _("Deactivated %(count)s coach(es)") % {"count": updated}
@@ -275,7 +406,9 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
     @admin.action(description=_("Activate selected coaches"))
     def activate_coaches(self, request, queryset):
         assigned_event_ids = _assigned_event_ids(queryset)
+        coach_ids = list(queryset.values_list("pk", flat=True))
         updated = queryset.update(is_active=True)
+        _apply_coach_staff_status(coach_ids)
         _notify_google_indexing_for_coaches(assigned_event_ids)
         django_messages.success(
             request, _("Activated %(count)s coach(es)") % {"count": updated}
@@ -464,7 +597,39 @@ class CrushProfileAdminForm(forms.ModelForm):
                     _("Select at most %(max)d.")
                     % {"max": self.MAX_TRAITS_PER_CATEGORY},
                 )
+        self._refuse_approving_a_minor(cleaned)
         return cleaned
+
+    def _refuse_approving_a_minor(self, cleaned):
+        """Nobody under 18 is verified, from this form either.
+
+        Every other verification path asks ``is_underage``; this form writes
+        the fields itself. Only a new approval is checked: one that already
+        stands is not this save's decision. The changed field decides, the
+        status first, as in ``CrushProfileAdmin._reconcile_verification_fields``.
+        """
+        changed = set(self.changed_data)
+        if "verification_status" in changed:
+            approves = cleaned.get("verification_status") == "verified"
+        elif "is_approved" in changed:
+            approves = bool(cleaned.get("is_approved"))
+        else:
+            return
+        profile = self.instance
+        if not approves or (profile.pk and profile.verification_status == "verified"):
+            return
+        under_18 = says_under_18(cleaned.get("date_of_birth")) or (
+            profile.pk and says_under_18(luxid_birth_date(profile.user))
+        )
+        if under_18:
+            self.add_error(
+                None,
+                _(
+                    "This member's date of birth (typed, or the one LuxID "
+                    "holds) says they are under 18. Crush.lu is for adults "
+                    "only, so the profile cannot be approved."
+                ),
+            )
 
 
 class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
@@ -532,8 +697,57 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
                         )
                 return
 
+            self._reconcile_verification_fields(obj, form, old_instance)
+
         # Normal save for all other cases
         super().save_model(request, obj, form, change)
+
+    @staticmethod
+    def _reconcile_verification_fields(obj, form, old_instance):
+        """Keep "Verification status" and "Approved" telling one story.
+
+        The form shows both, and the model only syncs one direction (approved
+        forces "verified"). So changing the status of a verified member while
+        the box stayed ticked was silently undone, and unticking the box
+        alone left a profile "verified" but not approved, which half the
+        code reads as verified and the other half does not.
+
+        The field the administrator changed wins; the status wins when both
+        changed. A new approval gets its date and the "admin" method here,
+        because ``approved_at`` is read-only on the form. Leaving "verified"
+        goes through the shared helper, so the date, the method, the photo
+        attestation and the door evidence go with it.
+        """
+        changed = set(form.changed_data)
+        if not changed & {"verification_status", "is_approved"}:
+            return
+        if "verification_status" in changed:
+            obj.is_approved = obj.verification_status == "verified"
+        elif obj.is_approved:
+            obj.verification_status = "verified"
+        elif obj.verification_status == "verified":
+            obj.verification_status = "pending"
+
+        was_verified = old_instance.verification_status == "verified"
+        is_verified = obj.verification_status == "verified"
+        if is_verified and not was_verified:
+            obj.approved_at = timezone.now()
+            if "verification_method" not in changed or not obj.verification_method:
+                obj.verification_method = "admin"
+        elif was_verified and not is_verified:
+            target_status = obj.verification_status
+            if not reject_door_verification(
+                obj, target_status=target_status, revert_from=("verified",)
+            ):
+                # Someone else moved the row meanwhile; keep what the
+                # administrator asked for without the stale approval fields.
+                obj.is_approved = False
+                obj.approved_at = None
+                obj.verification_method = ""
+            # The helper wrote with a queryset update, so CrushProfile.save()
+            # no longer sees this as a de-verification: end the Connect
+            # real-person badge and the video admission here.
+            obj.end_real_person_badge_if_deverified(True)
 
     list_filter = (
         # Verification & Status
@@ -1593,6 +1807,8 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
         now = timezone.now()
         approved_count = 0
         skipped_count = 0
+        already_verified = 0
+        skipped_underage = 0
         for profile in queryset:
             # Check if there's a submission with completed screening call
             submission = (
@@ -1605,30 +1821,23 @@ class CrushProfileAdmin(GoodwillCreditPermissionMixin, admin.ModelAdmin):
             if not submission:
                 skipped_count += 1
                 continue
-            newly_verified = profile.verification_status != "verified"
-            profile.is_approved = True
-            profile.approved_at = now
-            profile.verification_status = "verified"
-            if not profile.verification_method:
-                profile.verification_method = "admin"
-            profile.save(
-                update_fields=[
-                    "is_approved",
-                    "approved_at",
-                    "verification_status",
-                    "verification_method",
-                ]
-            )
-            # After the save: admin actions run in autocommit, where on_commit
-            # fires at once, so recording first would count a failed save.
-            if newly_verified:
-                funnel_events.record_profile_verified(
-                    profile.user_id, profile.verification_method
-                )
-            approved_count += 1
+            if profile.verification_status != "verified" and is_underage(profile):
+                skipped_underage += 1
+                continue
+            if _admin_approve_profile(profile, now):
+                approved_count += 1
+            else:
+                already_verified += 1
         if approved_count > 0:
             django_messages.success(
                 request, _("Approved %(count)s profile(s)") % {"count": approved_count}
+            )
+        _warn_about_skipped_minors(request, skipped_underage)
+        if already_verified > 0:
+            django_messages.info(
+                request,
+                _("%(count)s profile(s) were already verified and left unchanged")
+                % {"count": already_verified},
             )
         if skipped_count > 0:
             django_messages.warning(
@@ -2259,6 +2468,7 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
         approved_count = 0
         skipped_count = 0
         skipped_expired = 0
+        skipped_underage = 0
 
         for submission in queryset.select_related("profile", "profile__user"):
             # Expired rows are terminal cleanup state — even with a completed
@@ -2269,26 +2479,27 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
             if not submission.review_call_completed:
                 skipped_count += 1
                 continue
+            # Before the review row is closed as "approved": the profile
+            # itself would be refused, leaving the two disagreeing.
+            if submission.profile.verification_status != "verified" and is_underage(
+                submission.profile
+            ):
+                skipped_underage += 1
+                continue
 
             with transaction.atomic():
                 submission.status = "approved"
                 submission.reviewed_at = now
                 submission.save()
 
-                newly_verified = submission.profile.verification_status != "verified"
-                submission.profile.is_approved = True
-                submission.profile.approved_at = now
-                submission.profile.verification_status = "verified"
-                if not submission.profile.verification_method:
-                    submission.profile.verification_method = "admin"
-                submission.profile.save()
-                if newly_verified:
-                    funnel_events.record_profile_verified(
-                        submission.profile.user_id,
-                        submission.profile.verification_method,
-                    )
+                # An already verified member keeps their approval date and
+                # method: only the review row is closed.
+                newly_verified = _admin_approve_profile(submission.profile, now)
                 approved_count += 1
 
+            if not newly_verified:
+                # Nothing changed for the member: no second approval email.
+                continue
             try:
                 notify_profile_approved(
                     user=submission.profile.user,
@@ -2302,6 +2513,7 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
             django_messages.success(
                 request, _("Approved %(count)s profile(s)") % {"count": approved_count}
             )
+        _warn_about_skipped_minors(request, skipped_underage)
         if skipped_count > 0:
             django_messages.warning(
                 request,
@@ -2328,13 +2540,15 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
             if submission.status == "expired":
                 skipped_expired += 1
                 continue
-            submission.status = "rejected"
-            submission.reviewed_at = now
-            submission.save()
-            submission.profile.is_approved = False
-            submission.profile.verification_status = "rejected"
-            submission.profile.save()
+            with transaction.atomic():
+                submission.status = "rejected"
+                submission.reviewed_at = now
+                submission.save()
+                newly_rejected = _admin_revoke_profile(submission.profile, "rejected")
             count += 1
+            if not newly_rejected:
+                # Already rejected: the member was told the first time.
+                continue
             try:
                 notify_profile_rejected(
                     user=submission.profile.user,
@@ -2363,22 +2577,31 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
         now = timezone.now()
         count = 0
         skipped_expired = 0
+        skipped_verified = 0
         for submission in queryset.select_related("profile", "profile__user"):
             if submission.status == "expired":
                 skipped_expired += 1
                 continue
-            # Count a new revision cycle only. Retrying the action while the
-            # member is still revising must preserve the current round.
-            if submission.status != "revision":
-                submission.revision_round = (submission.revision_round or 0) + 1
-            submission.status = "revision"
-            submission.reviewed_at = now
-            submission.save()
-            submission.profile.verification_status = "incomplete"
-            submission.profile.completion_status = (
-                "step4"  # legacy; remove after migration cleanup
-            )
-            submission.profile.save()
+            # A verified member is not sent back for a revision from here.
+            # The profile save used to undo the status change for them (it
+            # forces "verified" while is_approved is set) while the review
+            # row still flipped to "revision" and the member was emailed to
+            # fix a profile that stayed approved. Reject or un-approve first.
+            if submission.profile.verification_status == "verified":
+                skipped_verified += 1
+                continue
+            with transaction.atomic():
+                # Count a new revision cycle only. Retrying the action while
+                # the member is still revising must preserve the current round.
+                if submission.status != "revision":
+                    submission.revision_round = (submission.revision_round or 0) + 1
+                submission.status = "revision"
+                submission.reviewed_at = now
+                submission.save()
+                _admin_revoke_profile(submission.profile, "incomplete")
+                CrushProfile.objects.filter(pk=submission.profile_id).update(
+                    completion_status="step4"  # legacy; remove after migration cleanup
+                )
             count += 1
             try:
                 notify_profile_revision(
@@ -2392,6 +2615,15 @@ class ProfileSubmissionAdmin(admin.ModelAdmin):
         django_messages.success(
             request, _("Requested revision for %(count)s profile(s)") % {"count": count}
         )
+        if skipped_verified > 0:
+            django_messages.warning(
+                request,
+                _(
+                    "Skipped %(count)s verified profile(s): a verified member "
+                    "is not sent back for a revision. Reject the profile first."
+                )
+                % {"count": skipped_verified},
+            )
         if skipped_expired > 0:
             django_messages.warning(
                 request,
@@ -2901,7 +3133,7 @@ class PremiumMembershipAdmin(admin.ModelAdmin):
         fields = super().get_readonly_fields(request, obj)
         return fields if obj is None else (*fields, "status")
 
-    @admin.action(description=_("End membership & release coach"))
+    @admin.action(description=_("End membership (the member keeps their coach)"))
     def end_membership(self, request, queryset):
         """End active memberships through ``cancel_active`` and cancel pending
         requests that never published a checkout.
@@ -2909,6 +3141,10 @@ class PremiumMembershipAdmin(admin.ModelAdmin):
         The payment record stays: the member held Premium until now, so the
         weekly KPI keeps counting the weeks before ``ended_at``. A refund is
         recorded by the SumUp reconciliation, which clears it.
+
+        The member keeps the coach they chose, as when a membership runs out
+        (owner decision, 2026-12-13). To take the coach away as well, clear
+        "Assigned coach" on the member's Crush profile.
         """
         from crush_lu.models import PaymentTransaction
         from crush_lu.views_payments import _lock_premium_checkout_state

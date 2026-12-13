@@ -168,6 +168,21 @@ def _mark_attended(user, event=None):
     return EventRegistration.objects.create(user=user, event=event, status="attended")
 
 
+def _seen_by_coach(user):
+    """Give ``user`` the coach-attested method that opens Connect Week.
+
+    Tests used ``CRUSH_CONNECT_LAUNCHED = True`` as a shortcut for "Connect
+    Week is open for this member". Launch no longer lifts the seen-by-a-coach
+    gate (owner decision 2026-12-13), so a member who should reach Connect
+    Week carries the evidence itself. Unlike ``_mark_attended`` this adds no
+    event registration.
+    """
+    profile = user.crushprofile
+    profile.verification_method = "coach_event"
+    profile.save(update_fields=["verification_method"])
+    return user
+
+
 def _seed_pool_for(me, n=10):
     out = []
     for i in range(n):

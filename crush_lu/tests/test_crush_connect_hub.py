@@ -9,6 +9,7 @@ from crush_lu.tests.test_crush_connect import (
     _coach_for,
     _login_eligible,
     _make_user,
+    _seen_by_coach,
 )
 
 pytestmark = pytest.mark.urls("azureproject.urls_crush")
@@ -129,7 +130,7 @@ def test_onboarded_member_sees_catalogue_and_connect_week_without_legacy_tiles(
     client, settings
 ):
     settings.CRUSH_CONNECT_LAUNCHED = True
-    member = _make_user(username="member", premium=False)
+    member = _seen_by_coach(_make_user(username="member", premium=False))
     _login_eligible(client, member)
 
     response = client.get(HUB_URL)
@@ -255,7 +256,7 @@ def test_summary_advances_existing_week_without_generating_cards(settings):
     from crush_lu.tests.test_connect_week_experience import _local_noon_days_ago
 
     settings.CRUSH_CONNECT_LAUNCHED = True
-    member = _make_user(username="returning", premium=False)
+    member = _seen_by_coach(_make_user(username="returning", premium=False))
     session = ConnectWeekSession.objects.create(user=member)
     ConnectWeekSession.objects.filter(pk=session.pk).update(
         started_at=_local_noon_days_ago(7)
