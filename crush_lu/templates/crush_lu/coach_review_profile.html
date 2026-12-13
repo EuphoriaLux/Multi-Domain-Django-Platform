@@ -1,5 +1,5 @@
 {% extends 'crush_lu/base.html' %}
-{% load i18n crush_media %}
+{% load i18n crush_media verification_tags %}
 {% block pre_alpine_js %}{{ block.super }}{% include "crush_lu/partials/alpine_bundle.html" with bundle="coach" %}{% endblock %}
 
 {% block title %}{% trans "Review Profile" %} - Crush.lu{% endblock %}
@@ -37,6 +37,8 @@
     </div>
 
     {% include "crush_lu/partials/_verification_task_purpose.html" with kind="submission" %}
+    {% verification_details_for profile as verification_rows %}
+    <div class="mb-6">{% include "crush_lu/components/verification_overview.html" with details=verification_rows profile=profile %}</div>
 
     {% if submission.revision_round and submission.feedback_to_user %}
     {# Resubmission banner — surfaces prior feedback so the coach reviews against what was previously asked rather than re-reading the profile cold. #}

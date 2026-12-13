@@ -114,26 +114,9 @@ def _next_step(user, profile, level):
 
 def _verification_checks(profile, verification):
     """Private checks can coexist even when only one public badge is shown."""
-    from crush_lu.services.connect_verification import has_valid_video_admission
-    from crush_lu.services.real_person_check import granted_badge_medium
+    from crush_lu.services.public_verification import verification_checks
 
-    # A new photo can downgrade the public video badge to voice. Use the
-    # recorded medium of the current grant, never that fallback as a phone call.
-    medium = ""
-    if granted_badge_medium(profile):
-        medium = profile.connect_real_person_badge.medium
-    return {
-        "luxid": verification.luxid,
-        "voice": medium == "voice"
-        or (
-            profile.is_approved
-            and profile.verification_status == "verified"
-            and profile.verification_method == "coach_call"
-        ),
-        "video": medium == "video"
-        or (verification.luxid and has_valid_video_admission(profile.user)),
-        "met": verification.kind == "met",
-    }
+    return verification_checks(profile, verification)
 
 
 def public_badge_card(profile, verification, next_step):
@@ -275,12 +258,11 @@ def crush_id_hub(request):
     next_step = _next_step(user, profile, level)
     verification = profile.public_verification if profile else None
     checks = _verification_checks(profile, verification) if profile else None
+    from crush_lu.services.public_verification import verification_details
+
+    # The trust line already separates "met in person" (gold evidence) from
+    # Connect Week access granted by a legacy approval (views_crush_connect).
     unlock = connect_unlock_card(user, profile)
-    if unlock and unlock["trust_status"] and not checks["met"]:
-        # A legacy event approval can unlock Connect without evidence of
-        # attendance. Keep access intact and omit the in-person claim here.
-        if unlock["trust_status"]["kind"] in ("event", "double"):
-            unlock["trust_status"] = None
     membership = getattr(user, "crush_connect_membership", None)
     is_premium = bool(profile and profile.has_active_premium)
     method_labels = {
@@ -310,6 +292,9 @@ def crush_id_hub(request):
         "crush_profile": profile,
         "level": level,
         "checks": checks,
+        "check_details": (
+            verification_details(profile, verification) if profile else []
+        ),
         "next_step": next_step,
         "verification_method_label": method_label,
         "connect_onboarded": bool(membership and membership.is_onboarded),

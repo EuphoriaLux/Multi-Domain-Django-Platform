@@ -1,5 +1,5 @@
 {% extends 'crush_lu/base.html' %}
-{% load i18n crush_media %}
+{% load i18n crush_media verification_tags %}
 
 {% block title %}{% trans "Verification call" %} - Crush.lu{% endblock %}
 {% block mobile_page_title %}{% trans "Verification call" %}{% endblock %}
@@ -28,6 +28,10 @@
             {% endif %}
             <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="btn-crush-outline btn-sm no-underline">{% trans "Open profile" %}</a>
         </div>
+    </div>
+    <div class="mb-6">
+        {% verification_details_for profile as verification_rows %}
+        {% include "crush_lu/components/verification_overview.html" with details=verification_rows profile=profile %}
     </div>
 
     {% if can_invite %}{% include "crush_lu/partials/_coach_call_invite.html" %}{% endif %}
@@ -123,6 +127,7 @@
                             {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full aspect-square rounded-md object-cover' public_view=True %}
                             <span class="mt-1 block font-semibold text-gray-800 dark:text-gray-100">{{ candidate.first_name }}{% if candidate.crushprofile.age %}, {{ candidate.crushprofile.age }}{% endif %}</span>
                             <span class="block text-crush-purple">{% widthratio fit 1 100 %}%</span>
+                            {% if candidate.crushprofile.public_verification.kind == "met" %}<span class="mt-1 flex justify-center">{% include "crush_lu/components/coach_verified_badge.html" with profile=candidate.crushprofile variant="inline" %}</span>{% endif %}
                         </span>
                     </label>
                     {% endfor %}

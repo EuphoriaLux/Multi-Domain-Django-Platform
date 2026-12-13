@@ -64,7 +64,8 @@ class DashboardConnectStatusStripTests(TestCase):
             response, reverse("crush_lu:crush_connect_catalogue_status")
         )
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    # Beta phase (production today): the Week needs coach or video evidence.
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_luxid_not_opted_in_shows_join_cta(self):
         _link_luxid(self.user)
         response = self._get()
@@ -78,7 +79,8 @@ class DashboardConnectStatusStripTests(TestCase):
             response, reverse("crush_lu:crush_connect_catalogue_status")
         )
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    # Beta phase (production today): the Week needs coach or video evidence.
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_opted_in_shows_youre_in_strip(self):
         _link_luxid(self.user)
         CrushConnectMembership.objects.create(
@@ -186,7 +188,9 @@ class DashboardConnectStatusStripTests(TestCase):
         self.client.login(username="staff@example.com", password="testpass123")
         response = self._get()
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, self.JOIN_CTA)
+        # Staff bypass the Week gate (cycle_access_open), so the strip offers
+        # the Week the gate really opens for them, not the Mix.
+        self.assertContains(response, "Start my Connect Week")
 
     @override_settings(CRUSH_CONNECT_LAUNCHED=True)
     def test_premium_member_gets_no_strip(self):
@@ -207,7 +211,8 @@ class DashboardConnectStatusStripTests(TestCase):
         self.assertNotContains(response, self.JOIN_CTA)
         self.assertNotContains(response, self.IN_MIX)
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    # Beta phase (production today): the Week needs coach or video evidence.
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_strip_renders_in_german(self):
         """New strings must ship translated — staging showed English fallbacks
         for untranslated Connect strings on /de/ pages."""
@@ -219,7 +224,8 @@ class DashboardConnectStatusStripTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Du bist mit dabei")
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    # Beta phase (production today): the Week needs coach or video evidence.
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_products_footer_reflects_optin(self):
         _link_luxid(self.user)
 
@@ -320,7 +326,8 @@ class DashboardConnectStatusStripTests(TestCase):
         self.assertContains(response, self.CONNECT_WEEK)
         self.assertNotContains(response, self.IN_MIX)
 
-    @override_settings(CRUSH_CONNECT_LAUNCHED=True)
+    # Beta phase (production today): the Week needs coach or video evidence.
+    @override_settings(CRUSH_CONNECT_LAUNCHED=False, CRUSH_CONNECT_CANDIDATE_OPEN=True)
     def test_luxid_only_member_is_never_linked_to_the_connect_week(self):
         """The regression this tier exists to prevent: cycle_access_open is
         False without event verification, so offering a LuxID-only member the
@@ -400,3 +407,18 @@ class DashboardConnectStatusStripTests(TestCase):
         self.assertEqual(french.status_code, 200)
         self.assertContains(french, "Faites-vous vérifier pour rejoindre Crush Connect")
         self.assertNotContains(french, self.LUXID_BANNER)
+
+
+@override_settings(ROOT_URLCONF="azureproject.urls_crush", CRUSH_CONNECT_LAUNCHED=True)
+class DashboardStripFollowsTheWeekGateTests(TestCase):
+    """The strip reads cycle_access_open, never an attendance count."""
+
+    def test_launched_luxid_member_is_offered_the_week_the_gate_opens(self):
+        user = _make_member("launched@example.com")
+        _link_luxid(user)
+        self.client.login(username="launched@example.com", password="testpass123")
+        response = self.client.get(reverse("crush_lu:dashboard"), HTTP_HOST="crush.lu")
+        self.assertTrue(response.context["connect_week_open"])
+        self.assertFalse(response.context["met_in_person"])
+        self.assertContains(response, "Start my Connect Week")
+        self.assertNotContains(response, "highest trust level")

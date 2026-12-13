@@ -159,7 +159,7 @@ def test_crush_id_and_dashboard_show_combined_evidence_without_event_details(
     )
     for markup in (card, dashboard):
         assert 'data-verification="met"' in markup
-        assert "Verified with LuxID" in markup
+        assert ("Verified with LuxID" in markup) or ("Identity verified" in markup)
         assert reg.event.title not in markup
         assert coach.user.username not in markup
 

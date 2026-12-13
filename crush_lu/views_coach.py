@@ -3990,6 +3990,19 @@ def coach_event_checkin(request, event_id):
 
     # Pre-fetch coach assignments for all profiles in one query (avoids N+1)
     from django.urls import reverse as _reverse
+    from django.contrib.auth import get_user_model as _get_user_model
+
+    from crush_lu.services.public_verification import annotate_badges
+
+    # Gold-badge and LuxID evidence for every door row in one query.
+    _evidence = {
+        row.pk: row
+        for row in annotate_badges(
+            _get_user_model()
+            .objects.filter(pk__in=[r.user_id for r in door_rows])
+            .only("pk")
+        )
+    }
 
     for reg in door_rows:
         try:
@@ -4002,6 +4015,15 @@ def coach_event_checkin(request, event_id):
                 if profile.photo_1
                 else None
             )
+            # Trust facts kept apart from approval: approved remotely is not
+            # met in person. Same evidence as the public gold badge.
+            profile._badge_evidence = _evidence.get(reg.user_id)
+            if profile._badge_evidence is None:
+                del profile._badge_evidence
+            _verification = profile.public_verification
+            reg.met_in_person = _verification.kind == "met"
+            reg.has_luxid = _verification.luxid
+            reg.photo_verified = profile.is_photo_verified
             # The member's PERMANENT coach, not whoever last reviewed their
             # profile. This row is the surface where attendance grants that
             # coach (PR #698), so showing the reviewing coach here described a

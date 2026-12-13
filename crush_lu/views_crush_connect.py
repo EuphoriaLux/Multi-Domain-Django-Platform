@@ -171,8 +171,30 @@ def _connect_trust_status(profile):
         return None
 
     has_luxid = profile.has_luxid_connected
-    from crush_lu.services.connect_verification import has_valid_video_admission
+    from crush_lu.services.connect_verification import (
+        has_valid_video_admission,
+        human_verification_policy_applies,
+    )
 
+    # Physical evidence first: the gold badge outranks every remote check, and
+    # a member with both keeps the stronger label. "Met in person" needs the
+    # same coach-confirmed check-in as the public gold badge, never only the
+    # Connect Week event gate (which also admits legacy approvals).
+    met = profile.public_verification.kind == "met"
+    if met and has_luxid:
+        return {
+            "kind": "double",
+            "label": _("Verified with LuxID and met in person"),
+            "explanation": _(
+                "LuxID confirmed your identity online, and a Crush Coach met you at a Crush.lu event."
+            ),
+        }
+    if met:
+        return {
+            "kind": "event",
+            "label": _("Met in person at a Crush event"),
+            "explanation": _("A Crush Coach met you at a Crush.lu event."),
+        }
     if has_valid_video_admission(profile.user):
         return {
             "kind": "video_admission",
@@ -181,23 +203,17 @@ def _connect_trust_status(profile):
                 "Your human verification for Connect Week is complete. Your photo, Connect setup and participation requirements still apply."
             ),
         }
-    has_event_verification = profile.has_attended_event
-    if has_luxid and has_event_verification:
+    if profile.has_attended_event:
+        # Connect Week access from an earlier, coach-attested approval with no
+        # recorded check-in. Access is unchanged; only the claim is narrower.
         return {
-            "kind": "double",
-            "label": _("Double verification: LuxID + Crush event"),
+            "kind": "event_access",
+            "label": _("Connect Week unlocked"),
             "explanation": _(
-                "Your identity is confirmed digitally and through an in-person Crush event."
+                "Your earlier verification gives you access to Connect Week. Check in with a coach at your next Crush.lu event to earn the gold “Met in person” badge."
             ),
         }
-    if has_event_verification:
-        return {
-            "kind": "event",
-            "label": _("Verified at a Crush event"),
-            "explanation": _(
-                "A Crush coach confirmed your participation at an in-person event."
-            ),
-        }
+    video_route = human_verification_policy_applies(profile.user)
     if has_luxid:
         from crush_lu.services.real_person_check import (
             granted_badge_medium,
@@ -228,8 +244,14 @@ def _connect_trust_status(profile):
         return {
             "kind": "luxid",
             "label": _("Verified with LuxID"),
-            "explanation": _(
-                "LuxID confirms your identity. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+            "explanation": (
+                _(
+                    "LuxID confirms your identity. A coach check-in at a Crush event or a coach video verification unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+                )
+                if video_route
+                else _(
+                    "LuxID confirms your identity. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+                )
             ),
         }
     return None

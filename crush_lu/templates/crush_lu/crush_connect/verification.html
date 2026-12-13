@@ -15,8 +15,12 @@
       <li>{% trans "Digital: submit your profile, link LuxID, then complete a live video verification with a coach." %}</li>
       <li>{% trans "At an event: have your participation confirmed in person by a Crush coach." %}</li>
     </ol>
+    <p class="text-sm text-muted-fg mt-3">{% trans "A video verification is not an in-person meeting: only a coach check-in at an event earns the gold “Met in person” badge." %}</p>
     <p class="text-sm text-muted-fg mt-4">{% trans "Your first photo needs coach approval before discovery. You can complete your Connect preferences, questions and consent alongside verification. Premium is a separate service." %}</p>
-    <a href="{% url 'crush_lu:event_list' %}" class="btn-crush-outline mt-3">{% trans "Browse upcoming events" %}</a>
+    <div class="flex flex-wrap gap-2 mt-3">
+      {% if funnel.method == 'video' %}<a href="{% url 'crush_lu:event_list' %}" class="btn-crush-outline">{% trans "Earn the gold badge at an event" %}</a>{% elif not funnel.method %}<a href="{% url 'crush_lu:event_list' %}" class="btn-crush-outline">{% trans "Browse upcoming events" %}</a>{% endif %}
+      <a href="{% url 'crush_lu:crush_id' %}#crush-id-checks" class="btn-link text-sm">{% trans "My verification details" %}</a>
+    </div>
   </section>
   {% endif %}
 </div>

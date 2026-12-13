@@ -695,7 +695,7 @@ class ConnectReadinessNumbersTests(_CrushHostTestCase):
         self.assertContains(response, 'data-trust-status="event"')
         self.assertContains(
             response,
-            "A Crush coach confirmed your participation at an in-person event.",
+            "A Crush Coach met you at a Crush.lu event.",
         )
         self.assertNotContains(response, "three daily suggestions")
         self.assertNotContains(response, "up to two new profiles a day")

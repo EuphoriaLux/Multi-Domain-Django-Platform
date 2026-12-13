@@ -195,7 +195,7 @@
                         <div class="px-6 py-7 text-center">
                             <h2 class="text-xl font-bold mb-2">{% trans "Verify instantly with LuxID" %}</h2>
                             <p class="text-indigo-100 mb-6 text-sm leading-relaxed">
-                                {% trans "Connect your LuxID account and get approved in seconds — no screening call, no waiting." %}
+                                {% trans "Connect your LuxID account and get approved in seconds, without waiting." %}
                             </p>
                             {% trans "Connect LuxID & get verified" as luxid_label %}
                             {% include "crush_lu/includes/luxid_connect_button.html" with url=luxid_connect_url label=luxid_label icon="shield" btn_class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm" %}
@@ -665,7 +665,7 @@
                     <h1 class="mt-4 mb-3 text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{% trans "Profile Approved!" %}</h1>
                     <p class="text-base text-green-600 dark:text-green-300 mb-6 font-medium">
                         {% if has_luxid_account %}
-                            {% trans "Your identity was verified via LuxID — no screening call needed." %}
+                            {% trans "Your identity was verified with LuxID." %}
                         {% else %}
                             {% trans "Congratulations! Your profile has been approved by our coaches." %}
                         {% endif %}

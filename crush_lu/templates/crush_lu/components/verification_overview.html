@@ -1,0 +1,43 @@
+{% load i18n %}
+{% comment %}
+Coach-facing compact verification overview: one line per check, completed vs
+missing, with date, verifying coach and method where recorded, plus the
+current main photo status. Coaches only: it names coaches and dates.
+Expects: details (services.public_verification.verification_details), profile.
+{% endcomment %}
+{% if details %}
+<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-700 dark:bg-gray-900/40" data-verification-overview>
+    <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{% trans "Verification overview" %}</p>
+    <ul class="m-0 list-none space-y-1.5 p-0">
+        {% for row in details %}
+        <li class="flex items-start gap-2 {% if row.key == 'met' and row.complete %}rounded-lg bg-amber-50 px-2 py-1 ring-1 ring-amber-300 dark:bg-amber-950/40 dark:ring-amber-600{% endif %}" data-overview-check="{{ row.key }}" data-complete="{{ row.complete|yesno:'true,false' }}">
+            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center {% if row.complete %}{% if row.key == 'met' %}text-amber-700 dark:text-amber-300{% else %}text-emerald-600 dark:text-emerald-400{% endif %}{% else %}text-gray-400 dark:text-gray-500{% endif %}" aria-hidden="true">
+                {% if row.complete and row.key == 'met' %}<span class="text-base leading-none">🏅</span>
+                {% elif row.complete %}{% include "shared/icons/check-circle.html" with class="h-4 w-4" %}
+                {% else %}<span class="block h-3.5 w-3.5 rounded-full border-2 border-current"></span>{% endif %}
+            </span>
+            <span class="min-w-0 flex-1">
+                <span class="{% if row.complete %}font-semibold text-gray-900 dark:text-white{% else %}text-gray-500 dark:text-gray-400{% endif %}">{{ row.label }}</span>
+                <span class="sr-only">: {% if row.complete %}{% trans "Completed" context "Crush ID check" %}{% else %}{% trans "Not completed" context "Crush ID check" %}{% endif %}</span>
+                {% if row.complete %}
+                <span class="block text-xs text-gray-600 dark:text-gray-300">
+                    {% if row.detail %}{{ row.detail }}{% endif %}{% if row.date %}{% if row.detail %} · {% endif %}{{ row.date|date:"SHORT_DATE_FORMAT" }}{% endif %}{% if row.coach %} · {% blocktrans with coach=row.coach %}by {{ coach }}{% endblocktrans %}{% endif %}{% if row.event %} · {{ row.event.title }}{% endif %}
+                </span>
+                {% endif %}
+            </span>
+        </li>
+        {% endfor %}
+        {% if profile %}
+        <li class="flex items-start gap-2 border-t border-gray-200 pt-1.5 dark:border-gray-700" data-overview-check="photo" data-complete="{{ profile.is_photo_verified|yesno:'true,false' }}">
+            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center {% if profile.is_photo_verified %}text-emerald-600 dark:text-emerald-400{% else %}text-gray-400 dark:text-gray-500{% endif %}" aria-hidden="true">
+                {% if profile.is_photo_verified %}{% include "shared/icons/check-circle.html" with class="h-4 w-4" %}{% else %}<span class="block h-3.5 w-3.5 rounded-full border-2 border-current"></span>{% endif %}
+            </span>
+            <span class="min-w-0 flex-1 text-xs text-gray-600 dark:text-gray-300">
+                {% if profile.is_photo_verified %}{% trans "Current main photo checked in person" %}{% else %}{% trans "Current main photo not checked in person" %}{% endif %}
+                · {% trans "Photo review" %}: {{ profile.get_photo_review_status_display }}
+            </span>
+        </li>
+        {% endif %}
+    </ul>
+</div>
+{% endif %}

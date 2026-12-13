@@ -1292,6 +1292,19 @@ document.addEventListener("alpine:init", function () {
                     pill.parentNode.replaceChild(this._buildVerifyPill(row), pill);
                 }
 
+                // Trust pills (met in person, LuxID, photo checked). Only
+                // coach-authenticated payloads carry them; a broadcast from an
+                // attendee's own QR scan leaves the existing pills as they are.
+                if (nameLine && Object.prototype.hasOwnProperty.call(row, "met_in_person")) {
+                    var oldTrust = nameLine.querySelector("[data-trust-pills]");
+                    var newTrust = this._buildTrustPills(row);
+                    if (oldTrust) {
+                        oldTrust.replaceWith(newTrust);
+                    } else {
+                        nameLine.appendChild(newTrust);
+                    }
+                }
+
                 // Coach line and arrival time are dropped and re-added in
                 // order, so every path lands on the same DOM whatever the
                 // server-rendered starting point (#710 findings 7 and 9): a
@@ -1348,16 +1361,54 @@ document.addEventListener("alpine:init", function () {
                         "inline-flex items-center gap-0.5 rounded-full bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-400";
                     icon =
                         '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>';
-                    label = i18n.verified || "Verified";
+                    label = i18n.verified || "Profile approved";
                 } else {
                     span.className =
                         "inline-flex items-center gap-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400";
                     icon =
                         '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>';
-                    label = i18n.unverifiedPill || "Unverified";
+                    label = i18n.unverifiedPill || "Not approved yet";
                 }
                 span.innerHTML = icon + this._esc(label);
                 return span;
+            },
+
+            _buildTrustPills: function (row) {
+                var i18n = window._checkinI18n || {};
+                var wrap = document.createElement("span");
+                wrap.setAttribute("data-trust-pills", "");
+                wrap.className = "inline-flex flex-wrap items-center gap-1";
+                var add = function (key, cls, text, title) {
+                    var pill = document.createElement("span");
+                    pill.setAttribute("data-trust-pill", key);
+                    pill.className = "whitespace-nowrap " + cls;
+                    pill.textContent = text;
+                    if (title) pill.title = title;
+                    wrap.appendChild(pill);
+                };
+                if (row.met_in_person) {
+                    add(
+                        "met",
+                        "inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-400/60 dark:bg-amber-900/40 dark:text-amber-100",
+                        "\uD83C\uDFC5 " + (i18n.metInPerson || "Met in person"),
+                        i18n.metInPersonTip || "",
+                    );
+                }
+                if (row.luxid) {
+                    add(
+                        "luxid",
+                        "inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200",
+                        i18n.luxidPill || "LuxID",
+                    );
+                }
+                if (row.photo_verified) {
+                    add(
+                        "photo",
+                        "inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+                        i18n.photoChecked || "Photo checked",
+                    );
+                }
+                return wrap;
             },
 
             _buildCoachLine: function (row, attended) {
@@ -1545,6 +1596,9 @@ document.addEventListener("alpine:init", function () {
                     nameLine.appendChild(age);
                 }
                 nameLine.appendChild(this._buildVerifyPill(row));
+                if (row.has_profile) {
+                    nameLine.appendChild(this._buildTrustPills(row));
+                }
                 meta.appendChild(nameLine);
                 left.appendChild(meta);
                 el.appendChild(left);

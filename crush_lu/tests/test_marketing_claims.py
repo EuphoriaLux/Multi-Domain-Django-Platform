@@ -100,7 +100,7 @@ class MarketingClaimsTests(TestCase):
         html = self._get("/en/how-it-works/")
         self.assert_no_stale_claims(html, "/en/how-it-works/")
         self.assertNotIn(">100%<", html)
-        self.assertIn("Verified with LuxID or in person", html)
+        self.assertIn("Verified with LuxID or by a coach", html)
         self.assertIn(PHOTO_CLAIM, html)
         self.assertIn("No public search or profile browsing", html)
         self.assertIn("Contact details are only shared when you both agree", html)
@@ -133,7 +133,7 @@ class MarketingClaimsTests(TestCase):
 
     def test_rewritten_claims_are_translated(self):
         de = self._get("/de/how-it-works/")
-        self.assertIn("Verifiziert per LuxID oder persönlich", de)
+        self.assertIn("Mit LuxID oder von einem Coach verifiziert", de)
         self.assertIn(
             "Deine Fotos sind nie öffentlich und werden nie Suchmaschinen "
             "gezeigt – um sie zu sehen, braucht man ein Crush.lu-Konto, und Crush "

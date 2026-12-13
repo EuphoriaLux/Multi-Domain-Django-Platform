@@ -1,5 +1,5 @@
 {% extends 'crush_lu/base.html' %}
-{% load i18n crush_media %}
+{% load i18n crush_media verification_tags %}
 
 {% block title %}{% trans "Curate a match — Crush Connect" %}{% endblock %}
 
@@ -11,7 +11,7 @@
             {% blocktrans with name=member.first_name|default:member.username %}Curate a match for {{ name }}{% endblocktrans %}
         </h1>
         <p class="text-gray-600 dark:text-gray-300">
-            {% trans "Their eligible pool (mutual preferences, identity-verified, opted in). Choose one person personally and add your note." %}
+            {% trans "Their eligible pool (mutual preferences, identity-verified, opted in). Choose one person personally and add your note." %} {% trans "Badges show how each person was verified; the gold “Met in person” badge means a coach met them at a Crush.lu event." %}
         </p>
     </header>
 
@@ -42,6 +42,7 @@
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-0">{{ candidate.get_full_name|default:candidate.username }}</h3>
                     <span class="text-sm text-gray-500">{{ candidate.crushprofile.age }}</span>
                 </header>
+                {% include "crush_lu/components/verification_badges.html" with profile=candidate.crushprofile %}
                 {# Relationship goal + lifestyle signals #}
                 {% with mem=candidate.crush_connect_membership %}
                 {% if mem.relationship_goal %}

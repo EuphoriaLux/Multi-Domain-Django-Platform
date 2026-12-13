@@ -1,0 +1,30 @@
+{% load i18n verification_tags %}
+{% comment %}
+Compact private verification badges: the gold badge first, then LuxID, coach
+call and video. Only for the member themselves or a coach; other members see
+the single public badge (coach_verified_badge.html).
+Expects: profile. Optional: checks (from verification_checks), css_class.
+{% endcomment %}
+{% if not checks %}{% verification_checks_for profile as checks %}{% endif %}
+{% if checks %}
+<span class="inline-flex flex-wrap items-center gap-1.5 {{ css_class }}" data-verification-badges>
+    {% if checks.met %}
+    {% include "crush_lu/components/coach_verified_badge.html" with profile=profile variant="inline" %}
+    {% endif %}
+    {% if checks.luxid %}
+    <span data-verification-badge="luxid" title="{% trans 'This member verified their identity with LuxID.' %}" class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-sky-900 ring-1 ring-sky-200 dark:bg-sky-950 dark:text-sky-100 dark:ring-sky-800">
+        {% include "shared/icons/shield-check.html" with class="w-3.5 h-3.5 shrink-0" %}{% trans "Identity verified" %}
+    </span>
+    {% endif %}
+    {% if checks.voice %}
+    <span data-verification-badge="voice" title="{% trans 'A Crush coach spoke with this member on a call' %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-800/60">
+        {% include "shared/icons/phone.html" with class="w-3.5 h-3.5 shrink-0" %}{% trans "Coach verified" context "profile call badge" %}
+    </span>
+    {% endif %}
+    {% if checks.video %}
+    <span data-verification-badge="video" title="{% trans 'A Crush coach compared this member with their photo on a live video call' %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-800/60">
+        {% include "shared/icons/video-camera.html" with class="w-3.5 h-3.5 shrink-0" %}{% trans "Video verified" %}
+    </span>
+    {% endif %}
+</span>
+{% endif %}
