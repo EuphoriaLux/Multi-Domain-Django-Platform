@@ -28,11 +28,11 @@
     "htmx.org": "^2.0.11"
   },
   "devDependencies": {
-    "@playwright/mcp": "^0.0.86",
+    "@playwright/mcp": "^0.0.87",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/forms": "^0.5.7",
     "@tailwindcss/typography": "^0.5.20",
-    "@upstash/context7-mcp": "^4.9.3",
+    "@upstash/context7-mcp": "^4.9.9",
     "axe-core": "^4.14.1",
     "esbuild": "0.28.2",
     "prettier": "^3.10.2",
