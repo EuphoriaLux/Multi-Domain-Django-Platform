@@ -624,11 +624,11 @@ def test_campaign_end_date_uses_the_locale_day_month_format(old_room, lang, expe
     profile = old_room["anna"].crushprofile
     profile.preferred_language = lang
     profile.save(update_fields=["preferred_language"])
-    end = timezone.make_aware(datetime(2026, 12, 13, 23, 59))
-    # The start is pinned too: _campaign() defaults it to "an hour ago", so
-    # from 14 Dec 2026 the fixed end date fell before the start and the
-    # ends-after-start constraint rejected the row.
-    campaign = _campaign(starts_at=end - timedelta(days=12), ends_at=end)
+    # Next year's 13 December: a fixed 2026 date fell behind the campaign's
+    # start (now - 1 h) on 14 December 2026 and broke the ends-after-start
+    # constraint. The email shows only the day and the month.
+    end = timezone.make_aware(datetime(timezone.now().year + 1, 12, 13, 23, 59))
+    campaign = _campaign(ends_at=end)
     assert dispatcher.send_campaign_email(old_room["anna"], campaign, "start")
     html = mail.outbox[-1].alternatives[0][0]
     # FR month names are capitalised by the site catalog ("Décembre").
