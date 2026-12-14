@@ -630,13 +630,20 @@ def guest_menu(request):
     categories = guest.venue.menu_categories.filter(is_visible=True).prefetch_related(
         "items"
     )
+    # One section per group that has something to order. Built here so the
+    # quick links, the photo headers and the lists all walk the same data.
+    sections = []
+    for category in categories:
+        items = [item for item in category.items.all() if item.is_available]
+        if items:
+            sections.append({"category": category, "items": items})
     cart = request.session.get(CART_SESSION_KEY, {})
     return render(
         request,
         "atmos/menu.html",
         {
             "guest": guest,
-            "categories": categories,
+            "sections": sections,
             "cart_count": sum(cart.values()),
             "tablet": _is_tablet(request, guest),
         },

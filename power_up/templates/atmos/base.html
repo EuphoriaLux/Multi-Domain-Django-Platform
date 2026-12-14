@@ -896,6 +896,125 @@
   .venues tr:last-child td { border-bottom: none; }
   .venues .btn { width: auto; min-height: 44px; padding: 0.5rem 1rem; font-size: 0.9rem; }
 
+  /* ------------------------------------------------- menu groups, photos */
+
+  /* The card is grouped: one section per category, each under a photo
+     header. The photos are the room's only colour, so they sit behind a
+     dark wash and never carry text on their bright side. */
+  .catnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    margin: 1.1rem calc(var(--gutter) * -1) 0;
+    padding: 0.6rem var(--gutter);
+    background: linear-gradient(to bottom, var(--ink) 78%, rgba(10, 9, 8, 0));
+    scrollbar-width: none;
+  }
+  .catnav::-webkit-scrollbar { display: none; }
+  .catnav a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0.3rem 0.95rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: var(--ink-raised);
+    color: var(--bone);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .catnav a:active { background: var(--lamp-soft); border-color: var(--lamp-line); color: var(--lamp); }
+
+  /* Anchor jumps land below the sticky quick links, not under them. */
+  .cat { margin-top: 1.5rem; scroll-margin-top: 4.25rem; }
+  .cat .row { scroll-margin-top: 5rem; }
+
+  .cat-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.15rem;
+    min-height: 104px;
+    padding: 0.9rem var(--gutter);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    background-color: var(--velvet);
+    background-size: cover;
+    background-position: center;
+  }
+  .cat-head h2 { font-size: 1.45rem; }
+  .cat-head .stub { color: var(--bone-shade); }
+
+  .cat-items {
+    background: var(--ink-raised);
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    padding: 0.25rem var(--gutter);
+  }
+  .cat-items .row { align-items: center; }
+  .cat-items .row-price { margin-top: 0.3rem; color: var(--lamp); padding-top: 0; }
+
+  .row-thumb {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--r-md);
+    object-fit: cover;
+    background: var(--velvet);
+  }
+
+  /* On the tablet the list becomes a two-column grid of cards. */
+  body.tablet .cat-head { min-height: 148px; }
+  body.tablet .cat-head h2 { font-size: 1.9rem; }
+  body.tablet .cat-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+  body.tablet .cat-items .row {
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 0.8rem 0.9rem;
+    background: var(--ink);
+  }
+  body.tablet .row-thumb { width: 84px; height: 84px; }
+
+  /* Start screen photo: fixed behind the whole page, washed to ink so the
+     one bone button stays the brightest thing on the table. */
+  .hero-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--ink);
+    background-size: cover;
+    background-position: center;
+  }
+  .hero-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90% 70% at 50% 50%, rgba(10, 9, 8, 0.72) 0%, rgba(10, 9, 8, 0.93) 100%);
+  }
+
+  .story-head {
+    border: 1px solid var(--velvet-line);
+    border-radius: var(--r-lg);
+    padding: 4.5rem var(--gutter) 1.2rem;
+    background-color: var(--velvet);
+    background-size: cover;
+    background-position: center;
+  }
+  .story-head h1 { margin-top: 0.3rem; }
+  .story-head .lede { color: var(--bone-shade); margin-top: 0.4rem; }
+
   /* ------------------------------------------------------------- tablet */
 
   /* The table's own tablet (the Restophone kiosk device, landscape, at

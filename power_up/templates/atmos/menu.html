@@ -1,4 +1,5 @@
 {% extends "atmos/base.html" %}
+{% load static %}
 {% block title %}Menu{% endblock %}
 {% block venue_name %}{{ guest.venue.name }}{% endblock %}
 {% block nav_menu %}on{% endblock %}
@@ -9,22 +10,35 @@
 <h1>{{ guest.venue.name }}</h1>
 <p class="lede" style="margin-top: 0.3rem;">{% if tablet %}Order as often as you like. Every round goes on the table's tab.{% else %}Order as often as you like. Pay your server when the tray lands.{% endif %}</p>
 
-{% for category in categories %}
-  <div class="rule"><span class="eyebrow">{{ category.name }}</span></div>
-  <div class="panel panel-flush">
-    {% for item in category.items.all %}
-      {% if item.is_available %}
+{% comment %}Quick links to each group. Plain anchors, so they work without
+JavaScript; the bar stays in reach while the guest scrolls.{% endcomment %}
+{% if sections|length > 1 %}
+<nav class="catnav" aria-label="Menu sections">
+  {% for section in sections %}<a href="#cat-{{ section.category.id }}">{{ section.category.name }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+{% for section in sections %}
+  {% with category=section.category %}
+  <section class="cat" id="cat-{{ category.id }}">
+    <div class="cat-head" style="background-image: linear-gradient(90deg, rgba(10,9,8,0.92) 0%, rgba(10,9,8,0.55) 55%, rgba(10,9,8,0.15) 100%), url('{% static category.photo_static_path %}');">
+      <h2>{{ category.name }}</h2>
+      <span class="stub">{{ section.items|length }} on the card</span>
+    </div>
+    <div class="cat-items">
+      {% for item in section.items %}
       {% comment %}id + :target give one-tap "added" feedback with no JavaScript —
       cart_add redirects back to this anchor (see views.cart_add).{% endcomment %}
       <div class="row" id="item-{{ item.id }}">
+        {% if item.image %}<img class="row-thumb" src="{{ item.image.url }}" alt="" loading="lazy">{% endif %}
         <div class="row-main">
           <div class="row-name">
             {{ item.name }}{% if item.contains_alcohol %}<span class="alc">18+</span>{% endif %}
           </div>
           {% if item.description %}<div class="row-desc">{{ item.description }}</div>{% endif %}
           {% if item.allergens %}<div class="allergen"><svg class="ico" aria-hidden="true"><use href="#ic-alert"/></svg>Contains {{ item.allergens }}</div>{% endif %}
+          <div class="row-price">{{ guest.venue.currency_symbol }}{{ item.price }}</div>
         </div>
-        <div class="row-price">{{ guest.venue.currency_symbol }}{{ item.price }}</div>
         <form method="post" action="{% url 'atmos:cart_add' %}">
           {% csrf_token %}
           <input type="hidden" name="item_id" value="{{ item.id }}">
@@ -34,9 +48,10 @@
           </button>
         </form>
       </div>
-      {% endif %}
-    {% endfor %}
-  </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endwith %}
 {% empty %}
   <div class="panel empty" style="margin-top: 1.5rem;">
     <h2>The menu is being changed</h2>

@@ -123,8 +123,12 @@ class Command(BaseCommand):
             if table_created:
                 self.stdout.write(f"  + table {label} (qr_token={table.qr_token})")
 
-        for cat_name, items in MENU.items():
-            category, _ = MenuCategory.objects.get_or_create(venue=venue, name=cat_name)
+        for position, (cat_name, items) in enumerate(MENU.items()):
+            # sort_order follows the card's own order (cocktails first), set
+            # only on creation so staff edits in admin survive a re-seed.
+            category, _ = MenuCategory.objects.get_or_create(
+                venue=venue, name=cat_name, defaults={"sort_order": position}
+            )
             for name, price, description, contains_alcohol in items:
                 MenuItem.objects.get_or_create(
                     category=category,

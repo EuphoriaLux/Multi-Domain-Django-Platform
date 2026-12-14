@@ -173,9 +173,44 @@ class MenuCategory(models.Model):
     venue = models.ForeignKey(
         Venue, related_name="menu_categories", on_delete=models.CASCADE
     )
+    # The stock photos that ship with the app (power_up/static/atmos/stock/).
+    # A fixed list on purpose: production serves static files through a
+    # manifest, where a path to a file that does not exist fails the whole
+    # page, so the menu may only ever point at files that are really there.
+    PHOTO_CHOICES = [
+        ("cocktails", "Cocktails"),
+        ("beer_wine", "Beer and wine"),
+        ("soft", "Soft drinks and alcohol-free"),
+        ("coffee", "Coffee and tea"),
+        ("snacks", "Snacks and food"),
+        ("bar", "The bar (general)"),
+    ]
+    # Lower-case words in a category name that pick its photo when staff
+    # left the field on "choose for me". First match wins.
+    _PHOTO_KEYWORDS = [
+        (
+            "soft",
+            ("soft", "0%", "alcohol-free", "sans alcool", "juice", "jus", "water"),
+        ),
+        ("coffee", ("coffee", "café", "cafe", "tea", "thé", "kaffee", "hot")),
+        ("cocktails", ("cocktail", "spirit", "long drink", "shot", "gin", "rum")),
+        (
+            "beer_wine",
+            ("beer", "bière", "biere", "bier", "wine", "vin", "wein", "crémant"),
+        ),
+        ("snacks", ("snack", "food", "bite", "plate", "planche", "tapas", "essen")),
+    ]
+
     name = models.CharField(max_length=120)
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_visible = models.BooleanField(default=True)
+    photo = models.CharField(
+        max_length=12,
+        choices=PHOTO_CHOICES,
+        blank=True,
+        default="",
+        help_text="Photo shown above this group on the menu. Empty: chosen from the name.",
+    )
 
     class Meta:
         ordering = ["sort_order", "name"]
@@ -183,6 +218,21 @@ class MenuCategory(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def photo_key(self) -> str:
+        if self.photo:
+            return self.photo
+        name = self.name.lower()
+        for key, words in self._PHOTO_KEYWORDS:
+            if any(word in name for word in words):
+                return key
+        return "bar"
+
+    @property
+    def photo_static_path(self) -> str:
+        """Path for the static tag. Always one of the shipped files."""
+        return f"atmos/stock/cat-{self.photo_key.replace('_', '-')}.jpg"
 
 
 class MenuItem(models.Model):

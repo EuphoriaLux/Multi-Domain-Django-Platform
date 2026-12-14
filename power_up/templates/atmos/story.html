@@ -1,4 +1,5 @@
 {% extends "atmos/base.html" %}
+{% load static %}
 {% block title %}Bar Story{% endblock %}
 {% block venue_name %}{{ guest.venue.name }}{% endblock %}
 {% block nav_story %}on{% endblock %}
@@ -7,11 +8,14 @@
 {% block content %}
 {% include "atmos/_ident.html" %}
 
-<h1>Bar Story</h1>
-<p class="lede" style="margin-top: 0.3rem;">
-  One story for the whole room tonight. Every table is a crew, and every round, whatever is in the glass, adds a chapter.
-  Your crew is <strong style="color: var(--lamp);">{{ guest.alias }}</strong>.
-</p>
+<div class="story-head" style="background-image: linear-gradient(180deg, rgba(10,9,8,0.35) 0%, rgba(10,9,8,0.92) 100%), url('{% static 'atmos/stock/story.jpg' %}');">
+  <div class="eyebrow">Tonight at {{ guest.venue.name }}</div>
+  <h1>Bar Story</h1>
+  <p class="lede">
+    One story for the whole room tonight. Every table is a crew, and every round, whatever is in the glass, adds a chapter.
+    Your crew is <strong style="color: var(--lamp);">{{ guest.alias }}</strong>.
+  </p>
+</div>
 
 {% if mission %}
 <div class="mission" style="margin-top: 1.25rem;">

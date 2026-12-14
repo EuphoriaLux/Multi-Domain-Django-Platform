@@ -271,3 +271,34 @@ def test_rotating_the_tablet_token_cuts_the_old_tablet_off(client, bar):
     assert b"Scan the code" in client.get("/atmos/tab/").content
     client.post("/atmos/tab/pay/", {"method": "card"})
     assert Tab.objects.get().status == "open"
+
+
+def test_menu_is_grouped_with_a_shipped_photo_per_group(client, bar):
+    """Every group points at a photo file that really ships with the app:
+    production serves static files through a manifest, where one missing
+    file fails the whole menu page."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    venue, table, *_ = bar
+    empty = MenuCategory.objects.create(venue=venue, name="Kitchen (closed)")
+    wine = MenuCategory.objects.create(venue=venue, name="Vins & Crémants")
+    MenuItem.objects.create(category=wine, name="Riesling", price=Decimal("6.00"))
+    _start(client, table)
+
+    page = client.get("/atmos/menu/")
+    names = [section["category"].name for section in page.context["sections"]]
+    assert names == ["Drinks", "Vins & Crémants"]  # nothing to order, no group
+    assert empty.name.encode() not in page.content
+    assert f'href="#cat-{wine.id}"'.encode() in page.content
+    assert b"cat-beer-wine.jpg" in page.content  # picked from the name
+
+    stock = Path(settings.BASE_DIR) / "power_up" / "static" / "atmos" / "stock"
+    keys = [key for key, _label in MenuCategory.PHOTO_CHOICES]
+    for key in keys:
+        category = MenuCategory(name="x", photo=key)
+        assert (stock / Path(category.photo_static_path).name).is_file(), key
+    assert MenuCategory(name="Something else").photo_key == "bar"
+    for name in ("hero-bar.jpg", "story.jpg"):
+        assert (stock / name).is_file()

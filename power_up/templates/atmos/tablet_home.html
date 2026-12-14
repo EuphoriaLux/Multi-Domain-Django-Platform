@@ -1,10 +1,12 @@
 {% extends "atmos/base.html" %}
+{% load static %}
 {% block title %}Table {{ table.label }}{% endblock %}
 {% block venue_name %}{{ table.venue.name }}{% endblock %}
 {% comment %}The start screen is also what the tablet falls back to between
 parties, so it re-checks every minute whether the bar opened or closed.{% endcomment %}
 {% block refresh %}<meta http-equiv="refresh" content="60">{% endblock %}
 {% block content %}
+<div class="hero-bg" style="background-image: url('{% static 'atmos/stock/hero-bar.jpg' %}');"></div>
 <div class="idle">
   <div class="stub">{{ table.venue.name|upper }} &nbsp;·&nbsp; TABLE {{ table.label }}</div>
   <h1>Order from your table</h1>

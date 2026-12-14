@@ -39,7 +39,7 @@ class TableInline(admin.TabularInline):
 class MenuCategoryInline(admin.TabularInline):
     model = MenuCategory
     extra = 1
-    fields = ("name", "sort_order", "is_visible")
+    fields = ("name", "photo", "sort_order", "is_visible")
 
 
 class TableAdmin(admin.ModelAdmin):
@@ -125,7 +125,7 @@ class MenuItemInline(admin.TabularInline):
 
 
 class MenuCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "venue", "sort_order", "is_visible")
+    list_display = ("name", "venue", "photo", "sort_order", "is_visible")
     list_filter = ("venue",)
     inlines = [MenuItemInline]
 
