@@ -71,6 +71,13 @@ class Venue(models.Model):
     # same venue-row lock _create_order_atomic already holds, can't go
     # backwards regardless of what gets deleted afterward.
     next_order_number = models.PositiveIntegerField(default=1)
+    bar_story_enabled = models.BooleanField(
+        default=True,
+        help_text=(
+            "Show the Bar Story section (tonight's shared story, one chapter "
+            "per round) next to the order system."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -94,6 +101,14 @@ class Table(models.Model):
     venue = models.ForeignKey(Venue, related_name="tables", on_delete=models.CASCADE)
     label = models.CharField(max_length=32)
     qr_token = models.CharField(max_length=22, unique=True, db_index=True)
+    # The table's own tablet (the Restophone kiosk device) opens
+    # /atmos/tablet/<tablet_token>/. Deliberately a second secret, not the
+    # qr_token: the QR is printed on a sticker anyone at the table can
+    # photograph, while the tablet can open the whole table's tab and settle
+    # it. Null only for rows that predate the field until their first save.
+    tablet_token = models.CharField(
+        max_length=22, unique=True, null=True, blank=True, editable=False
+    )
     seats = models.PositiveSmallIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
@@ -145,6 +160,11 @@ class Table(models.Model):
             # never the PK, so a leaked sticker can be rotated independently
             # of order history.
             self.qr_token = secrets.token_urlsafe(16)
+        if not self.tablet_token:
+            self.tablet_token = secrets.token_urlsafe(16)
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = [*update_fields, "tablet_token"]
         super().save(*args, **kwargs)
 
 
@@ -223,6 +243,14 @@ class Tab(models.Model):
 
     def __str__(self) -> str:
         return f"Tab for {self.table} ({self.status})"
+
+    @property
+    def amount_due(self) -> Decimal:
+        """Everything ordered on this tab that the bar did not cancel."""
+        total = self.orders.exclude(status="cancelled").aggregate(
+            total=models.Sum("total_amount")
+        )["total"]
+        return (total or Decimal("0.00")).quantize(Decimal("0.01"))
 
     def clean(self):
         super().clean()
@@ -559,3 +587,43 @@ class OrderItem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.quantity}x {self.name_snapshot}"
+
+
+class Settlement(models.Model):
+    """How a tab was paid, recorded when the table's tablet closes it.
+
+    Demonstration only for now: no payment provider is called and no money
+    moves. `is_demo` is stored on every row so that once a real provider is
+    wired in, the demonstration rows can never be mistaken for takings.
+    """
+
+    METHOD_CHOICES = [
+        ("card", "Card on the tablet"),
+        ("counter", "At the counter"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tab = models.OneToOneField(Tab, related_name="settlement", on_delete=models.CASCADE)
+    venue = models.ForeignKey(
+        Venue, related_name="settlements", on_delete=models.CASCADE
+    )
+    method = models.CharField(max_length=8, choices=METHOD_CHOICES)
+    amount = models.DecimalField(max_digits=9, decimal_places=2)
+    currency = models.CharField(max_length=3, default="EUR")
+    is_demo = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        demo = " (demo)" if self.is_demo else ""
+        return f"{self.tab.table} — {self.amount} {self.currency}{demo}"
+
+    def save(self, *args, **kwargs):
+        self.venue_id = self.tab.venue_id
+        super().save(*args, **kwargs)
+
+    @property
+    def currency_symbol(self) -> str:
+        return currency_symbol(self.currency)

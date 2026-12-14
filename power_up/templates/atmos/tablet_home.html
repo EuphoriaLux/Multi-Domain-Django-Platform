@@ -1,0 +1,26 @@
+{% extends "atmos/base.html" %}
+{% block title %}Table {{ table.label }}{% endblock %}
+{% block venue_name %}{{ table.venue.name }}{% endblock %}
+{% comment %}The start screen is also what the tablet falls back to between
+parties, so it re-checks every minute whether the bar opened or closed.{% endcomment %}
+{% block refresh %}<meta http-equiv="refresh" content="60">{% endblock %}
+{% block content %}
+<div class="idle">
+  <div class="stub">{{ table.venue.name|upper }} &nbsp;·&nbsp; TABLE {{ table.label }}</div>
+  <h1>Order from your table</h1>
+  <p class="lede">Pick your drinks here. They go straight to the bar and come to table {{ table.label }}.</p>
+  <form method="post" action="{% url 'atmos:tablet_start' table.tablet_token %}">
+    {% csrf_token %}
+    <button class="btn" type="submit">
+      Start ordering
+      <svg class="ico" aria-hidden="true"><use href="#ic-arrow"/></svg>
+    </button>
+  </form>
+  {% if table.venue.bar_story_enabled %}
+  <p class="fine">
+    {% if chapter_count %}Tonight's Bar Story is {{ chapter_count }} chapter{{ chapter_count|pluralize }} in. Your table joins it with the first round.
+    {% else %}Tonight's Bar Story has not started yet. The first round writes chapter one.{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

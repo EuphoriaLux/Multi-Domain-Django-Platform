@@ -91,8 +91,10 @@
 </div>
 
 <div class="notice" style="margin: 1.1rem 0 1.25rem;">
-  <strong>Pay at the table.</strong>
-  Your round goes straight to the bar screen and the team starts mixing. Settle with your server when it arrives, or at the counter before you leave.
+  {% if tablet %}<strong>It goes on the table's tab.</strong>
+  Your round goes straight to the bar screen and the team starts mixing. Close the tab under "Our tab" when you are done.
+  {% else %}<strong>Pay at the table.</strong>
+  Your round goes straight to the bar screen and the team starts mixing. Settle with your server when it arrives, or at the counter before you leave.{% endif %}
 </div>
 
 <form method="post" action="{% url 'atmos:order_place' %}">

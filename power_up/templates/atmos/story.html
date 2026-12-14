@@ -1,0 +1,53 @@
+{% extends "atmos/base.html" %}
+{% block title %}Bar Story{% endblock %}
+{% block venue_name %}{{ guest.venue.name }}{% endblock %}
+{% block nav_story %}on{% endblock %}
+{% comment %}Other tables keep writing, so the page keeps itself current.{% endcomment %}
+{% block refresh %}<meta http-equiv="refresh" content="20">{% endblock %}
+{% block content %}
+{% include "atmos/_ident.html" %}
+
+<h1>Bar Story</h1>
+<p class="lede" style="margin-top: 0.3rem;">
+  One story for the whole room tonight. Every table is a crew, and every round, whatever is in the glass, adds a chapter.
+  Your crew is <strong style="color: var(--lamp);">{{ guest.alias }}</strong>.
+</p>
+
+{% if mission %}
+<div class="mission" style="margin-top: 1.25rem;">
+  <div class="eyebrow">Your crew's mission</div>
+  <div class="mission-body">{{ mission }}</div>
+  <div class="mission-note">From your latest ticket. A new round brings a new one.</div>
+</div>
+{% endif %}
+
+<div class="rule">
+  <span class="eyebrow">Tonight so far &nbsp;·&nbsp; {{ chapters|length }} chapter{{ chapters|length|pluralize }} &nbsp;·&nbsp; {{ crew_count }} crew{{ crew_count|pluralize }}</span>
+</div>
+
+{% for order in chapters %}
+<div class="chapter{% if order.tab_id == guest.tab_id %} own{% endif %}">
+  <div class="chapter-head">
+    <span class="chapter-crew">{{ order.guest.alias }}</span>
+    <span class="stub">TABLE {{ order.tab.table.label }} &nbsp;·&nbsp; {{ order.placed_at|time:"H:i" }}{% if order.tab_id == guest.tab_id %} &nbsp;·&nbsp; YOUR CREW{% endif %}</span>
+  </div>
+  <div class="chapter-text">{{ order.vignette }}</div>
+</div>
+{% empty %}
+<div class="panel empty" style="margin-top: 1.25rem;">
+  <h2>The story has not started</h2>
+  <p class="lede">The first round of the night writes chapter one.</p>
+</div>
+{% endfor %}
+
+{% if not own_count %}
+<div class="notice" style="margin-top: 1.5rem;">
+  <strong>Your crew is not in the story yet.</strong>
+  Send a round to the bar and your first chapter appears here.
+</div>
+{% endif %}
+
+<div style="margin-top: 1.6rem;">
+  <a class="btn btn-quiet" href="{% url 'atmos:guest_menu' %}">Back to the menu</a>
+</div>
+{% endblock %}

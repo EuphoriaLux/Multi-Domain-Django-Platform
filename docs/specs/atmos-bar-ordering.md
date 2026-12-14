@@ -622,3 +622,37 @@ Unlike regular orders (which are settled at the table by default), **remote trea
 - **Message Moderation**: `gifter_message` and `gifter_name` pass through sanitization / blocklist checks before rendering on paper or screens.
 - **Alcohol Duty of Care**: Tickets for remote-gifted alcoholic drinks retain the prominent `ALCOHOL - CHECK AT TABLE` banner so bartenders still verify recipient age and sobriety.
 
+
+---
+
+## 13. Table tablets & Bar Story (shipped December 2026)
+
+A full digital order system for a bar with one tablet per table. The tablet is the same Android kiosk device Restophone runs on (`mobile/android/RestophoneKiosk`): it is provisioned with a start URL, so no new app is needed.
+
+### 13.1 Tablet flow
+
+| Method | Path | Name | Purpose |
+|---|---|---|---|
+| GET | `/atmos/tablet/<tablet_token>/` | `tablet_home` | Start screen between parties. Marks the browser session as this table's tablet |
+| POST | `/atmos/tablet/<tablet_token>/start/` | `tablet_start` | Opens or rejoins the table's tab, creates one Guest for the party (its persona is the crew name) |
+| GET | `/atmos/tab/` | `tab_detail` | Every round on the table's tab, with live status and the amount to pay. Tablet only |
+| GET/POST | `/atmos/tab/pay/` | `tab_pay` | Demonstration payment. Records a `Settlement` and closes the tab |
+| GET | `/atmos/tab/paid/` | `tab_paid` | Receipt, then back to the start screen for the next party |
+| GET | `/atmos/story/` | `bar_story` | Bar Story (below) |
+| GET | `/atmos/staff/order/<pk>/ticket/` | `order_ticket` | Staff: the order's ticket on screen, for a bar without a thermal printer |
+
+Menu, cart, placement and order status are the existing guest views, unchanged. `Table.tablet_token` is a second secret next to `qr_token`: the QR is on a sticker anyone can photograph, while the tablet can see and close the whole table's tab. A phone that joined by QR never gets the tab or the payment screens. Rotate a tablet token with the `TableAdmin` action; the tablet's start URL is shown on the table in admin.
+
+### 13.2 Payment is a demonstration
+
+`Settlement` (one per tab, `is_demo=True`) records the chosen method and the amount of all non-cancelled orders. No payment provider is called and every screen says so. Wiring a real provider replaces the POST in `tab_pay`; the demonstration rows stay marked.
+
+### 13.3 Orders at the bar
+
+Orders land on the existing bar screen (KDS). The thermal printer is optional and off by default per device; "View ticket" on each card shows the same ticket template on screen. Sending orders into the bar's own till system is a later integration.
+
+### 13.4 Bar Story
+
+A side section of the order system, switched per venue with `Venue.bar_story_enabled`. The whole room shares one story per night: each table is a crew named by its persona, and every round adds a chapter (the order's existing ticket vignette). The page shows all crews' chapters from the last 12 hours, the table's own chapters highlighted, and the crew's current mission. A chapter is written per round whatever was ordered, so the story never rewards drinking more. Only rolled personas are shown across tables, never a typed name.
+
+Not built yet: tablet copy in FR/DE, the AI story director with split clues and votes (see the Ticket Game concept), table-to-table calls from the same screen, real payment, till integration.

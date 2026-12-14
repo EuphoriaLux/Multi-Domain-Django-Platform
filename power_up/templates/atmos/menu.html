@@ -1,12 +1,13 @@
 {% extends "atmos/base.html" %}
 {% block title %}Menu{% endblock %}
 {% block venue_name %}{{ guest.venue.name }}{% endblock %}
+{% block nav_menu %}on{% endblock %}
 {% block wrapclass %}{% if cart_count %}has-dock{% endif %}{% endblock %}
 {% block content %}
 {% include "atmos/_ident.html" %}
 
 <h1>{{ guest.venue.name }}</h1>
-<p class="lede" style="margin-top: 0.3rem;">Order as often as you like. Pay your server when the tray lands.</p>
+<p class="lede" style="margin-top: 0.3rem;">{% if tablet %}Order as often as you like. Every round goes on the table's tab.{% else %}Order as often as you like. Pay your server when the tray lands.{% endif %}</p>
 
 {% for category in categories %}
   <div class="rule"><span class="eyebrow">{{ category.name }}</span></div>
