@@ -26,6 +26,7 @@ from . import views_crush_spark
 from . import views_ticket
 from . import views_quiz
 from . import views_coach as views_coach_module
+from . import views_coach_verify
 from . import views_coach_photos
 from . import views_coach_real_person
 from . import views_coach_whatsapp
@@ -675,6 +676,11 @@ urlpatterns = [
     # to avoid i18n prefix issues with hardcoded JavaScript API paths
     # User dashboard
     path("dashboard/", views.dashboard, name="dashboard"),
+    path(
+        "dashboard/dismiss-welcome/",
+        views.dismiss_approval_welcome,
+        name="dismiss_approval_welcome",
+    ),
     path(
         "verification/call/",
         views_call_invites.member_call,
@@ -1412,6 +1418,21 @@ urlpatterns = [
     path("coach/team-stats/", views.coach_team_stats, name="coach_team_stats"),
     path("coach/verify/", views.coach_verify_hub, name="coach_verify_hub"),
     path(
+        "coach/verify/<int:profile_id>/",
+        views_coach_verify.coach_verify_workspace,
+        name="coach_verify_workspace",
+    ),
+    path(
+        "coach/verify/<int:profile_id>/outcome/",
+        views_coach_verify.coach_verify_workspace_outcome,
+        name="coach_verify_workspace_outcome",
+    ),
+    path(
+        "coach/verify/<int:profile_id>/claim/",
+        views_coach_verify.coach_verify_workspace_claim,
+        name="coach_verify_workspace_claim",
+    ),
+    path(
         "coach/channel/",
         views.coach_verification_channel,
         name="coach_verification_channel",
@@ -1600,6 +1621,16 @@ urlpatterns = [
         "coach/member/<int:user_id>/photos/swap/",
         views_coach_photos.coach_member_photo_swap,
         name="coach_member_photo_swap",
+    ),
+    path(
+        "coach/member/<int:user_id>/photos/approve/",
+        views_coach_photos.coach_member_photo_approve,
+        name="coach_member_photo_approve",
+    ),
+    path(
+        "coach/member/<int:user_id>/photos/polish/",
+        views_coach_photos.coach_member_photo_polish,
+        name="coach_member_photo_polish",
     ),
     path(
         "coach/member/<int:user_id>/matches/",

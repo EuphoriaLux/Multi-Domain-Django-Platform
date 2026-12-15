@@ -6,12 +6,14 @@ decided on one card and submitted once (approve, request a replacement, or
 flag a fake profile).
 """
 
+import hashlib
 import json
 import logging
 from django.contrib import messages
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
@@ -29,6 +31,12 @@ from crush_lu.services.photo_order import (
     PhotoOrderError,
     can_become_main,
     swap_photo_slots,
+)
+from crush_lu.services.photo_polish import (
+    PhotoPolishError,
+    approve_all_unflagged_photos,
+    approve_and_make_main,
+    polish_member_photo,
 )
 from crush_lu.services.photo_publication import PHOTO_FIELDS, get_published_key
 from crush_lu.services.photo_review import (
@@ -185,6 +193,65 @@ def coach_photo_review_more(request):
     return JsonResponse({"cards": cards, "total_waiting": total_waiting})
 
 
+def _photo_cache_url(user_id: int, photo_field: str, photo_key: str) -> str:
+    base = reverse(
+        "crush_lu:serve_profile_photo",
+        kwargs={"user_id": user_id, "photo_field": photo_field},
+    )
+    digest = hashlib.sha256(photo_key.encode("utf-8")).hexdigest()[:10]
+    return f"{base}?v={digest}"
+
+
+def build_member_photo_slots(profile: CrushProfile) -> list[dict]:
+    """Build normalized per-slot photo metadata shared by Studio and Workspace."""
+    labels = _photo_slot_labels()
+    keys = {field: getattr(profile, field).name or "" for field in PHOTO_FIELDS}
+    slots = []
+    for index, photo_field in enumerate(PHOTO_FIELDS):
+        photo = getattr(profile, photo_field)
+        if not photo or not photo.name:
+            continue
+        focus = get_focus(profile, photo.name)
+        fx, fy = focus or DEFAULT_FOCUS
+        published = get_published_key(profile, photo_field)
+        review_status = profile.get_photo_field_review_status(photo_field)
+        previous = PHOTO_FIELDS[index - 1] if index else ""
+        slots.append(
+            {
+                "field": photo_field,
+                "label": labels[photo_field],
+                "url": _photo_cache_url(profile.user_id, photo_field, photo.name),
+                "photo_key": photo.name,
+                "focus_x": fx,
+                "focus_y": fy,
+                "has_focus": bool(focus),
+                "focus_style": f"object-position: {fx}% {fy}%" if focus else "",
+                "review_status": review_status,
+                "is_approved": review_status == "approved",
+                "is_pending": review_status == "pending",
+                "is_main": photo_field == "photo_1",
+                # Members still see an earlier approved photo in this slot.
+                "is_replacement": bool(published and published != photo.name),
+                "can_become_main": can_become_main(profile, photo_field),
+                "previous_field": previous,
+                "previous_key": keys.get(previous, ""),
+            }
+        )
+    return slots
+
+
+def _safe_photo_redirect(request, user_id: int):
+    next_url = (request.POST.get("next") or "").strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(next_url)
+    base = reverse("crush_lu:coach_member_photos", kwargs={"user_id": user_id})
+    if request.POST.get("from") == "verify" or request.GET.get("from") == "verify":
+        return redirect(f"{base}?from=verify")
+    return redirect(base)
+
+
 @coach_required
 @require_GET
 def coach_member_photos(request, user_id):
@@ -196,41 +263,19 @@ def coach_member_photos(request, user_id):
     """
     profile = get_object_or_404(
         CrushProfile.objects.select_related("user").prefetch_related(
-            "published_photos", "photo_framings", "photo_review_states"
+            "published_photos",
+            "photo_framings",
+            "photo_review_states",
+            "qualities",
+            "defects",
+            "sought_qualities",
         ),
         user_id=user_id,
     )
-    labels = _photo_slot_labels()
+    slots = build_member_photo_slots(profile)
     keys = {field: getattr(profile, field).name or "" for field in PHOTO_FIELDS}
-    slots = []
-    for index, photo_field in enumerate(PHOTO_FIELDS):
-        photo = getattr(profile, photo_field)
-        if not photo:
-            continue
-        focus = get_focus(profile, photo.name)
-        published = get_published_key(profile, photo_field)
-        # The slot before this one: "Make main photo" for photo 2, "Move up"
-        # for photo 3 (services/photo_order.py).
-        previous = PHOTO_FIELDS[index - 1] if index else ""
-        slots.append(
-            {
-                "field": photo_field,
-                "label": labels[photo_field],
-                "url": reverse(
-                    "crush_lu:serve_profile_photo",
-                    kwargs={"user_id": profile.user_id, "photo_field": photo_field},
-                ),
-                "photo_key": photo.name,
-                "focus_x": (focus or DEFAULT_FOCUS)[0],
-                "focus_y": (focus or DEFAULT_FOCUS)[1],
-                "has_focus": bool(focus),
-                # Members still see an earlier approved photo in this slot.
-                "is_replacement": bool(published and published != photo.name),
-                "can_become_main": can_become_main(profile, photo_field),
-                "previous_field": previous,
-                "previous_key": keys.get(previous, ""),
-            }
-        )
+    is_unverified = profile.verification_status != "verified"
+    from_verify = request.GET.get("from") == "verify"
     return render(
         request,
         "crush_lu/coach_member_photos.html",
@@ -238,11 +283,67 @@ def coach_member_photos(request, user_id):
             "member": profile.user,
             "profile": profile,
             "slots": slots,
+            "main_slot": slots[0] if slots else None,
             "main_key": keys["photo_1"],
             # A new main photo drops the in-person badge, which names a file.
             "main_is_verified": profile.is_photo_verified,
+            "from_verify": from_verify,
+            "is_unverified": is_unverified,
+            "pending_slot_count": sum(1 for s in slots if s["is_pending"]),
+            "verify_workspace_url": reverse(
+                "crush_lu:coach_verify_workspace", kwargs={"profile_id": profile.pk}
+            ),
+            "qualities": list(profile.qualities.all()),
+            "defects": list(profile.defects.all()),
+            "sought_qualities": list(profile.sought_qualities.all()),
         },
     )
+
+
+def _wants_json(request) -> bool:
+    accept = request.headers.get("Accept") or ""
+    return (
+        "application/json" in accept
+        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    )
+
+
+def _photo_state_payload(profile_id: int, *, message: str = "") -> dict:
+    profile = (
+        CrushProfile.objects.select_related("user")
+        .prefetch_related("published_photos", "photo_framings", "photo_review_states")
+        .get(pk=profile_id)
+    )
+    slots = build_member_photo_slots(profile)
+    return {
+        "success": True,
+        "message": str(message),
+        "slots": slots,
+        "slots_by_field": {s["field"]: s for s in slots},
+        "main_slot": slots[0] if slots else None,
+        "main_key": getattr(profile.photo_1, "name", "") or "",
+        "main_is_verified": profile.is_photo_verified,
+        "pending_slot_count": sum(1 for s in slots if s["is_pending"]),
+        "all_photos_approved": bool(slots) and all(s["is_approved"] for s in slots),
+        "photo_review_status_display": str(profile.get_photo_review_status_display()),
+    }
+
+
+def _photo_error_response(request, user_id: int, exc):
+    if _wants_json(request):
+        return JsonResponse(
+            {"success": False, "error": str(exc.message)},
+            status=getattr(exc, "status", 400),
+        )
+    messages.error(request, exc.message)
+    return _safe_photo_redirect(request, user_id)
+
+
+def _photo_success_response(request, profile_id: int, user_id: int, message: str):
+    if _wants_json(request):
+        return JsonResponse(_photo_state_payload(profile_id, message=message))
+    messages.success(request, message)
+    return _safe_photo_redirect(request, user_id)
 
 
 @coach_required
@@ -250,7 +351,7 @@ def coach_member_photos(request, user_id):
 def coach_member_photo_swap(request, user_id):
     """Swap two of a member's photo slots (``photo_field``/``photo_key`` with
     ``target_field``/``target_key``), most often to choose the main photo.
-    The member is told. Plain form post: redirects back to the photo page."""
+    Verified members are told; unverified candidates are NOT emailed mid-review."""
     profile = get_object_or_404(CrushProfile, user_id=user_id)
     try:
         swap = swap_photo_slots(
@@ -263,14 +364,106 @@ def coach_member_photo_swap(request, user_id):
             request=request,
         )
     except PhotoOrderError as exc:
-        messages.error(request, exc.message)
+        return _photo_error_response(request, user_id, exc)
+    if profile.verification_status == "verified":
+        if swap.changed_main_photo:
+            message = _("Main photo changed. %(name)s has been told.") % {
+                "name": profile.display_name
+            }
+        else:
+            message = _("Photo order changed. %(name)s has been told.") % {
+                "name": profile.display_name
+            }
     else:
         if swap.changed_main_photo:
-            message = _("Main photo changed. %(name)s has been told.")
+            message = _(
+                "Main photo updated (no email sent while verification is in progress)."
+            )
         else:
-            message = _("Photo order changed. %(name)s has been told.")
-        messages.success(request, message % {"name": profile.display_name})
-    return redirect("crush_lu:coach_member_photos", user_id=user_id)
+            message = _(
+                "Photo order updated (no email sent while verification is in progress)."
+            )
+    return _photo_success_response(request, profile.pk, user_id, message)
+
+
+@coach_required
+@require_POST
+def coach_member_photo_approve(request, user_id):
+    """Silently approve one photo (and optionally make it main) or all pending
+    photos during coach verification / framing."""
+    profile = get_object_or_404(CrushProfile, user_id=user_id)
+    mode = (request.POST.get("mode") or "").strip().lower()
+    if mode == "all":
+        try:
+            approved = approve_all_unflagged_photos(
+                request.coach, profile, request=request
+            )
+        except PhotoPolishError as exc:
+            return _photo_error_response(request, user_id, exc)
+        if approved:
+            msg = _("All pending photos approved (no email sent to member).")
+            return _photo_success_response(request, profile.pk, user_id, msg)
+        msg = _("All unflagged photos are already approved.")
+        if _wants_json(request):
+            return JsonResponse(_photo_state_payload(profile.pk, message=msg))
+        messages.info(request, msg)
+        return _safe_photo_redirect(request, user_id)
+
+    photo_field = request.POST.get("photo_field", "")
+    photo_key = request.POST.get("photo_key", "")
+    make_main = request.POST.get("make_main") == "1"
+    main_key = getattr(profile.photo_1, "name", "") or ""
+    try:
+        if make_main:
+            approve_and_make_main(
+                request.coach,
+                profile.pk,
+                photo_field,
+                photo_key,
+                main_key,
+                request=request,
+            )
+            msg = _("Photo approved and set as main photo (no email sent).")
+        else:
+            submit_member_review(
+                request.coach,
+                profile.pk,
+                [
+                    {
+                        "photo_field": photo_field,
+                        "photo_key": photo_key,
+                        "decision": "approved",
+                    }
+                ],
+                request=request,
+                suppress_member_notice=True,
+            )
+            msg = _("Photo approved (no email sent).")
+    except (PhotoPolishError, PhotoReviewError) as exc:
+        return _photo_error_response(request, user_id, exc)
+    return _photo_success_response(request, profile.pk, user_id, msg)
+
+
+@coach_required
+@require_POST
+def coach_member_photo_polish(request, user_id):
+    """Rotate or auto-enhance a member photo without losing review/framing."""
+    profile = get_object_or_404(CrushProfile, user_id=user_id)
+    photo_field = request.POST.get("photo_field", "")
+    photo_key = request.POST.get("photo_key", "")
+    operation = request.POST.get("operation", "")
+    try:
+        polish_member_photo(request.coach, profile, photo_field, photo_key, operation)
+    except PhotoPolishError as exc:
+        return _photo_error_response(request, user_id, exc)
+    labels = {
+        "rotate_right": _("Photo rotated right."),
+        "rotate_left": _("Photo rotated left."),
+        "auto_enhance": _("Lighting and contrast enhanced."),
+    }
+    return _photo_success_response(
+        request, profile.pk, user_id, labels.get(operation, _("Photo updated."))
+    )
 
 
 @coach_required

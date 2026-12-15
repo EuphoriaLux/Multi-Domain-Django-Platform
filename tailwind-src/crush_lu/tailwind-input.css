@@ -1477,6 +1477,29 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
     object-position: 50% 25%;
 }
 
+@layer components {
+    .framing-preview-anchor {
+        scroll-margin-top: calc(4rem + env(safe-area-inset-top, 0px));
+    }
+
+    .framing-tool {
+        @apply flex flex-col items-center justify-center gap-1 min-h-11 rounded-md py-2 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors;
+        overflow-wrap: anywhere;
+    }
+    .framing-tool:hover, .framing-tool[aria-pressed="true"] {
+        @apply bg-purple-100 text-purple-900 dark:bg-purple-900/50 dark:text-purple-200;
+    }
+    .framing-tool[aria-pressed="true"] {
+        @apply font-bold;
+    }
+}
+
+@media (max-width: 639px) {
+    main.mobile-main:has(> [data-framing-studio]) {
+        padding-top: 0.75rem;
+    }
+}
+
 @layer utilities {
     /* Text balance for headings (with fallback) */
     .text-balance {
@@ -5577,10 +5600,8 @@ html.dark .poll-results-bar {
     }
 
     html.dark .top-bar-mobile {
-        background: rgba(15, 23, 42, 0.92);
+        background: #0f172a;
         border-bottom-color: rgba(30, 41, 59, 0.8);
-        backdrop-filter: blur(12px) saturate(1.5);
-        -webkit-backdrop-filter: blur(12px) saturate(1.5);
     }
 
     .top-bar-mobile-logo {
@@ -6420,13 +6441,27 @@ body.connect-wizard main.has-bottom-nav {
     .site-footer-member {
         display: none;
     }
+    /* A visible member footer already clears the fixed tabs and safe area. */
+    body:has(.bottom-nav) main.mobile-main.has-bottom-nav:has(+ .site-footer-member) {
+        padding-bottom: 1.5rem;
+    }
     body:has(.bottom-nav) .site-footer-member {
         display: block;
         margin-top: 0;
-        padding-top: 1.5rem;
+        background-color: var(--bg-primary);
+        border-top: 1px solid var(--border-color);
+        padding-top: 1rem;
         padding-bottom: calc(
             var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1.5rem
         );
+    }
+    .site-footer-member nav a,
+    .site-footer-member nav p {
+        color: var(--text-muted);
+    }
+    .site-footer-member nav a:hover {
+        color: var(--text-primary);
+        text-decoration: underline;
     }
 }
 

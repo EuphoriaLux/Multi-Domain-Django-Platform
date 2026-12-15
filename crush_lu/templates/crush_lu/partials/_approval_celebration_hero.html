@@ -1,0 +1,56 @@
+{% load i18n %}
+{% comment %}
+  Emotional approval celebration hero + "How Your Profile Looks" reveal on /dashboard/.
+{% endcomment %}
+<section class="mb-6 sm:rounded-2xl sm:overflow-hidden sm:shadow-crush-md sm:border sm:border-purple-200/80 sm:dark:border-purple-800/60 sm:bg-white sm:dark:bg-gray-800"
+         data-approval-celebration-hero>
+    {# Gradient Celebration Banner #}
+    <div class="rounded-2xl sm:rounded-none bg-gradient-to-r from-crush-purple to-crush-pink px-5 py-5 sm:px-6 sm:py-6 text-white">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-2xl space-y-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold">
+                    <span>✨</span>
+                    <span>{% trans "Officially Verified on Crush.lu" %}</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-0">
+                    {% blocktrans with name=user.first_name|default:profile.display_name %}Welcome in, {{ name }} — your profile is officially live!{% endblocktrans %} 🎉
+                </h2>
+                <p class="text-sm text-white/95 mb-0 leading-relaxed">
+                    {% if verifier and verifier.kind == 'coach' %}
+                        {% blocktrans with coach_name=verifier.name %}Coach {{ coach_name }} verified your profile and framed your photos so you make a genuine, confident first impression across events and Crush Connect.{% endblocktrans %}
+                    {% else %}
+                        {% trans "Your identity is verified and your profile is ready. Putting yourself out there for real-life connections takes courage — we are thrilled to have you in our community." %}
+                    {% endif %}
+                </p>
+            </div>
+            <form method="post" action="{% url 'crush_lu:dismiss_approval_welcome' %}" class="m-0 shrink-0">
+                {% csrf_token %}
+                <button type="submit"
+                        class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition-colors"
+                        aria-label="{% trans 'Dismiss celebration banner' %}"
+                        data-dismiss-welcome>
+                    {% trans "Got it" %} ✕
+                </button>
+            </form>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2.5">
+            <a href="{% url 'crush_lu:event_list' %}" class="px-4 py-2 rounded-xl bg-white text-crush-purple-dark text-sm font-semibold no-underline shadow-sm hover:bg-gray-50 transition-colors">
+                {% trans "Explore Upcoming Events" %} →
+            </a>
+            {% if connect_week_route %}
+            <a href="{{ connect_week_route }}" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-semibold no-underline transition-colors">
+                {% trans "Open Crush Connect" %}
+            </a>
+            {% endif %}
+            <a href="{% url 'crush_lu:edit_profile' %}" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-medium no-underline transition-colors">
+                {% trans "Edit My Profile" %}
+            </a>
+        </div>
+    </div>
+
+    {# Inner Reveal: How Your Profile Looks #}
+    <div class="pt-5 sm:p-5 sm:bg-purple-50/50 sm:dark:bg-gray-900/30">
+        {% include "crush_lu/partials/_how_profile_looks_card.html" with coach_view=False qualities=celebration_qualities %}
+    </div>
+</section>

@@ -854,7 +854,14 @@ def _apply_decision(coach, profile, item, *, batch_id, now):
     return log, state
 
 
-def submit_member_review(coach: CrushCoach, profile_id: int, decisions, request=None):
+def submit_member_review(
+    coach: CrushCoach,
+    profile_id: int,
+    decisions,
+    request=None,
+    *,
+    suppress_member_notice: bool = False,
+):
     """Decide every reviewed photo of one member card in one transaction.
 
     The member gets a single notice listing every photo to replace (after
@@ -905,7 +912,7 @@ def submit_member_review(coach: CrushCoach, profile_id: int, decisions, request=
         revision_ids = [
             log.pk for log, _state in results if log.decision == "needs_revision"
         ]
-        if revision_ids:
+        if revision_ids and not suppress_member_notice:
             transaction.on_commit(
                 lambda: _notify_revision_safely(profile, revision_ids, request)
             )

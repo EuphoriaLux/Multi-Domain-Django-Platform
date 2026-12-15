@@ -6,11 +6,15 @@
 
 {% block content %}
 <!-- Breadcrumb -->
-<div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
-    <a href="{% url 'crush_lu:coach_event_list' %}" class="hover:text-crush-purple transition-colors">{% trans "Events" %}</a>
-    <span>/</span>
+<nav aria-label="{% trans 'Breadcrumb' %}" class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
+    {% if request.GET.via == 'call' %}
+        <a href="{% url 'crush_lu:coach_verify_hub' %}" class="hover:text-crush-purple transition-colors">{% trans "Verification" %}</a>
+    {% else %}
+        <a href="{% url 'crush_lu:coach_members' %}" class="hover:text-crush-purple transition-colors">{% trans "Members" %}</a>
+    {% endif %}
+    <span aria-hidden="true">/</span>
     <span class="text-gray-700 dark:text-gray-300">{% if profile %}{{ profile.display_name }}{% else %}{{ member.first_name|default:member.username }}{% endif %}</span>
-</div>
+</nav>
 
 {% if profile %}
 <!-- ===================== -->
@@ -248,11 +252,30 @@
         after the verification pivot have no submission row at all, so without
         this a coach who finds them here can look but not act.{% endcomment %}
         {% if profile.verification_status != 'verified' %}
-            <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+            <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 space-y-4">
+                <!-- Unified Verification Workspace Banner CTA -->
+                <div class="rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-crush-purple/20 dark:border-crush-purple/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" data-verify-workspace-banner>
+                    <div class="min-w-0">
+                        <h4 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                            {% include "shared/icons/shield-check.html" with class="w-4 h-4 text-crush-purple dark:text-crush-purple-light flex-shrink-0" %}
+                            {% trans "Verification Workspace" %}
+                        </h4>
+                        <p class="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
+                            {% trans "Call, present matches, review photos, and verify, request changes, or reject from one screen." %}
+                        </p>
+                    </div>
+                    <a href="{% url 'crush_lu:coach_verify_workspace' profile.pk %}"
+                       class="btn-crush-primary btn-sm inline-flex items-center justify-center gap-1.5 flex-shrink-0 no-underline"
+                       data-open-verify-workspace>
+                        <span>{% trans "Open Verification Workspace" %} →</span>
+                    </a>
+                </div>
+
+                <!-- Legacy inline quick-verify (collapsed secondary action) -->
                 <div x-data="verifyMemberPanel">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{% trans "Verify this member" %}</h4>
+                            <h4 class="text-xs font-medium text-gray-600 dark:text-gray-300">{% trans "Verify this member directly" %}</h4>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                 {% trans "Records a verification by a coach. It does not count as in-person attendance." %}
                             </p>
@@ -604,9 +627,9 @@
         {% if latest_submission.status == 'pending' %}
             <div class="mt-3">
                 {% if latest_submission.coach == coach %}
-                    <a href="{% url 'crush_lu:coach_review_profile' latest_submission.id %}" class="btn-crush-primary inline-flex items-center gap-1 text-sm px-3 py-1.5">
+                    <a href="{% url 'crush_lu:coach_review_profile' latest_submission.id %}" class="btn-crush-outline btn-sm inline-flex items-center gap-1">
                         {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}
-                        <span>{% trans "Review Profile" %}</span>
+                        <span>{% trans "Legacy Review Form" %}</span>
                     </a>
                 {% else %}
                     <p class="text-sm text-gray-500 dark:text-gray-400 italic">

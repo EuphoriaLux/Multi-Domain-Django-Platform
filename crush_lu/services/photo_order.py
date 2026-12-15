@@ -110,11 +110,23 @@ def _swap_slot_rows(model, profile_id, field_a, field_b, columns):
     )
 
 
-def swap_photo_slots(coach, profile, field_a, field_b, key_a, key_b, *, request=None):
-    """Swap the files in two slots and tell the member.
+def swap_photo_slots(
+    coach,
+    profile,
+    field_a,
+    field_b,
+    key_a,
+    key_b,
+    *,
+    request=None,
+    notify_member=None,
+):
+    """Swap the files in two slots and tell verified members.
 
     ``key_a``/``key_b`` are the files the coach saw in those slots (``""``
     for an empty slot); a page older than the profile is refused (409).
+    When ``notify_member`` is ``None``, members still undergoing verification
+    (``verification_status != "verified"``) are not emailed mid-review.
     Returns the ``ProfilePhotoSwap`` audit row.
     """
     from crush_lu.models import (
@@ -205,7 +217,14 @@ def swap_photo_slots(coach, profile, field_a, field_b, key_a, key_b, *, request=
             key_a=key_a,
             key_b=key_b,
         )
-        transaction.on_commit(lambda: _after_swap(swap.pk, request))
+        should_notify = (
+            (profile.verification_status == "verified")
+            if notify_member is None
+            else bool(notify_member)
+        )
+        transaction.on_commit(
+            lambda: _after_swap(swap.pk, request, notify_member=should_notify)
+        )
 
     logger.info(
         "Coach %s swapped %s and %s of profile %s (swap %s)",
@@ -218,27 +237,28 @@ def swap_photo_slots(coach, profile, field_a, field_b, key_a, key_b, *, request=
     return swap
 
 
-def _after_swap(swap_id, request):
-    """Tell the member, and refresh their wallet pass when the main photo
-    changed. The wallet signal reads a pre_save snapshot that an update()
-    never takes, so it is triggered here; Outlook catches up on the next
-    contact sync (``graph_contacts`` compares ``outlook_photo_key``)."""
+def _after_swap(swap_id, request, *, notify_member=True):
+    """Tell the member (when enabled), and refresh their wallet pass when the
+    main photo changed. The wallet signal reads a pre_save snapshot that an
+    update() never takes, so it is triggered here; Outlook catches up on the
+    next contact sync (``graph_contacts`` compares ``outlook_photo_key``)."""
     from crush_lu.models import ProfilePhotoSwap
     from crush_lu.notification_service import notify_photo_order_changed
 
     swap = ProfilePhotoSwap.objects.select_related("profile__user").get(pk=swap_id)
     profile = swap.profile
-    try:
-        notify_photo_order_changed(
-            profile.user,
-            photo_swap_id=swap.pk,
-            main_changed=swap.changed_main_photo,
-            request=request,
-        )
-    except Exception:
-        logger.exception(
-            "Could not tell profile %s about photo swap %s", profile.pk, swap.pk
-        )
+    if notify_member:
+        try:
+            notify_photo_order_changed(
+                profile.user,
+                photo_swap_id=swap.pk,
+                main_changed=swap.changed_main_photo,
+                request=request,
+            )
+        except Exception:
+            logger.exception(
+                "Could not tell profile %s about photo swap %s", profile.pk, swap.pk
+            )
     if swap.changed_main_photo and getattr(profile, "show_photo_on_wallet", True):
         try:
             from crush_lu.signals import trigger_wallet_pass_updates

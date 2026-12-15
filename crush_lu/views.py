@@ -19,9 +19,11 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 from django.db import transaction
 from django.http import JsonResponse
-from django.views.decorators.http import require_http_methods
+from datetime import timedelta
 import logging
 import json
+
+from django.views.decorators.http import require_http_methods, require_POST
 
 from crush_lu.models.events import SEAT_HOLDING_STATUSES
 
@@ -723,6 +725,23 @@ def dashboard(request):
 
         from .views_wallet import _is_apple_wallet_configured
 
+        recently_approved = bool(
+            profile.verification_status == "verified"
+            and profile.approved_at
+            and profile.approved_at >= timezone.now() - timedelta(days=7)
+        )
+        welcome_dismissed = bool(request.session.get(f"dismissed_welcome_{profile.pk}"))
+        show_approval_celebration = bool(
+            profile.verification_status == "verified"
+            and (
+                request.GET.get("welcome") == "verified"
+                or (recently_approved and not welcome_dismissed)
+            )
+        )
+        celebration_qualities = (
+            list(profile.qualities.all()) if show_approval_celebration else []
+        )
+
         context = {
             "profile": profile,
             "submission": latest_submission,
@@ -793,6 +812,9 @@ def dashboard(request):
             # send the member to a chooser that bounces them to /premium/.
             "premium_invite_only": _premium_invite_only_for(request.user),
             "swipe_campaign": _swipe_campaign_banner(request.user),
+            "show_approval_celebration": show_approval_celebration,
+            "celebration_qualities": celebration_qualities,
+            "member": request.user,
             **_verification_path_context(profile, request.user),
         }
     except CrushProfile.DoesNotExist:
@@ -807,6 +829,16 @@ def dashboard(request):
         return redirect("crush_lu:create_profile")
 
     return render(request, "crush_lu/dashboard.html", context)
+
+
+@crush_login_required
+@require_POST
+def dismiss_approval_welcome(request):
+    """Dismiss the post-approval celebration hero for the current session."""
+    profile = CrushProfile.objects.filter(user=request.user).first()
+    if profile is not None:
+        request.session[f"dismissed_welcome_{profile.pk}"] = True
+    return redirect("crush_lu:dashboard")
 
 
 def _render_create_profile(request, context):

@@ -33,6 +33,20 @@ def profile_photo_url(profile, photo_field):
     )
 
 
+@register.simple_tag
+def profile_preview_photos(profile, slots=None):
+    """Keep the coach's versioned URLs, or build the owner's live gallery."""
+    if slots:
+        return slots
+    from crush_lu.services.photo_publication import PHOTO_FIELDS
+
+    return [
+        {"field": field, "url": profile_photo_url(profile, field)}
+        for field in PHOTO_FIELDS
+        if has_photo(profile, field)
+    ]
+
+
 @register.filter
 def has_photo(profile, photo_field):
     """

@@ -463,18 +463,26 @@ def send_profile_approved_notification(profile, request, coach_notes=None):
 
     # Build language-prefixed URLs
     events_url = get_user_language_url(profile.user, "crush_lu:event_list", request)
+    dashboard_url = get_user_language_url(profile.user, "crush_lu:dashboard", request)
+    welcome_dashboard_url = f"{dashboard_url}?welcome=verified"
+    coach_name = ""
+    if getattr(profile, "assigned_coach_id", None) and profile.assigned_coach:
+        coach_user = profile.assigned_coach.user
+        coach_name = coach_user.first_name or coach_user.get_full_name() or ""
 
     context = get_email_context_with_unsubscribe(
         profile.user,
         request,
-        first_name=profile.user.first_name,
+        first_name=profile.user.first_name or profile.display_name,
         coach_notes=coach_notes,
+        coach_name=coach_name,
         events_url=events_url,
+        welcome_dashboard_url=welcome_dashboard_url,
     )
 
     # Render email in user's preferred language
     with translation.override(lang):
-        subject = _("Welcome to Crush.lu - Your Profile is Approved!")
+        subject = _("Welcome to Crush.lu — Your Profile is Approved!")
         html_message = render_to_string(
             "crush_lu/emails/profile_approved.html", context
         )

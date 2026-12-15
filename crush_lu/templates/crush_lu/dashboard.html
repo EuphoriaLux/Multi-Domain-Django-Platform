@@ -94,6 +94,10 @@
 {% endif %}
 {% endif %}
 
+{% if show_approval_celebration %}
+{% include "crush_lu/partials/_approval_celebration_hero.html" %}
+{% endif %}
+
 {% include "crush_lu/partials/_verifier_card.html" %}
 
 {# ─── 4. Needs action — hidden entirely when there is nothing to do ─── #}
