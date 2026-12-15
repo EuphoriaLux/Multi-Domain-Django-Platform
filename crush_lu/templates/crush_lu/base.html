@@ -1158,7 +1158,7 @@
     </main>
 
     <!-- Footer (Tailwind Grid) -->
-    {# Members on phones get a compact footer above the tab bar (decision H, #1055): imprint + help/legal links. #}
+    {# The compact member footer is a fallback when the phone drawer is unavailable. #}
     <footer class="{% if user.is_authenticated %}site-footer-member{% endif %} bg-crush-dark text-white py-12">
         <div class="container">
             {% if user.is_authenticated %}
@@ -1169,7 +1169,7 @@
                     <li><a href="{% url 'crush_lu:terms_of_service' %}" class="text-white/75 hover:text-white">{% trans "Terms of Service" %}</a></li>
                     <li><a href="{% url 'crush_lu:child_safety_standards' %}" class="text-white/75 hover:text-white">{% trans "Child Safety" %}</a></li>
                 </ul>
-                <p class="mt-3 text-xs text-white/75">{% trans "Crush.lu (en cours de constitution)" %} &middot; 10 rue des Bons Malades, L-6462 Echternach, {% trans "Luxembourg" %}</p>
+                <p class="mt-3 text-xs text-white/75">{% include "crush_lu/partials/imprint.html" %}</p>
             </nav>
             {% endif %}
             <div class="{% if user.is_authenticated %}max-lg:hidden {% endif %}grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -1252,7 +1252,7 @@
             <div class="{% if user.is_authenticated %}max-lg:hidden {% endif %}border-t border-white/20 mt-8 pt-8 text-center">
                 <small class="text-white/75">{% trans "&copy; 2026 Crush.lu - Made with 💕 in Luxembourg" %}</small>
                 {# Imprint: entity + address exactly as the privacy policy names the controller #}
-                <p class="mt-2 text-xs text-white/75">{% trans "Crush.lu (en cours de constitution)" %} &middot; 10 rue des Bons Malades, L-6462 Echternach, {% trans "Luxembourg" %}</p>
+                <p class="mt-2 text-xs text-white/75">{% include "crush_lu/partials/imprint.html" %}</p>
             </div>
         </div>
     </footer>

@@ -56,6 +56,28 @@ body.connect-chat .connect-thread { height: clamp(220px, 60dvh, 640px); }
 .connect-composer textarea { min-width: 0; font-size: 16px; }
 .connect-chat [hidden] { display: none !important; }
 @media (min-width: 1024px) { .connect-composer { bottom: 0; } }
+@media (max-width: 1023px) {
+  /* The page already clears the tabs. Reserve only the space by which the
+     keyboard obscures them, even after the browser pans to the input. */
+  [data-connect-chat] {
+    --chat-tabs: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    --composer-inset: max(var(--chat-tabs), var(--connect-keyboard, 0px));
+    padding-block: 0 calc(var(--composer-inset) - var(--chat-tabs));
+  }
+  [data-connect-chat] > header {
+    gap: .75rem;
+    padding-bottom: .875rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+  [data-connect-chat] .connect-composer {
+    bottom: var(--composer-inset);
+    scroll-margin-bottom: var(--composer-inset);
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-color);
+  }
+  [data-connect-chat] .connect-composer textarea { flex: 1 1 0; }
+  [data-connect-chat] [role="status"]:empty { margin: 0; }
+}
 /* Must match tailwind's unlayered `body.connect-wizard main.has-bottom-nav { padding-bottom: 0 }`
    (every signed-in wizard page has it); equal specificity, and this file loads later. */
 .connect-wizard main, body.connect-wizard main.has-bottom-nav { padding-bottom: 130px; }

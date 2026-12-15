@@ -70,7 +70,7 @@
 {% endif %}
 
 <div x-data="eventTabs">
-    <h1 class="font-display text-3xl font-semibold text-gray-900 dark:text-white mb-4">{% trans "Events" %}</h1>
+    <h1 class="font-sans sm:font-display text-2xl sm:text-3xl font-bold sm:font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">{% trans "Events" %}</h1>
     {% if entry_filter %}
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3">
         <p class="text-sm font-medium text-emerald-800 dark:text-emerald-200 mb-0">{% trans "Showing entry events only" %}</p>
@@ -96,7 +96,7 @@
     are wrapped in eventTypeFilterCard, so the bar must hide on the past tab
     — otherwise clicking a chip there silently changes nothing visible.
     {% endcomment %}
-    <div class="flex flex-wrap gap-2 mb-6" x-show="isUpcoming" role="group" aria-label="{% trans 'Filter by event type' %}">
+    <div class="flex gap-2 mb-4 sm:mb-6 sm:flex-wrap max-sm:overflow-x-auto max-sm:py-1 max-sm:[&>button]:shrink-0 max-sm:[&>button]:whitespace-nowrap" x-show="isUpcoming" role="group" aria-label="{% trans 'Filter by event type' %}">
         <button type="button" data-filter-type="all" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-12 text-sm font-medium rounded-full border transition-colors">
             {% trans "All types" %}
         </button>
@@ -113,7 +113,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for event in upcoming_event_list %}
                 <div x-data="eventTypeFilterCard" x-show="visible" data-event-type="{{ event.event_type }}">
-                {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=False %}
+                {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=False compact_list=True %}
                 </div>
             {% empty %}
             <div class="col-span-full">
@@ -137,7 +137,7 @@
     <div id="events-panel-past" role="tabpanel" aria-labelledby="events-tab-past" x-show="isPast" style="display: none;">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for event, user_attended in past_events_with_attendance %}
-                {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=True user_attended=user_attended %}
+                {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=True user_attended=user_attended compact_list=True %}
             {% empty %}
             <div class="col-span-full">
                 <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20">

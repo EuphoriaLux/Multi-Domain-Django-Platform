@@ -167,7 +167,7 @@
 
     {# Back button #}
     <div class="action-buttons-container">
-        <a href="{% url 'crush_lu:edit_profile' %}" class="btn-cancel">
+        <a href="{% url 'crush_lu:edit_profile' %}" class="btn-cancel" data-mobile-back>
             {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
             {% trans "Back" %}
         </a>

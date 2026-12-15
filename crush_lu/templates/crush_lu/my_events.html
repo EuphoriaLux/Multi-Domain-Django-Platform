@@ -10,7 +10,7 @@
 <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
     <div>
         <h2 class="text-2xl font-bold dark:text-white">{% trans "My Events" %}</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="hidden sm:block text-sm text-gray-500 dark:text-gray-400 mt-1">
             {% trans "Your registrations, waitlist spots, and past meetups." %}
         </p>
     </div>
@@ -37,21 +37,14 @@
     </h3>
 
     {% if upcoming_registrations %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         {% for entry in upcoming_registrations %}
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden flex flex-col">
-            {# Decorative duplicate of the title link below: kept for pointer users, hidden from AT and the tab order (finding 4-15). #}
-            <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="block" aria-hidden="true" tabindex="-1">
-                {% if entry.event.image %}
-                <img src="{{ entry.event.image.url }}" alt="" class="w-full h-40 object-cover" loading="lazy" />
-                {% else %}
-                <div class="w-full h-40 bg-gradient-to-br from-crush-purple to-crush-pink"></div>
-                {% endif %}
-            </a>
-            <div class="p-5 flex flex-col flex-1">
-                <div class="flex items-start justify-between gap-2 mb-2">
+        <div class="mobile-row max-sm:py-4 max-sm:wrap-anywhere bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 sm:overflow-hidden flex-col {% if entry.event.image %}flex{% else %}sm:flex max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3{% endif %}">
+            {% include "crush_lu/partials/_my_event_cover.html" with event=entry.event past=False only %}
+            <div class="pt-4 sm:p-5 flex-col flex-1 {% if entry.event.image %}flex{% else %}sm:flex max-sm:contents{% endif %}">
+                <div class="flex max-sm:flex-wrap items-start justify-between gap-2 mb-2">
                     <h4 class="font-semibold dark:text-white leading-tight">
-                        <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="hover:text-crush-purple dark:hover:text-crush-pink transition-colors">{{ entry.event.title }}</a>
+                        <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="text-purple-700 dark:text-purple-200 hover:text-purple-800 dark:hover:text-purple-100 transition-colors">{{ entry.event.title }}</a>
                     </h4>
                     {% if entry.registration.status == 'not_selected' %}
                     {# Ahead of the fall-through too: the selection closed without a place. #}
@@ -72,14 +65,18 @@
                     {% endif %}
                 </div>
 
-                <div class="text-gray-500 dark:text-gray-400 text-sm flex flex-col gap-1 mb-4">
-                    <span class="inline-flex items-center gap-1.5">{% include "shared/icons/calendar.html" with class="w-3.5 h-3.5 text-crush-purple" %} {{ entry.event.date_time|date:"D" }}, {{ entry.event.date_time|date:"DATE_FORMAT" }} · {{ entry.event.date_time|date:"TIME_FORMAT" }}</span>
+                <div class="text-muted-fg text-sm flex flex-col gap-1 mb-4">
+                    <span class="inline-flex items-center gap-1.5">
+                        {% include "shared/icons/calendar.html" with class="w-3.5 h-3.5 text-crush-purple" %}
+                        <span {% if not entry.event.image %}class="max-sm:sr-only"{% endif %}>{{ entry.event.date_time|date:"D" }}, {{ entry.event.date_time|date:"DATE_FORMAT" }} · {{ entry.event.date_time|date:"TIME_FORMAT" }}</span>
+                        {% if not entry.event.image %}<span class="sm:hidden" aria-hidden="true">{{ entry.event.date_time|date:"D" }} · {{ entry.event.date_time|date:"TIME_FORMAT" }} · {{ entry.event.date_time|date:"Y" }}</span>{% endif %}
+                    </span>
                     <span class="inline-flex items-center gap-1.5">{% include "shared/icons/map-pin.html" with class="w-3.5 h-3.5 text-crush-purple" %} {{ entry.event.location }}</span>
                 </div>
 
-                <div class="mt-auto flex flex-wrap gap-2">
+                <div class="mt-auto flex flex-wrap gap-2 max-sm:col-span-2 max-sm:wrap-normal">
                     {% include "crush_lu/components/event_lobby_cta.html" with cta=entry.lobby_cta event=entry.event %}
-                    <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="btn-crush-solid flex-1 text-center py-2">{% trans "Details" %}</a>
+                    <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="btn-crush-solid flex-1 text-center py-2 max-sm:min-h-11 max-sm:px-3 {% if entry.registration.status == 'confirmed' %}max-sm:bg-transparent max-sm:border max-sm:border-gray-300 dark:max-sm:border-gray-600 max-sm:text-purple-800 dark:max-sm:text-purple-200{% endif %}">{% trans "Details" %}</a>
                     {% if entry.can_pay %}
                     {% if entry.has_sufficient_crush_credit %}
                     <button type="button" x-data="sumupCheckoutButton" @click="start" :disabled="isLoading"
@@ -120,13 +117,14 @@
                       registration holds no seat either, so it gets no link too.
                     {% endcomment %}
                     {% if entry.registration.status != 'applied' and entry.registration.status != 'waitlist' and entry.registration.status != 'not_selected' %}
-                    <a href="{% url 'crush_lu:event_ticket' entry.event.id %}" class="inline-flex items-center justify-center gap-1 px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm font-medium transition-colors" aria-label="{% trans 'Ticket' %}">
+                    <a href="{% url 'crush_lu:event_ticket' entry.event.id %}" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors max-sm:min-h-11 {% if entry.registration.status == 'confirmed' %}max-sm:grow max-sm:bg-crush-purple-dark max-sm:text-white sm:border sm:border-gray-300 dark:sm:border-gray-600 sm:text-gray-700 dark:sm:text-gray-200 sm:hover:bg-gray-50 dark:sm:hover:bg-gray-700{% else %}border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700{% endif %}" aria-label="{% trans 'Ticket' %}">
                         {% include "shared/icons/qr-code.html" with class="w-4 h-4" %}
+                        <span class="sm:hidden">{% trans "Ticket" %}</span>
                     </a>
                     {% endif %}
 
                     {% if entry.can_cancel %}
-                    <a href="{% url 'crush_lu:event_cancel' entry.event.id %}" class="inline-flex items-center justify-center gap-1 px-3 py-2 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-sm font-medium transition-colors" aria-label="{% trans 'Cancel registration' %}">
+                    <a href="{% url 'crush_lu:event_cancel' entry.event.id %}" class="inline-flex items-center justify-center gap-1 px-3 py-2 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-sm font-medium transition-colors max-sm:min-h-11 max-sm:min-w-11" aria-label="{% trans 'Cancel registration' %}">
                         {% include "shared/icons/x-circle.html" with class="w-4 h-4" %}
                     </a>
                     {% endif %}
@@ -155,21 +153,14 @@
     </h3>
 
     {% if past_registrations %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         {% for entry in past_registrations %}
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden flex flex-col opacity-95">
-            {# Decorative duplicate of the title link below: kept for pointer users, hidden from AT and the tab order (finding 4-15). #}
-            <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="block" aria-hidden="true" tabindex="-1">
-                {% if entry.event.image %}
-                <img src="{{ entry.event.image.url }}" alt="" class="w-full h-32 object-cover grayscale-[30%]" loading="lazy" />
-                {% else %}
-                <div class="w-full h-32 bg-gradient-to-br from-gray-400 to-gray-600"></div>
-                {% endif %}
-            </a>
-            <div class="p-5 flex flex-col flex-1">
-                <div class="flex items-start justify-between gap-2 mb-2">
+        <div class="mobile-row max-sm:py-4 max-sm:wrap-anywhere bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 sm:overflow-hidden flex-col opacity-95 {% if entry.event.image %}flex{% else %}sm:flex max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3{% endif %}">
+            {% include "crush_lu/partials/_my_event_cover.html" with event=entry.event past=True only %}
+            <div class="pt-4 sm:p-5 flex-col flex-1 {% if entry.event.image %}flex{% else %}sm:flex max-sm:contents{% endif %}">
+                <div class="flex max-sm:flex-wrap items-start justify-between gap-2 mb-2">
                     <h4 class="font-semibold dark:text-white leading-tight">
-                        <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="hover:text-crush-purple dark:hover:text-crush-pink transition-colors">{{ entry.event.title }}</a>
+                        <a href="{% url 'crush_lu:event_detail' entry.event.id %}" class="text-purple-700 dark:text-purple-200 hover:text-purple-800 dark:hover:text-purple-100 transition-colors">{{ entry.event.title }}</a>
                     </h4>
                     {% if entry.attended %}
                     <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200 rounded-full whitespace-nowrap">{% trans "Attended" %}</span>
@@ -182,19 +173,20 @@
                     {% endif %}
                 </div>
 
-                <p class="text-gray-500 dark:text-gray-400 text-sm mb-3">
-                    {{ entry.event.date_time|date:"D" }}, {{ entry.event.date_time|date:"DATE_FORMAT" }}
+                <p class="text-muted-fg text-sm mb-3">
+                    <span {% if not entry.event.image %}class="max-sm:sr-only"{% endif %}>{{ entry.event.date_time|date:"D" }}, {{ entry.event.date_time|date:"DATE_FORMAT" }}</span>
+                    {% if not entry.event.image %}<span class="sm:hidden" aria-hidden="true">{{ entry.event.date_time|date:"l" }} · {{ entry.event.date_time|date:"Y" }}</span>{% endif %}
                 </p>
 
                 {% if entry.attended and entry.mutual_matches %}
-                <div class="mb-4 px-3 py-2 bg-pink-50 dark:bg-pink-900/20 border border-pink-100 dark:border-pink-800 rounded-lg text-sm">
+                <div class="max-sm:col-span-2 mb-4 px-3 py-2 bg-pink-50 dark:bg-pink-900/20 border border-pink-100 dark:border-pink-800 rounded-lg text-sm">
                     <span class="font-semibold text-pink-700 dark:text-pink-300">
                         {% blocktrans count counter=entry.mutual_matches %}{{ counter }} mutual match{% plural %}{{ counter }} mutual matches{% endblocktrans %}
                     </span>
                 </div>
                 {% endif %}
 
-                <div class="mt-auto flex flex-wrap gap-2">
+                <div class="mt-auto flex flex-wrap gap-2 max-sm:col-span-2 max-sm:wrap-normal">
                     {% include "crush_lu/components/event_lobby_cta.html" with cta=entry.lobby_cta event=entry.event %}
                     {% if entry.attended %}
                     <a href="{% url 'crush_lu:event_attendees' entry.event.id %}" class="btn-crush-solid flex-1 text-center py-2">{% trans "My connections" %}</a>

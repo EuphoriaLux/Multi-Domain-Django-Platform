@@ -49,6 +49,8 @@
         </a>
         <button type="button"
                 @click="toggleDrawer"
+                aria-controls="mobile-drawer-panel"
+                :aria-expanded="drawerOpen"
                 class="p-2 text-white/90 hover:bg-white/10 hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
                 aria-label="{% trans 'Open menu' %}">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">

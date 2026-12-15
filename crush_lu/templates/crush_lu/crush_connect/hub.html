@@ -7,11 +7,11 @@
 
 {% block connect_content %}
 {% verification_funnel as funnel %}
-<div class="max-w-2xl mx-auto px-4 py-6 pb-24 lg:pb-10">
+<div class="max-w-2xl mx-auto px-4 py-6 pb-24 lg:pb-10 max-sm:pt-2 max-sm:flex max-sm:flex-col">
 {% if funnel %}{% include "crush_lu/crush_connect/_verification_funnel.html" %}{% endif %}
 
     {% if membership.is_paused %}
-    <section class="rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-6">
+    <section class="mobile-flat rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-6">
         <div class="w-12 h-12 rounded-xl bg-crush-purple/10 flex items-center justify-center text-2xl mb-4" aria-hidden="true">⏸</div>
         <p class="text-xs font-bold uppercase tracking-[0.14em] text-crush-purple dark:text-crush-pink mb-2">{% trans "Crush Connect" %}</p>
         <h1 class="font-display text-2xl md:text-3xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
@@ -45,33 +45,38 @@
     </section>
     {% else %}
 
-    <header class="mb-4">
-        <h1 class="text-2xl mb-1">{% blocktrans with name=user.first_name|default:user.username %}Hello, {{ name }}{% endblocktrans %}</h1>
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% if connect_summary.is_visible %}{% trans "Your Connect profile is visible to eligible members." %}{% elif membership.is_onboarded %}{% trans "Your Connect profile is currently hidden. Check your readiness details below." %}{% else %}{% trans "Complete your setup. You become visible only after final consent." %}{% endif %}</p>
+    {# Keep status and the immediate task together above optional offers on phones. #}
+    <header class="mb-4 max-sm:contents">
+        <h1 class="text-2xl mb-1 max-sm:order-first">{% blocktrans with name=user.first_name|default:user.username %}Hello, {{ name }}{% endblocktrans %}</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-300 max-sm:order-first max-sm:mb-4">{% if connect_summary.is_visible %}{% trans "Your Connect profile is visible to eligible members." %}{% elif membership.is_onboarded %}{% trans "Your Connect profile is currently hidden. Check your readiness details below." %}{% else %}{% trans "Complete your setup. You become visible only after final consent." %}{% endif %}</p>
         {% if has_premium %}
+        <div class="max-sm:mb-4">
         <p class="text-sm">
             ⭐ {% trans "Premium" %}
-            {% if premium_coach %}· {% trans "Your coach:" %} {% if premium_coach_pick_ready %}<a href="{% url 'crush_lu:crush_connect_coach_pick' %}" class="underline underline-offset-2">{{ premium_coach.user.get_full_name|default:premium_coach.user.username }}</a>{% else %}{{ premium_coach.user.get_full_name|default:premium_coach.user.username }}{% endif %}{% endif %}
+            {% if premium_coach %}· {% trans "Your coach:" %} {% if premium_coach_pick_ready %}<a href="{% url 'crush_lu:crush_connect_coach_pick' %}" class="text-purple-700 hover:text-purple-800 dark:text-purple-200 dark:hover:text-purple-100 underline underline-offset-2">{{ premium_coach.user.get_full_name|default:premium_coach.user.username }}</a>{% else %}{{ premium_coach.user.get_full_name|default:premium_coach.user.username }}{% endif %}{% endif %}
         </p>
         {% include "crush_lu/partials/_premium_coach_whatsapp.html" with wrapper_class="mt-2" %}
+        </div>
         {% endif %}
     </header>
     {% if real_person_call %}
     {% if not funnel %}{% include "crush_lu/crush_connect/_real_person_call_card.html" with call=real_person_call %}{% endif %}
     {% endif %}
     {% if connect_summary.pending_requests %}
-    <section class="rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4 ring-1 ring-crush-purple">
+    <section class="mobile-flat max-sm:order-first rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4 ring-1 ring-crush-purple">
         <h2 class="card-title">{% trans "Your response needed" %}</h2>
         <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{% blocktrans count count=connect_summary.pending_requests %}You have {{ count }} pending request.{% plural %}You have {{ count }} pending requests.{% endblocktrans %}</p>
         <a class="btn-crush-primary btn-block" href="{% url 'crush_lu:connect_week_inbox' %}">{% trans "Review requests" %}</a>
     </section>
     {% endif %}
+    {# A pending request takes the primary button. Keep the next action available as a link. #}
+    {% with secondary_link="mobile-flat max-sm:text-crush-purple-dark dark:max-sm:text-purple-300 max-sm:underline max-sm:underline-offset-4" %}
     {% if connect_summary.cycle_access %}
-    <section class="rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4 ring-1 ring-gray-200 dark:ring-slate-700">
+    <section class="mobile-flat max-sm:flex max-sm:flex-col{% if blocking_step and not connect_summary.review_open %} max-sm:order-first{% endif %} rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4 ring-1 ring-gray-200 dark:ring-slate-700">
         {% if connect_summary.review_open %}
         <h2 class="card-title">{% trans "Your weekly review is ready" %}</h2>
         {% include "crush_lu/crush_connect/_week_path.html" with timeline=connect_summary.timeline cycle_length=connect_summary.cycle_length day_number=connect_summary.session.current_day_number daily_completed=connect_summary.daily_completed daily_total=connect_summary.daily_total %}
-        <a class="btn-crush-solid btn-block mt-4" href="{% url 'crush_lu:connect_week_review' %}">{% trans "Review your week" %}</a>
+        <a class="btn-crush-solid btn-block sm:mt-4{% if connect_summary.pending_requests %} {{ secondary_link }}{% endif %}" href="{% url 'crush_lu:connect_week_review' %}">{% trans "Review your week" %}</a>
         {% elif blocking_step %}
         {% comment %}
         A blocking readiness step means Today would just bounce the member
@@ -81,25 +86,31 @@
         {% endcomment %}
         <h2 class="card-title">{% trans "Almost ready for today's suggestions" %}</h2>
         <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{{ blocking_step.description }}</p>
-        <a class="btn-crush-solid btn-block"
+        <a class="btn-crush-solid btn-block{% if connect_summary.pending_requests %} {{ secondary_link }}{% endif %}"
            href="{{ blocking_step.cta_url }}{% if '?' in blocking_step.cta_url %}&{% else %}?{% endif %}next={{ request.path|urlencode }}">
             {{ blocking_step.cta_label }}
         </a>
         {% else %}
         <h2 class="card-title">{% trans "Your Connect Week" %}</h2>
         {% include "crush_lu/crush_connect/_week_path.html" with timeline=connect_summary.timeline cycle_length=connect_summary.cycle_length day_number=connect_summary.session.current_day_number daily_completed=connect_summary.daily_completed daily_total=connect_summary.daily_total %}
-        {% if not connect_summary.daily_total %}<p class="mt-3 text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Open Today to see your available introductions." %}</p>{% endif %}
-        <a class="btn-crush-solid btn-block mt-4" href="{% url 'crush_lu:connect_week_home' %}">{% trans "Open Today" %}</a>
+        {% if not connect_summary.daily_total %}<p class="sm:mt-3 text-sm text-gray-600 dark:text-gray-300 mb-0 max-sm:mb-3">{% trans "Open Today to see your available introductions." %}</p>{% endif %}
+        <a class="btn-crush-solid btn-block sm:mt-4{% if connect_summary.pending_requests %} {{ secondary_link }}{% endif %}" href="{% url 'crush_lu:connect_week_home' %}">{% trans "Open Today" %}</a>
         {% endif %}
     </section>
     {% elif connect_summary.is_visible %}
-    <section class="rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4">
+    <section class="mobile-flat rounded-2xl bg-white dark:bg-slate-800 p-4 mb-4">
         <h2 class="card-title">{% trans "You can receive requests" %}</h2>
         <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{% trans "Taking part in a Crush event unlocks daily discovery during the beta." %}</p>
-        <a class="btn-crush-solid btn-block" href="{% url 'crush_lu:event_list' %}">{% trans "Find an event" %}</a>
+        <a class="btn-crush-solid btn-block{% if connect_summary.pending_requests or funnel %} {{ secondary_link }}{% endif %}" href="{% url 'crush_lu:event_list' %}">{% trans "Find an event" %}</a>
     </section>
     {% endif %}
-    {% if connect_summary.chat_count %}<a class="btn-crush-outline btn-block mb-4" href="{% url 'crush_lu:connect_week_chats' %}">{% trans "Continue your conversations" %} ({{ connect_summary.chat_count }})</a>{% endif %}
+    {% endwith %}
+    {# The Chats tab already includes the unread count when the local navigation is available. #}
+    {% if connect_summary.chat_count %}
+    <div{% if connect_summary.nav_access %} class="max-sm:hidden"{% endif %}>
+        <a class="btn-crush-outline btn-block mb-4" href="{% url 'crush_lu:connect_week_chats' %}">{% trans "Continue your conversations" %} ({{ connect_summary.chat_count }})</a>
+    </div>
+    {% endif %}
     {# The full checklist lives in Crush ID ("Unlock Crush Connect"); Connect keeps a short strip while steps are open. #}
     {% if connect_unlock and not connect_unlock.is_complete %}
     {% include "crush_lu/crush_connect/_unlock_strip.html" with unlock=connect_unlock %}
@@ -116,8 +127,8 @@
     {# Coach's pick takes the hero slot when one is open. #}
     {% if coach_pick %}
     <a href="{% url 'crush_lu:crush_connect_coach_pick' %}"
-       class="block rounded-2xl p-0.5 bg-gradient-to-r from-crush-purple to-crush-pink shadow-crush-purple mb-4 no-underline transition-all hover:-translate-y-0.5 active:scale-[0.98]">
-        <div class="flex items-center gap-3 rounded-[14px] bg-white dark:bg-slate-800 p-4">
+       class="mobile-row block rounded-2xl p-0.5 max-sm:py-4 bg-gradient-to-r from-crush-purple to-crush-pink shadow-crush-purple sm:mb-4 no-underline transition-all hover:-translate-y-0.5 active:scale-[0.98]">
+        <div class="mobile-flat flex items-center gap-3 rounded-[14px] bg-white dark:bg-slate-800 p-4">
             <div class="w-11 h-11 rounded-xl bg-crush-purple/15 flex items-center justify-center shrink-0">
                 {% include "shared/icons/heart.html" with class="w-5 h-5 text-crush-purple" %}
             </div>
@@ -133,8 +144,8 @@
     {# Event Lobby card — live lobby or the participant's 48-hour recap (§2/§7). #}
     {% if active_lobby %}
     <a href="{% url 'crush_lu:event_lobby' active_lobby.event_id %}"
-       class="block rounded-2xl p-0.5 bg-gradient-to-r from-crush-purple to-crush-pink shadow-crush-purple mb-4 no-underline transition-all hover:-translate-y-0.5 active:scale-[0.98]">
-        <div class="flex items-center gap-3 rounded-[14px] bg-white dark:bg-slate-800 p-4">
+       class="mobile-row block rounded-2xl p-0.5 max-sm:py-4 bg-gradient-to-r from-crush-purple to-crush-pink shadow-crush-purple sm:mb-4 no-underline transition-all hover:-translate-y-0.5 active:scale-[0.98]">
+        <div class="mobile-flat flex items-center gap-3 rounded-[14px] bg-white dark:bg-slate-800 p-4">
             <div class="w-11 h-11 rounded-xl bg-crush-pink/15 flex items-center justify-center shrink-0">
                 {% include "shared/icons/users.html" with class="w-5 h-5 text-crush-pink" %}
             </div>
@@ -154,11 +165,11 @@
     </a>
     {% endif %}
 
-    <div class="grid grid-cols-2 gap-3">
+    <div class="sm:grid sm:grid-cols-2 sm:gap-3{% if coach_pick or active_lobby %} max-sm:border-t max-sm:border-[var(--border-color)]{% endif %}">
 
         {# Catalogue status and anonymous Read-the-Photo results. #}
         <a href="{% url 'crush_lu:crush_connect_catalogue_status' %}"
-           class="col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+           class="mobile-row col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
             <div class="w-11 h-11 rounded-xl bg-crush-purple/10 flex items-center justify-center shrink-0">
                 {% include "shared/icons/sparkles.html" with class="w-5 h-5 text-crush-purple" %}
             </div>
@@ -181,7 +192,7 @@
         {% endcomment %}
         {% if cycle_staff_preview %}
         <a href="{% url 'crush_lu:connect_week_home' %}"
-           class="col-span-2 flex items-center gap-2 rounded-xl ring-1 ring-dashed ring-amber-400/60 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 no-underline hover:ring-amber-500 transition-all">
+           class="mobile-row col-span-2 flex items-center gap-2 rounded-xl ring-1 ring-dashed ring-amber-400/60 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 no-underline hover:ring-amber-500 transition-all">
             {% include "shared/icons/star.html" with class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" %}
             <span class="text-xs font-medium text-amber-800 dark:text-amber-300">{% trans "Staff preview: open Connect Week" %}</span>
         </a>
@@ -189,7 +200,7 @@
 
         {# Connect profile editor. #}
         <a href="{% url 'crush_lu:crush_connect_profile_edit' %}"
-           class="col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+           class="mobile-row col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
             <div class="w-11 h-11 rounded-xl bg-crush-purple/10 flex items-center justify-center shrink-0">
                 {% include "shared/icons/pencil.html" with class="w-5 h-5 text-crush-purple" %}
             </div>
@@ -203,7 +214,7 @@
         {# People I've Met — permanent hub section (§7.8). #}
         {% if event_lobby_enabled %}
         <a href="{% url 'crush_lu:event_lobby_people' %}"
-           class="col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+           class="mobile-row col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
             <div class="relative w-11 h-11 rounded-xl bg-crush-purple/10 flex items-center justify-center shrink-0">
                 {% include "shared/icons/heart.html" with class="w-5 h-5 text-crush-purple" %}
                 {% if people_ive_met_count %}<span class="absolute -top-1.5 -right-1.5 badge badge-primary ring-2 ring-white dark:ring-slate-800">{{ people_ive_met_count }}</span>{% endif %}
@@ -219,7 +230,7 @@
         {# Coach curation hub. #}
         {% if is_coach %}
         <a href="{% url 'crush_lu:coach_connect_members' %}"
-           class="col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+           class="mobile-row col-span-2 flex items-center gap-3 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
             <div class="w-11 h-11 rounded-xl bg-crush-purple/10 flex items-center justify-center shrink-0">
                 {% include "shared/icons/users.html" with class="w-5 h-5 text-crush-purple" %}
             </div>
@@ -242,7 +253,7 @@
     </div>
     {% if membership.is_onboarded %}
     <div class="mt-4 text-center">
-        <a href="{% url 'crush_lu:crush_connect_pause' %}" class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-crush-purple dark:hover:text-crush-pink underline underline-offset-4">
+        <a href="{% url 'crush_lu:crush_connect_pause' %}" class="max-sm:inline-flex max-sm:items-center max-sm:min-h-11 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-crush-purple dark:hover:text-crush-pink underline underline-offset-4">
             {% trans "Pause Crush Connect" %}
         </a>
     </div>

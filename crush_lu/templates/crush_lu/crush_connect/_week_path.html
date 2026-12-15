@@ -12,11 +12,12 @@ daily_completed, daily_total.
 {% endcomment %}
 {% if timeline %}
 {% with step=timeline.step %}
-<div class="connect-week-path" data-week-path data-week-step="{{ step }}">
-    <p class="text-sm text-gray-600 dark:text-gray-300 mb-0">{% trans "Five steps, one week, one real coffee." %}</p>
+{# On phones the next date stays by the action and the longer path follows it. #}
+<div class="connect-week-path max-sm:contents" data-week-path data-week-step="{{ step }}">
+    <p class="text-sm text-gray-600 dark:text-gray-300 mb-0 max-sm:sr-only">{% trans "Five steps, one week, one real coffee." %}</p>
 
     {# What happens next #}
-    <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 mt-3 mb-4 bg-crush-purple/10 ring-1 ring-crush-purple/30" data-week-next>
+    <div class="mobile-flat flex items-center gap-3 rounded-xl px-3 py-2.5 mt-3 mb-4 bg-crush-purple/10 ring-1 ring-crush-purple/30" data-week-next>
         <span class="w-9 h-9 rounded-lg bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center shrink-0" aria-hidden="true">
             {% if step == 1 %}{% include "shared/icons/calendar-days.html" with class="w-5 h-5" %}
             {% elif step == 2 or step == 3 %}{% include "shared/icons/hourglass.html" with class="w-5 h-5" %}
@@ -42,9 +43,9 @@ daily_completed, daily_total.
         </div>
     </div>
 
-    <ol class="list-none pl-0 mb-0" aria-label="{% trans 'Connect Week progress' %}">
+    <ol class="list-none pl-0 mb-0 max-sm:order-last max-sm:mt-5" aria-label="{% trans 'Connect Week progress' %}">
         {% for n in "12345" %}{% with num=forloop.counter %}
-        <li class="connect-week-path-step relative flex gap-3{% if not forloop.last %} pb-4{% endif %}{% if num < step %} is-done{% elif num == step %} is-current{% else %} is-later{% endif %}"
+        <li class="connect-week-path-step relative flex gap-3{% if not forloop.last %} pb-4 max-sm:pb-3{% endif %}{% if num < step %} is-done{% elif num == step %} is-current{% else %} is-later{% endif %}"
             data-week-path-step="{{ num }}"{% if num == step %} aria-current="step"{% endif %}>
             {% if not forloop.last %}<span class="connect-week-path-line" aria-hidden="true"></span>{% endif %}
             <span class="connect-week-path-dot" aria-hidden="true">
@@ -68,7 +69,7 @@ daily_completed, daily_total.
                     {% else %}{% trans "The goal" %}{% endif %}
                 </p>
                 {% if num >= step %}
-                <p class="connect-week-path-desc text-xs leading-relaxed mt-0.5 mb-0">
+                <p class="connect-week-path-desc text-xs leading-relaxed mt-0.5 mb-0{% if num > step %} max-sm:sr-only{% endif %}">
                     {% if num == 1 %}{% trans "Up to 2 new profiles a day. Guess their answers to get to know them." %}
                     {% elif num == 2 %}{% trans "Look back at everyone you met this week." %}
                     {% elif num == 3 %}{% trans "Send one request to the person you liked most." %}
