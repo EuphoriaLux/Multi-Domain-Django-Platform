@@ -1,0 +1,19 @@
+{% extends "atmos/base.html" %}
+{% block title %}Ticket {{ order.short_code }}{% endblock %}
+{% block venue_name %}{{ venue.name }}{% endblock %}
+{% block content %}
+<a class="backlink" href="{% url 'atmos:kds' venue.slug %}">
+  <svg class="ico" aria-hidden="true"><use href="#ic-back"/></svg>
+  Back to the bar screen
+</a>
+<div class="ident" style="margin-top: 1rem;">
+  <div class="stub">{{ order.short_code }} &nbsp;·&nbsp; TABLE {{ order.tab.table.label }}</div>
+  <span class="chip">{{ order.get_status_display }}</span>
+</div>
+<h1>{{ order.alias_snapshot }}</h1>
+<p class="lede" style="margin-top: 0.35rem;">The ticket for this order, as the printer would print it.</p>
+<div class="ticket-wrap" style="margin-top: 1.25rem;">
+  <div class="ticket">{{ ticket_preview }}</div>
+  <div class="ticket-tear"></div>
+</div>
+{% endblock %}
