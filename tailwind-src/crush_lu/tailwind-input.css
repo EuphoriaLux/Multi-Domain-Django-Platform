@@ -6449,6 +6449,11 @@ body.connect-wizard main.has-bottom-nav {
         border-top: 1px solid var(--border-color);
     }
 
+    /* With no white panel, the selected chip tint sits over lavender. */
+    html:not(.dark) .mobile-flat input.peer:checked ~ .connect-chip {
+        color: var(--color-purple-700);
+    }
+
     /* Keep a whole switch row tappable and its help under the label. */
     #editPrivacyForm .privacy-controls > label {
         flex-direction: row-reverse;

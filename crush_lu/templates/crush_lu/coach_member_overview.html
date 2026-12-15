@@ -8,9 +8,9 @@
 <!-- Breadcrumb -->
 <nav aria-label="{% trans 'Breadcrumb' %}" class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
     {% if request.GET.via == 'call' %}
-        <a href="{% url 'crush_lu:coach_verify_hub' %}" class="hover:text-crush-purple transition-colors">{% trans "Verification" %}</a>
+        <a href="{% url 'crush_lu:coach_verify_hub' %}" class="text-purple-700 dark:text-purple-200 hover:underline">{% trans "Verification" %}</a>
     {% else %}
-        <a href="{% url 'crush_lu:coach_members' %}" class="hover:text-crush-purple transition-colors">{% trans "Members" %}</a>
+        <a href="{% url 'crush_lu:coach_members' %}" class="text-purple-700 dark:text-purple-200 hover:underline">{% trans "Members" %}</a>
     {% endif %}
     <span aria-hidden="true">/</span>
     <span class="text-gray-700 dark:text-gray-300">{% if profile %}{{ profile.display_name }}{% else %}{{ member.first_name|default:member.username }}{% endif %}</span>
