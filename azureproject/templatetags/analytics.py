@@ -381,6 +381,15 @@ def analytics_head(context):
     # This allows GA4 to track page views with language context
     language_code = context.get("LANGUAGE_CODE", "en")
 
+    # Staff and Crush Coaches are tagged as internal traffic so the GA4
+    # "Internal Traffic" data filter (property 516337382) can drop their
+    # visits. A user flag, not an IP rule: coaches work from home and phones.
+    internal_js = (
+        "\n    'traffic_type': 'internal',"
+        if _is_internal_user(request)
+        else ""
+    )
+
     # Google Consent Mode v2 + GA4 gtag.js
     # CRITICAL: Default consent MUST be set BEFORE gtag.js loads
     script = f"""<!-- Google Consent Mode v2 + gtag.js -->
@@ -400,7 +409,7 @@ def analytics_head(context):
 <script async src="https://www.googletagmanager.com/gtag/js?id={ga4_id}"{nonce_attr}></script>
 <script{nonce_attr}>
   gtag('js', new Date());
-  gtag('config', '{ga4_id}', {{
+  gtag('config', '{ga4_id}', {{{internal_js}
     // Custom dimension for language tracking (prevents traffic split across /en/, /de/, /fr/ URLs)
     'custom_map': {{'dimension1': 'content_language'}},
     'content_language': '{language_code}'
@@ -408,6 +417,16 @@ def analytics_head(context):
 </script>"""
 
     return mark_safe(script)
+
+
+def _is_internal_user(request):
+    """True for staff and for anyone with a Crush Coach profile (active or not)."""
+    user = getattr(request, "user", None)
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return True
+    return hasattr(user, "crushcoach")
 
 
 @register.simple_tag(takes_context=True)
