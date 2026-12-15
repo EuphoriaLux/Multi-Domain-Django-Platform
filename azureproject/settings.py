@@ -511,6 +511,35 @@ else:
         },
     }
 
+# Cache client timeouts. The cache runs with IGNORE_EXCEPTIONS, so a dead Redis
+# should only cost cache misses, but redis-py 8 waits 5 s for a connection by
+# default: on 14 December 2026 every cache call of every page waited those 5 s
+# while the Basic-tier cache was unreachable, and pages took 40 s to 3 minutes.
+# Connecting to Azure Redis takes milliseconds and a command even less, so 2 s
+# leaves a wide margin. CircuitBreakerConnectionPool then skips Redis for 30 s
+# after a failed connection, so only one call per process pays the timeout.
+REDIS_CACHE_SOCKET_CONNECT_TIMEOUT = 2
+REDIS_CACHE_SOCKET_TIMEOUT = 2
+
+
+def redis_cache_options(**extra):
+    """django-redis OPTIONS for the default cache.
+
+    production.py builds its CACHES from this too, so the timeouts and the
+    breaker cannot drift between the two modules (see channel_layer_hosts).
+    """
+    return {
+        "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        "CONNECTION_POOL_CLASS": (
+            "azureproject.redis_pool.CircuitBreakerConnectionPool"
+        ),
+        "SOCKET_CONNECT_TIMEOUT": REDIS_CACHE_SOCKET_CONNECT_TIMEOUT,
+        "SOCKET_TIMEOUT": REDIS_CACHE_SOCKET_TIMEOUT,
+        "IGNORE_EXCEPTIONS": True,
+        **extra,
+    }
+
+
 # Cache - Redis if REDIS_URL is set, otherwise default LocMemCache
 if os.environ.get("REDIS_URL"):
     CACHES = {
@@ -519,10 +548,7 @@ if os.environ.get("REDIS_URL"):
             "LOCATION": os.environ["REDIS_URL"],
             "TIMEOUT": 600,
             "KEY_PREFIX": "cache",
-            "OPTIONS": {
-                "CLIENT_CLASS": "django_redis.client.DefaultClient",
-                "IGNORE_EXCEPTIONS": True,
-            },
+            "OPTIONS": redis_cache_options(),
         }
     }
 

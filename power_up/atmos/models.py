@@ -71,6 +71,13 @@ class Venue(models.Model):
     # same venue-row lock _create_order_atomic already holds, can't go
     # backwards regardless of what gets deleted afterward.
     next_order_number = models.PositiveIntegerField(default=1)
+    bar_story_enabled = models.BooleanField(
+        default=True,
+        help_text=(
+            "Show the Bar Story section (tonight's shared story, one chapter "
+            "per round) next to the order system."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -94,6 +101,14 @@ class Table(models.Model):
     venue = models.ForeignKey(Venue, related_name="tables", on_delete=models.CASCADE)
     label = models.CharField(max_length=32)
     qr_token = models.CharField(max_length=22, unique=True, db_index=True)
+    # The table's own tablet (the Restophone kiosk device) opens
+    # /atmos/tablet/<tablet_token>/. Deliberately a second secret, not the
+    # qr_token: the QR is printed on a sticker anyone at the table can
+    # photograph, while the tablet can open the whole table's tab and settle
+    # it. Null only for rows that predate the field until their first save.
+    tablet_token = models.CharField(
+        max_length=22, unique=True, null=True, blank=True, editable=False
+    )
     seats = models.PositiveSmallIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
@@ -145,6 +160,11 @@ class Table(models.Model):
             # never the PK, so a leaked sticker can be rotated independently
             # of order history.
             self.qr_token = secrets.token_urlsafe(16)
+        if not self.tablet_token:
+            self.tablet_token = secrets.token_urlsafe(16)
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = [*update_fields, "tablet_token"]
         super().save(*args, **kwargs)
 
 
@@ -153,9 +173,44 @@ class MenuCategory(models.Model):
     venue = models.ForeignKey(
         Venue, related_name="menu_categories", on_delete=models.CASCADE
     )
+    # The stock photos that ship with the app (power_up/static/atmos/stock/).
+    # A fixed list on purpose: production serves static files through a
+    # manifest, where a path to a file that does not exist fails the whole
+    # page, so the menu may only ever point at files that are really there.
+    PHOTO_CHOICES = [
+        ("cocktails", "Cocktails"),
+        ("beer_wine", "Beer and wine"),
+        ("soft", "Soft drinks and alcohol-free"),
+        ("coffee", "Coffee and tea"),
+        ("snacks", "Snacks and food"),
+        ("bar", "The bar (general)"),
+    ]
+    # Lower-case words in a category name that pick its photo when staff
+    # left the field on "choose for me". First match wins.
+    _PHOTO_KEYWORDS = [
+        (
+            "soft",
+            ("soft", "0%", "alcohol-free", "sans alcool", "juice", "jus", "water"),
+        ),
+        ("coffee", ("coffee", "café", "cafe", "tea", "thé", "kaffee", "hot")),
+        ("cocktails", ("cocktail", "spirit", "long drink", "shot", "gin", "rum")),
+        (
+            "beer_wine",
+            ("beer", "bière", "biere", "bier", "wine", "vin", "wein", "crémant"),
+        ),
+        ("snacks", ("snack", "food", "bite", "plate", "planche", "tapas", "essen")),
+    ]
+
     name = models.CharField(max_length=120)
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_visible = models.BooleanField(default=True)
+    photo = models.CharField(
+        max_length=12,
+        choices=PHOTO_CHOICES,
+        blank=True,
+        default="",
+        help_text="Photo shown above this group on the menu. Empty: chosen from the name.",
+    )
 
     class Meta:
         ordering = ["sort_order", "name"]
@@ -163,6 +218,21 @@ class MenuCategory(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def photo_key(self) -> str:
+        if self.photo:
+            return self.photo
+        name = self.name.lower()
+        for key, words in self._PHOTO_KEYWORDS:
+            if any(word in name for word in words):
+                return key
+        return "bar"
+
+    @property
+    def photo_static_path(self) -> str:
+        """Path for the static tag. Always one of the shipped files."""
+        return f"atmos/stock/cat-{self.photo_key.replace('_', '-')}.jpg"
 
 
 class MenuItem(models.Model):
@@ -223,6 +293,14 @@ class Tab(models.Model):
 
     def __str__(self) -> str:
         return f"Tab for {self.table} ({self.status})"
+
+    @property
+    def amount_due(self) -> Decimal:
+        """Everything ordered on this tab that the bar did not cancel."""
+        total = self.orders.exclude(status="cancelled").aggregate(
+            total=models.Sum("total_amount")
+        )["total"]
+        return (total or Decimal("0.00")).quantize(Decimal("0.01"))
 
     def clean(self):
         super().clean()
@@ -559,3 +637,43 @@ class OrderItem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.quantity}x {self.name_snapshot}"
+
+
+class Settlement(models.Model):
+    """How a tab was paid, recorded when the table's tablet closes it.
+
+    Demonstration only for now: no payment provider is called and no money
+    moves. `is_demo` is stored on every row so that once a real provider is
+    wired in, the demonstration rows can never be mistaken for takings.
+    """
+
+    METHOD_CHOICES = [
+        ("card", "Card on the tablet"),
+        ("counter", "At the counter"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tab = models.OneToOneField(Tab, related_name="settlement", on_delete=models.CASCADE)
+    venue = models.ForeignKey(
+        Venue, related_name="settlements", on_delete=models.CASCADE
+    )
+    method = models.CharField(max_length=8, choices=METHOD_CHOICES)
+    amount = models.DecimalField(max_digits=9, decimal_places=2)
+    currency = models.CharField(max_length=3, default="EUR")
+    is_demo = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        demo = " (demo)" if self.is_demo else ""
+        return f"{self.tab.table} — {self.amount} {self.currency}{demo}"
+
+    def save(self, *args, **kwargs):
+        self.venue_id = self.tab.venue_id
+        super().save(*args, **kwargs)
+
+    @property
+    def currency_symbol(self) -> str:
+        return currency_symbol(self.currency)

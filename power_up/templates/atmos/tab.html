@@ -1,0 +1,60 @@
+{% extends "atmos/base.html" %}
+{% block title %}Our tab{% endblock %}
+{% block venue_name %}{{ guest.venue.name }}{% endblock %}
+{% block nav_tab %}on{% endblock %}
+{% comment %}Statuses change at the bar, so the tab keeps itself current.{% endcomment %}
+{% block refresh %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block content %}
+{% include "atmos/_ident.html" %}
+
+<h1>Our tab</h1>
+<p class="lede" style="margin-top: 0.3rem;">Every round table {{ guest.tab.table.label }} has ordered tonight.</p>
+
+{% if orders %}
+<div class="panel panel-flush" style="margin-top: 1.25rem;">
+  {% for order in orders %}
+  <div class="row">
+    <div class="row-main">
+      <div class="row-name">
+        {% for item in order.items.all %}{{ item.quantity }}&times; {{ item.name_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+      <div class="row-desc">
+        <span class="stub">{{ order.short_code }} &nbsp;·&nbsp; {{ order.placed_at|time:"H:i" }}</span>
+        &nbsp;
+        {% if order.status == "served" %}<span class="chip chip-live">Served</span>
+        {% elif order.status == "cancelled" %}<span class="chip chip-warn">Cancelled, not charged</span>
+        {% else %}<span class="chip chip-lamp"><span class="dot"></span> {{ order.get_status_display }}</span>{% endif %}
+        {% if order.guest_id == guest.id %}&nbsp; <a href="{% url 'atmos:order_status' order.pk %}">Ticket</a>{% endif %}
+      </div>
+    </div>
+    <div class="row-price">{% if order.status != "cancelled" %}{{ order.currency_symbol }}{{ order.total_amount }}{% endif %}</div>
+  </div>
+  {% endfor %}
+  <div class="total">
+    <div class="total-label">To pay</div>
+    <div class="total-value">{{ guest.venue.currency_symbol }}{{ amount_due }}</div>
+  </div>
+</div>
+
+<div style="margin-top: 1.25rem;">
+  <a class="btn" href="{% url 'atmos:tab_pay' %}">
+    Pay and close the tab
+    <svg class="ico" aria-hidden="true"><use href="#ic-arrow"/></svg>
+  </a>
+</div>
+{% else %}
+<div class="panel empty" style="margin-top: 1.25rem;">
+  <h2>Nothing ordered yet</h2>
+  <p class="lede">Your rounds show up here as soon as you send them to the bar.</p>
+  <a class="btn" href="{% url 'atmos:guest_menu' %}">
+    See the menu
+    <svg class="ico" aria-hidden="true"><use href="#ic-arrow"/></svg>
+  </a>
+</div>
+<form method="post" action="{% url 'atmos:tab_pay' %}" style="margin-top: 1rem;">
+  {% csrf_token %}
+  <input type="hidden" name="method" value="counter">
+  <button class="btn btn-quiet" type="submit">We're leaving, free the table</button>
+</form>
+{% endif %}
+{% endblock %}
