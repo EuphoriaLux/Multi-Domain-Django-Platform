@@ -5580,9 +5580,11 @@ html.dark .poll-results-bar {
         left: 0;
         right: 0;
         z-index: 40;
-        display: flex;
+        /* Center short titles, then give localized controls priority over text. */
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+        column-gap: 8px;
         align-items: center;
-        justify-content: space-between;
         /* border-box: the notch inset is padding, so the bar grows by it and
            keeps 48px for its content (an installed iOS PWA has ~47px). */
         height: calc(48px + env(safe-area-inset-top, 0px));
@@ -5615,6 +5617,7 @@ html.dark .poll-results-bar {
     }
 
     .top-bar-mobile-back {
+        justify-self: start;
         display: flex;
         align-items: center;
         gap: 4px;
@@ -5633,22 +5636,26 @@ html.dark .poll-results-bar {
     }
 
     .top-bar-mobile-title {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
+        text-align: center;
         font-size: 16px;
         font-weight: 600;
         color: white;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 60%;
     }
 
     .top-bar-mobile-actions {
+        grid-column: 3;
+        justify-self: end;
         display: flex;
         align-items: center;
-        gap: 8px;
+    }
+
+    .top-bar-mobile-actions > button,
+    .top-bar-mobile-bell {
+        min-width: 44px;
+        min-height: 44px;
     }
 
     .top-bar-mobile-bell {
@@ -5656,8 +5663,6 @@ html.dark .poll-results-bar {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
         color: rgba(255, 255, 255, 0.85);
     }
 
