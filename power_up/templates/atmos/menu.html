@@ -30,7 +30,11 @@ JavaScript; the bar stays in reach while the guest scrolls.{% endcomment %}
       {% comment %}id + :target give one-tap "added" feedback with no JavaScript —
       cart_add redirects back to this anchor (see views.cart_add).{% endcomment %}
       <div class="row" id="item-{{ item.id }}">
-        {% if item.image %}<img class="row-thumb" src="{{ item.image.url }}" alt="" loading="lazy">{% endif %}
+        {% comment %}The venue's own photo first, else a shipped stock photo matched
+        by name (MenuItem.stock_photo_path), else none. Decorative: the name
+        beside it already says what it is, so alt stays empty.{% endcomment %}
+        {% if item.image %}<img class="row-thumb" src="{{ item.image.url }}" alt="" loading="lazy">
+        {% elif item.stock_photo_path %}<img class="row-thumb" src="{% static item.stock_photo_path %}" alt="" loading="lazy" width="64" height="64">{% endif %}
         <div class="row-main">
           <div class="row-name">
             {{ item.name }}{% if item.contains_alcohol %}<span class="alc">18+</span>{% endif %}

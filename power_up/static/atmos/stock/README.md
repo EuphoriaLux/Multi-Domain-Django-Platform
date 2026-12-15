@@ -20,3 +20,12 @@ overwriting its file, never by renaming it.
 Keep each file under about 200 KB. Only use photos whose licence allows
 commercial use without attribution, with no recognisable faces and no brand
 logos, and list each one in `CREDITS.md`.
+
+## Menu item photos
+
+`items/` holds square photos of common drinks and bar snacks (480×480 WebP).
+`MenuItem.stock_photo_path` picks one by whole words in the item's name
+(for example "negroni", "pils", "rosé", "olives") and the menu and cart show
+it when staff have not uploaded a photo of their own. An item whose name
+matches nothing shows no photo. To add a photo, add the file here and a line
+to `MenuItem._STOCK_PHOTO_WORDS`; the test checks every listed file exists.

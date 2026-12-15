@@ -26,6 +26,7 @@ gap this closes.
 
 from __future__ import annotations
 
+import re
 import secrets
 import uuid
 from decimal import ROUND_HALF_UP, Decimal
@@ -270,6 +271,52 @@ class MenuItem(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    # The item photos that ship with the app (power_up/static/atmos/stock/items/).
+    # Shown when staff have not uploaded a photo of their own. Same rule as
+    # MenuCategory.PHOTO_CHOICES: a fixed list of files that really exist,
+    # because production's static manifest fails the page on a missing one.
+    # Whole words in the lower-cased item name, first match wins, so the
+    # specific drinks come before the generic ones ("espresso martini"
+    # before anything else, "pils" before "lager", "lager" before "beer").
+    _STOCK_PHOTO_WORDS = [
+        ("espresso-martini", ("espresso martini",)),
+        ("old-fashioned", ("old fashioned",)),
+        ("smoky-mezcalita", ("mezcal", "mezcalita")),
+        ("whiskey-sour", ("sour",)),
+        ("french-75", ("french 75",)),
+        ("basil-smash", ("smash", "basil")),
+        ("negroni", ("negroni",)),
+        ("spritz", ("spritz", "aperol")),
+        ("mule", ("mule",)),
+        ("berry-fizz", ("fizz", "mocktail", "virgin")),
+        ("ipa", ("ipa",)),
+        ("wheat-beer", ("wheat", "weizen", "weissbier", "blanche")),
+        ("draught-beer", ("pils", "pilsner", "draught", "draft")),
+        ("lager", ("lager",)),
+        ("draught-beer", ("beer", "bière", "biere", "bier")),
+        ("sparkling", ("crémant", "cremant", "champagne", "prosecco", "cava", "sparkling")),
+        ("rose", ("rosé", "rose")),
+        ("red-wine", ("red", "rouge", "rotwein")),
+        ("white-wine", ("white", "blanc", "weisswein")),
+        ("nuts", ("nuts", "peanuts", "almonds")),
+        ("olives", ("olives", "olive")),
+        ("charcuterie", ("charcuterie", "planche")),
+        ("cheese-board", ("cheese", "fromage", "käse")),
+        ("patatas-bravas", ("bravas", "potatoes", "fries", "frites")),
+        ("croquettes", ("croquettes", "croquette", "kroketten")),
+        ("chips-dip", ("chips", "nachos", "crisps", "dip")),
+    ]
+
+    @property
+    def stock_photo_path(self) -> str:
+        """Static path of a shipped photo matching the name, or "" for none."""
+        name = self.name.lower()
+        for key, words in self._STOCK_PHOTO_WORDS:
+            for word in words:
+                if re.search(rf"(?<!\w){re.escape(word)}(?!\w)", name):
+                    return f"atmos/stock/items/{key}.webp"
+        return ""
 
 
 class Tab(models.Model):

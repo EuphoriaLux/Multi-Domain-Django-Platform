@@ -1,5 +1,5 @@
 {% extends "atmos/base.html" %}
-{% load l10n %}
+{% load l10n static %}
 {% block title %}Your Round{% endblock %}
 {% block venue_name %}{{ guest.venue.name }}{% endblock %}
 {% block content %}
@@ -26,6 +26,8 @@
 <div class="panel panel-flush" style="margin-top: 1.25rem;">
   {% for line in lines %}
   <div class="row">
+    {% if line.item.image %}<img class="row-thumb row-thumb-sm" src="{{ line.item.image.url }}" alt="" loading="lazy">
+    {% elif line.item.stock_photo_path %}<img class="row-thumb row-thumb-sm" src="{% static line.item.stock_photo_path %}" alt="" loading="lazy" width="48" height="48">{% endif %}
     <div class="row-main">
       <div class="row-name">{{ line.item.name }}</div>
       {% if line.item.allergens %}<div class="allergen"><svg class="ico" aria-hidden="true"><use href="#ic-alert"/></svg>Contains {{ line.item.allergens }}</div>{% endif %}
