@@ -86,19 +86,19 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden">
+        <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 max-sm:wrap-anywhere sm:overflow-hidden">
             {# Event banner image or gradient placeholder #}
             {% if event.image %}
             <div class="w-full">
                 <img
                     src="{{ event.image.url }}"
                     alt="{{ event.title }}"
-                    class="w-full h-auto max-h-96 rounded-t-xl"
+                    class="w-full h-auto max-h-96 rounded-xl sm:rounded-b-none"
                     loading="lazy"
                 />
             </div>
             {% else %}
-            <div class="w-full min-h-[12rem] sm:min-h-[14rem] md:min-h-[16rem] bg-gradient-to-br from-crush-purple to-crush-pink rounded-t-xl flex items-end p-5 sm:p-6 relative overflow-hidden">
+            <div class="w-full min-h-[12rem] sm:min-h-[14rem] md:min-h-[16rem] bg-gradient-to-br from-crush-purple to-crush-pink rounded-xl sm:rounded-b-none flex items-end p-5 sm:p-6 relative overflow-hidden">
                 <div class="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 opacity-20 select-none" aria-hidden="true">
                     {% if event.event_type == 'speed_dating' %}{% include "crush_lu/includes/ghost-story-nervous.html" with class="w-full h-full" %}
                     {% elif event.event_type == 'mixer' %}{% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
@@ -121,7 +121,7 @@
             </div>
             {% endif %}
 
-            <div class="px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+            <div class="py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
                 {# Skip the title/type header when there's no banner image: the gradient hero already shows them, so this would otherwise repeat the title. #}
                 {% if event.image %}
                 <div class="mb-6 sm:mb-8">
@@ -250,11 +250,11 @@
 
                 {% include "crush_lu/components/event_menu_list.html" %}
 
-                {# Event information grid with visual cards #}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+                {# One list on phones. Capacity starts the second desktop row even when payment is due. #}
+                <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 mb-6 sm:mb-8">
                     {% if pay_tone != 'payment_due' %}
                     {# Date & Time card #}
-                    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
@@ -269,7 +269,7 @@
                     {% endif %}
 
                     {# Location card #}
-                    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
@@ -295,13 +295,10 @@
                             </div>
                         {% endif %}
                     </div>
-                </div>
 
-                {% if not is_past %}
-                {# Capacity & Price grid - hidden for past events #}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+                    {% if not is_past %}
                     {# Capacity card #}
-                    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row sm:col-start-1 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
@@ -353,7 +350,7 @@
 
                     {% if pay_tone != 'payment_due' %}
                     {# Price card #}
-                    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
@@ -370,21 +367,21 @@
                         </p>
                     </div>
                     {% endif %}
-                </div>
-                {% endif %}
+                    {% endif %}
 
-                {# Requirements section #}
-                <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-100 dark:border-gray-700 mb-6 sm:mb-8">
-                    <div class="flex items-center gap-2 mb-2">
-                        <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
-                        </svg>
-                        <span class="font-semibold text-sm sm:text-base text-gray-700 dark:text-gray-200">{% trans "Requirements" %}</span>
+                    {# Requirements section #}
+                    <div class="mobile-row sm:col-span-2 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                        <div class="flex items-center gap-2 mb-2">
+                            <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="font-semibold text-sm sm:text-base text-gray-700 dark:text-gray-200">{% trans "Requirements" %}</span>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300 text-sm sm:text-base ml-7">
+                            {% if event.min_age > 18 or event.max_age < 99 %}{% if curated_age_range %}{% blocktrans with min=event.min_age max=event.max_age %}Open to ages {{ min }}-{{ max }}{% endblocktrans %}{% else %}{% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}<br>{% endif %}
+                            <span class="text-gray-500 dark:text-gray-400">{% blocktrans with deadline=event.registration_deadline|date:"DATETIME_FORMAT" %}Registration deadline: {{ deadline }}{% endblocktrans %}</span>
+                        </p>
                     </div>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm sm:text-base ml-7">
-                        {% if event.min_age > 18 or event.max_age < 99 %}{% if curated_age_range %}{% blocktrans with min=event.min_age max=event.max_age %}Open to ages {{ min }}-{{ max }}{% endblocktrans %}{% else %}{% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}<br>{% endif %}
-                        <span class="text-gray-500 dark:text-gray-400">{% blocktrans with deadline=event.registration_deadline|date:"DATETIME_FORMAT" %}Registration deadline: {{ deadline }}{% endblocktrans %}</span>
-                    </p>
                 </div>
 
                 {% if event_coaches %}
@@ -393,9 +390,9 @@
                         {% include "shared/icons/sparkles.html" with class="w-5 h-5 text-crush-purple" %}
                         {% trans "Your Event Coaches" %}
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
                         {% for coach in event_coaches %}
-                        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-4">
+                        <div class="mobile-row bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 py-3 sm:p-4">
                             <div class="flex items-center gap-3">
                                 <div class="shrink-0">
                                     {% if coach.photo %}

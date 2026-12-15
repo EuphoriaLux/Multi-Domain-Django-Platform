@@ -169,7 +169,7 @@
     {# ===================================================================== #}
     {# SECTION 2 — STEP 1 · VERIFY & FRAME PHOTOS + PROFILE SNAPSHOT         #}
     {# ===================================================================== #}
-    <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 mb-5" data-workspace-profile-card>
+    <section class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 mb-5" data-workspace-profile-card>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
                 <h2 class="card-title text-gray-900 dark:text-white mb-0.5">{% trans "Step 1 · Verify & Frame Photos" %}</h2>
@@ -207,9 +207,9 @@
         {# Photos strip (up to 3 photos with status + 1-click polish/approve) #}
         <div class="mb-5" data-workspace-photos>
             {% if workspace_photos %}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
                 {% for slot in workspace_photos %}
-                <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 flex gap-3 items-start">
+                <div class="mobile-row rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 flex gap-3 items-start">
                     <div class="w-24 h-28 shrink-0 rounded-xl overflow-hidden bg-gray-200 dark:bg-gray-700 border border-white dark:border-gray-700 shadow-crush-sm">
                         <img src="{{ slot.url }}" {% if slot.focus_style %}style="{{ slot.focus_style }}"{% endif %}
                              class="w-full h-full object-cover object-face"
@@ -468,7 +468,7 @@
         {# Left Column: Outreach Bar + Unified 6-Step Conversation Guide #}
         <div class="lg:col-span-7 space-y-5">
             {# Outreach & Scheduling Bar #}
-            <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5"
+            <section class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5"
                      data-workspace-outreach
                      x-data="verifyScheduleToggle"
                      data-initial-open="{% if can_invite and call_invite %}true{% else %}false{% endif %}">
@@ -573,12 +573,12 @@
             </section>
 
             {# Unified 6-Step Conversation Guide #}
-            <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5" data-coach-call-guide>
+            <section class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5" data-coach-call-guide>
                 <h2 class="card-title text-gray-900 dark:text-white mb-3">{% trans "Conversation guide" %}</h2>
                 {% trans "your coach" as fallback_coach_name %}
                 {% firstof coach.user.first_name request.user.first_name fallback_coach_name as coach_greeting_name %}
-                <ol class="m-0 p-0 list-none space-y-2.5 text-sm">
-                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                <ol class="m-0 p-0 list-none sm:space-y-2.5 text-sm">
+                    <li class="mobile-row rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -589,7 +589,7 @@
                             </span>
                         </label>
                     </li>
-                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                    <li class="mobile-row rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -600,7 +600,7 @@
                             </span>
                         </label>
                     </li>
-                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                    <li class="mobile-row rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -611,7 +611,7 @@
                             </span>
                         </label>
                     </li>
-                    <li class="rounded-xl border {% if profile.verification_status == 'incomplete' or not has_photo %}border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-900/10{% else %}border-gray-200 dark:border-gray-700{% endif %} p-3">
+                    <li class="rounded-xl border {% if profile.verification_status == 'incomplete' or not has_photo %}border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-900/10{% else %}mobile-row border-gray-200 dark:border-gray-700{% endif %} p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -625,7 +625,7 @@
                             </span>
                         </label>
                     </li>
-                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                    <li class="mobile-row rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -636,7 +636,7 @@
                             </span>
                         </label>
                     </li>
-                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                    <li class="mobile-row rounded-xl border border-gray-200 dark:border-gray-700 p-3">
                         <label class="flex gap-3 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-crush-purple">
                             <span>
@@ -652,7 +652,7 @@
         </div>
 
         {# Right Column: "Who they could meet" Live Presentation #}
-        <section class="lg:col-span-5 bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 self-start" data-coach-presentation>
+        <section class="mobile-flat lg:col-span-5 bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 self-start" data-coach-presentation>
             <h2 class="card-title text-gray-900 dark:text-white mb-1">{% trans "Who they could meet" %}</h2>
 
             {% if presentation and not shortlist %}

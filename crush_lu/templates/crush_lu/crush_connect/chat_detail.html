@@ -59,14 +59,14 @@ rules) so the thread can claim most of the viewport.
     {% endif %}
 
     {# --- Coffee date plan: pinned above the thread, never a closed <details> for the primary status --- #}
-    <section class="rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200/60 dark:ring-slate-700/60 shadow-crush-sm p-4 mb-4">
-        <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+    <section class="mobile-flat rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200/60 dark:ring-slate-700/60 shadow-crush-sm p-4 mb-4">
+        <h2 class="flex items-center gap-2 text-sm sm:text-xs font-bold sm:uppercase sm:tracking-wide text-muted-fg mb-2">
             {% include "shared/icons/calendar-check.html" with class="w-4 h-4" %}
             {% trans "Coffee date plan" %}
         </h2>
 
         {% if coffee_date and coffee_date.status != "cancelled" %}
-            <div class="rounded-xl bg-gray-50 dark:bg-slate-900/40 p-3 mb-2">
+            <div class="mobile-flat rounded-xl bg-gray-50 dark:bg-slate-900/40 p-3 mb-2 max-sm:[overflow-wrap:anywhere]">
                 <p class="font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-1.5">
                     {% include "shared/icons/map-pin.html" with class="w-4 h-4 text-crush-purple shrink-0" %}
                     {% if coffee_date.venue_location %}
@@ -77,19 +77,19 @@ rules) so the thread can claim most of the viewport.
                     {% endif %}
                 </p>
                 {% if not coffee_date.venue_location and coffee_date.custom_venue_address %}
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1 ml-6">{{ coffee_date.custom_venue_address }}</p>
+                <p class="text-sm sm:text-xs text-muted-fg mb-1 ml-6">{{ coffee_date.custom_venue_address }}</p>
                 {% elif coffee_date.venue_location.address %}
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1 ml-6">{{ coffee_date.venue_location.address }}</p>
+                <p class="text-sm sm:text-xs text-muted-fg mb-1 ml-6">{{ coffee_date.venue_location.address }}</p>
                 {% endif %}
                 <p class="text-sm text-gray-700 dark:text-gray-200 mb-0 flex items-center gap-1.5">
                     {% include "shared/icons/clock.html" with class="w-4 h-4 text-gray-400 shrink-0" %}
                     {{ coffee_date.proposed_date|date:"l, j F" }}{% if coffee_date.proposed_time_slot %} &middot; {{ coffee_date.proposed_time_slot }}{% endif %}
                 </p>
 
-                <p class="text-xs font-semibold mt-2 mb-0
-                    {% if coffee_date.status == 'confirmed_by_both' %}text-emerald-600 dark:text-emerald-400
-                    {% elif coffee_date.status == 'accepted' %}text-crush-purple dark:text-crush-pink
-                    {% else %}text-amber-600 dark:text-amber-400{% endif %}">
+                <p class="text-sm sm:text-xs font-semibold mt-2 mb-0
+                    {% if coffee_date.status == 'confirmed_by_both' %}text-emerald-800 sm:text-emerald-600 dark:text-emerald-400
+                    {% elif coffee_date.status == 'accepted' %}text-crush-purple-dark sm:text-crush-purple dark:text-crush-pink
+                    {% else %}text-amber-800 sm:text-amber-600 dark:text-amber-400{% endif %}">
                     {% if coffee_date.status == "proposed" %}{% if is_proposer %}{% trans "Waiting for their response" %}{% else %}{% trans "Your response needed" %}{% endif %}
                     {% elif coffee_date.status == "rescheduled" %}{% if is_proposer %}{% trans "Waiting for their response" %}{% else %}{% trans "Your response needed" %}{% endif %}
                     {% elif coffee_date.status == "accepted" %}{% trans "Both agreed — enjoy your coffee!" %}
@@ -128,7 +128,7 @@ rules) so the thread can claim most of the viewport.
 
                 {% if coffee_date.status != "confirmed_by_both" %}
                 <details class="text-xs">
-                    <summary class="cursor-pointer text-gray-400 dark:text-gray-500 hover:text-crush-purple select-none">{% trans "Change the plan" %}</summary>
+                    <summary class="cursor-pointer text-muted-fg hover:text-crush-purple select-none">{% trans "Change the plan" %}</summary>
                     {% include "crush_lu/crush_connect/_venue_picker.html" %}
                 </details>
                 {% endif %}
@@ -145,6 +145,7 @@ rules) so the thread can claim most of the viewport.
         {% endif %}
     </section>
 
+    <hr class="sm:hidden mb-4 border-gray-200 dark:border-slate-700">
     {# --- Messages -------------------------------------------------------- #}
     <section class="connect-chat-thread-wrap flex flex-col">
         <button type="button" data-older {% if not has_older %}hidden{% endif %} class="btn-crush-outline btn-block mb-2">{% trans "Load older messages" %}</button>

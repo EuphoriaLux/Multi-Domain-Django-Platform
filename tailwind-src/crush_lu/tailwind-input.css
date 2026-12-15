@@ -6424,6 +6424,136 @@ body.connect-wizard main.has-bottom-nav {
     }
 }
 
+/* On phones the main container already supplies the page inset. Opt section
+   wrappers and list rows in explicitly, leaving controls and alerts alone. */
+@media (width < 40rem) {
+    #main-content .mobile-flat,
+    #main-content .mobile-row {
+        padding-inline: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    #main-content .mobile-flat {
+        padding-block: 0;
+    }
+
+    #main-content .mobile-row + .mobile-row {
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* Keep a whole switch row tappable and its help under the label. */
+    #editPrivacyForm .privacy-controls > label {
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    #editPrivacyForm .privacy-controls > label > span {
+        margin: 0;
+    }
+
+    /* Photo slots can be swapped independently by HTMX. Keep the picker,
+       upload progress and moderation messages in flow below their own row. */
+    #editPhotosForm .photo-upload-card {
+        display: grid;
+        grid-template-columns: clamp(4.5rem, 24vw, 6rem) minmax(0, 1fr);
+        grid-template-areas: "preview title" "preview help" "preview action";
+        align-items: center;
+        column-gap: 1rem;
+        padding: 1rem 0;
+        text-align: start;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    #editPhotosForm .photo-preview-container {
+        grid-area: preview;
+        margin: 0;
+        overflow: visible;
+        background: none;
+    }
+
+    #editPhotosForm .photo-placeholder {
+        border: 1px dashed var(--text-secondary);
+        border-radius: 1rem;
+        color: var(--text-secondary);
+        background: var(--bg-secondary);
+    }
+
+    #editPhotosForm .photo-delete-btn {
+        width: 44px;
+        height: 44px;
+        inset: auto -4px -4px auto;
+    }
+
+    #editPhotosForm .photo-label {
+        grid-area: title;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin: 0;
+        font-size: 1rem;
+        color: var(--text-primary);
+    }
+
+    #editPhotosForm .photo-help {
+        grid-area: help;
+        margin: 0.25rem 0 0.625rem;
+        color: var(--text-muted);
+    }
+
+    #editPhotosForm .photo-upload-wrapper {
+        display: contents;
+    }
+
+    #editPhotosForm .photo-upload-btn {
+        grid-area: action;
+        justify-self: start;
+        min-height: 44px;
+        max-width: 100%;
+        background: var(--color-crush-purple-dark);
+    }
+
+    #editPhotosForm .photo-upload-card:not(.photo-upload-card--main) .photo-upload-btn {
+        color: var(--text-primary);
+        background: transparent;
+        border: 1px solid var(--crush-purple);
+    }
+
+    #editPhotosForm .photo-upload-btn span {
+        overflow-wrap: anywhere;
+    }
+
+    #editPhotosForm .photo-upload-btn svg {
+        flex-shrink: 0;
+    }
+
+    #editPhotosForm .photo-picker-popover {
+        position: static;
+        transform: none;
+        margin-top: 0.75rem;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+
+    #editPhotosForm :is(.photo-picker-popover, .htmx-indicator, [role="alert"], [role="status"]) {
+        grid-column: 1 / -1;
+    }
+
+    #editPhotosForm .htmx-indicator:not(.htmx-request) {
+        display: none;
+    }
+}
+
+#editPrivacyForm .privacy-controls > label {
+    padding-block: 1rem;
+}
+
 /* Bottom-anchored prompts (cookie sheet, install card, push prompt) clear the
    mobile tab bar where it is rendered. Unlayered on purpose: it must beat the
    shared cookie partial's own `bottom: 0` and Tailwind's bottom-* utilities. */

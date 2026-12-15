@@ -66,11 +66,11 @@
 <!-- ===================== -->
 <!-- PROFILE HEADER CARD   -->
 <!-- ===================== -->
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 overflow-hidden">
-    <div class="p-6">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 sm:overflow-hidden">
+    <div class="sm:p-6">
         <div class="flex flex-col sm:flex-row items-start gap-5">
             <!-- Photos (coaches always see unblurred) -->
-            <div class="flex flex-wrap gap-2 flex-shrink-0">
+            <div class="flex flex-wrap gap-2 flex-shrink-0 max-sm:max-w-full">
                 {% if profile|has_photo:'photo_1' %}
                     <img src="{% profile_photo_url profile 'photo_1' %}" {% profile_photo_style profile 'photo_1' %}
                          class="w-24 h-24 rounded-xl object-cover object-face border-2 border-white dark:border-gray-700 shadow-md dark:shadow-gray-900/20"
@@ -97,7 +97,7 @@
             </div>
 
             <!-- Info -->
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-0 max-sm:w-full max-sm:wrap-anywhere">
                 <div class="flex items-center gap-2 mb-1">
                     <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ profile.display_name }}</h2>
                     <!-- Gender icon -->
@@ -433,7 +433,7 @@
 <!-- ===================== -->
 <!-- REAL-PERSON CHECK     -->
 <!-- ===================== -->
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 p-6" id="real-person-check-card">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 p-6" id="real-person-check-card">
     <h3 class="font-semibold dark:text-white flex items-center gap-2 mb-3">
         {% include "shared/icons/video-camera.html" with class="w-5 h-5 text-crush-purple" %}
         {% trans "Real-person check" %}
@@ -468,7 +468,7 @@
 
 {% else %}
 <!-- No profile - minimal header -->
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 p-6">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 p-6">
     <div class="flex items-center gap-4">
         <div class="w-16 h-16 rounded-full bg-gradient-to-br from-crush-purple/20 to-crush-pink/20 dark:from-crush-purple/30 dark:to-crush-pink/30 flex items-center justify-center">
             <span class="text-2xl font-semibold text-crush-purple dark:text-crush-pink">{{ member.first_name|first|upper|default:"?" }}</span>
@@ -486,14 +486,14 @@
 <!-- REVIEW & COACH ASSIGN -->
 <!-- ===================== -->
 {% if latest_submission %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
+    <div class="sm:px-6 pb-3 sm:py-4 border-b border-gray-100 dark:border-gray-700">
         <h3 class="font-semibold dark:text-white flex items-center gap-2">
             {% include "shared/icons/clipboard-document-check.html" with class="w-5 h-5 text-crush-purple" %}
             {% trans "Profile Review" %}
         </h3>
     </div>
-    <div class="p-6">
+    <div class="pt-3 sm:p-6">
         <!-- Status Row -->
         <div class="flex flex-wrap items-center gap-3 text-sm">
             <div>
@@ -543,7 +543,7 @@
 
                 <!-- Action buttons: only while the review is open -->
                 {% if review_open %}
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex max-sm:flex-wrap items-center gap-2 flex-shrink-0">
                     {% if latest_submission.coach != coach %}
                         <!-- Claim button: visible when assigned to someone else or unassigned -->
                         <form method="post" action="{% url 'crush_lu:coach_reassign_submission' latest_submission.id %}">
@@ -557,10 +557,10 @@
                     {% endif %}
 
                     <!-- Reassign dropdown -->
-                    <form method="post" action="{% url 'crush_lu:coach_reassign_submission' latest_submission.id %}" class="flex items-center gap-1.5">
+                    <form method="post" action="{% url 'crush_lu:coach_reassign_submission' latest_submission.id %}" class="flex max-sm:w-full items-center gap-1.5">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="reassign">
-                        <select name="target_coach_id" class="text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg px-2 py-1.5 focus:ring-crush-purple focus:border-crush-purple">
+                        <select name="target_coach_id" class="max-sm:min-w-0 max-sm:flex-1 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg px-2 py-1.5 focus:ring-crush-purple focus:border-crush-purple">
                             <option value="">{% trans "Reassign to..." %}</option>
                             {% for c in all_coaches %}
                                 {% if c != latest_submission.coach %}
@@ -678,14 +678,14 @@
 <!-- COACH INTERACTIONS    -->
 <!-- ===================== -->
 {% if call_attempts or coach_sessions %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
+    <div class="sm:px-6 pb-3 sm:py-4 border-b border-gray-100 dark:border-gray-700">
         <h3 class="font-semibold dark:text-white flex items-center gap-2">
             {% include "shared/icons/phone.html" with class="w-5 h-5 text-crush-purple" %}
             {% trans "Coach Interactions" %}
         </h3>
     </div>
-    <div class="p-6">
+    <div class="pt-3 sm:p-6">
         <!-- Call Attempts -->
         {% if call_attempts %}
             <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">{% trans "Call Attempts" %}</h4>
@@ -766,15 +766,15 @@
 <!-- ===================== -->
 <!-- EVENT HISTORY         -->
 <!-- ===================== -->
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
+    <div class="sm:px-6 pb-3 sm:py-4 border-b border-gray-100 dark:border-gray-700">
         <h3 class="font-semibold dark:text-white flex items-center gap-2">
             {% include "shared/icons/calendar.html" with class="w-5 h-5 text-crush-purple" %}
             {% trans "Event History" %}
             <span class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">{{ event_registrations|length }}</span>
         </h3>
     </div>
-    <div class="p-6">
+    <div class="pt-3 sm:p-6">
         {% if event_registrations %}
             <div class="divide-y divide-gray-100 dark:divide-gray-700">
                 {% for reg in event_registrations %}
@@ -850,15 +850,15 @@
 <!-- CONNECTIONS            -->
 <!-- ===================== -->
 {% if connections %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
+    <div class="sm:px-6 pb-3 sm:py-4 border-b border-gray-100 dark:border-gray-700">
         <h3 class="font-semibold dark:text-white flex items-center gap-2">
             {% include "shared/icons/users.html" with class="w-5 h-5 text-crush-purple" %}
             {% trans "Connections" %}
             <span class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">{{ connections|length }}</span>
         </h3>
     </div>
-    <div class="p-6">
+    <div class="pt-3 sm:p-6">
         <div class="divide-y divide-gray-100 dark:divide-gray-700">
             {% for conn in connections %}
                 <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
@@ -898,15 +898,15 @@
 <!-- CRUSH SPARKS          -->
 <!-- ===================== -->
 {% if crush_sparks %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6">
+    <div class="sm:px-6 pb-3 sm:py-4 border-b border-gray-100 dark:border-gray-700">
         <h3 class="font-semibold dark:text-white flex items-center gap-2">
             {% include "shared/icons/sparkles.html" with class="w-5 h-5 text-crush-purple" %}
             {% trans "Crush Sparks" %}
             <span class="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">{{ crush_sparks|length }}</span>
         </h3>
     </div>
-    <div class="p-6">
+    <div class="pt-3 sm:p-6">
         <div class="divide-y divide-gray-100 dark:divide-gray-700">
             {% for spark in crush_sparks %}
                 <div class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
