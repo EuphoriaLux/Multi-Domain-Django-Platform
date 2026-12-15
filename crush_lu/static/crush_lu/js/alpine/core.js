@@ -1079,6 +1079,17 @@ document.addEventListener("alpine:init", function () {
                     }
                 }
             },
+            syncPhotos(event) {
+                const byField = (event.detail && event.detail.slots_by_field) || {};
+                for (const image of this.$root.querySelectorAll("[data-profile-photo]")) {
+                    const slot = byField[image.dataset.profilePhoto];
+                    if (!slot) continue;
+                    if (slot.url) image.src = slot.url;
+                    image.style.objectPosition = slot.has_focus
+                        ? `${slot.focus_x}% ${slot.focus_y}%`
+                        : "";
+                }
+            },
         };
     });
 

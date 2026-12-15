@@ -229,3 +229,65 @@ def test_workspace_verify_approves_photos_sends_emotional_email_and_shows_dashbo
     assert dismiss.status_code == 302
     dash_after = member_client.get("/en/dashboard/").content.decode()
     assert "How your profile looks to the community" not in dash_after
+
+
+def test_photo_studio_json_mode_updates_in_place_without_session_messages():
+    coach = _make_coach("ajax_coach")
+    profile = _unverified_member("ajax_cleo")
+    client = Client()
+    client.force_login(coach.user)
+    headers = {
+        "HTTP_ACCEPT": "application/json",
+        "HTTP_X_REQUESTED_WITH": "XMLHttpRequest",
+    }
+
+    # 1. Auto-enhance returns 200 JSON with fresh photo_key & cache-busted URL
+    old_k1 = profile.photo_1.name
+    r1 = client.post(
+        f"/en/coach/member/{profile.user_id}/photos/polish/",
+        {"photo_field": "photo_1", "photo_key": old_k1, "operation": "auto_enhance"},
+        **headers,
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["success"] is True
+    new_k1 = d1["main_key"]
+    assert new_k1 != old_k1
+    assert d1["slots_by_field"]["photo_1"]["photo_key"] == new_k1
+    assert "?v=" in d1["slots_by_field"]["photo_1"]["url"]
+
+    # 2. Approve all returns 200 JSON and flips pending_slot_count to 0
+    r2 = client.post(
+        f"/en/coach/member/{profile.user_id}/photos/approve/",
+        {"mode": "all"},
+        **headers,
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["success"] is True
+    assert d2["pending_slot_count"] == 0
+    assert d2["all_photos_approved"] is True
+
+    # 3. Swap photo_2 -> photo_1 returns 200 JSON with swapped main_key & 0 emails
+    k2 = d2["slots_by_field"]["photo_2"]["photo_key"]
+    with TestCase.captureOnCommitCallbacks(execute=True):
+        r3 = client.post(
+            f"/en/coach/member/{profile.user_id}/photos/swap/",
+            {
+                "photo_field": "photo_2",
+                "photo_key": k2,
+                "target_field": "photo_1",
+                "target_key": new_k1,
+            },
+            **headers,
+        )
+    assert r3.status_code == 200
+    d3 = r3.json()
+    assert d3["success"] is True
+    assert d3["main_key"] == k2
+    assert len(mail.outbox) == 0
+
+    # 4. Zero stale Django session messages queued by JSON requests
+    next_page = client.get(f"/en/coach/member/{profile.user_id}/photos/")
+    msgs = list(next_page.context["messages"])
+    assert msgs == []
