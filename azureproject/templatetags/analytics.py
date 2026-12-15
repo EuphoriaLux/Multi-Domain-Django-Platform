@@ -561,6 +561,35 @@ def ga4_event(context, event_name, **params):
     return mark_safe(script)
 
 
+def fb_track_js(request, args_json):
+    """JS statement that sends one ``fbq(...)`` call, consent-gated.
+
+    ``args_json`` is the JSON array of ``fbq`` arguments (``["track", name,
+    params, options]``). Fires at once if the Pixel is loaded and marketing was
+    not refused since this page was rendered; queues for the Pixel loader in
+    ``analytics_body`` if the request already carried marketing consent; drops
+    the call otherwise (an undecided visitor's events are never replayed).
+    Shared by ``fb_event`` and ``{% funnel_events %}``.
+    """
+    can_buffer = (
+        get_cookie_consent(request, "marketing", undecided=False) if request else False
+    )
+    live_refusal = _declined_in_browser_js("marketing")
+    if request is not None:
+        live_refusal += " || " + _stale_in_browser_js(
+            "marketing", _request_cookie_group_version(request, "marketing")
+        )
+    can_track = f"!({live_refusal})"
+    return f"""(function(args) {{
+  if ({can_track} && typeof window.fbq === 'function') {{
+    window.fbq.apply(null, args);
+  }} else if ({str(can_buffer).lower()} && {can_track}) {{
+    window.__fbPendingEvents = window.__fbPendingEvents || [];
+    window.__fbPendingEvents.push(args);
+  }}
+}})({args_json});"""
+
+
 @register.simple_tag(takes_context=True)
 def fb_event(context, event_name, **params):
     """
@@ -588,23 +617,7 @@ def fb_event(context, event_name, **params):
     if params:
         args.append(params)
     args_json = json.dumps(args, default=_json_default)
-    can_buffer = (
-        get_cookie_consent(request, "marketing", undecided=False) if request else False
-    )
-    live_refusal = _declined_in_browser_js("marketing")
-    if request is not None:
-        live_refusal += " || " + _stale_in_browser_js(
-            "marketing", _request_cookie_group_version(request, "marketing")
-        )
-    can_track = f"!({live_refusal})"
-    script = f"""<script{nonce_attr}>(function(args) {{
-  if ({can_track} && typeof window.fbq === 'function') {{
-    window.fbq.apply(null, args);
-  }} else if ({str(can_buffer).lower()} && {can_track}) {{
-    window.__fbPendingEvents = window.__fbPendingEvents || [];
-    window.__fbPendingEvents.push(args);
-  }}
-}})({args_json});</script>"""
+    script = f"<script{nonce_attr}>{fb_track_js(request, args_json)}</script>"
 
     return mark_safe(script)
 

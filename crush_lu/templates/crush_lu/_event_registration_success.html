@@ -1,24 +1,13 @@
-{% load i18n analytics funnel_tags %}
+{% load i18n funnel_tags %}
 {% comment %}
-  Conversion tracking on the HTMX swap. GA4: the view captured the conversion
-  (event_application / join_waitlist / event_registration, never "purchase":
-  revenue is recorded when a payment is PAID, by its transaction reference);
-  {% funnel_events %} delivers it here, once. Meta Pixel events stay inline.
-    - applied (curated)  -> Lead (no seat, no money owed)
-    - waitlist           -> Lead
-    - paid + unpaid      -> Schedule (no revenue)
-    - otherwise          -> Purchase (Meta only)
+  Conversion tracking on the HTMX swap. The view captured the conversion
+  (event_application / join_waitlist / event_registration) and
+  {% funnel_events %} delivers it here, once, to GA4 and to the Meta Pixel
+  (SubmitApplication / Lead / Schedule). Never a Purchase on this page: revenue
+  is sent when a payment is PAID, by its transaction reference, on the
+  member's next page view.
 {% endcomment %}
 {% funnel_events %}
-{% if registration.status == 'applied' %}
-{% fb_event "Lead" content_name=event.title %}
-{% elif registration.status == 'waitlist' %}
-{% fb_event "Lead" content_name=event.title %}
-{% elif event.registration_fee > 0 and not registration.payment_confirmed %}
-{% fb_event "Schedule" content_name=event.title %}
-{% else %}
-{% fb_event "Purchase" value=event.registration_fee currency="EUR" content_name=event.title %}
-{% endif %}
 <div id="registration-form-container" class="text-center py-8" role="status" aria-live="polite">
     {% if registration.status == 'applied' %}
         {% comment %}
