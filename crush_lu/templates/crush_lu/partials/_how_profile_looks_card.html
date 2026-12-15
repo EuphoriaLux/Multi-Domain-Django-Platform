@@ -4,7 +4,7 @@
 {% translate "A Crush Connect member" as anonymous_member %}
 {% with first_name=profile.user.first_name|default:anonymous_member primary=photos.0 %}
 <section data-how-profile-looks x-data="profileLooksPreview"
-         {% if coach_view %}@crush:framing-updated.window="syncFraming"{% endif %}
+         {% if coach_view %}@crush:framing-updated.window="syncFraming" @crush:photos-synced.window="syncPhotos"{% endif %}
          class="sm:bg-white sm:dark:bg-gray-800 sm:rounded-2xl sm:shadow-crush-sm sm:border sm:border-gray-200/80 sm:dark:border-gray-700 sm:p-5">
     <h2 class="max-sm:sr-only card-title text-gray-900 dark:text-white mb-4">
         {% if coach_view %}

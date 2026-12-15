@@ -4722,30 +4722,263 @@ document.addEventListener("alpine:init", function () {
     // One photo on the coach framing page (coach_member_photos.html). The
     // focus is rendered as object-position: the image's (x%, y%) point lands
     // on the frame's (x%, y%) point, so it stays in view in every frame.
+    function preloadPhotoUrl(url) {
+        if (!url) return Promise.resolve();
+        return new Promise((resolve) => {
+            const img = new Image();
+            let settled = false;
+            const finish = () => {
+                if (!settled) {
+                    settled = true;
+                    resolve();
+                }
+            };
+            const timer = setTimeout(finish, 1500);
+            img.onload = () => {
+                clearTimeout(timer);
+                finish();
+            };
+            img.onerror = () => {
+                clearTimeout(timer);
+                finish();
+            };
+            img.src = url;
+        });
+    }
+
+    // Zero-reload photo action controller for Photo Studio and Workspace Step 1.
+    Alpine.data("photoStudio", function () {
+        return {
+            pendingCount: 0,
+            allApproved: false,
+            photoStatusDisplay: "",
+            mainKey: "",
+            mainIsVerified: false,
+            toastMessage: "",
+            toastError: "",
+            _toastTimer: null,
+            init() {
+                const data = this.$el.dataset;
+                this.pendingCount = Number(data.pendingCount || 0);
+                this.allApproved = data.allApproved === "true";
+                this.photoStatusDisplay = data.photoStatusDisplay || "";
+                this.mainKey = data.mainKey || "";
+                this.mainIsVerified = data.mainIsVerified === "true";
+            },
+            get hasPendingSlots() {
+                return this.pendingCount > 0;
+            },
+            get hasToastMessage() {
+                return Boolean(this.toastMessage);
+            },
+            get hasToastError() {
+                return Boolean(this.toastError);
+            },
+            get approveAllCountLabel() {
+                return `(${this.pendingCount})`;
+            },
+            get statusBadgeClass() {
+                if (this.allApproved) {
+                    return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300";
+                }
+                return "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200";
+            },
+            _showToast(message) {
+                this.toastError = "";
+                this.toastMessage = message || "";
+                if (this._toastTimer) {
+                    clearTimeout(this._toastTimer);
+                }
+                if (this.toastMessage) {
+                    this._toastTimer = setTimeout(() => {
+                        this.toastMessage = "";
+                    }, 3200);
+                }
+            },
+            async submitPhotoAction(event) {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const submitter = event.submitter || form.querySelector('button[type="submit"]');
+                const formData = new FormData(form);
+                if (submitter && submitter.name) {
+                    formData.set(submitter.name, submitter.value);
+                }
+                const csrfInput =
+                    form.querySelector('[name="csrfmiddlewaretoken"]') ||
+                    document.querySelector('[name="csrfmiddlewaretoken"]');
+                const csrfToken = csrfInput ? csrfInput.value : "";
+
+                if (submitter) {
+                    submitter.disabled = true;
+                    submitter.classList.add("opacity-60");
+                }
+                this.toastError = "";
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        headers: {
+                            Accept: "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                            "X-CSRFToken": csrfToken,
+                        },
+                        body: formData,
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.error || "Could not update photo.");
+                    }
+                    const slots = Array.isArray(data.slots) ? data.slots : [];
+                    await Promise.all(slots.map((s) => preloadPhotoUrl(s.url)));
+
+                    this.pendingCount = Number(data.pending_slot_count || 0);
+                    this.allApproved = Boolean(data.all_photos_approved);
+                    this.photoStatusDisplay = data.photo_review_status_display || "";
+                    this.mainKey = data.main_key || "";
+                    this.mainIsVerified = Boolean(data.main_is_verified);
+
+                    // Keep bottom Verify form's pinned photo_key in sync on Workspace page.
+                    document.querySelectorAll("[data-verify-photo-key]").forEach((el) => {
+                        el.value = this.mainKey;
+                    });
+
+                    window.dispatchEvent(
+                        new CustomEvent("crush:photos-synced", { detail: data }),
+                    );
+                    if (data.message) {
+                        this._showToast(data.message);
+                    }
+                } catch (error) {
+                    this.toastMessage = "";
+                    this.toastError = error.message || "Could not update photo.";
+                } finally {
+                    if (submitter) {
+                        submitter.disabled = false;
+                        submitter.classList.remove("opacity-60");
+                    }
+                }
+            },
+        };
+    });
+
     // Spec: ai-memory-hub/specs/2026-10-13-crush-photo-framing.md
     Alpine.data("photoFraming", function () {
         return {
             field: "",
             photoKey: "",
+            imageUrl: "",
             saveUrl: "",
+            swapUrl: "",
+            approveUrl: "",
             focusX: 50,
             focusY: 25,
             savedX: 50,
             savedY: 25,
             hasFocus: false,
+            reviewStatus: "pending",
+            canBecomeMain: false,
+            isReplacement: false,
+            mainKey: "",
+            previousKey: "",
+            makeMainText: "Make main photo",
+            approveAndMainText: "★ Approve & Make main photo",
             isSaving: false,
             isDragging: false,
             showGuides: true,
             statusMessage: "",
             errorMessage: "",
+            _onPhotosSynced: null,
             init() {
                 const data = this.$el.dataset;
-                this.field = data.field;
-                this.photoKey = data.photoKey;
-                this.saveUrl = data.saveUrl;
+                this.field = data.field || "";
+                this.photoKey = data.photoKey || "";
+                this.imageUrl = data.imageUrl || "";
+                this.saveUrl = data.saveUrl || "";
+                this.swapUrl = data.swapUrl || "";
+                this.approveUrl = data.approveUrl || "";
                 this.focusX = this.savedX = Number(data.focusX);
                 this.focusY = this.savedY = Number(data.focusY);
                 this.hasFocus = data.hasFocus === "true";
+                this.reviewStatus = data.reviewStatus || "pending";
+                this.canBecomeMain = data.canBecomeMain === "true";
+                this.isReplacement = data.isReplacement === "true";
+                this.mainKey = data.mainKey || "";
+                this.previousKey = data.previousKey || "";
+                if (data.makeMainText) this.makeMainText = data.makeMainText;
+                if (data.approveAndMainText) {
+                    this.approveAndMainText = data.approveAndMainText;
+                }
+
+                this._onPhotosSynced = (event) => {
+                    const detail = event.detail || {};
+                    const slot =
+                        detail.slots_by_field && detail.slots_by_field[this.field];
+                    if (!slot) return;
+                    this.photoKey = slot.photo_key || "";
+                    this.imageUrl = slot.url || "";
+                    this.focusX = this.savedX = Number(slot.focus_x);
+                    this.focusY = this.savedY = Number(slot.focus_y);
+                    this.hasFocus = Boolean(slot.has_focus);
+                    this.reviewStatus = slot.review_status || "pending";
+                    this.canBecomeMain = Boolean(slot.can_become_main);
+                    this.isReplacement = Boolean(slot.is_replacement);
+                    this.previousKey = slot.previous_key || "";
+                    this.mainKey = detail.main_key || "";
+                    this.statusMessage = "";
+                    this.errorMessage = "";
+                };
+                window.addEventListener("crush:photos-synced", this._onPhotosSynced);
+            },
+            destroy() {
+                if (this._onPhotosSynced) {
+                    window.removeEventListener(
+                        "crush:photos-synced",
+                        this._onPhotosSynced,
+                    );
+                }
+            },
+            get guidesVisible() {
+                return this.showGuides;
+            },
+            get guidesHidden() {
+                return !this.showGuides;
+            },
+            get isStatusApproved() {
+                return this.reviewStatus === "approved";
+            },
+            get isStatusNeedsRevision() {
+                return this.reviewStatus === "needs_revision";
+            },
+            get isStatusFlagged() {
+                return this.reviewStatus === "flagged_fake";
+            },
+            get isStatusPending() {
+                return (
+                    this.reviewStatus !== "approved" &&
+                    this.reviewStatus !== "needs_revision" &&
+                    this.reviewStatus !== "flagged_fake"
+                );
+            },
+            get canApproveSlot() {
+                return (
+                    this.reviewStatus !== "approved" &&
+                    this.reviewStatus !== "flagged_fake"
+                );
+            },
+            get cannotBecomeMain() {
+                return !this.canBecomeMain;
+            },
+            get promoteActionUrl() {
+                return this.canBecomeMain ? this.swapUrl : this.approveUrl;
+            },
+            get promoteButtonClass() {
+                return this.canBecomeMain
+                    ? "btn-crush-outline btn-sm"
+                    : "btn-crush-solid btn-sm";
+            },
+            get promoteButtonLabel() {
+                return this.canBecomeMain
+                    ? this.makeMainText
+                    : this.approveAndMainText;
             },
             get previewStyle() {
                 return `object-position: ${this.focusX}% ${this.focusY}%`;
@@ -4907,6 +5140,87 @@ document.addEventListener("alpine:init", function () {
                 if (await this._post({ reset: true })) {
                     this.statusMessage = this.$root.dataset.resetText;
                 }
+            },
+        };
+    });
+
+    // Compact reactive Step 1 photo card inside /coach/verify/<profile_id>/.
+    Alpine.data("workspacePhotoSlot", function () {
+        return {
+            field: "",
+            photoKey: "",
+            imageUrl: "",
+            focusStyle: "",
+            reviewStatus: "pending",
+            canBecomeMain: false,
+            mainKey: "",
+            swapUrl: "",
+            approveUrl: "",
+            makeMainText: "★ Make main",
+            approveAndMainText: "★ Approve & Main",
+            _onPhotosSynced: null,
+            init() {
+                const data = this.$el.dataset;
+                this.field = data.field || "";
+                this.photoKey = data.photoKey || "";
+                this.imageUrl = data.imageUrl || "";
+                this.focusStyle = data.focusStyle || "";
+                this.reviewStatus = data.reviewStatus || "pending";
+                this.canBecomeMain = data.canBecomeMain === "true";
+                this.mainKey = data.mainKey || "";
+                this.swapUrl = data.swapUrl || "";
+                this.approveUrl = data.approveUrl || "";
+                if (data.makeMainText) this.makeMainText = data.makeMainText;
+                if (data.approveAndMainText) {
+                    this.approveAndMainText = data.approveAndMainText;
+                }
+                this._onPhotosSynced = (event) => {
+                    const detail = event.detail || {};
+                    const slot =
+                        detail.slots_by_field && detail.slots_by_field[this.field];
+                    if (!slot) return;
+                    this.photoKey = slot.photo_key || "";
+                    this.imageUrl = slot.url || "";
+                    this.focusStyle = slot.focus_style || "";
+                    this.reviewStatus = slot.review_status || "pending";
+                    this.canBecomeMain = Boolean(slot.can_become_main);
+                    this.mainKey = detail.main_key || "";
+                };
+                window.addEventListener("crush:photos-synced", this._onPhotosSynced);
+            },
+            destroy() {
+                if (this._onPhotosSynced) {
+                    window.removeEventListener(
+                        "crush:photos-synced",
+                        this._onPhotosSynced,
+                    );
+                }
+            },
+            get isStatusApproved() {
+                return this.reviewStatus === "approved";
+            },
+            get isStatusNeedsRevision() {
+                return this.reviewStatus === "needs_revision";
+            },
+            get isStatusPending() {
+                return (
+                    this.reviewStatus !== "approved" &&
+                    this.reviewStatus !== "needs_revision"
+                );
+            },
+            get canApproveSlot() {
+                return (
+                    this.reviewStatus !== "approved" &&
+                    this.reviewStatus !== "flagged_fake"
+                );
+            },
+            get promoteActionUrl() {
+                return this.canBecomeMain ? this.swapUrl : this.approveUrl;
+            },
+            get promoteLabel() {
+                return this.canBecomeMain
+                    ? this.makeMainText
+                    : this.approveAndMainText;
             },
         };
     });
