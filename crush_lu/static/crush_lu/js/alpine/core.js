@@ -1053,6 +1053,32 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
+    // The dashboard and coach tools share one native, swipeable photo strip.
+    Alpine.data("profileLooksPreview", function () {
+        return {
+            current: 1,
+            updateIndex() {
+                const track = this.$refs.track;
+                if (track.clientWidth) {
+                    this.current = Math.round(track.scrollLeft / track.clientWidth) + 1;
+                }
+            },
+            nextPhoto() {
+                const track = this.$refs.track;
+                const next = this.current % track.childElementCount;
+                track.scrollTo({ left: next * track.clientWidth });
+            },
+            syncFraming(event) {
+                const { field, focusX, focusY } = event.detail;
+                for (const image of this.$root.querySelectorAll("[data-profile-photo]")) {
+                    if (image.dataset.profilePhoto === field) {
+                        image.style.objectPosition = `${focusX}% ${focusY}%`;
+                    }
+                }
+            },
+        };
+    });
+
     // Profile progress dropdown for incomplete profiles in navbar
     Alpine.data("profileProgress", function () {
         return {

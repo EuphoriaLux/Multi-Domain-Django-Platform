@@ -3,42 +3,54 @@
 
 {% block title %}{% trans "Profile Approved" %} - Crush.lu{% endblock %}
 
-{% block header_title %}{% trans "Welcome to Crush.lu!" %} 🎉{% endblock %}
+{% block header_title %}{% trans "You're Officially In!" %} 🎉{% endblock %}
 
 {% block content %}
-<h2>{% blocktrans with first_name=first_name %}Congratulations {{ first_name }}!{% endblocktrans %}</h2>
+<h2>{% blocktrans with first_name=first_name %}Congratulations, {{ first_name }}!{% endblocktrans %}</h2>
 
-<p><strong>{% trans "Your profile has been approved!" %}</strong> {% trans "You're now part of the Crush.lu community." %}</p>
+<p>
+    <strong>{% trans "Your Crush.lu profile is now verified and live." %}</strong>
+    {% trans "Taking the step to put yourself out there for real, authentic connections in Luxembourg takes courage — we are genuinely excited to welcome you into our community." %}
+</p>
 
-{% if coach_notes %}
+{% if coach_name %}
 <div class="info-box">
-    <strong>{% trans "Feedback from your coach:" %}</strong>
-    <p>{{ coach_notes }}</p>
+    <strong>{% blocktrans with coach_name=coach_name %}Personally welcomed by Coach {{ coach_name }}{% endblocktrans %}</strong>
+    <p style="margin-bottom: 0;">
+        {% trans "Your coach reviewed your profile and framed your photos so you make a warm, authentic first impression across Crush.lu." %}
+    </p>
 </div>
 {% endif %}
 
-<p><strong>{% trans "What you can do now:" %}</strong></p>
-<ul>
-    <li>{% trans "Browse and register for upcoming events" %}</li>
-    <li>{% trans "Meet new people at speed dating and social mixers" %}</li>
-    <li>{% trans "Connect with attendees after events" %}</li>
-</ul>
+{% if coach_notes %}
+<div class="info-box">
+    <strong>{% trans "A note from your coach:" %}</strong>
+    <p style="margin-bottom: 0;">{{ coach_notes }}</p>
+</div>
+{% endif %}
 
-<a href="{{ events_url }}" class="button">{% trans "Browse Events" %}</a>
+<p><strong>{% trans "Come see your verified profile live:" %}</strong></p>
+<p>{% trans "We prepared a preview showing exactly how other verified members see your profile card, photos, and story." %}</p>
+
+<a href="{{ welcome_dashboard_url|default:events_url }}" class="button">{% trans "See How Your Profile Looks" %} ✨</a>
 
 <div class="info-box">
-    <strong>{% trans "💡 Pro Tips:" %}</strong>
+    <strong>{% trans "What awaits you now:" %}</strong>
     <ul style="margin: 10px 0;">
-        <li>{% trans "Events fill up fast - register early!" %}</li>
-        <li>{% trans "Be yourself and have fun" %}</li>
-        <li>{% trans "Respect everyone's privacy and boundaries" %}</li>
+        <li>{% trans "See your verified profile live and explore upcoming speed dating & social mixers" %}</li>
+        <li>{% trans "Meet genuine, verified people face-to-face in a relaxed atmosphere" %}</li>
+        <li>{% trans "Connect safely after events or via Crush Connect" %}</li>
     </ul>
 </div>
 
-<p>{% trans "We're excited to see you at our events!" %}</p>
+<p>
+    <a href="{{ events_url }}">{% trans "Or jump straight to upcoming events →" %}</a>
+</p>
+
+<p>{% trans "We cannot wait to welcome you at our next event!" %}</p>
 
 <p>
-    {% trans "Cheers," %}<br>
+    {% trans "Warmly," %}<br>
     <strong>{% trans "The Crush.lu Team" %}</strong>
 </p>
 {% endblock %}

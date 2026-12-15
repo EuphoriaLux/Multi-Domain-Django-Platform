@@ -1,0 +1,998 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n crush_media verification_tags %}
+{% block pre_alpine_js %}{{ block.super }}{% include "crush_lu/partials/alpine_bundle.html" with bundle="coach" %}{% endblock %}
+
+{% block title %}{{ profile.display_name }} - {% trans "Verification Workspace" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Verification Workspace" %}{% endblock %}
+
+{% block content %}
+{% url 'crush_lu:coach_verify_hub' as verify_hub_url %}
+<div class="max-w-6xl mx-auto sm:px-6 lg:px-8 py-6" data-coach-verify-workspace="{{ profile.pk }}">
+
+    {# ===================================================================== #}
+    {# SECTION 1 — BREADCRUMB, STICKY MEMBER HEADER & CLAIM BAR              #}
+    {# ===================================================================== #}
+    <nav aria-label="{% trans 'Breadcrumb' %}" class="flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
+        <a href="{{ verify_hub_url }}" class="hover:text-crush-purple transition-colors">{% trans "Verification" %}</a>
+        <span aria-hidden="true">/</span>
+        {% if back_label and back_url and back_url != verify_hub_url %}
+        <a href="{{ back_url }}" class="hover:text-crush-purple transition-colors">{{ back_label }}</a>
+        <span aria-hidden="true">/</span>
+        {% endif %}
+        <span class="text-gray-800 dark:text-gray-200 font-medium truncate">{{ profile.display_name }}</span>
+    </nav>
+
+    <header class="lg:sticky lg:top-2 z-20 bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-4 sm:p-5 mb-5" data-workspace-header>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="flex items-center gap-3.5 flex-1 min-w-0">
+                {% profile_photo profile 'photo_1' css_class='w-14 h-14 rounded-full shrink-0' %}
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-0 truncate">
+                            {{ profile.display_name }}{% if profile.age %}, {{ profile.age }}{% endif %}
+                        </h1>
+                        <span class="text-lg leading-none" aria-label="{{ profile.get_preferred_language_display|default:profile.preferred_language }}">
+                            {% if profile.preferred_language == 'en' %}🇬🇧{% elif profile.preferred_language == 'de' %}🇩🇪{% elif profile.preferred_language == 'fr' %}🇫🇷{% endif %}
+                        </span>
+                        {% if profile.verification_status == 'verified' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200">
+                                {% include "shared/icons/check-circle.html" with class="w-3.5 h-3.5" %}
+                                {% trans "Verified" %}
+                            </span>
+                        {% elif profile.verification_status == 'pending' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                {% include "shared/icons/clock.html" with class="w-3.5 h-3.5" %}
+                                {% trans "Pending" %}
+                            </span>
+                        {% elif profile.verification_status == 'rejected' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200">
+                                {% include "shared/icons/x-circle.html" with class="w-3.5 h-3.5" %}
+                                {% trans "Rejected" %}
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200">
+                                {% trans "Incomplete" %}
+                            </span>
+                        {% endif %}
+                        {% with active_sub=submission|default:latest_submission %}
+                        {% if active_sub and active_sub.revision_round %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                {% blocktrans with n=active_sub.revision_round %}Resubmission · round {{ n }}{% endblocktrans %}
+                            </span>
+                        {% endif %}
+                        {% endwith %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">
+                            {{ profile.get_membership_tier_display }}
+                        </span>
+                        {% if claim.mine %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+                                {% trans "In your hands" %}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1 mb-0">
+                        {{ profile.get_preferred_language_display|default:profile.preferred_language }}
+                        {% if profile.location %} · {{ profile.location }}{% endif %}
+                        {% for call in last_calls|slice:":1" %}
+                            · {% blocktrans with result=call.get_result_display age=call.attempt_date|timesince %}Last contact: {{ result }}, {{ age }} ago{% endblocktrans %}
+                        {% endfor %}
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{% url 'crush_lu:coach_member_overview' member.pk %}" class="btn-crush-outline btn-sm no-underline">
+                    {% trans "Member Overview" %}
+                </a>
+            </div>
+        </div>
+
+        {# Inline Claim Banner #}
+        {% if claim.unclaimed %}
+        <div class="mt-4 pt-3.5 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-workspace-claim="free">
+            <div class="min-w-0">
+                <p class="text-sm font-semibold text-gray-900 dark:text-white mb-0.5">{% trans "Unclaimed member" %}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-0">
+                    {% trans "Take this member to let other coaches know you are on it and unlock the call, SMS, WhatsApp, and scheduling tools." %}
+                </p>
+            </div>
+            <form method="post" action="{% url 'crush_lu:coach_verify_workspace_claim' profile.pk %}" class="m-0 shrink-0">
+                {% csrf_token %}
+                <button type="submit" class="btn-crush-solid btn-sm" data-workspace-claim-button>
+                    {% trans "Take this member" %}
+                </button>
+            </form>
+        </div>
+        {% elif claim.premium_other %}
+        <div class="mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm" data-workspace-claim="premium_other" role="status">
+            <p class="font-semibold text-amber-900 dark:text-amber-100 mb-0.5">
+                {% blocktrans with name=claim.coach.user.first_name|default:_("their coach") %}Premium member of {{ name }}{% endblocktrans %}
+            </p>
+            <p class="text-xs text-amber-800 dark:text-amber-200 mb-0">
+                {% trans "Premium members choose their own coach, so only their coach contacts and verifies them. This workspace is read-only for you." %}
+            </p>
+        </div>
+        {% elif claim.taken %}
+        <div class="mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm" data-workspace-claim="taken" role="status">
+            <p class="font-semibold text-amber-900 dark:text-amber-100 mb-0.5">
+                {% blocktrans with name=claim.coach.user.first_name|default:_("Another coach") %}{{ name }} is on this member{% endblocktrans %}
+            </p>
+            <p class="text-xs text-amber-800 dark:text-amber-200 mb-0">
+                {% trans "This workspace is read-only while another coach is handling this member. You can take over after a week without contact or three weeks after they claimed." %}
+            </p>
+        </div>
+        {% endif %}
+    </header>
+
+    {# Resubmission Prior Feedback & Candidate Note Banners #}
+    {% with active_sub=submission|default:latest_submission %}
+    {% if active_sub and active_sub.revision_round and active_sub.feedback_to_user %}
+    <div class="mb-5 rounded-2xl border-l-4 border-amber-400 dark:border-amber-500 bg-amber-50 dark:bg-amber-900/20 p-4 shadow-crush-sm" data-workspace-resubmission-banner>
+        <div class="flex items-start gap-3">
+            {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" %}
+            <div class="flex-1 min-w-0">
+                <p class="font-semibold text-amber-900 dark:text-amber-100 text-sm mb-1">
+                    {% blocktrans with n=active_sub.revision_round %}Resubmission — revision round {{ n }}{% endblocktrans %}
+                </p>
+                <p class="text-xs text-amber-800 dark:text-amber-200 mb-1.5">
+                    {% trans "Previous feedback sent to this member:" %}
+                </p>
+                <blockquote class="bg-white dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800 rounded-lg p-3 text-sm text-gray-800 dark:text-amber-50">
+                    {{ active_sub.feedback_to_user|linebreaks }}
+                </blockquote>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if active_sub and active_sub.candidate_note %}
+    <div class="mb-5 rounded-2xl border border-blue-200 dark:border-blue-800/50 bg-blue-50 dark:bg-blue-900/20 p-4 shadow-crush-sm" data-workspace-candidate-note>
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center shrink-0 mt-0.5">
+                {% include "shared/icons/chat-bubble-left.html" with class="w-4 h-4 text-blue-600 dark:text-blue-400" %}
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide mb-1">
+                    {% trans "Note from Candidate" %}
+                    {% if active_sub.candidate_note_at %}
+                    <span class="normal-case font-normal text-blue-500 dark:text-blue-400">
+                        &middot; {{ active_sub.candidate_note_at|timesince }} {% trans "ago" %}
+                    </span>
+                    {% endif %}
+                </p>
+                <p class="text-sm text-gray-800 dark:text-gray-200 mb-0 whitespace-pre-line">{{ active_sub.candidate_note }}</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {# ===================================================================== #}
+    {# SECTION 2 — STEP 1 · VERIFY & FRAME PHOTOS + PROFILE SNAPSHOT         #}
+    {# ===================================================================== #}
+    <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 mb-5" data-workspace-profile-card>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+                <h2 class="card-title text-gray-900 dark:text-white mb-0.5">{% trans "Step 1 · Verify & Frame Photos" %}</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-0">
+                    {% trans "Silent step — no email is sent to the member while approving, framing, or enhancing photos." %}
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium {% if all_photos_approved %}bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300{% else %}bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200{% endif %}">
+                    {% trans "Photos" %}: {{ profile.get_photo_review_status_display }}
+                </span>
+                {% if workspace_photos and pending_photo_count > 0 %}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.pk %}" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="mode" value="all">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn-crush-solid btn-sm" data-workspace-approve-all>
+                        ✓ {% trans "Approve all photos" %}
+                    </button>
+                </form>
+                {% endif %}
+                {% if workspace_photos %}
+                <a href="{% url 'crush_lu:coach_member_photos' member.pk %}?from=verify" class="btn-crush-outline btn-sm no-underline" data-open-framing-studio>
+                    {% trans "Frame & Crop Studio" %} →
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {# Verification overview strip #}
+        <div class="mb-4">
+            {% include "crush_lu/components/verification_overview.html" with details=verification_rows profile=profile %}
+        </div>
+
+        {# Photos strip (up to 3 photos with status + 1-click polish/approve) #}
+        <div class="mb-5" data-workspace-photos>
+            {% if workspace_photos %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for slot in workspace_photos %}
+                <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 flex gap-3 items-start">
+                    <div class="w-24 h-28 shrink-0 rounded-xl overflow-hidden bg-gray-200 dark:bg-gray-700 border border-white dark:border-gray-700 shadow-crush-sm">
+                        <img src="{{ slot.url }}" {% if slot.focus_style %}style="{{ slot.focus_style }}"{% endif %}
+                             class="w-full h-full object-cover object-face"
+                             alt="{{ slot.label }}" loading="lazy">
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                            <span class="text-xs font-semibold text-gray-900 dark:text-white">{{ slot.label }}</span>
+                            {% if slot.is_approved %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">✓ {% trans "Approved" %}</span>
+                            {% elif slot.review_status == 'needs_revision' %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{% trans "Needs replacement" %}</span>
+                            {% else %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{% trans "Pending" %}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5">
+                            {% if not slot.is_approved and slot.review_status != 'flagged_fake' %}
+                            <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.pk %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                                <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="px-2 py-1 rounded-lg text-xs font-semibold border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                                    ✓ {% trans "Approve" %}
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if not slot.is_main %}
+                                {% if slot.can_become_main %}
+                                <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.pk %}" class="m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                                    <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                                    <input type="hidden" name="target_field" value="photo_1">
+                                    <input type="hidden" name="target_key" value="{{ photo_key }}">
+                                    <input type="hidden" name="next" value="{{ request.path }}">
+                                    <button type="submit" class="px-2 py-1 rounded-lg text-xs font-semibold border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                        ★ {% trans "Make main" %}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.pk %}" class="m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                                    <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                                    <input type="hidden" name="make_main" value="1">
+                                    <input type="hidden" name="next" value="{{ request.path }}">
+                                    <button type="submit" class="px-2 py-1 rounded-lg text-xs font-semibold border border-crush-purple/40 text-crush-purple-dark dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                                        ★ {% trans "Approve & Main" %}
+                                    </button>
+                                </form>
+                                {% endif %}
+                            {% endif %}
+
+                            <form method="post" action="{% url 'crush_lu:coach_member_photo_polish' member.pk %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                                <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                                <input type="hidden" name="operation" value="rotate_right">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="px-2 py-1 rounded-lg text-xs border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" title="{% trans 'Rotate 90° right' %}">
+                                    ↻
+                                </button>
+                            </form>
+
+                            <form method="post" action="{% url 'crush_lu:coach_member_photo_polish' member.pk %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                                <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                                <input type="hidden" name="operation" value="auto_enhance">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="px-2 py-1 rounded-lg text-xs border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" title="{% trans 'Auto-enhance lighting' %}">
+                                    ✨ {% trans "Enhance" %}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="rounded-xl border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-900/15 px-4 py-3 text-sm text-amber-900 dark:text-amber-200" data-no-photo-notice>
+                <p class="font-semibold mb-0.5">{% trans "No photo uploaded" %}</p>
+                <p class="text-xs text-amber-800 dark:text-amber-300 mb-0">
+                    {% trans "This member has not uploaded a profile photo yet. A main photo is required before you can verify them." %}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        {# Compact 3-column snapshot: About/Event Identity | Preferences | Account/Privacy #}
+        {% trans "Not set" as not_set %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4 border-t border-gray-100 dark:border-gray-700 text-sm">
+            {# Column 1: About & Event Identity #}
+            <div class="space-y-2 min-w-0">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{% trans "About & Event Identity" %}</h3>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Name" %}:</span>
+                    {{ member.get_full_name|default:profile.display_name }}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Age & Gender" %}:</span>
+                    {% if profile.age %}{{ profile.age }}{% else %}{{ not_set }}{% endif %}
+                    {% if profile.gender %} · {{ profile.get_gender_display }}{% endif %}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Location" %}:</span>
+                    {{ profile.location|default:not_set }}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Phone" %}:</span>
+                    {{ profile.phone_number|default:not_set }}
+                    {% if profile.phone_verified %}
+                    <span class="text-emerald-600 dark:text-emerald-400 text-xs font-semibold">✓ {% trans "verified" %}</span>
+                    {% endif %}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0 truncate" title="{{ member.email }}">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Email" %}:</span>
+                    {{ member.email }}
+                </p>
+                {% if profile.bio %}
+                <div class="pt-1">
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{% trans "Bio" %}</p>
+                    <p class="text-xs text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 rounded-lg p-2.5 whitespace-pre-line mb-0">{{ profile.bio }}</p>
+                </div>
+                {% endif %}
+                {% if qualities or defects or sought_qualities %}
+                <div class="pt-1 space-y-1.5">
+                    {% if qualities %}
+                    <div class="flex flex-wrap gap-1">
+                        {% for trait in qualities %}
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">{{ trait.label }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if defects %}
+                    <div class="flex flex-wrap gap-1">
+                        {% for trait in defects %}
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300">{{ trait.label }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if sought_qualities %}
+                    <div class="flex flex-wrap gap-1">
+                        {% for trait in sought_qualities %}
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">{{ trait.label }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            {# Column 2: Preferences #}
+            <div class="space-y-2 min-w-0">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{% trans "Preferences" %}</h3>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Preferred language" %}:</span>
+                    {{ profile.get_preferred_language_display|default:profile.preferred_language }}
+                </p>
+                <div class="text-gray-800 dark:text-gray-200">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Event languages" %}:</span>
+                    {% if profile.event_languages %}
+                    <div class="mt-1 flex flex-wrap gap-1">
+                        {% for lang in profile.event_languages %}
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                            {% if lang == 'en' %}🇬🇧 English{% elif lang == 'de' %}🇩🇪 Deutsch{% elif lang == 'fr' %}🇫🇷 Français{% elif lang == 'lu' %}🇱🇺 Lëtzebuergesch{% else %}{{ lang }}{% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <span>{{ not_set }}</span>
+                    {% endif %}
+                </div>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Age range" %}:</span>
+                    {% if profile.preferred_age_min and profile.preferred_age_max %}
+                        {{ profile.preferred_age_min }} – {{ profile.preferred_age_max }}
+                    {% else %}
+                        {{ not_set }}
+                    {% endif %}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Interested in" %}:</span>
+                    {% if profile.preferred_genders %}
+                        {% for g in profile.preferred_genders %}{% if g == 'M' %}{% trans "Male" %}{% elif g == 'F' %}{% trans "Female" %}{% elif g == 'NB' %}{% trans "Non-binary" %}{% elif g == 'O' %}{% trans "Other" %}{% else %}{{ g }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% else %}
+                        {{ not_set }}
+                    {% endif %}
+                </p>
+                {% if profile.first_step_preference %}
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "First step" %}:</span>
+                    {{ profile.get_first_step_preference_display }}
+                </p>
+                {% endif %}
+            </div>
+
+            {# Column 3: Account & Privacy #}
+            <div class="space-y-2 min-w-0">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{% trans "Account & Privacy" %}</h3>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Signup" %}:</span>
+                    {% if social_account %}
+                        {% if social_account.provider == 'linkedin_oauth2' %}{% trans "LinkedIn" %}
+                        {% elif social_account.provider == 'facebook' %}{% trans "Facebook" %}
+                        {% elif social_account.provider == 'google' %}{% trans "Google" %}
+                        {% elif social_account.provider == 'microsoft' %}{% trans "Microsoft" %}
+                        {% elif social_account.provider == 'apple' %}{% trans "Apple" %}
+                        {% elif social_account.provider == 'luxid' %}LuxID
+                        {% else %}{{ social_account.provider }}{% endif %}
+                    {% else %}
+                        {% trans "Email" %}
+                    {% endif %}
+                </p>
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Joined" %}:</span>
+                    {{ profile.created_at|date:"M j, Y" }}
+                </p>
+                {% if member.last_login %}
+                <p class="text-gray-800 dark:text-gray-200 mb-0">
+                    <span class="text-gray-500 dark:text-gray-400">{% trans "Last active" %}:</span>
+                    {{ member.last_login|timesince }} {% trans "ago" %}
+                </p>
+                {% endif %}
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                        {% if profile.show_full_name %}✓{% else %}✕{% endif %} {% trans "Full name" %}
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                        {% if profile.show_exact_age %}✓{% else %}✕{% endif %} {% trans "Exact age" %}
+                    </span>
+                </div>
+                {% if event_registrations %}
+                <div class="pt-1">
+                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{% trans "Events" %}</p>
+                    <ul class="m-0 p-0 list-none space-y-1 text-xs text-gray-700 dark:text-gray-300">
+                        {% for reg in event_registrations %}
+                        <li class="truncate">{{ reg.event.title }} · {{ reg.event.date_time|date:"j M" }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# Pre-screening display (collapsible when enabled) #}
+    {% if pre_screening_enabled %}
+    {% include "crush_lu/_pre_screening_display.html" %}
+    {% endif %}
+
+    {# ===================================================================== #}
+    {# SECTION 3 — TWO-COLUMN ACTION AREA                                    #}
+    {# ===================================================================== #}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
+        {# Left Column: Outreach Bar + Unified 6-Step Conversation Guide #}
+        <div class="lg:col-span-7 space-y-5">
+            {# Outreach & Scheduling Bar #}
+            <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5"
+                     data-workspace-outreach
+                     x-data="verifyScheduleToggle"
+                     data-initial-open="{% if can_invite and call_invite %}true{% else %}false{% endif %}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="card-title text-gray-900 dark:text-white mb-0">{% trans "Outreach & Scheduling" %}</h2>
+                    {% if last_calls %}
+                    {% for call in last_calls|slice:":1" %}
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        {% blocktrans with result=call.get_result_display age=call.attempt_date|timesince %}Last contact: {{ result }}, {{ age }} ago{% endblocktrans %}
+                    </span>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+
+                {% if claim.mine %}
+                <div class="flex flex-wrap items-center gap-2">
+                    {% if profile.phone_number %}
+                    <a href="tel:{{ profile.phone_number }}" class="btn-crush-solid btn-sm no-underline inline-flex items-center gap-1.5">
+                        {% include "shared/icons/phone.html" with class="w-4 h-4" %}
+                        {% trans "Call" %} {{ profile.phone_number }}
+                    </a>
+                    {% endif %}
+                    {% if sms_url %}
+                    <a href="{{ sms_url }}" class="btn-crush-outline btn-sm no-underline inline-flex items-center gap-1.5">
+                        {% include "shared/icons/chat-bubble-left.html" with class="w-4 h-4" %}
+                        {% trans "SMS" %}
+                    </a>
+                    {% elif sms_template_encoded and profile.phone_number %}
+                    <a href="sms:{{ profile.phone_number }}?body={{ sms_template_encoded }}" class="btn-crush-outline btn-sm no-underline inline-flex items-center gap-1.5">
+                        {% include "shared/icons/chat-bubble-left.html" with class="w-4 h-4" %}
+                        {% trans "SMS" %}
+                    </a>
+                    {% endif %}
+                    {% if whatsapp_url %}
+                    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="btn-crush-outline btn-sm no-underline inline-flex items-center gap-1.5">
+                        {% include "shared/icons/whatsapp.html" with class="w-4 h-4 text-green-700 dark:text-green-400" %}
+                        {% trans "WhatsApp" %}
+                    </a>
+                    {% endif %}
+                    {% if crush_number_followup.ready %}
+                    <form method="post" action="{% url 'crush_lu:coach_call_whatsapp' profile.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-crush-outline btn-sm inline-flex items-center gap-1.5">
+                            {% include "shared/icons/whatsapp.html" with class="w-4 h-4 text-green-700 dark:text-green-400" %}
+                            {% trans "Send from Crush WhatsApp" %}
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if can_invite %}
+                    <button type="button"
+                            @click="toggle"
+                            x-bind:aria-expanded="isOpen"
+                            class="btn-crush-outline btn-sm inline-flex items-center gap-1.5"
+                            data-schedule-toggle-btn>
+                        {% include "shared/icons/calendar.html" with class="w-4 h-4" %}
+                        <span x-show="isClosed">{% trans "Suggest call times" %}</span>
+                        <span x-show="isOpen" x-cloak>{% trans "Hide call times" %}</span>
+                    </button>
+                    {% endif %}
+                </div>
+
+                {% if crush_number_followup.reason and not crush_number_followup.ready %}
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400 mb-0">{{ crush_number_followup.reason }}</p>
+                {% endif %}
+
+                {% if can_invite %}
+                <div x-show="isOpen" x-cloak class="mt-4">
+                    {% include "crush_lu/partials/_coach_call_invite.html" %}
+                </div>
+                {% endif %}
+
+                {% if booking_offer_enabled and submission %}
+                <div class="mt-4">
+                    {% include "crush_lu/_self_booking_offer.html" %}
+                </div>
+                {% endif %}
+                {% else %}
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">
+                    {% if claim.unclaimed %}
+                        {% trans "Take this member in the header above to unlock Call, SMS, WhatsApp, and call-time scheduling." %}
+                    {% else %}
+                        {% trans "Outreach tools are only available to the coach handling this member." %}
+                    {% endif %}
+                </p>
+                {% endif %}
+
+                {% if last_calls %}
+                <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">{% trans "Recent contact attempts" %}</p>
+                    <ul class="m-0 p-0 list-none space-y-1 text-xs text-gray-600 dark:text-gray-300" data-call-attempts>
+                        {% for call in last_calls %}
+                        <li>
+                            {{ call.attempt_date|date:"j M, H:i" }} ·
+                            {% if call.result == 'failed' and call.failure_reason %}{{ call.get_failure_reason_display }}{% else %}{{ call.get_result_display }}{% endif %}
+                            {% if call.coach %} · {{ call.coach.user.first_name|default:call.coach.user.username }}{% endif %}
+                            {% if call.notes %} — {{ call.notes }}{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </section>
+
+            {# Unified 6-Step Conversation Guide #}
+            <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5" data-coach-call-guide>
+                <h2 class="card-title text-gray-900 dark:text-white mb-3">{% trans "Conversation guide" %}</h2>
+                {% trans "your coach" as fallback_coach_name %}
+                {% firstof coach.user.first_name request.user.first_name fallback_coach_name as coach_greeting_name %}
+                <ol class="m-0 p-0 list-none space-y-2.5 text-sm">
+                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">1. {% trans "Greeting & 10-min check" %}</strong>
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% blocktrans with name=member.first_name|default:profile.display_name coach_name=coach_greeting_name %}“Hi {{ name }}, it's {{ coach_name }} from Crush.lu. Do you have ten minutes?”{% endblocktrans %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">2. {% trans "Languages & residence" %}</strong>
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% blocktrans with place=profile.location|default:"?" %}Which languages are they comfortable with at events? Profile says {{ place }} — confirm Luxembourg or Greater Region.{% endblocktrans %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">3. {% trans "Who they are looking for" %}</strong>
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% trans "Confirm gender and age range — update the filters in the live preview on the right." %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                    <li class="rounded-xl border {% if profile.verification_status == 'incomplete' or not has_photo %}border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-900/10{% else %}border-gray-200 dark:border-gray-700{% endif %} p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">4. {% trans "Help finish profile" %}</strong>
+                                {% if profile.verification_status == 'incomplete' or not has_photo %}
+                                <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{% trans "Needed" %}</span>
+                                {% endif %}
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% trans "Check if a clear main photo or bio is missing and offer to stay on while they finish it." %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">5. {% trans "Show who they could meet" %}</strong>
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% trans "Ask them to open the Crush.lu app, then go live with the presentation on the right." %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                    <li class="rounded-xl border border-gray-200 dark:border-gray-700 p-3">
+                        <label class="flex gap-3 cursor-pointer">
+                            <input type="checkbox" class="mt-1 accent-crush-purple">
+                            <span>
+                                <strong class="text-gray-900 dark:text-gray-100">6. {% trans "What a crush means to them & next event" %}</strong>
+                                <span class="block text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {% trans "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event." %}
+                                </span>
+                            </span>
+                        </label>
+                    </li>
+                </ol>
+            </section>
+        </div>
+
+        {# Right Column: "Who they could meet" Live Presentation #}
+        <section class="lg:col-span-5 bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5 self-start" data-coach-presentation>
+            <h2 class="card-title text-gray-900 dark:text-white mb-1">{% trans "Who they could meet" %}</h2>
+
+            {% if presentation and not shortlist %}
+                {% include "crush_lu/partials/_coach_presentation_live.html" %}
+            {% else %}
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                {% blocktrans with max=max_candidates %}The ten best fits on Crush Connect. Pick up to {{ max }} to present during the call. They are shown as members see them, and only while you present.{% endblocktrans %}
+            </p>
+            <form method="get" class="grid grid-cols-2 gap-2 mb-3 text-sm" data-coach-presentation-filters>
+                <fieldset class="col-span-2 flex flex-wrap gap-2">
+                    <legend class="sr-only">{% trans "Looking for" %}</legend>
+                    {% for code, label in gender_choices %}
+                    <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" name="genders" value="{{ code }}" class="accent-crush-purple" {% if code in filters.genders %}checked{% endif %}>
+                        {{ label }}
+                    </label>
+                    {% endfor %}
+                </fieldset>
+                <label class="text-xs text-gray-500 dark:text-gray-400">
+                    {% trans "Age from" %}
+                    <input type="number" name="age_min" min="18" max="99" value="{{ filters.age_min }}" class="input-crush w-full mt-1">
+                </label>
+                <label class="text-xs text-gray-500 dark:text-gray-400">
+                    {% trans "Age to" %}
+                    <input type="number" name="age_max" min="18" max="99" value="{{ filters.age_max }}" class="input-crush w-full mt-1">
+                </label>
+                {% if presentation %}<input type="hidden" name="change" value="1">{% endif %}
+                <button type="submit" class="col-span-2 btn-crush-outline btn-sm">{% trans "Update list" %}</button>
+            </form>
+
+            {% if shortlist %}
+            <form method="post" action="{% url 'crush_lu:coach_call_prepare' profile.pk %}">
+                {% csrf_token %}
+                {% for code in filters.genders %}<input type="hidden" name="genders" value="{{ code }}">{% endfor %}
+                <input type="hidden" name="age_min" value="{{ filters.age_min }}">
+                <input type="hidden" name="age_max" value="{{ filters.age_max }}">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" data-coach-presentation-shortlist>
+                    {% for candidate, fit in shortlist %}
+                    <label class="cursor-pointer" data-coach-presentation-candidate="{{ candidate.pk }}">
+                        <input type="checkbox" name="candidates" value="{{ candidate.pk }}" class="peer sr-only">
+                        <span class="block rounded-lg border-2 border-gray-200 dark:border-gray-700 p-1.5 text-center text-xs peer-checked:border-crush-purple peer-checked:bg-crush-purple/5">
+                            {% profile_photo candidate.crushprofile 'photo_1' css_class='w-full aspect-square rounded-md object-cover' public_view=True %}
+                            <span class="mt-1 block font-semibold text-gray-800 dark:text-gray-100">{{ candidate.first_name }}{% if candidate.crushprofile.age %}, {{ candidate.crushprofile.age }}{% endif %}</span>
+                            <span class="block text-crush-purple">{% widthratio fit 1 100 %}%</span>
+                            {% if candidate.crushprofile.public_verification.kind == "met" %}<span class="mt-1 flex justify-center">{% include "crush_lu/components/coach_verified_badge.html" with profile=candidate.crushprofile variant="inline" %}</span>{% endif %}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="mt-3 w-full btn-crush-solid">{% blocktrans with max=max_candidates %}Prepare these (up to {{ max }}){% endblocktrans %}</button>
+            </form>
+            {% else %}
+            <p class="rounded-lg border border-dashed border-gray-200 dark:border-gray-700 px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400" data-coach-presentation-empty>
+                {% trans "Nobody on Crush Connect fits these filters right now." %}
+            </p>
+            {% endif %}
+            {% endif %}
+        </section>
+    </div>
+
+    {# ===================================================================== #}
+    {# FINAL CHECK — HOW THEIR PROFILE LOOKS TO MEMBERS                      #}
+    {# ===================================================================== #}
+    <div class="mb-5">
+        {% include "crush_lu/partials/_how_profile_looks_card.html" with coach_view=True preview_slots=workspace_photos %}
+    </div>
+
+    {# ===================================================================== #}
+    {# SECTION 4 — UNIFIED OUTCOME BOX (4 CSP-SAFE ALPINE TABS)              #}
+    {# ===================================================================== #}
+    <section id="outcome-box"
+             class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm border border-gray-200/80 dark:border-gray-700 p-5"
+             x-data="verifyOutcomeTabs"
+             data-initial-tab="verify"
+             data-workspace-outcome-box>
+        <div class="mb-4">
+            <h2 class="card-title text-gray-900 dark:text-white mb-0.5">{% trans "Verification outcome" %}</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-0">
+                {% trans "Verify the member, log a call attempt, request profile changes, or reject from one place." %}
+            </p>
+        </div>
+
+        {# 4-Tab Selector (CSP-safe: bare method/getter names only) #}
+        <div role="tablist" aria-label="{% trans 'Verification outcome' %}" class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700 pb-3 mb-5">
+            <button type="button"
+                    role="tab"
+                    id="outcome-tab-verify"
+                    aria-controls="outcome-panel-verify"
+                    data-tab="verify"
+                    @click="selectVerify"
+                    x-bind:aria-selected="isVerifyTab"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors aria-selected:border-crush-purple aria-selected:bg-purple-50 aria-selected:text-crush-purple-dark dark:aria-selected:bg-purple-900/30 dark:aria-selected:text-purple-200">
+                {% trans "Verify" %}
+            </button>
+            <button type="button"
+                    role="tab"
+                    id="outcome-tab-log"
+                    aria-controls="outcome-panel-log"
+                    data-tab="log"
+                    @click="selectLog"
+                    x-bind:aria-selected="isLogTab"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors aria-selected:border-crush-purple aria-selected:bg-purple-50 aria-selected:text-crush-purple-dark dark:aria-selected:bg-purple-900/30 dark:aria-selected:text-purple-200">
+                {% trans "Log call" %}
+            </button>
+            <button type="button"
+                    role="tab"
+                    id="outcome-tab-revision"
+                    aria-controls="outcome-panel-revision"
+                    data-tab="revision"
+                    @click="selectRevision"
+                    x-bind:aria-selected="isRevisionTab"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors aria-selected:border-crush-purple aria-selected:bg-purple-50 aria-selected:text-crush-purple-dark dark:aria-selected:bg-purple-900/30 dark:aria-selected:text-purple-200">
+                {% trans "Request changes" %}
+            </button>
+            <button type="button"
+                    role="tab"
+                    id="outcome-tab-reject"
+                    aria-controls="outcome-panel-reject"
+                    data-tab="reject"
+                    @click="selectReject"
+                    x-bind:aria-selected="isRejectTab"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors aria-selected:border-red-500 aria-selected:bg-red-50 aria-selected:text-red-700 dark:aria-selected:bg-red-900/30 dark:aria-selected:text-red-200">
+                {% trans "Reject" %}
+            </button>
+        </div>
+
+        {# Tab 1: Verify #}
+        <div id="outcome-panel-verify" role="tabpanel" aria-labelledby="outcome-tab-verify" x-show="isVerifyTab" data-outcome-panel="verify">
+            {% if not has_photo %}
+            <div class="mb-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-900 dark:text-amber-100" role="alert">
+                {% trans "This member has no photo yet — ask them to upload one during the call (or use Request changes)." %}
+            </div>
+            {% elif not can_verify and verify_block_reason %}
+            <div class="mb-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-900 dark:text-amber-100" role="alert">
+                {{ verify_block_reason }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'crush_lu:coach_verify_workspace_outcome' profile.pk %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify">
+                <input type="hidden" name="photo_key" value="{{ photo_key }}">
+
+                <fieldset class="space-y-2" {% if not can_verify %}disabled{% endif %}>
+                    <legend class="text-sm font-semibold text-gray-900 dark:text-white mb-1">{% trans "How did you verify them?" %}</legend>
+                    <div class="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-200">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="how" value="call" class="accent-crush-purple" {% if verify_via_call %}checked{% endif %}>
+                            <span>{% trans "On a call" %}</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="how" value="other" class="accent-crush-purple" {% if not verify_via_call %}checked{% endif %}>
+                            <span>{% trans "Another way" %}</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div>
+                    <label for="verify-reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Internal note (optional)" %}
+                    </label>
+                    <textarea id="verify-reason" name="reason" rows="2" class="input-crush w-full"
+                              placeholder="{% trans 'Optional note for the coach team...' %}"
+                              {% if not can_verify %}disabled{% endif %}></textarea>
+                </div>
+
+                <label class="flex items-start gap-2.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                    <input type="checkbox" name="confirm" value="yes" required class="mt-1 accent-crush-purple" {% if not can_verify %}disabled{% endif %}>
+                    <span>{% trans "I checked this member's identity and photo" %}</span>
+                </label>
+
+                <label class="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                    <input type="checkbox" name="approve_photos" value="yes" checked class="mt-1 accent-crush-purple" {% if not can_verify %}disabled{% endif %}>
+                    <span>{% trans "Approve & publish checked photos for Crush Connect & Events (no separate photo email)" %}</span>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit"
+                            class="btn-crush-solid"
+                            {% if not can_verify or not has_photo %}disabled aria-disabled="true"{% endif %}
+                            data-verify-submit>
+                        {% trans "Verify member" %}
+                    </button>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        {% trans "Records coach verification, assigns you as their coach, and sends the welcome notification." %}
+                    </span>
+                </div>
+            </form>
+        </div>
+
+        {# Tab 2: Log call #}
+        <div id="outcome-panel-log" role="tabpanel" aria-labelledby="outcome-tab-log" x-show="isLogTab" x-cloak data-outcome-panel="log">
+            {% if claim.taken or claim.premium_other %}
+            <p class="text-sm text-amber-800 dark:text-amber-200 mb-0">
+                {% trans "Call logging is disabled while another coach owns this member." %}
+            </p>
+            {% else %}
+            <form method="post" action="{% url 'crush_lu:coach_verify_workspace_outcome' profile.pk %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="log_call">
+
+                <div>
+                    <label for="log-call-notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Call note (optional)" %}
+                    </label>
+                    <textarea id="log-call-notes" name="call_notes" rows="2" class="input-crush w-full"
+                              placeholder="{% trans 'e.g. Left voicemail, asked to call back after 18:00...' %}"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="submit" name="call_outcome" value="reached" class="btn-crush-solid btn-sm">
+                        {% trans "Reached (follow-up needed)" %}
+                    </button>
+                    <button type="submit" name="call_outcome" value="no_answer" class="btn-crush-outline btn-sm">
+                        {% trans "No answer" %}
+                    </button>
+                    <button type="submit" name="call_outcome" value="sms_sent" class="btn-crush-outline btn-sm">
+                        {% trans "SMS sent" %}
+                    </button>
+                    <button type="submit" name="call_outcome" value="whatsapp_sent" class="btn-crush-outline btn-sm">
+                        {% trans "WhatsApp sent" %}
+                    </button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+
+        {# Tab 3: Request changes #}
+        <div id="outcome-panel-revision" role="tabpanel" aria-labelledby="outcome-tab-revision" x-show="isRevisionTab" x-cloak data-outcome-panel="revision">
+            {% if claim.taken or claim.premium_other %}
+                {% if not request.user.is_superuser %}
+                <p class="text-sm text-amber-800 dark:text-amber-200 mb-0">
+                    {% trans "Requesting changes is disabled while another coach owns this member." %}
+                </p>
+                {% endif %}
+            {% endif %}
+            {% if not claim.taken and not claim.premium_other or request.user.is_superuser %}
+            <div class="mb-3">
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{% trans "Quick feedback templates" %}</p>
+                <div class="flex flex-wrap gap-2">
+                    {% for tpl in revision_templates %}
+                    <button type="button"
+                            data-template-body="{{ tpl.body }}"
+                            @click="insertRevisionTemplate"
+                            class="btn-crush-outline btn-sm">
+                        + {{ tpl.label }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'crush_lu:coach_verify_workspace_outcome' profile.pk %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="revision">
+
+                <div>
+                    <label for="revision-feedback" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Feedback to member" %} <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="revision-feedback"
+                              name="feedback_to_user"
+                              rows="4"
+                              required
+                              data-revision-feedback
+                              class="input-crush w-full"
+                              placeholder="{% trans 'Explain clearly what the member needs to update so we can verify their profile...' %}"></textarea>
+                </div>
+
+                <div>
+                    <label for="revision-coach-notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Internal coach note (optional)" %}
+                    </label>
+                    <textarea id="revision-coach-notes" name="coach_notes" rows="2" class="input-crush w-full"
+                              placeholder="{% trans 'Visible to coaches only...' %}"></textarea>
+                </div>
+
+                <button type="submit" class="btn-crush-solid">
+                    {% trans "Request changes & notify member" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        {# Tab 4: Reject #}
+        <div id="outcome-panel-reject" role="tabpanel" aria-labelledby="outcome-tab-reject" x-show="isRejectTab" x-cloak data-outcome-panel="reject">
+            {% if claim.taken or claim.premium_other %}
+                {% if not request.user.is_superuser %}
+                <p class="text-sm text-amber-800 dark:text-amber-200 mb-0">
+                    {% trans "Rejecting is disabled while another coach owns this member." %}
+                </p>
+                {% endif %}
+            {% endif %}
+            {% if not claim.taken and not claim.premium_other or request.user.is_superuser %}
+            <form method="post" action="{% url 'crush_lu:coach_verify_workspace_outcome' profile.pk %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+
+                <div>
+                    <label for="reject-reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Rejection reason" %}
+                    </label>
+                    <select id="reject-reason" name="reject_reason" class="form-select w-full">
+                        <option value="">{% trans "Select a reason..." %}</option>
+                        {% for code, label in reject_reasons %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="reject-feedback" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Message to member (required if no reason selected)" %}
+                    </label>
+                    <textarea id="reject-feedback" name="feedback_to_user" rows="3" class="input-crush w-full"
+                              placeholder="{% trans 'Explain the decision clearly and respectfully...' %}"></textarea>
+                </div>
+
+                <div>
+                    <label for="reject-coach-notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {% trans "Internal coach note (optional)" %}
+                    </label>
+                    <textarea id="reject-coach-notes" name="coach_notes" rows="2" class="input-crush w-full"
+                              placeholder="{% trans 'Visible to coaches only...' %}"></textarea>
+                </div>
+
+                <label class="flex items-start gap-2.5 text-sm text-red-700 dark:text-red-300 cursor-pointer">
+                    <input type="checkbox" name="confirm_reject" value="yes" required class="mt-1 accent-red-600">
+                    <span>{% trans "I confirm I want to reject this profile and notify the member" %}</span>
+                </label>
+
+                <button type="submit" class="btn-danger">
+                    {% trans "Reject profile" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -540,14 +540,15 @@ class NotificationService:
             event = context.get("event")
 
             if notification_type == NotificationType.PROFILE_APPROVED:
+                dashboard_url = get_user_language_url(
+                    user, "crush_lu:dashboard", request
+                )
                 return {
-                    "title": _("Your profile is approved"),
+                    "title": _("You're verified — welcome to Crush.lu!"),
                     "body": _(
-                        "You can now register for events and connect with other members."
+                        "Your profile is officially live! See how your profile looks and explore upcoming events."
                     ),
-                    "link_url": get_user_language_url(
-                        user, "crush_lu:dashboard", request
-                    ),
+                    "link_url": f"{dashboard_url}?welcome=verified",
                 }
 
             if notification_type == NotificationType.PROFILE_REVISION:

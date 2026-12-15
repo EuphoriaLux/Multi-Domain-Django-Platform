@@ -11,12 +11,19 @@
         <span>/</span>
         <span>{% trans "Verification" %}</span>
     </div>
-    <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
             <h2 class="text-2xl font-bold dark:text-white">{% trans "Verification" %}</h2>
-            <p class="text-gray-500 dark:text-gray-400">{% trans "Pick the kind of verification you want to do now. Each card says what it gives the member." %}</p>
+            <p class="text-gray-500 dark:text-gray-400">{% trans "Pick a queue below or jump straight to a member. Every verification opens in the unified verification workspace." %}</p>
         </div>
-        <a href="{% url 'crush_lu:coach_verification_history' %}" class="btn-crush-outline btn-sm" data-verify-history-link>{% trans "Verification History" %}</a>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <form method="get" action="{% url 'crush_lu:coach_unverified_profiles' %}" class="flex items-center gap-2 flex-1 sm:flex-initial" role="search">
+                <label for="verify-find-q" class="sr-only">{% trans "Jump to member" %}</label>
+                <input type="search" name="q" id="verify-find-q" placeholder="{% trans 'Jump to member (name or email)…' %}" class="min-w-0 flex-1 sm:w-60 rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                <button type="submit" class="btn-crush-outline btn-sm whitespace-nowrap">{% trans "Search" %}</button>
+            </form>
+            <a href="{% url 'crush_lu:coach_verification_history' %}" class="btn-crush-outline btn-sm whitespace-nowrap" data-verify-history-link>{% trans "Verification History" %}</a>
+        </div>
     </div>
 </div>
 
@@ -31,14 +38,20 @@
                 {% if item.invite %}{% include "crush_lu/partials/_call_invite_status.html" with invite=item.invite %}{% endif %}
                 <p class="text-sm text-crush-purple">{% include "crush_lu/partials/_verification_task_label.html" with kind=item.kind %}{% if item.lease_expires_at %} · <span class="text-gray-500 dark:text-gray-400">{% blocktrans with d=item.lease_expires_at|timeuntil %}your claim ends in {{ d }}{% endblocktrans %}</span>{% endif %}</p>
             </div>
-            {% include "crush_lu/partials/_assigned_call_actions.html" %}
+            <div class="flex flex-wrap gap-2">
+                {% if item.kind == 'submission' %}
+                <a href="{% url 'crush_lu:coach_verify_workspace' item.profile.pk %}" class="btn-crush-solid btn-sm no-underline" data-workspace-link>{% trans "Open workspace" %}</a>
+                {% else %}
+                <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm no-underline">{% trans "Continue" %}</a>
+                {% endif %}
+            </div>
         </li>
     {% endfor %}
     </ul>
 </section>
 {% endif %}
 
-<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
     {# --- Call queue --- #}
     <article class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 flex flex-col gap-3" data-verify-card="calls">
@@ -49,14 +62,14 @@
             </div>
             <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ call_count }}</span>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Not verified yet, phone verified, and no coach has called them." %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Phone-verified members no coach has called yet. Opens each member in the unified verification workspace — call guide, live matches, and decision on one screen." %}</p>
         <div class="flex flex-wrap gap-1.5">
             <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-300">{% trans "Can verify the profile" %}</span>
             <span class="inline-flex items-center rounded-full bg-crush-purple/10 px-2 py-0.5 text-xs font-semibold text-crush-purple">{% trans "Live match presentation" %}</span>
         </div>
         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
             <span class="text-xs text-gray-500 dark:text-gray-400">{% if oldest_call %}{% blocktrans with d=oldest_call|timesince %}Oldest waiting {{ d }}{% endblocktrans %}{% endif %}</span>
-            <a href="{% url 'crush_lu:coach_unverified_profiles' %}?signal=not_called&amp;sort=call" class="btn-crush-solid btn-sm" data-call-queue-link>{% trans "Suggest times or call now" %}</a>
+            <a href="{% url 'crush_lu:coach_unverified_profiles' %}?signal=not_called&amp;sort=call" class="btn-crush-solid btn-sm" data-call-queue-link>{% trans "Open call queue" %}</a>
         </div>
     </article>
 
@@ -69,7 +82,7 @@
             </div>
             <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ request_count }}</span>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Members who asked for a call with a coach or a Connect Week video check." %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Members who asked for a coach call or Connect Week video check. Claiming a request opens the unified verification workspace directly." %}</p>
         <div class="flex flex-wrap gap-1.5">
             <span class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">{% trans "Can open Connect Week" %}</span>
             {% if requests_overdue %}<span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{% blocktrans count n=requests_overdue %}{{ n }} waiting over 48 h{% plural %}{{ n }} waiting over 48 h{% endblocktrans %}</span>{% endif %}
@@ -90,9 +103,9 @@
         </div>
         <p class="text-sm text-gray-500 dark:text-gray-400">
             {% if next_event %}
-                {% blocktrans with title=next_event.title date=next_event.date_time|date:"D j M, H:i" %}Unverified members booked on the next event: {{ title }}, {{ date }}.{% endblocktrans %}
+                {% blocktrans with title=next_event.title date=next_event.date_time|date:"D j M, H:i" %}Unverified members booked on {{ title }} ({{ date }}). Scan at the door for instant check-in, or use the unified verification workspace beforehand.{% endblocktrans %}
             {% else %}
-                {% trans "No upcoming event right now." %}
+                {% trans "No upcoming event right now. Open past or future events for door check-in, or verify members in the unified verification workspace." %}
             {% endif %}
         </p>
         <div class="flex flex-wrap gap-1.5">
@@ -118,7 +131,7 @@
             </div>
             <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ photo_count }}</span>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Members with new or changed photos waiting for a coach." %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Fast swipe deck for members with new or changed photos waiting for approval. Full profile checks open in the unified verification workspace." %}</p>
         <div class="flex flex-wrap gap-1.5">
             <span class="inline-flex items-center rounded-full bg-crush-purple/10 px-2 py-0.5 text-xs font-semibold text-crush-purple">{% trans "Needed for Crush Connect" %}</span>
         </div>
@@ -137,7 +150,7 @@
             </div>
             <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ badge_count }}</span>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Verified Crush Connect members no coach has met in person yet." %}</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Verified Crush Connect members no coach has met in person yet. Opens the optional video badge queue." %}</p>
         <div class="flex flex-wrap gap-1.5">
             <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-300">{% trans "Badge only, no access" %}</span>
             {% if not badge_visible %}<span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" data-badge-hidden>{% trans "Members can't see the badge yet" %}</span>{% endif %}
@@ -147,23 +160,6 @@
         </div>
     </article>
     {% endif %}
-
-    {# --- Find a member --- #}
-    <article class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 flex flex-col gap-3" data-verify-card="find">
-        <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-                <span class="flex items-center justify-center w-9 h-9 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">{% include "shared/icons/magnifying-glass.html" with class="w-5 h-5" %}</span>
-                <h3 class="font-semibold text-gray-900 dark:text-white">{% trans "Find a member" %}</h3>
-            </div>
-            <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ unverified_count }}</span>
-        </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Everyone not verified yet. Open their profile to check their identity and photo, then verify." %}</p>
-        <form method="get" action="{% url 'crush_lu:coach_unverified_profiles' %}" class="mt-auto flex gap-2" role="search">
-            <label for="verify-find-q" class="sr-only">{% trans "Name or email" %}</label>
-            <input type="search" name="q" id="verify-find-q" placeholder="{% trans 'Name or email' %}" class="min-w-0 flex-1 rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
-            <button type="submit" class="btn-crush-outline btn-sm">{% trans "Search" %}</button>
-        </form>
-    </article>
 </div>
 
 <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">

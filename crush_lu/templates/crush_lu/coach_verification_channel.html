@@ -12,16 +12,15 @@
         <span>{% trans "Verification Channel" %}</span>
     </div>
     <h2 class="text-2xl font-bold dark:text-white">{% trans "Verification Channel" %}</h2>
-    <p class="text-gray-500 dark:text-gray-400">{% trans "Manage profile reviews, Connect Week video requests and optional badges in one place." %}</p>
-    <a href="{% url 'crush_lu:coach_profiles' %}" class="inline-block mt-2 text-sm text-crush-purple hover:underline">{% trans "All profile reviews" %}</a>
+    <p class="text-gray-500 dark:text-gray-400">{% trans "Claim a waiting member request to open the unified verification workspace, or handle Connect Week video checks and optional badges." %}</p>
 </div>
 
 <div x-data="coachTeamStats">
     {% csrf_token %}
 
     {# Feedback messages — reused from coachTeamStats #}
-    <div x-show="hasClaimSuccess" class="mb-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-green-700 dark:text-green-300 text-sm" x-text="claimSuccess"></div>
-    <div x-show="hasClaimError" class="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-sm" x-text="claimError"></div>
+    <div x-show="hasClaimSuccess" x-cloak class="mb-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-green-700 dark:text-green-300 text-sm" x-text="claimSuccess"></div>
+    <div x-show="hasClaimError" x-cloak class="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-sm" x-text="claimError"></div>
 
     {# Header strip #}
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -56,7 +55,13 @@
                     <p class="text-sm text-crush-purple">{% include "crush_lu/partials/_verification_task_label.html" with kind=item.kind %}</p>
                     {% if item.lease_expires_at %}<p class="text-xs text-gray-500 dark:text-gray-400">{% blocktrans with d=item.lease_expires_at|timeuntil %}Your claim ends in {{ d }}{% endblocktrans %}</p>{% endif %}
                 </div>
-                {% include "crush_lu/partials/_assigned_call_actions.html" %}
+                <div class="flex flex-wrap gap-2">
+                    {% if item.kind == 'submission' %}
+                    <a href="{% url 'crush_lu:coach_verify_workspace' item.profile.pk %}" class="btn-crush-solid btn-sm no-underline" data-workspace-link>{% trans "Open workspace" %}</a>
+                    {% else %}
+                    <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm no-underline">{% trans "Continue" %}</a>
+                    {% endif %}
+                </div>
             </li>
         {% endfor %}
         </ul>
@@ -228,10 +233,12 @@
                     </form>
                     {% elif not sub.at_capacity %}
                     <button
+                        type="button"
                         @click="claimFromButton"
+                        :disabled="isClaiming"
                         data-submission-id="{{ sub.id }}"
-                        class="btn-crush-solid text-sm px-4 py-2 whitespace-nowrap w-full sm:w-auto">
-                        {% trans "Claim" %}
+                        class="btn-crush-solid text-sm px-4 py-2 whitespace-nowrap w-full sm:w-auto disabled:opacity-50">
+                        {% trans "Claim & open workspace" %}
                     </button>
                     {% else %}
                     <span class="text-xs text-gray-400 dark:text-gray-500 italic whitespace-nowrap">{% trans "At capacity" %}</span>

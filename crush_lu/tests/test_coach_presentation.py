@@ -397,4 +397,4 @@ def test_call_queue_links_to_call_page(caller, coach):
         .get("/en/coach/unverified/?signal=callable&sort=call")
         .content.decode()
     )
-    assert f"/en/coach/call/{caller.crushprofile.pk}/" in body
+    assert f"/en/coach/verify/{caller.crushprofile.pk}/" in body

@@ -4427,6 +4427,10 @@ document.addEventListener("alpine:init", function () {
                 return this.claimSuccess !== "";
             },
 
+            get isClaiming() {
+                return this.claimingId !== null;
+            },
+
             claimFromButton: function () {
                 var id = parseInt(this.$el.getAttribute("data-submission-id"));
                 if (id) {
@@ -4455,13 +4459,20 @@ document.addEventListener("alpine:init", function () {
                         });
                     })
                     .then(function (result) {
-                        self.claimingId = null;
                         if (result.ok && result.data.success) {
                             self.claimSuccess = result.data.message;
-                            setTimeout(function () {
+                            var redirectUrl = result.data.redirect_url;
+                            if (
+                                typeof redirectUrl === "string" &&
+                                redirectUrl.startsWith("/") &&
+                                !redirectUrl.startsWith("//")
+                            ) {
+                                window.location.assign(redirectUrl);
+                            } else {
                                 window.location.reload();
-                            }, 1500);
+                            }
                         } else {
+                            self.claimingId = null;
                             self.claimError = result.data.error || gettext("Claim failed");
                         }
                     })
@@ -4723,6 +4734,8 @@ document.addEventListener("alpine:init", function () {
             savedY: 25,
             hasFocus: false,
             isSaving: false,
+            isDragging: false,
+            showGuides: true,
             statusMessage: "",
             errorMessage: "",
             init() {
@@ -4757,12 +4770,57 @@ document.addEventListener("alpine:init", function () {
             _clamp(value) {
                 return Math.min(100, Math.max(0, Math.round(value)));
             },
-            pickPoint(event) {
+            _emitPreviewUpdate() {
+                window.dispatchEvent(
+                    new CustomEvent("crush:framing-updated", {
+                        detail: {
+                            field: this.field,
+                            focusX: this.focusX,
+                            focusY: this.focusY,
+                        },
+                    }),
+                );
+            },
+            _updateFromPointer(event) {
                 const rect = event.currentTarget.getBoundingClientRect();
                 if (!rect.width || !rect.height) return;
                 this.focusX = this._clamp(((event.clientX - rect.left) / rect.width) * 100);
                 this.focusY = this._clamp(((event.clientY - rect.top) / rect.height) * 100);
                 this.statusMessage = "";
+                this._emitPreviewUpdate();
+            },
+            pickPoint(event) {
+                this._updateFromPointer(event);
+            },
+            startDrag(event) {
+                if (event.button !== undefined && event.button !== 0) return;
+                this.isDragging = true;
+                if (event.currentTarget.setPointerCapture && event.pointerId !== undefined) {
+                    try {
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                    } catch (_) {
+                        // Pointer capture unsupported in synthetic test events.
+                    }
+                }
+                this._updateFromPointer(event);
+            },
+            moveDrag(event) {
+                if (!this.isDragging) return;
+                this._updateFromPointer(event);
+            },
+            async endDrag(event) {
+                if (!this.isDragging) return;
+                this.isDragging = false;
+                if (event.currentTarget.releasePointerCapture && event.pointerId !== undefined) {
+                    try {
+                        event.currentTarget.releasePointerCapture(event.pointerId);
+                    } catch (_) {
+                        // Ignore release errors.
+                    }
+                }
+                if (this.isDirty) {
+                    await this.save();
+                }
             },
             nudgePoint(event) {
                 const step = event.shiftKey ? 10 : 2;
@@ -4778,6 +4836,31 @@ document.addEventListener("alpine:init", function () {
                 this.focusX = this._clamp(this.focusX + move[0]);
                 this.focusY = this._clamp(this.focusY + move[1]);
                 this.statusMessage = "";
+                this._emitPreviewUpdate();
+            },
+            toggleGuides() {
+                this.showGuides = !this.showGuides;
+            },
+            async _applyPreset(x, y) {
+                this.focusX = x;
+                this.focusY = y;
+                this._emitPreviewUpdate();
+                await this.save();
+            },
+            async presetUpperFace() {
+                await this._applyPreset(50, 20);
+            },
+            async presetFaceDefault() {
+                await this._applyPreset(50, 25);
+            },
+            async presetCenter() {
+                await this._applyPreset(50, 50);
+            },
+            async presetLeftThird() {
+                await this._applyPreset(35, 25);
+            },
+            async presetRightThird() {
+                await this._applyPreset(65, 25);
             },
             async _post(payload) {
                 this.isSaving = true;
@@ -4806,6 +4889,7 @@ document.addEventListener("alpine:init", function () {
                     this.focusX = this.savedX = data.focus_x;
                     this.focusY = this.savedY = data.focus_y;
                     this.hasFocus = data.has_focus;
+                    this._emitPreviewUpdate();
                     return true;
                 } catch (error) {
                     this.errorMessage = error.message || this.$root.dataset.errorText;
@@ -4825,5 +4909,101 @@ document.addEventListener("alpine:init", function () {
                 }
             },
         };
+    });
+
+    // =========================================================================
+    // Unified Coach Verification Workspace — 4-mode Outcome box & Schedule toggle
+    // =========================================================================
+    Alpine.data("verifyOutcomeTabs", function () {
+        var VALID_TABS = ["verify", "log", "revision", "reject"];
+        return {
+            activeTab: "verify",
+            revisionFeedback: "",
+
+            init() {
+                var initial = this.$el.dataset.initialTab || "verify";
+                if (VALID_TABS.indexOf(initial) !== -1) {
+                    this.activeTab = initial;
+                }
+                var textarea = this.$el.querySelector("[data-revision-feedback]");
+                if (textarea && textarea.value) {
+                    this.revisionFeedback = textarea.value;
+                }
+            },
+
+            get isVerifyTab() {
+                return this.activeTab === "verify";
+            },
+            get isLogTab() {
+                return this.activeTab === "log";
+            },
+            get isRevisionTab() {
+                return this.activeTab === "revision";
+            },
+            get isRejectTab() {
+                return this.activeTab === "reject";
+            },
+
+            selectVerify() {
+                this.activeTab = "verify";
+            },
+            selectLog() {
+                this.activeTab = "log";
+            },
+            selectRevision() {
+                this.activeTab = "revision";
+            },
+            selectReject() {
+                this.activeTab = "reject";
+            },
+            selectTabFromButton() {
+                var tab = this.$el.dataset.tab || "";
+                if (VALID_TABS.indexOf(tab) !== -1) {
+                    this.activeTab = tab;
+                }
+            },
+
+            insertRevisionTemplate() {
+                var body = (this.$el.dataset.templateBody || "").trim();
+                if (!body) return;
+                var textarea = this.$root.querySelector("[data-revision-feedback]");
+                var current = (textarea ? textarea.value : this.revisionFeedback || "").trim();
+                var next = current
+                    ? current.indexOf(body) !== -1
+                        ? current
+                        : current + "\n" + body
+                    : body;
+                this.revisionFeedback = next;
+                if (textarea) {
+                    textarea.value = next;
+                    textarea.focus();
+                }
+            },
+        };
+    });
+
+    Alpine.data("verifyScheduleToggle", function () {
+        return mixin(makeModal(false), {
+            init() {
+                if (this.$el.dataset.initialOpen === "true") {
+                    this.showModal();
+                }
+            },
+            get isOpen() {
+                return this.isModalOpen;
+            },
+            get isClosed() {
+                return this.isModalClosed;
+            },
+            open() {
+                this.showModal();
+            },
+            close() {
+                this.hideModal();
+            },
+            toggle() {
+                this.toggleModal();
+            },
+        });
     });
 });

@@ -7516,6 +7516,11 @@ def api_coach_claim_submission(request):
             "success": True,
             "message": str(_("Profile claimed successfully")),
             "submission_id": submission.id,
+            "profile_id": submission.profile_id,
+            "redirect_url": reverse(
+                "crush_lu:coach_verify_workspace",
+                kwargs={"profile_id": submission.profile_id},
+            ),
         }
     )
 
