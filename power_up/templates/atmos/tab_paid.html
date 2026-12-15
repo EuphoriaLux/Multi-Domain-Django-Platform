@@ -1,0 +1,38 @@
+{% extends "atmos/base.html" %}
+{% block title %}Thank you{% endblock %}
+{% block venue_name %}{{ guest.venue.name }}{% endblock %}
+{% comment %}Hands the tablet back to the start screen for the next party.{% endcomment %}
+{% block refresh %}<meta http-equiv="refresh" content="45;url={% url 'atmos:tablet_home' table.tablet_token %}">{% endblock %}
+{% block content %}
+<div class="idle">
+  <div class="stub">{{ guest.venue.name|upper }} &nbsp;·&nbsp; TABLE {{ table.label }}</div>
+  <h1>Thank you, {{ guest.alias }}</h1>
+  {% if settlement %}
+  <p><span class="demo-flag">Demonstration</span></p>
+  <p class="lede">
+    {% if settlement.method == "card" %}Card payment of {{ settlement.currency_symbol }}{{ settlement.amount }} shown as a demonstration. Nothing was charged: please settle with the bar.
+    {% else %}{{ settlement.currency_symbol }}{{ settlement.amount }} to pay at the counter.{% endif %}
+  </p>
+  <div class="panel panel-flush" style="text-align: left;">
+    {% for order in orders %}
+    <div class="row">
+      <div class="row-main">
+        <div class="row-name">
+          {% for item in order.items.all %}{{ item.quantity }}&times; {{ item.name_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </div>
+        <div class="row-desc"><span class="stub">{{ order.short_code }}</span></div>
+      </div>
+      <div class="row-price">{{ order.currency_symbol }}{{ order.total_amount }}</div>
+    </div>
+    {% endfor %}
+    <div class="total">
+      <div class="total-label">Total</div>
+      <div class="total-value">{{ settlement.currency_symbol }}{{ settlement.amount }}</div>
+    </div>
+  </div>
+  {% else %}
+  <p class="lede">The table is free again. See you next time.</p>
+  {% endif %}
+  <a class="btn btn-quiet" href="{% url 'atmos:tablet_home' table.tablet_token %}">Done</a>
+</div>
+{% endblock %}

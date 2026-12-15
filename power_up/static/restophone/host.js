@@ -7,11 +7,13 @@
 
   const wsBadge = document.getElementById("hostWsPill");
   const liveToggleBtn = document.getElementById("liveToggleBtn");
+  const reloadAllBtn = document.getElementById("reloadAllBtn");
   const broadcastInput = document.getElementById("broadcastInput");
   const broadcastSaveBtn = document.getElementById("broadcastSaveBtn");
   const broadcastClearBtn = document.getElementById("broadcastClearBtn");
   const activeCallsList = document.getElementById("activeCallsList");
   const alertsList = document.getElementById("alertsList");
+  const fleetSummary = document.getElementById("fleetSummary");
   const hostTableGrid = document.getElementById("hostTableGrid");
 
   let ws = null;
@@ -86,11 +88,29 @@
       });
     }
 
-    // Fleet table cards
+    // Fleet summary & table cards
+    const onlineCount = tables.filter((t) => t.status !== "offline").length;
+    const lowBatteryCount = tables.filter(
+      (t) => t.battery_pct !== null && t.battery_pct !== undefined && !t.is_charging && t.battery_pct <= 20
+    ).length;
+    const unpluggedCount = tables.filter(
+      (t) => t.status !== "offline" && t.handset_connected === false
+    ).length;
+    if (fleetSummary) {
+      const parts = [`${onlineCount}/${tables.length} online`];
+      if (lowBatteryCount > 0) parts.push(`⚠ ${lowBatteryCount} low battery`);
+      if (unpluggedCount > 0) parts.push(`⚠ ${unpluggedCount} handset unplugged`);
+      fleetSummary.textContent = parts.join(" · ");
+    }
+
     hostTableGrid.innerHTML = "";
     tables.forEach((t) => {
+      const hasLowBat =
+        t.battery_pct !== null && t.battery_pct !== undefined && !t.is_charging && t.battery_pct <= 20;
+      const hasUnplugged = t.status !== "offline" && t.handset_connected === false;
+
       const card = document.createElement("div");
-      card.className = "table-card";
+      card.className = "table-card" + (hasLowBat || hasUnplugged ? " is-alert-card" : "");
 
       const title = document.createElement("div");
       title.className = "table-name";
@@ -102,13 +122,31 @@
 
       const telemetry = document.createElement("div");
       telemetry.className = "table-meta";
-      const bat = t.battery_pct !== null && t.battery_pct !== undefined
-        ? `${t.battery_pct}%${t.is_charging ? " ⚡" : ""}`
-        : "—";
-      const hs = t.handset_connected === true
-        ? `☎ ${t.handset_name || "Connected"}`
-        : (t.handset_connected === false ? "🔴 Handset Unplugged" : "Handset: ?");
-      telemetry.textContent = `Battery: ${bat} · ${hs}`;
+
+      const batPill = document.createElement("span");
+      if (t.battery_pct !== null && t.battery_pct !== undefined) {
+        const cls = t.is_charging ? "ok" : (t.battery_pct <= 15 ? "bad" : (t.battery_pct <= 25 ? "warn" : "is-calm"));
+        batPill.className = `pill ${cls}`;
+        batPill.textContent = `${t.is_charging ? "⚡" : "🔋"} ${t.battery_pct}%`;
+      } else {
+        batPill.className = "pill is-calm";
+        batPill.textContent = "🔋 —";
+      }
+
+      const hsPill = document.createElement("span");
+      if (t.handset_connected === true) {
+        hsPill.className = "pill is-calm";
+        hsPill.textContent = `☎ ${t.handset_name || "Connected"}`;
+      } else if (t.handset_connected === false) {
+        hsPill.className = "pill bad";
+        hsPill.textContent = "🔴 Handset Unplugged";
+      } else {
+        hsPill.className = "pill is-calm";
+        hsPill.textContent = "Handset: ?";
+      }
+
+      telemetry.appendChild(batPill);
+      telemetry.appendChild(hsPill);
 
       const btnRow = document.createElement("div");
       btnRow.className = "btn-row";
@@ -118,6 +156,12 @@
       ringBtn.className = "sm secondary";
       ringBtn.textContent = "🔔 Test Ring";
       ringBtn.addEventListener("click", () => sendWs({ action: "ring_test", table_id: t.id }));
+
+      const reloadBtn = document.createElement("button");
+      reloadBtn.type = "button";
+      reloadBtn.className = "sm secondary";
+      reloadBtn.textContent = "↻ Reload";
+      reloadBtn.addEventListener("click", () => sendWs({ action: "reload_tables", table_id: t.id }));
 
       const blockBtn = document.createElement("button");
       blockBtn.type = "button";
@@ -134,6 +178,7 @@
       openLink.textContent = "Open Table";
 
       btnRow.appendChild(ringBtn);
+      btnRow.appendChild(reloadBtn);
       btnRow.appendChild(blockBtn);
       btnRow.appendChild(openLink);
 
@@ -171,6 +216,16 @@
   }
 
   liveToggleBtn.addEventListener("click", () => sendWs({ action: "toggle_live" }));
+  if (reloadAllBtn) {
+    reloadAllBtn.addEventListener("click", () => {
+      sendWs({ action: "reload_tables" });
+      const orig = reloadAllBtn.textContent;
+      reloadAllBtn.textContent = "✓ Reload Sent";
+      setTimeout(() => {
+        reloadAllBtn.textContent = orig;
+      }, 2000);
+    });
+  }
   broadcastSaveBtn.addEventListener("click", () =>
     sendWs({ action: "set_broadcast", message: broadcastInput.value })
   );

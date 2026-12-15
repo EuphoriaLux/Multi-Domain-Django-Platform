@@ -12,10 +12,21 @@ behavior rather than adding a second registration nobody asked for.)
 from __future__ import annotations
 
 from django.contrib import admin, messages
+from django.urls import reverse
 
 from power_up.admin import power_up_admin_site
 
-from .models import Guest, MenuCategory, MenuItem, Order, OrderItem, Table, Tab, Venue
+from .models import (
+    Guest,
+    MenuCategory,
+    MenuItem,
+    Order,
+    OrderItem,
+    Settlement,
+    Table,
+    Tab,
+    Venue,
+)
 
 
 class TableInline(admin.TabularInline):
@@ -28,14 +39,36 @@ class TableInline(admin.TabularInline):
 class MenuCategoryInline(admin.TabularInline):
     model = MenuCategory
     extra = 1
-    fields = ("name", "sort_order", "is_visible")
+    fields = ("name", "photo", "sort_order", "is_visible")
 
 
 class TableAdmin(admin.ModelAdmin):
     list_display = ("label", "venue", "seats", "is_active")
     list_filter = ("venue",)
-    readonly_fields = ("qr_token",)
-    actions = ["rotate_qr_token"]
+    readonly_fields = ("qr_token", "tablet_url")
+    actions = ["rotate_qr_token", "rotate_tablet_token"]
+
+    @admin.display(description="Tablet start URL")
+    def tablet_url(self, obj):
+        # The path the table's kiosk tablet is provisioned with (its
+        # -StartUrl). Shown as a path: the host is whichever one staff are
+        # on (power-up.lu in production, test.power-up.lu on staging).
+        if not obj or not obj.tablet_token:
+            return "Save the table first."
+        return reverse("atmos:tablet_home", args=[obj.tablet_token])
+
+    @admin.action(description="Rotate tablet token (the tablet must be re-provisioned)")
+    def rotate_tablet_token(self, request, queryset):
+        for table in queryset:
+            table.tablet_token = None
+            table.save()
+        self.message_user(
+            request,
+            f"Rotated tablet token for {queryset.count()} table(s) — "
+            "set the new start URL on their tablets.",
+            level=messages.WARNING,
+        )
+
     # Without this, Table.qr_token — blank=False, auto-generated in save()
     # only when empty — is a *required* input on this standalone admin's add
     # form, so the Django ModelForm rejects a blank submission before save()
@@ -92,7 +125,7 @@ class MenuItemInline(admin.TabularInline):
 
 
 class MenuCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "venue", "sort_order", "is_visible")
+    list_display = ("name", "venue", "photo", "sort_order", "is_visible")
     list_filter = ("venue",)
     inlines = [MenuItemInline]
 
@@ -206,6 +239,27 @@ class TabAdmin(admin.ModelAdmin):
         return (*self.readonly_fields, "table")
 
 
+class SettlementAdmin(admin.ModelAdmin):
+    """Read-only record of how each tab was closed from its tablet."""
+
+    list_display = (
+        "tab",
+        "venue",
+        "method",
+        "amount",
+        "currency",
+        "is_demo",
+        "created_at",
+    )
+    list_filter = ("venue", "method", "is_demo")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 # Only power_up_admin_site, matching crm/onboarding — not the default
 # admin.site (see power_up/admin.py's import-for-side-effect convention).
 power_up_admin_site.register(Venue, VenueAdmin)
@@ -215,3 +269,4 @@ power_up_admin_site.register(MenuItem, MenuItemAdmin)
 power_up_admin_site.register(Tab, TabAdmin)
 power_up_admin_site.register(Guest, GuestAdmin)
 power_up_admin_site.register(Order, OrderAdmin)
+power_up_admin_site.register(Settlement, SettlementAdmin)

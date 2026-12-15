@@ -896,6 +896,207 @@
   .venues tr:last-child td { border-bottom: none; }
   .venues .btn { width: auto; min-height: 44px; padding: 0.5rem 1rem; font-size: 0.9rem; }
 
+  /* ------------------------------------------------- menu groups, photos */
+
+  /* The card is grouped: one section per category, each under a photo
+     header. The photos are the room's only colour, so they sit behind a
+     dark wash and never carry text on their bright side. */
+  .catnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    margin: 1.1rem calc(var(--gutter) * -1) 0;
+    padding: 0.6rem var(--gutter);
+    background: linear-gradient(to bottom, var(--ink) 78%, rgba(10, 9, 8, 0));
+    scrollbar-width: none;
+  }
+  .catnav::-webkit-scrollbar { display: none; }
+  .catnav a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0.3rem 0.95rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: var(--ink-raised);
+    color: var(--bone);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .catnav a:active { background: var(--lamp-soft); border-color: var(--lamp-line); color: var(--lamp); }
+
+  /* Anchor jumps land below the sticky quick links, not under them. */
+  .cat { margin-top: 1.5rem; scroll-margin-top: 4.25rem; }
+  .cat .row { scroll-margin-top: 5rem; }
+
+  .cat-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.15rem;
+    min-height: 104px;
+    padding: 0.9rem var(--gutter);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    background-color: var(--velvet);
+    background-size: cover;
+    background-position: center;
+  }
+  .cat-head h2 { font-size: 1.45rem; }
+  .cat-head .stub { color: var(--bone-shade); }
+
+  .cat-items {
+    background: var(--ink-raised);
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    padding: 0.25rem var(--gutter);
+  }
+  .cat-items .row { align-items: center; }
+  .cat-items .row-price { margin-top: 0.3rem; color: var(--lamp); padding-top: 0; }
+
+  .row-thumb {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--r-md);
+    object-fit: cover;
+    background: var(--velvet);
+  }
+
+  /* On the tablet the list becomes a two-column grid of cards. */
+  body.tablet .cat-head { min-height: 148px; }
+  body.tablet .cat-head h2 { font-size: 1.9rem; }
+  body.tablet .cat-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+  body.tablet .cat-items .row {
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 0.8rem 0.9rem;
+    background: var(--ink);
+  }
+  body.tablet .row-thumb { width: 84px; height: 84px; }
+
+  /* The cart's thumbnail stays small: the stepper is the point of that row. */
+  .row-thumb-sm { width: 48px; height: 48px; margin-top: 0.1rem; }
+  body.tablet .row-thumb-sm { width: 56px; height: 56px; }
+
+  /* Start screen photo: fixed behind the whole page, washed to ink so the
+     one bone button stays the brightest thing on the table. */
+  .hero-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--ink);
+    background-size: cover;
+    background-position: center;
+  }
+  .hero-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90% 70% at 50% 50%, rgba(10, 9, 8, 0.72) 0%, rgba(10, 9, 8, 0.93) 100%);
+  }
+
+  .story-head {
+    border: 1px solid var(--velvet-line);
+    border-radius: var(--r-lg);
+    padding: 4.5rem var(--gutter) 1.2rem;
+    background-color: var(--velvet);
+    background-size: cover;
+    background-position: center;
+  }
+  .story-head h1 { margin-top: 0.3rem; }
+  .story-head .lede { color: var(--bone-shade); margin-top: 0.4rem; }
+
+  /* ------------------------------------------------------------- tablet */
+
+  /* The table's own tablet (the Restophone kiosk device, landscape, at
+     arm's length on the table). Same materials, more room: a wider column,
+     larger type and a navigation bar a phone guest never sees. */
+  body.tablet { font-size: 18px; --tap: 56px; }
+  body.tablet .wrap { max-width: 880px; }
+  body.tablet .dock-inner { max-width: 880px; }
+  body.tablet-idle .wrap { max-width: 640px; }
+
+  .tabnav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.4rem;
+  }
+  .tabnav a {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    color: var(--bone);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tabnav a.on { border-color: var(--lamp-line); background: var(--lamp-soft); color: var(--lamp); }
+  .tabnav a:active { background: rgba(242, 236, 223, 0.06); }
+
+  .idle {
+    min-height: calc(100dvh - 5rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 1.1rem;
+  }
+  .idle h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); }
+  .idle .btn { min-height: 72px; font-size: 1.25rem; }
+
+  .demo-flag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--lamp);
+    border: 1px dashed var(--lamp-line);
+    border-radius: var(--r-sm);
+    padding: 0.2rem 0.5rem;
+  }
+
+  .paychoice { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
+  @media (min-width: 640px) { .paychoice { grid-template-columns: 1fr 1fr; } }
+  .paychoice .btn { min-height: 84px; flex-direction: column; gap: 0.2rem; }
+  .paychoice .btn small { font-weight: 400; font-size: 0.8rem; opacity: 0.75; }
+
+  /* ---------------------------------------------------------- bar story */
+
+  .chapter {
+    border-left: 2px solid var(--velvet-line);
+    padding: 0.2rem 0 0.2rem 1rem;
+    margin-top: 1.1rem;
+  }
+  .chapter.own { border-left-color: var(--lamp); }
+  .chapter-head { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: baseline; }
+  .chapter-crew { font-family: var(--serif); font-weight: 600; }
+  .chapter.own .chapter-crew { color: var(--lamp); }
+  .chapter-text {
+    font-family: var(--serif);
+    font-style: italic;
+    line-height: 1.5;
+    margin-top: 0.3rem;
+    text-wrap: pretty;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -910,7 +1111,7 @@
 </style>
 {% block extra_head %}{% endblock %}
 </head>
-<body class="{% block bodyclass %}{% endblock %}">
+<body class="{% block bodyclass %}{% endblock %}{% if tablet or tablet_idle %} tablet{% endif %}{% if tablet_idle %} tablet-idle{% endif %}">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
   <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="ic-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -921,6 +1122,15 @@
   <symbol id="ic-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
 </svg>
 <div class="wrap {% block wrapclass %}{% endblock %}">
+{% if tablet %}
+{% comment %}Only on the table's own tablet (views._is_tablet). `nav` is set by
+each page through the block below, so the current section lights up.{% endcomment %}
+<nav class="tabnav" aria-label="Table tablet">
+  <a href="{% url 'atmos:guest_menu' %}" class="{% block nav_menu %}{% endblock %}">Menu</a>
+  <a href="{% url 'atmos:tab_detail' %}" class="{% block nav_tab %}{% endblock %}">Our tab</a>
+  {% if guest.venue.bar_story_enabled %}<a href="{% url 'atmos:bar_story' %}" class="{% block nav_story %}{% endblock %}">Bar Story</a>{% endif %}
+</nav>
+{% endif %}
 {% block content %}{% endblock %}
 </div>
 </body>

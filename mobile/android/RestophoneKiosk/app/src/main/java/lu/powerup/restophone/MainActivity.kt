@@ -93,6 +93,7 @@ class MainActivity : AppCompatActivity() {
             }
             dispatchJsEvent("handset_changed", payload)
         }
+        audioController.setCallActive(false)
 
         webView = findViewById(R.id.kioskWebView)
         bridge = RestophoneBridge(this, prefs, audioController)
@@ -190,6 +191,7 @@ class MainActivity : AppCompatActivity() {
                 if (url != null && !url.startsWith("about:") && !url.startsWith("data:")) {
                     hadMainFrameError = false
                     mainHandler.removeCallbacks(retryLoadRunnable)
+                    audioController.setCallActive(false)
                 }
             }
 

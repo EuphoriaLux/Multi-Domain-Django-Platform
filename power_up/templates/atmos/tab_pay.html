@@ -1,0 +1,54 @@
+{% extends "atmos/base.html" %}
+{% block title %}Pay{% endblock %}
+{% block venue_name %}{{ guest.venue.name }}{% endblock %}
+{% block nav_tab %}on{% endblock %}
+{% block content %}
+{% include "atmos/_ident.html" %}
+
+<h1>Pay for table {{ guest.tab.table.label }}</h1>
+<p style="margin-top: 0.6rem;"><span class="demo-flag">Demonstration</span></p>
+<p class="lede" style="margin-top: 0.5rem;">Payment on the tablet is shown as a demonstration. Nothing is charged here: please settle with the bar as usual.</p>
+
+<div class="panel panel-flush" style="margin-top: 1.25rem;">
+  {% for order in orders %}
+  <div class="row">
+    <div class="row-main">
+      <div class="row-name">
+        {% for item in order.items.all %}{{ item.quantity }}&times; {{ item.name_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+      <div class="row-desc"><span class="stub">{{ order.short_code }}</span></div>
+    </div>
+    <div class="row-price">{{ order.currency_symbol }}{{ order.total_amount }}</div>
+  </div>
+  {% endfor %}
+  <div class="total">
+    <div class="total-label">To pay</div>
+    <div class="total-value">{{ guest.venue.currency_symbol }}{{ amount_due }}</div>
+  </div>
+</div>
+
+<div class="notice" style="margin-top: 1.1rem;">
+  <strong>This closes the tab.</strong>
+  Rounds still on their way are delivered as normal. To order again afterwards, start a new tab on the tablet.
+</div>
+
+<div class="paychoice">
+  <form method="post" action="{% url 'atmos:tab_pay' %}">
+    {% csrf_token %}
+    <input type="hidden" name="method" value="card">
+    <button class="btn" type="submit">Pay by card here<small>Demonstration, no card is charged</small></button>
+  </form>
+  <form method="post" action="{% url 'atmos:tab_pay' %}">
+    {% csrf_token %}
+    <input type="hidden" name="method" value="counter">
+    <button class="btn btn-quiet" type="submit">Pay at the counter<small>Settle with the bar on your way out</small></button>
+  </form>
+</div>
+
+<p style="text-align: center; margin-top: 1.25rem;">
+  <a class="backlink" href="{% url 'atmos:tab_detail' %}">
+    <svg class="ico" aria-hidden="true"><use href="#ic-back"/></svg>
+    Back to the tab
+  </a>
+</p>
+{% endblock %}

@@ -48,7 +48,16 @@ from .lore.persistence import CachedChronicle, chronicle_cache_key
 from .lore.personas import NOIR_PERSONAS, random_persona
 from .lore.providers import GeminiProvider, OpenAIProvider
 from .lore.safety import PersonaRejected, sanitize_persona
-from .models import Guest, MenuItem, Order, OrderItem, Tab, Table, Venue
+from .models import (
+    Guest,
+    MenuItem,
+    Order,
+    OrderItem,
+    Settlement,
+    Tab,
+    Table,
+    Venue,
+)
 from .printing.art import select_ascii_art, select_mission
 from .printing.escpos import encode_ticket, render_plain_text
 from .printing.layout import Paper, TicketData, TicketLine, render_ticket
@@ -57,6 +66,14 @@ GUEST_COOKIE = "atmos_guest"
 GUEST_COOKIE_MAX_AGE = 60 * 60 * 6  # 6h, spec §7.1
 CART_SESSION_KEY = "atmos_cart"
 TAB_SESSION_KEY = "atmos_tab_id"
+# Set only by tablet_home(), from the table's own tablet_token. Marks this
+# browser as the table's tablet: it gets the table tab, the demonstration
+# payment and the tablet layout. A phone that scanned the QR never has it.
+TABLET_SESSION_KEY = "atmos_tablet_token"
+# How far back "tonight" reaches for the Bar Story page. Hours rather than
+# the calendar date, so a night that runs past midnight stays one story.
+STORY_WINDOW_HOURS = 12
+STORY_MAX_CHAPTERS = 40
 MAX_ITEM_QTY = 9  # matches the menu form's advertised max — enforced here too
 
 # sanitize_persona()'s own default cap (28) is looser than this field, so a
@@ -300,6 +317,52 @@ def _get_guest_for_viewing(request):
     )
 
 
+def _tablet_table(request):
+    """The Table whose tablet this browser is, or None. Resolved from the
+    session marker tablet_home() sets, re-checked against the database on
+    every request so a rotated tablet token cuts the old device off."""
+    token = request.session.get(TABLET_SESSION_KEY)
+    if not token:
+        return None
+    return (
+        Table.objects.select_related("venue")
+        .filter(tablet_token=token, is_active=True)
+        .first()
+    )
+
+
+def _is_tablet(request, guest) -> bool:
+    """True when this request comes from the tablet of the guest's own
+    table. Both halves matter: the session marker alone would let a tablet
+    session act on a guest cookie from another table."""
+    if guest is None:
+        return False
+    table = _tablet_table(request)
+    return table is not None and table.id == guest.tab.table_id
+
+
+def _no_session(request):
+    """What a guest view answers when there is no usable guest. A phone is
+    told to scan the table's code. A table tablet goes back to its own start
+    screen instead, because nobody can scan a code with a kiosk tablet."""
+    table = _tablet_table(request)
+    if table is not None:
+        return redirect("atmos:tablet_home", tablet_token=table.tablet_token)
+    return render(request, "atmos/no_session.html")
+
+
+def _set_guest_cookie(response, guest):
+    response.set_cookie(
+        GUEST_COOKIE,
+        signing.dumps(str(guest.id)),
+        max_age=GUEST_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="Lax",
+        secure=not settings.DEBUG,
+    )
+    return response
+
+
 def _guest_can_still_scan(guest) -> bool:
     """Whether `order_status()` should embed the table's live scan QR on
     this guest's ticket. `_get_guest_for_viewing()` deliberately resolves a
@@ -446,7 +509,7 @@ def guest_join(request):
         return redirect("atmos:guest_menu")
 
     if not tab:
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
 
     if _join_rate_limited(request, tab.id):
         return HttpResponse(
@@ -528,7 +591,7 @@ def guest_join(request):
                     alias = random_persona(exclude=_active_aliases(tab.venue))
 
             if tab_closed_mid_join:
-                return render(request, "atmos/no_session.html")
+                return _no_session(request)
 
             if guest is None:
                 error = "This table's crowded with ghosts — try again."
@@ -547,16 +610,10 @@ def guest_join(request):
                 request.session[CART_SESSION_KEY] = {}
                 # Consume the handoff — see the note where it's read above.
                 request.session.pop(TAB_SESSION_KEY, None)
-                response = redirect("atmos:guest_menu")
-                response.set_cookie(
-                    GUEST_COOKIE,
-                    signing.dumps(str(guest.id)),
-                    max_age=GUEST_COOKIE_MAX_AGE,
-                    httponly=True,
-                    samesite="Lax",
-                    secure=not settings.DEBUG,
-                )
-                return response
+                # A phone joining by QR is never the table's tablet, even if
+                # this browser once was one.
+                request.session.pop(TABLET_SESSION_KEY, None)
+                return _set_guest_cookie(redirect("atmos:guest_menu"), guest)
 
     rolled_alias = random_persona(exclude=_active_aliases(tab.venue))
     return render(
@@ -569,22 +626,34 @@ def guest_join(request):
 def guest_menu(request):
     guest = _get_guest(request)
     if not guest:
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     categories = guest.venue.menu_categories.filter(is_visible=True).prefetch_related(
         "items"
     )
+    # One section per group that has something to order. Built here so the
+    # quick links, the photo headers and the lists all walk the same data.
+    sections = []
+    for category in categories:
+        items = [item for item in category.items.all() if item.is_available]
+        if items:
+            sections.append({"category": category, "items": items})
     cart = request.session.get(CART_SESSION_KEY, {})
     return render(
         request,
         "atmos/menu.html",
-        {"guest": guest, "categories": categories, "cart_count": sum(cart.values())},
+        {
+            "guest": guest,
+            "sections": sections,
+            "cart_count": sum(cart.values()),
+            "tablet": _is_tablet(request, guest),
+        },
     )
 
 
 def cart_add(request):
     guest = _get_guest(request)
     if not guest or request.method != "POST":
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     item = _resolve_menu_item(guest, request.POST.get("item_id"))
     if item is None:
         raise Http404("Menu item not found.")
@@ -615,7 +684,7 @@ def cart_add(request):
 def cart_update(request):
     guest = _get_guest(request)
     if not guest or request.method != "POST":
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     item_id = request.POST.get("item_id", "")
     try:
         qty = int(request.POST.get("quantity", 0))
@@ -699,7 +768,7 @@ def _prune_orphaned_cart_keys(request, guest, cart):
 def cart_detail(request):
     guest = _get_guest(request)
     if not guest:
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     cart = _prune_orphaned_cart_keys(
         request, guest, request.session.get(CART_SESSION_KEY, {})
     )
@@ -710,6 +779,7 @@ def cart_detail(request):
         "atmos/cart.html",
         {
             "guest": guest,
+            "tablet": _is_tablet(request, guest),
             "lines": lines,
             "total": total,
             "cart_signature": cart_signature,
@@ -877,7 +947,7 @@ def _create_order_atomic(
 def order_place(request):
     guest = _get_guest(request)
     if not guest or request.method != "POST":
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
 
     try:
         expected_total = Decimal(request.POST.get("expected_total", ""))
@@ -899,7 +969,7 @@ def order_place(request):
     if result.outcome is PlacementOutcome.VENUE_CLOSED:
         return render(request, "atmos/closed.html", {"table": guest.tab.table})
     if result.outcome in (PlacementOutcome.TAB_CLOSED, PlacementOutcome.GUEST_INACTIVE):
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     if result.outcome in (PlacementOutcome.UNAVAILABLE, PlacementOutcome.PRICE_CHANGED):
         # Re-fetch rather than reuse the `guest` fetched at the top of this
         # view: that instance's `venue` (select_related at that point) can
@@ -923,6 +993,7 @@ def order_place(request):
             "atmos/cart.html",
             {
                 "guest": guest,
+                "tablet": _is_tablet(request, guest),
                 "lines": lines,
                 "total": total,
                 "cart_signature": cart_signature,
@@ -938,6 +1009,7 @@ def order_place(request):
             "atmos/cart.html",
             {
                 "guest": guest,
+                "tablet": _is_tablet(request, guest),
                 "lines": lines,
                 "total": total,
                 "cart_signature": cart_signature,
@@ -1037,7 +1109,7 @@ def _ticket_data(order: Order, guest: Guest, request) -> TicketData:
 def order_status(request, pk):
     guest = _get_guest_for_viewing(request)
     if not guest:
-        return render(request, "atmos/no_session.html")
+        return _no_session(request)
     # Scoped through the guest, per spec §8.1 — a guest cannot address a
     # table-mate's order by editing the URL.
     order = get_object_or_404(guest.orders.prefetch_related("items__menu_item"), pk=pk)
@@ -1049,10 +1121,229 @@ def order_status(request, pk):
         "atmos/order_status.html",
         {
             "guest": guest,
+            # Only while the guest can still order: after the tab is paid
+            # the tablet menu links would lead nowhere.
+            "tablet": _is_tablet(request, guest) and _guest_can_still_scan(guest),
             "order": order,
             "ticket_preview": ticket_preview,
             "mission": ticket.mission,
             "ascii_art": ticket.ascii_art,
+        },
+    )
+
+
+# --------------------------------------------------------------- tablet zone
+#
+# One tablet per table (the same Android kiosk device Restophone runs on),
+# opened on /atmos/tablet/<tablet_token>/. The tablet reuses the whole guest
+# flow above; what it adds is a start screen instead of a QR scan, the
+# table's tab, a demonstration payment that closes the tab, and Bar Story.
+
+
+def tablet_home(request, tablet_token):
+    table = get_object_or_404(
+        Table.objects.select_related("venue"),
+        tablet_token=tablet_token,
+        is_active=True,
+    )
+    request.session[TABLET_SESSION_KEY] = table.tablet_token
+
+    if not table.venue.service_open:
+        return render(request, "atmos/closed.html", {"table": table, "tablet": True})
+
+    guest = _get_guest(request)
+    if guest and guest.tab.table_id == table.id:
+        return redirect("atmos:guest_menu")
+
+    return render(
+        request,
+        "atmos/tablet_home.html",
+        {
+            "table": table,
+            "tablet_idle": True,
+            "chapter_count": len(_story_chapters(table.venue)),
+        },
+    )
+
+
+def tablet_start(request, tablet_token):
+    """The "Start ordering" tap. Opens (or rejoins) the table's tab and gives
+    the tablet one Guest for the party: the persona is the table's crew name
+    for the night."""
+    table = get_object_or_404(
+        Table.objects.select_related("venue"),
+        tablet_token=tablet_token,
+        is_active=True,
+    )
+    if request.method != "POST" or not table.venue.service_open:
+        return redirect("atmos:tablet_home", tablet_token=tablet_token)
+    request.session[TABLET_SESSION_KEY] = table.tablet_token
+
+    guest = None
+    for _attempt in range(3):
+        alias = random_persona(exclude=_active_aliases(table.venue))
+        try:
+            with transaction.atomic():
+                # Same lock-then-create shape as guest_join(): the table can
+                # be deactivated, or a racing request can open the tab,
+                # between the lookup above and this create.
+                locked_table = (
+                    Table.objects.select_for_update()
+                    .filter(pk=table.pk, is_active=True)
+                    .first()
+                )
+                if locked_table is None:
+                    break
+                tab, _created = Tab.objects.get_or_create(
+                    table=locked_table,
+                    status="open",
+                    defaults={"venue": locked_table.venue},
+                )
+                guest = Guest.objects.create(tab=tab, venue=tab.venue, alias=alias)
+            break
+        except IntegrityError:
+            continue
+
+    if guest is None:
+        return redirect("atmos:tablet_home", tablet_token=tablet_token)
+
+    request.session[CART_SESSION_KEY] = {}
+    request.session.pop(TAB_SESSION_KEY, None)
+    return _set_guest_cookie(redirect("atmos:guest_menu"), guest)
+
+
+def _tab_orders(tab):
+    return list(tab.orders.select_related("guest").prefetch_related("items"))
+
+
+def tab_detail(request):
+    """Everything the table has ordered tonight. Tablet only: a phone guest
+    keeps seeing just their own orders (spec §8.1)."""
+    guest = _get_guest(request)
+    if not guest or not _is_tablet(request, guest):
+        return _no_session(request)
+    orders = _tab_orders(guest.tab)
+    return render(
+        request,
+        "atmos/tab.html",
+        {
+            "guest": guest,
+            "tablet": True,
+            "orders": orders,
+            "amount_due": guest.tab.amount_due,
+        },
+    )
+
+
+def tab_pay(request):
+    """Demonstration payment: records how the table chose to pay and closes
+    the tab. No payment provider is called and no money moves."""
+    guest = _get_guest(request)
+    if not guest or not _is_tablet(request, guest):
+        return _no_session(request)
+
+    if request.method == "POST":
+        method = request.POST.get("method", "")
+        if method not in dict(Settlement.METHOD_CHOICES):
+            return redirect("atmos:tab_pay")
+        with transaction.atomic():
+            tab = (
+                Tab.objects.select_for_update()
+                .select_related("table")
+                .filter(pk=guest.tab_id, status="open")
+                .first()
+            )
+            if tab is not None:
+                amount = tab.amount_due
+                if amount > 0:
+                    Settlement.objects.create(
+                        tab=tab,
+                        method=method,
+                        amount=amount,
+                        currency=guest.venue.currency,
+                        is_demo=True,
+                    )
+                # Closing the tab settles its guests and frees the persona
+                # (Tab.save()). Orders still on the bar screen stay there.
+                tab.status = "closed"
+                tab.save()
+        request.session[CART_SESSION_KEY] = {}
+        return redirect("atmos:tab_paid")
+
+    return render(
+        request,
+        "atmos/tab_pay.html",
+        {
+            "guest": guest,
+            "tablet": True,
+            "orders": [o for o in _tab_orders(guest.tab) if o.status != "cancelled"],
+            "amount_due": guest.tab.amount_due,
+        },
+    )
+
+
+def tab_paid(request):
+    """The receipt after tab_pay. The guest is settled by now, so this uses
+    the viewing resolver, and it only ever shows the guest's own tab."""
+    guest = _get_guest_for_viewing(request)
+    table = _tablet_table(request)
+    if not guest or table is None or table.id != guest.tab.table_id:
+        return _no_session(request)
+    if guest.tab.status == "open":
+        return redirect("atmos:tab_detail")
+    return render(
+        request,
+        "atmos/tab_paid.html",
+        {
+            "guest": guest,
+            "table": table,
+            "tablet_idle": True,
+            "settlement": Settlement.objects.filter(tab=guest.tab).first(),
+            "orders": [o for o in _tab_orders(guest.tab) if o.status != "cancelled"],
+        },
+    )
+
+
+# ----------------------------------------------------------------- bar story
+
+
+def _story_chapters(venue):
+    """Tonight's story for the whole room: every round's ticket line, oldest
+    first. Each table is a crew, named by the persona on its ticket.
+
+    Reads `guest.alias` (the rolled persona), never `alias_snapshot`: the
+    snapshot can be a name a guest typed, and this page shows every table's
+    chapters to every other table."""
+    since = timezone.now() - timedelta(hours=STORY_WINDOW_HOURS)
+    orders = (
+        Order.objects.filter(venue=venue, placed_at__gte=since)
+        .exclude(vignette="")
+        .exclude(status="cancelled")
+        .select_related("guest", "tab__table")
+        .order_by("-placed_at")[:STORY_MAX_CHAPTERS]
+    )
+    return list(reversed(orders))
+
+
+def bar_story(request):
+    guest = _get_guest(request)
+    if not guest:
+        return _no_session(request)
+    if not guest.venue.bar_story_enabled:
+        return redirect("atmos:guest_menu")
+    chapters = _story_chapters(guest.venue)
+    own = [o for o in chapters if o.tab_id == guest.tab_id]
+    mission = select_mission(f"{own[-1].id}-{own[-1].short_code}") if own else ""
+    return render(
+        request,
+        "atmos/story.html",
+        {
+            "guest": guest,
+            "tablet": _is_tablet(request, guest),
+            "chapters": chapters,
+            "own_count": len(own),
+            "crew_count": len({o.tab_id for o in chapters}),
+            "mission": mission,
         },
     )
 
@@ -1157,4 +1448,30 @@ def order_print_payload(request, pk):
             "vignette_pending": vignette_pending,
             "print_payload_base64": base64.b64encode(payload).decode("ascii"),
         }
+    )
+
+
+@staff_member_required
+@permission_required("atmos.view_order", raise_exception=True)
+def order_ticket(request, pk):
+    """The order's ticket on screen, for a bar that runs without a thermal
+    printer: the same ticket template the printer would get, readable from
+    the bar screen. Read-only, same staff gate as the print payload."""
+    order = get_object_or_404(
+        Order.objects.select_related(
+            "guest__venue", "guest__tab__table", "venue"
+        ).prefetch_related("items__menu_item"),
+        pk=pk,
+    )
+    ticket = _ticket_data(order, order.guest, request)
+    return render(
+        request,
+        "atmos/staff_ticket.html",
+        {
+            "venue": order.venue,
+            "order": order,
+            "ticket_preview": render_plain_text(
+                render_ticket(ticket, Paper.MM80), Paper.MM80
+            ),
+        },
     )

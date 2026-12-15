@@ -67,6 +67,9 @@
             data-print-url="{% url 'atmos:order_print_payload' order.pk %}">
       Print ticket
     </button>
+    {% comment %}For a bar without a thermal printer: the same ticket, on
+    screen. A plain link, so it works with the printer toggle off.{% endcomment %}
+    <a class="btn btn-quiet btn-print" href="{% url 'atmos:order_ticket' order.pk %}">View ticket</a>
   </div>
 
   {% if order.vignette %}
