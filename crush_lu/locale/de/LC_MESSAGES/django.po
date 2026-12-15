@@ -52184,3 +52184,44 @@ msgstr "Zu Hause"
 msgctxt "Compact Connect energy"
 msgid "Adventurer"
 msgstr "Abenteuer"
+
+msgid "New signups (call within 72 h)"
+msgstr "Neue Anmeldungen (innerhalb von 72 Std. anrufen)"
+
+msgid "New signups: least time left first"
+msgstr "Neue Anmeldungen: kürzeste Restzeit zuerst"
+
+msgid "New signups: call within 72 h"
+msgstr "Neue Anmeldungen: innerhalb von 72 Std. anrufen"
+
+msgid ""
+"Members who signed up in the last 7 days, with a verified phone, that no "
+"coach has called yet. Call each one within 72 hours of signing up: least "
+"time left first."
+msgstr ""
+"Mitglieder, die sich in den letzten 7 Tagen angemeldet haben, mit "
+"bestätigter Telefonnummer, die noch kein Coach angerufen hat. Jede Person "
+"innerhalb von 72 Stunden nach der Anmeldung anrufen: kürzeste Restzeit "
+"zuerst."
+
+msgid "Next deadline in %(d)s"
+msgstr "Nächste Frist in %(d)s"
+
+msgid "Call new signups"
+msgstr "Neue Anmeldungen anrufen"
+
+msgid "Signed up %(age)s ago · past 72 h"
+msgstr "Vor %(age)s angemeldet · 72 Std. überschritten"
+
+msgid "Signed up %(age)s ago · %(left)s left to call"
+msgstr "Vor %(age)s angemeldet · noch %(left)s zum Anrufen"
+
+msgid "%(n)s still in time"
+msgid_plural "%(n)s still in time"
+msgstr[0] "%(n)s noch rechtzeitig"
+msgstr[1] "%(n)s noch rechtzeitig"
+
+msgid "%(n)s past 72 h"
+msgid_plural "%(n)s past 72 h"
+msgstr[0] "%(n)s über 72 Std."
+msgstr[1] "%(n)s über 72 Std."
