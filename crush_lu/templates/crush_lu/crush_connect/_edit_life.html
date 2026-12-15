@@ -1,0 +1,15 @@
+{% load i18n %}
+<p class="mb-5 text-sm text-muted-fg">{% trans "Hidden from other members. Coaches can use your answers for introductions." %}</p>
+
+<div class="space-y-5">
+    {% trans "Height (optional)" as height_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.height_cm heading=height_label height_choices=height_choices only %}
+    {% trans "Work" as work_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.work_field heading=work_label only %}
+    {% trans "Education" as education_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.education_level heading=education_label only %}
+    {% trans "Smoking" as smoking_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.smoking heading=smoking_label only %}
+    {% trans "Drinking" as drinking_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.drinking heading=drinking_label only %}
+</div>

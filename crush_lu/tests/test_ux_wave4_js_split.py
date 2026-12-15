@@ -47,8 +47,8 @@ DYNAMIC_INCLUDES = {
     ("crush_lu/crush_connect/onboarding.html", "step_template"): (
         "crush_lu/crush_connect/onboarding_steps/_step*.html"
     ),
-    ("crush_lu/crush_connect/profile_edit.html", "cfg.template"): (
-        "crush_lu/crush_connect/onboarding_steps/_step*.html"
+    ("crush_lu/crush_connect/profile_edit.html", "editor_template"): (
+        "crush_lu/crush_connect/_edit_*.html"
     ),
     ("crush_lu/edit_profile.html", "section_template"): (
         "crush_lu/partials/edit_*.html"

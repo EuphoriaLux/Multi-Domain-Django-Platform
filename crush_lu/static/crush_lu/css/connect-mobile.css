@@ -97,6 +97,69 @@ body.connect-chat .connect-thread { height: clamp(220px, 60dvh, 640px); }
 .connect-wizard .connect-card .w-20.h-20 { width: 3rem; height: 3rem; }
 .connect-wizard [role=progressbar] { margin-bottom: .5rem; }
 
+/* Returning members edit one section at a time, independently of the wizard. */
+.connect-edit-actions {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-block: .5rem;
+  background: var(--bg-primary);
+}
+.connect-profile-preview > summary {
+  list-style: none;
+  color: var(--text-primary);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--crush-purple) 12%, var(--bg-primary)), color-mix(in srgb, var(--crush-pink) 10%, var(--bg-primary)));
+  padding-inline: 1rem;
+}
+.connect-profile-preview summary::-webkit-details-marker { display: none; }
+.connect-profile-preview[open] summary { margin-bottom: 1rem; }
+.connect-profile-list h2 {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  margin: 1rem 0 .25rem;
+  font: 700 .75rem/1.4 var(--font-sans);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  color: var(--color-crush-purple-dark);
+}
+.dark .connect-profile-list h2 { color: var(--color-purple-300); }
+.connect-profile-list > a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .625rem;
+  min-height: 3.5rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: .9375rem;
+}
+.connect-profile-list > a + a { border-top: 1px solid var(--border-color); }
+.connect-profile-list > a:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.connect-profile-tag {
+  padding: .2rem .5rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--crush-purple) 11%, var(--bg-primary));
+  color: var(--color-purple-900);
+}
+.dark .connect-profile-tag { color: var(--color-purple-200); }
+@media (max-width: 1023px) {
+  body.connect-editing main.mobile-main.has-bottom-nav {
+    padding-top: 0;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .connect-edit-actions { padding-top: calc(.5rem + env(safe-area-inset-top, 0px)); }
+  .connect-editing [data-connect-form] :is(input, select, summary, button) {
+    scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px));
+  }
+}
+@media (max-width: 639px) {
+  main.container:has(.connect-profile-preview) { padding-top: 0; }
+  .connect-profile-preview > summary { margin-inline: -1rem; }
+}
+
 /* Connect Week 5-step timeline (UX Wave 3 · WP12 / 6-03). */
 .connect-week-timeline-steps { display: flex; align-items: flex-start; gap: .25rem; }
 .connect-week-timeline-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; font-size: .625rem; line-height: 1.15; color: var(--text-muted); }

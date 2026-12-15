@@ -1,0 +1,13 @@
+{% load i18n %}
+<p class="mb-5 text-sm text-muted-fg">{% trans "Hidden from other members. Coaches can use your answers for introductions." %}</p>
+
+<div class="space-y-5">
+    {% trans "Do you have children?" as has_children_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.has_children heading=has_children_label only %}
+    {% trans "Do you want children?" as wants_children_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.wants_children heading=wants_children_label only %}
+    {% trans "When would you like a relationship?" as timeline_label %}
+    {% include "crush_lu/crush_connect/_edit_select.html" with field=form.relationship_timeline heading=timeline_label only %}
+</div>
+
+<p class="mt-5 border-t border-[var(--border-color)] pt-3 text-sm text-muted-fg">{% trans "“Prefer not to say” is a complete answer." %}</p>

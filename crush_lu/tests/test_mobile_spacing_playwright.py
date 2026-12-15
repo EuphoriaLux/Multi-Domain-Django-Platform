@@ -133,6 +133,146 @@ def test_german_question_choices_fit_a_small_phone(page, member_site):
     expect(row.locator('input[value="yes"]')).to_be_checked()
 
 
+def test_mobile_connect_profile_roundtrip(page, member_site):
+    """The compact editors must submit the existing seven forms losslessly."""
+    from django.contrib.auth import get_user_model
+
+    from crush_lu.onboarding_connect import CONNECT_STEPS
+    from crush_lu.services.crush_connect import get_or_create_question_week
+    from crush_lu.tests.test_crush_connect_onboarding import _valid_step_data
+
+    member = get_user_model().objects.get(username="alex")
+    client = Client(HTTP_HOST="crush.lu")
+    client.force_login(member)
+    # A previous transactional browser test can flush the seeded catalogue.
+    week = get_or_create_question_week()
+    for i in range(3):
+        week.questions.add(
+            ConnectQuestion.objects.create(
+                slug=f"profile-edit-{i}",
+                text=f"Question {i}?",
+                category=ConnectQuestion.Category.LIFESTYLE,
+            )
+        )
+    path = "/en/id/connect/profile/"
+    for step in CONNECT_STEPS:
+        url = path + "?section=" + step.key
+        data = dict(_valid_step_data(step.n), section=step.key)
+        assert client.post(url, data=data).status_code == 302
+        assert page.goto(member_site + url).ok
+        form = page.locator("form[data-connect-form]")
+        _check_inset(page, form)
+        expect(form.locator("[data-exit]")).to_have_attribute("href", path)
+        expect(page.locator(".connect-local-nav")).to_be_hidden()
+        expect(page.locator(".bottom-nav")).to_be_hidden()
+        entries = form.evaluate("el => [...new FormData(el)]")
+        for key, value in data.items():
+            if key == "confirm_terms":
+                continue
+            expected = value if isinstance(value, list) else [value]
+            actual = [v for k, v in entries if k == key]
+            assert sorted(actual) == sorted(map(str, expected)), key
+        form.locator("button[type=submit]").click()
+        expect(page).to_have_url(member_site + path)
+    rows = page.locator(".connect-profile-list > a")
+    expect(rows).to_have_count(7)
+    _check_inset(page, rows.first)
+    expect(rows.nth(1)).to_contain_text("Answers hidden from members")
+
+
+def test_mobile_connect_profile_pickers(page, member_site):
+    from crush_lu.tests.test_crush_connect_onboarding import _trait_pks
+    from crush_lu.models import Interest
+
+    _trait_pks("quality", 6)
+    Interest.objects.create(
+        slug="mobile-paddle",
+        label="Paddling",
+        category=Interest.Category.SPORTS,
+    )
+    page.set_viewport_size({"width": 320, "height": 740})
+    url = member_site + "/en/id/connect/profile/?section="
+    assert page.goto(url + "lifestyle").ok
+    picker = page.locator("details[data-edit-picker]").first
+    picker.locator("summary").click()
+    for chip in picker.locator("label").all()[:5]:
+        chip.click()
+    expect(picker.locator("[data-selection-count]")).to_have_text("5")
+    expect(picker.locator("input").nth(5)).to_be_disabled()
+    picker.locator("label").first.click()
+    expect(picker.locator("input").nth(5)).to_be_enabled()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("[data-exit]").click()
+    expect(page).to_have_url(member_site + "/en/id/connect/profile/")
+
+    assert page.goto(url + "languages").ok
+    page.locator("details[data-edit-picker] > summary").click()
+    page.locator("[data-interest-search]").fill("paddling")
+    page.locator("[data-interest-category] label:visible").click()
+    button = page.locator("[data-picked-interests] button")
+    expect(button).to_contain_text("Paddling")
+    button.click()
+    expect(button).to_have_count(0)
+
+
+def test_replace_connect_question_and_save_consent(page, member_site):
+    from django.contrib.auth import get_user_model
+
+    from crush_lu.services.crush_connect import get_or_create_question_week
+    from crush_lu.tests.test_crush_connect import _set_gate_questions
+
+    member = get_user_model().objects.get(username="alex")
+    questions = [
+        ConnectQuestion.objects.create(
+            slug=f"mobile-{hobby}",
+            text=f"Do I like {hobby}?",
+            category=ConnectQuestion.Category.LIFESTYLE,
+        )
+        for hobby in ("cycling", "reading", "hiking", "dancing")
+    ]
+    week = get_or_create_question_week()
+    week.questions.set(questions[:3])
+    _set_gate_questions(member, answers=[True, False, True])
+    # Cycling has rotated out but must remain editable until explicitly replaced.
+    week.questions.set(questions[1:])
+    profile = f"{member_site}/en/id/connect/profile/"
+    assert page.goto(profile + "?section=questions").ok
+    consent = page.locator('input[name="photo_share_consent"]')
+    expect(consent).to_be_checked()
+    consent.uncheck()
+    current = page.get_by_role("group", name="Do I like cycling?")
+    replace = current.get_by_role("button", name="Replace")
+    dialog = page.get_by_role("dialog", name="Replace question")
+    replace.click()
+    expect(dialog).to_contain_text("Do I like dancing?")
+    dialog.get_by_role("button", name="Cancel").click()
+    expect(dialog).to_be_hidden()
+    expect(current.get_by_role("radio", name="Yes")).to_be_checked()
+
+    replace.click()
+    dialog.get_by_role("button", name="No", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(current).to_be_hidden()
+    added = page.get_by_role("group", name="Do I like dancing?")
+    expect(added.get_by_role("radio", name="No")).to_be_checked()
+    expect(page.locator('[data-gate-row] input:checked:not([value=""])')).to_have_count(
+        3
+    )
+    expect(consent).not_to_be_checked()
+    page.get_by_role("button", name="Save").click()
+    expect(page).to_have_url(profile)
+    membership = member.crush_connect_membership
+    membership.refresh_from_db()
+    assert not membership.photo_share_consent
+    assert dict(
+        membership.gate_questions.values_list("question_id", "owner_answer")
+    ) == {
+        questions[1].pk: False,
+        questions[2].pk: True,
+        questions[3].pk: False,
+    }
+
+
 @pytest.mark.parametrize(
     "section,parent",
     [("privacy", ""), ("photos", ""), ("account&sub=settings", "?section=account")],

@@ -1,0 +1,22 @@
+{% load i18n %}
+<div class="min-w-0">
+    <label for="{{ field.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-gray-900 dark:text-white">{{ heading }}</label>
+    <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select min-w-0 max-w-full text-base"
+            {% if field.field.required %}required{% endif %}
+            {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+        {% if height_choices %}
+            {# Height is an optional integer. A bound form supplies a string, the saved profile an integer. #}
+            <option value=""{% if not field.value %} selected{% endif %}>{% trans "Prefer not to say" %}</option>
+            {% for cm in height_choices %}
+            <option value="{{ cm }}"{% if field.value|stringformat:"s" == cm|stringformat:"s" %} selected{% endif %}>{{ cm }} cm</option>
+            {% endfor %}
+        {% else %}
+            {# No answer must never silently become the first real choice on a missing or invalid POST. #}
+            <option value="" disabled{% if not field.value or field.errors %} selected{% endif %}>{% trans "Not set yet" %}</option>
+            {% for value, label in field.field.choices %}
+            {% if value %}<option value="{{ value }}"{% if field.value == value %} selected{% endif %}>{{ label }}</option>{% endif %}
+            {% endfor %}
+        {% endif %}
+    </select>
+    {% if field.errors %}<p id="{{ field.auto_id }}_error" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ field.errors|join:" " }}</p>{% endif %}
+</div>

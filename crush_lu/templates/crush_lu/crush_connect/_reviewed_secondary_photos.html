@@ -11,9 +11,8 @@ what the icon means.
 Tapping a thumbnail opens it full screen with the rest of the card's photos
 (crush_connect/_photo_viewer.html), except on the Showcase.
 
-public_view — optional; set on the Connect Showcase, which a coach's phone
-shows to a guest: each photo loads as other members see it (profile_photo).
-The guest swipes the card there, so a tap must not open the viewer.
+public_view — load published photos for a guest or the member's own preview.
+allow_gallery — keep the preview zoomable, unlike the swipe-only Showcase.
 compact     — optional; tighter spacing for the half-width review card.
 {% endcomment %}
 {% with reviewed_fields=profile.get_coach_reviewed_secondary_photo_fields %}
@@ -22,7 +21,7 @@ compact     — optional; tighter spacing for the half-width review card.
     {% for photo_field in reviewed_fields %}
     <figure class="relative overflow-hidden rounded-xl bg-gray-100 dark:bg-slate-700 m-0">
         {% if public_view %}
-        {% profile_photo profile photo_field css_class="w-full aspect-[4/5] object-cover" alt_text=profile.display_name public_view=True %}
+        {% profile_photo profile photo_field css_class="w-full aspect-[4/5] object-cover" alt_text=profile.display_name public_view=True zoomable=allow_gallery %}
         {% else %}
         {% profile_photo profile photo_field css_class="w-full aspect-[4/5] object-cover" alt_text=profile.display_name zoomable=True %}
         {% endif %}

@@ -1,0 +1,22 @@
+{% load i18n %}
+<p class="mb-5 text-sm text-muted-fg">{% trans "Members can see your languages and up to three interests. Coaches can see all your picks." %}</p>
+<fieldset class="min-w-0" data-edit-picker {% if form.languages.errors %}aria-describedby="languages-error"{% endif %}>
+    <legend class="w-full mb-2 text-sm font-bold">
+        <span class="flex items-center justify-between gap-2">
+            {% trans "Languages you speak" %}
+            <span data-selection-count aria-live="polite" class="text-purple-800 dark:text-purple-300">{{ selected_languages|length }}</span>
+        </span>
+    </legend>
+    <div class="flex flex-wrap gap-2">
+        {% for value, label in form.languages.field.choices %}
+        {% include "crush_lu/crush_connect/_edit_chip.html" with name=form.languages.html_name value=value label=label selected=selected_languages only %}
+        {% endfor %}
+    </div>
+    {% if form.languages.errors %}<p id="languages-error" class="mt-2 text-sm text-red-700 dark:text-red-300">{{ form.languages.errors|join:" " }}</p>{% endif %}
+</fieldset>
+
+<div class="mt-5 border-t border-[var(--border-color)] pt-1">
+    {% trans "My interests" as interests %}
+    {% include "crush_lu/crush_connect/_edit_picker.html" with field=form.interests selected_ids=selected_interest_ids heading=interests limit=8 only %}
+    <p class="text-sm text-muted-fg">{% trans "Choose at least one language and 1–8 interests." %}</p>
+</div>

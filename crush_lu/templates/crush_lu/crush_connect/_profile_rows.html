@@ -1,0 +1,10 @@
+{% load i18n %}
+{% for row in rows %}
+    <a href="{{ profile_url }}?section={{ row.cfg.key }}">
+        <span class="min-w-0">
+            <strong>{{ row.cfg.title }}</strong>
+            <span class="block text-sm text-muted-fg">{{ row.summary|default:_("Not set yet") }}</span>
+        </span>
+        {% include "shared/icons/chevron-right.html" with class="w-4 h-4 shrink-0 text-muted-fg" %}
+    </a>
+{% endfor %}

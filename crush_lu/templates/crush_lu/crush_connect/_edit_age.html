@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="min-w-0">
+    <label class="block text-sm font-bold mb-2" for="{{ field.auto_id }}">{{ heading }}</label>
+    <select id="{{ field.auto_id }}" name="{{ field.html_name }}" class="form-select" required
+            {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.auto_id }}-error"{% endif %}>
+        {% if field.errors %}<option value="" selected disabled>{% trans "Not set yet" %}</option>{% endif %}
+        {% with chosen=field.value|default:fallback %}
+        {% for age in age_choices %}
+        <option value="{{ age }}"{% if not field.errors and chosen|stringformat:"s" == age|stringformat:"s" %} selected{% endif %}>{{ age }}</option>
+        {% endfor %}
+        {% endwith %}
+    </select>
+    {% if field.errors %}<p id="{{ field.auto_id }}-error" class="mt-2 text-sm text-red-700 dark:text-red-300">{{ field.errors|join:" " }}</p>{% endif %}
+</div>

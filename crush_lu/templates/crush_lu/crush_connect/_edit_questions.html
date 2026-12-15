@@ -1,0 +1,80 @@
+{% load i18n %}
+<div data-question-editor>
+    <p class="text-sm text-muted-fg mb-1">
+        {% trans "Members can guess your answers. Only you and the coaches can see them." %}
+    </p>
+
+    {# Keep every bound question (including older picks) editable without JavaScript. #}
+    <p class="text-sm text-muted-fg mt-3 mb-1" data-question-help>
+        {% trans "Choose exactly 3 questions. Tap Skip to remove one." %}
+        <span class="font-semibold" aria-live="polite" data-question-count>{{ form.selected_question_count }}/3</span>
+    </p>
+    {% with pill="inline-flex min-h-11 min-w-16 items-center justify-center gap-1 rounded-2xl border border-[var(--border-color)] bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white" checked="peer-checked:border-purple-700 peer-checked:bg-purple-100 peer-checked:text-purple-800 dark:peer-checked:border-purple-300 dark:peer-checked:bg-purple-400/15 dark:peer-checked:text-purple-200 peer-checked:[&>svg]:block" %}
+    <div data-question-list>
+        {% for row in form.question_rows|dictsortreversed:"selected" %}
+        <fieldset data-gate-row class="min-w-0 border-b border-[var(--border-color)] pb-4">
+            <legend data-question-label class="w-full pt-4 pb-2 text-[15px] leading-snug font-semibold text-slate-900 dark:text-white">{{ row.question.text }}</legend>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <label class="cursor-pointer" data-skip>
+                    <input type="radio" name="{{ row.field.name }}" value="" class="peer sr-only" {% if not row.selected %}checked{% endif %}>
+                    <span class="{{ pill }} {{ checked }}">{% trans "Skip" %}</span>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="{{ row.field.name }}" value="yes" class="peer sr-only" {% if row.field.value == "yes" %}checked{% endif %}>
+                    <span class="{{ pill }} {{ checked }}">
+                        {% include "shared/icons/check.html" with class="hidden w-4 h-4" %}
+                        {% trans "Yes" %}
+                    </span>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="{{ row.field.name }}" value="no" class="peer sr-only" {% if row.field.value == "no" %}checked{% endif %}>
+                    <span class="{{ pill }} {{ checked }}">
+                        {% include "shared/icons/check.html" with class="hidden w-4 h-4" %}
+                        {% trans "No" %}
+                    </span>
+                </label>
+                <button type="button" hidden data-replace aria-haspopup="dialog"
+                        class="ml-auto min-h-11 text-sm font-semibold text-purple-700 dark:text-purple-300">
+                    {% include "shared/icons/arrows-right-left.html" with class="inline w-4 h-4 mr-1" %}
+                    {% trans "Replace" %}<span class="sr-only"> {{ row.question.text }}</span>
+                </button>
+            </div>
+            {% if row.field.errors %}<p class="text-sm text-red-700 dark:text-red-300" data-question-error>{{ row.field.errors|join:" " }}</p>{% endif %}
+        </fieldset>
+        {% endfor %}
+    </div>
+
+    <dialog aria-labelledby="replace-question-title" aria-describedby="replace-question-help"
+            class="m-auto w-[calc(100%_-_2rem)] max-w-lg max-h-[80dvh] rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xl backdrop:bg-black/60">
+        <div class="flex flex-col max-h-[80dvh] px-4">
+            <header class="flex items-center justify-between gap-3 pt-2">
+                <h2 id="replace-question-title" class="text-lg font-semibold mb-0">{% trans "Replace question" %}</h2>
+                <button type="button" data-cancel class="text-sm font-semibold text-purple-700 dark:text-purple-300">{% trans "Cancel" %}</button>
+            </header>
+            <p id="replace-question-help" class="text-sm text-muted-fg mb-3">{% trans "Answer a new question to replace the current one." %}</p>
+            <div data-alternatives class="overflow-y-auto overscroll-contain pb-2"></div>
+        </div>
+    </dialog>
+    <template data-alternative>
+        <fieldset class="min-w-0 border-b border-[var(--border-color)] pb-3 last:border-none">
+            <legend class="w-full pt-3 pb-2 text-sm font-semibold"></legend>
+            <div class="flex gap-2">
+                <button type="button" class="{{ pill }}" value="yes">{% trans "Yes" %}</button>
+                <button type="button" class="{{ pill }}" value="no">{% trans "No" %}</button>
+            </div>
+        </fieldset>
+    </template>
+    {% endwith %}
+</div>
+
+<section class="mt-5" aria-labelledby="photo-sharing-title">
+    <h2 id="photo-sharing-title" class="text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-200 mb-3">{% trans "Photo sharing" %}</h2>
+    <label class="flex min-h-11 items-center gap-2.5 text-sm font-semibold cursor-pointer">
+        <input type="checkbox" class="size-5 shrink-0 accent-purple-700 dark:accent-purple-300"
+               name="{{ form.photo_share_consent.name }}" id="{{ form.photo_share_consent.id_for_label }}"
+               aria-describedby="photo-sharing-help" {% if form.photo_share_consent.value %}checked{% endif %}>
+        {% trans "Show my clear photo to matches" %}
+    </label>
+    <p id="photo-sharing-help" class="text-sm text-muted-fg mt-1">{% trans "Turning this off removes you from discovery." %}</p>
+    {{ form.confirm_terms }}
+</section>

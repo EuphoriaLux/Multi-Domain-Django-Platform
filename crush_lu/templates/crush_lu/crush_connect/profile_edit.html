@@ -1,100 +1,120 @@
 {% extends 'crush_lu/crush_connect/_base_connect.html' %}
 {% load i18n static %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'crush_lu/js/connect-profile-forms.js' %}" defer></script>{% endblock %}
 
-{% block title %}{% trans "Your Connect profile" %}{% endblock %}
+{% block title %}{% if cfg %}{{ cfg.title }} · {% endif %}{% trans "Your Connect profile" %}{% endblock %}
+{% block mobile_page_title %}{% if cfg %}{{ cfg.title }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block body_class %}{% if mode == "detail" %}connect-editing{% endif %}{% endblock %}
+{% block mobile_top_bar %}{% if mode == "index" %}{{ block.super }}{% endif %}{% endblock %}
+{% block bottom_nav %}{% if mode == "index" %}{{ block.super }}{% endif %}{% endblock %}
+{% block connect_navigation %}<div class="hidden lg:block">{{ block.super }}</div>{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    {% if cfg.key == "lifestyle" or cfg.key == "languages" or cfg.key == "ideal_match" %}
+        <link rel="stylesheet" href="{% static 'crush_lu/css/connect-edit-pickers.css' %}">
+    {% endif %}
+{% endblock %}
+{% block extra_js %}
+    {{ block.super }}
+    {% if mode == "detail" %}
+        <script src="{% static 'crush_lu/js/connect-profile-forms.js' %}" defer></script>
+        {% if cfg.key == "questions" %}
+            <script src="{% static 'crush_lu/js/connect-edit-questions.js' %}" defer></script>
+        {% elif cfg.key == "lifestyle" or cfg.key == "languages" or cfg.key == "ideal_match" %}
+            <script src="{% static 'crush_lu/js/connect-edit-pickers.js' %}" defer></script>
+        {% endif %}
+    {% endif %}
+{% endblock %}
 
 {% block connect_content %}
-<div class="max-w-2xl mx-auto {% if mode == 'detail' and cfg.key == 'lifestyle' %}px-0 sm:px-4{% else %}px-4{% endif %} py-8 pb-24 lg:pb-10{% if mode != 'detail' %} max-sm:pt-2{% endif %}">
-
+{% url 'crush_lu:crush_connect_profile_edit' as profile_url %}
 {% if mode == "detail" %}
-    {# ── Focused single-section editor (no up-link since UX Wave 4 · WP10) ── #}
-    <form data-connect-form data-initial-dirty="{{ form.is_bound|yesno:'true,false' }}" data-unsaved="{% trans 'Leave without saving your changes?' %}" method="post" action="{% url 'crush_lu:crush_connect_profile_edit' %}?section={{ cfg.key }}"
-          {% if cfg.key == "lifestyle" %}class="connect-lifestyle-profile"{% endif %}
-          novalidate>
+    <form data-connect-form data-initial-dirty="{{ form.is_bound|yesno:'true,false' }}"
+          data-unsaved="{% trans 'Leave without saving your changes?' %}"
+          method="post" action="{{ profile_url }}?section={{ cfg.key }}" novalidate>
         {% csrf_token %}
         <input type="hidden" name="section" value="{{ cfg.key }}">
-
-        {% include 'crush_lu/crush_connect/_validation_summary.html' %}
-
-        {% include cfg.template with form=form %}
-
-        <div class="wizard-sticky-btn mt-6">
-            <button type="submit" class="btn-crush-primary w-full">
-                {% trans "Save changes" %}
-            </button>
+        <div class="connect-edit-actions flex items-center justify-between gap-3 border-b border-[var(--border-color)]">
+            <a href="{{ profile_url }}" data-exit class="inline-flex min-h-11 items-center gap-1 font-semibold text-purple-800 dark:text-purple-300">
+                {% include "shared/icons/chevron-left.html" with class="w-5 h-5" %}
+                {% trans "Profile" %}
+            </a>
+            <button type="submit" class="btn-crush-solid btn-sm">{% trans "Save" %}</button>
         </div>
+        <h1 class="font-sans text-2xl tracking-tight mt-4 mb-2">{{ cfg.title }}</h1>
+        {% include 'crush_lu/crush_connect/_validation_summary.html' %}
+        {% include editor_template %}
     </form>
-
 {% else %}
-    {# ── Section index — iOS Settings style drill-down ── #}
-    <header class="mb-5 max-sm:mb-1">
-        <h1 class="font-sans sm:font-display text-2xl md:text-3xl font-bold sm:font-semibold tracking-tight text-gray-900 dark:text-white mb-1">
-            {% trans "Your Connect profile" %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300 max-sm:text-sm max-sm:mb-0">
-            {% trans "Your card can show your photo, first name, age range, languages, selected interests and question text. Coach's Pick also shows your relationship goal and lifestyle. Your answers and matching preferences are hidden from other members. Coaches can see your answers, life situation and family preferences to curate introductions." %}
-        </p>
+    <header>
+        <h1 class="sr-only lg:not-sr-only">{% trans "Your Connect profile" %}</h1>
+        <details class="connect-profile-preview">
+            <summary class="flex items-center justify-between gap-2">
+                <span class="min-w-0">
+                    <span class="block text-2xl leading-tight font-bold tracking-tight break-words">{{ user.first_name|default:_("A member") }}, {{ profile.age_range }}</span>
+                    <span class="block mt-1 text-sm text-muted-fg">
+                        {% if membership.is_paused %}{% trans "Connect is paused" %}
+                        {% elif not membership.photo_share_consent %}{% trans "Photo sharing off" %}
+                        {% else %}<span class="inline-block bg-emerald-600 dark:bg-emerald-400 w-2 h-2 rounded-full mr-1"></span> {% trans "Active in Connect" %}{% endif %}
+                    </span>
+                </span>
+                {% include "crush_lu/includes/ghost-story-inlove.html" with class="w-14 h-14 shrink-0" %}
+                <span class="inline-flex items-center gap-1 text-sm font-semibold text-purple-800 dark:text-purple-200">
+                    {% include "shared/icons/eye.html" with class="w-5 h-5 shrink-0" %}
+                    <span aria-hidden="true">{% trans "Preview" %}</span><span class="sr-only">{% trans "Preview your discovery card" %}</span>
+                </span>
+            </summary>
+            <div class="space-y-3 pb-4 border-b border-[var(--border-color)]">
+                {% include 'crush_lu/crush_connect/_permitted_profile.html' with target=user target_profile=profile target_membership=membership public_view=True %}
+                <p class="text-sm text-muted-fg">{% trans "Your discovery card never shows your full name or exact age." %}</p>
+                <p class="text-sm text-muted-fg">{% trans "Your three questions are visible to other members; your answers are not." %}</p>
+                <p class="text-sm text-muted-fg">{% trans "Coaches can see your answers, life details and family plans." %}</p>
+                {% for prompt in prompts %}<p>{{ prompt.question.text }}</p>{% endfor %}
+                <h2 class="text-base">{% trans "Also visible in Coach's Pick" %}</h2>
+                {% for row in coach_rows %}{% if row.summary %}<p>{{ row.summary }}</p>{% endif %}{% endfor %}
+            </div>
+        </details>
     </header>
-
-    <details class="mobile-flat rounded-2xl bg-white dark:bg-slate-800 p-4 sm:mb-4">
-        <summary class="max-sm:font-semibold max-sm:text-crush-purple-dark dark:max-sm:text-purple-300">{% trans "Preview your discovery card" %}</summary>
-        {% include 'crush_lu/crush_connect/_permitted_profile.html' with target=user target_profile=user.crushprofile target_membership=membership %}
-        <p class="text-sm">{% trans "Your three questions are visible to other members; your answers are not." %}</p>
-        {% for question in membership.active_gate_questions %}<p>{{ question.question.text }}</p>{% endfor %}
-        <h2 class="mt-4 text-lg">{% trans "Also visible in Coach's Pick" %}</h2>
-        <p>{{ membership.get_relationship_goal_display }}</p>
-        <ul>
-            {% if membership.lifestyle_energy %}<li>{{ membership.get_lifestyle_energy_display }}</li>{% endif %}
-            {% if membership.lifestyle_social %}<li>{{ membership.get_lifestyle_social_display }}</li>{% endif %}
-            {% if membership.lifestyle_pace %}<li>{{ membership.get_lifestyle_pace_display }}</li>{% endif %}
-        </ul>
-    </details>
-    <div class="sm:space-y-3 max-sm:border-t max-sm:border-[var(--border-color)]">
-        {% for sec in index_sections %}
-        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section={{ sec.cfg.key }}"
-           class="section-edit-card card-tappable mobile-row max-sm:gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="section-edit-card-icon bg-crush-purple/10 dark:bg-crush-purple/20">
-                    <span class="text-xl" aria-hidden="true">{{ sec.emoji }}</span>
-                </div>
-                <div class="min-w-0">
-                    <div class="font-medium max-sm:font-semibold text-gray-900 dark:text-white">{{ sec.cfg.title }}<span class="block text-xs text-muted-fg">{% if sec.cfg.key == 'questions' %}{% trans "Public questions; answers hidden from members" %}{% elif sec.cfg.key == 'languages' or sec.cfg.key == 'intention' or sec.cfg.key == 'lifestyle' %}{% trans "Includes public card content" %}{% else %}{% trans "Hidden from other members" %}{% endif %}</span></div>
-                    <div class="text-sm text-gray-500 dark:text-gray-400 sm:truncate max-sm:line-clamp-2 max-sm:break-words max-sm:mt-1">
-                        {% if sec.summary %}{{ sec.summary }}{% else %}{% trans "Not set yet" %}{% endif %}
-                    </div>
-                </div>
-            </div>
-            <svg class="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    <div class="connect-profile-list">
+        <h2>{% trans "On your discovery card" %}</h2>
+        <a href="{{ profile_url }}?section=languages">
+            <span class="min-w-0">
+                <strong>{{ language_section.title }}</strong>
+                <span class="flex flex-wrap gap-1 mt-1 text-sm">
+                    {% for language in membership.languages_display %}<span class="connect-profile-tag">{{ language }}</span>{% endfor %}
+                    {% for interest in membership.interests.all|slice:':3' %}<span class="connect-profile-tag">{{ interest.label }}</span>{% endfor %}
+                </span>
+            </span>
+            {% include "shared/icons/pencil.html" with class="w-5 h-5 shrink-0 text-purple-700 dark:text-purple-300" %}
         </a>
-        {% endfor %}
+        <a href="{{ profile_url }}?section=questions">
+            <span class="min-w-0">
+                <strong>{{ question_section.title }}</strong>
+                <span class="block text-xs text-muted-fg">{% trans "Answers hidden from members" %}</span>
+                {% for prompt in prompts %}
+                    <span class="flex gap-2 items-baseline text-sm mt-1">
+                        <span class="shrink-0 font-semibold text-pink-700 dark:text-pink-300" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+                        <span>{{ prompt.question.text }}</span>
+                    </span>
+                {% empty %}<span class="text-sm text-muted-fg">{% trans "Not set yet" %}</span>{% endfor %}
+            </span>
+            {% include "shared/icons/pencil.html" with class="w-5 h-5 shrink-0 text-purple-700 dark:text-purple-300" %}
+        </a>
+        <h2>{% trans "Also visible in Coach's Pick" %}</h2>
+        {% include 'crush_lu/crush_connect/_profile_rows.html' with rows=coach_rows %}
+        <h2>{% include "shared/icons/lock-closed.html" with class="w-4 h-4 shrink-0" %}{% trans "Hidden from members" %}</h2>
+        {% include 'crush_lu/crush_connect/_profile_rows.html' with rows=private_rows %}
     </div>
-
-    <p class="mt-6 text-center text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-        {% trans "Your discovery card never shows your full name or exact age." %}
-    </p>
-
-    <div class="mobile-flat mt-6 rounded-2xl ring-1 ring-gray-200 dark:ring-slate-700 bg-white dark:bg-slate-800 p-4">
-        <div class="flex items-center justify-between gap-4">
-            <div>
-                <p class="font-semibold text-gray-900 dark:text-white mb-0.5">
-                    {% if membership.is_paused %}{% trans "Connect is paused" %}{% else %}{% trans "Need a break?" %}{% endif %}
-                </p>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">
-                    {% if membership.is_paused %}{% trans "Your profile is hidden from new Connect activity." %}{% else %}{% trans "Hide your Connect profile without losing your answers or matches." %}{% endif %}
-                </p>
-            </div>
-            {% if membership.is_paused %}
-            <form method="post" action="{% url 'crush_lu:crush_connect_reactivate' %}" class="shrink-0">
+    <div class="mt-3 pt-2 border-t border-[var(--border-color)] text-center">
+        {% if membership.is_paused %}
+            <p class="text-sm text-muted-fg">{% trans "Your profile is hidden from new Connect activity." %}</p>
+            <form method="post" action="{% url 'crush_lu:crush_connect_reactivate' %}" class="mt-2">
                 {% csrf_token %}
                 <button type="submit" class="btn-crush-solid btn-sm">{% trans "Reactivate" %}</button>
             </form>
-            {% else %}
-            <a href="{% url 'crush_lu:crush_connect_pause' %}" class="btn-crush-outline btn-sm shrink-0">{% trans "Pause" %}</a>
-            {% endif %}
-        </div>
+        {% else %}
+            <a href="{% url 'crush_lu:crush_connect_pause' %}" class="inline-flex items-center min-h-11 text-sm font-semibold text-muted-fg">{% trans "Pause profile" %}</a>
+        {% endif %}
     </div>
 {% endif %}
-
-</div>
 {% endblock %}
