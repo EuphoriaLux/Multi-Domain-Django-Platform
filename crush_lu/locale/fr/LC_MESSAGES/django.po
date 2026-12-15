@@ -52125,3 +52125,181 @@ msgstr "Aucun e-mail n’est envoyé au membre pendant la vérification."
 #: crush_lu/templates/crush_lu/coach_member_photos.html
 msgid "Approve this photo first, or use the button above to approve and promote it in one step."
 msgstr "Approuvez d’abord cette photo ou utilisez le bouton ci-dessus pour l’approuver et la définir comme photo principale."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_family.html crush_lu/templates/crush_lu/crush_connect/_edit_life.html
+msgid "Hidden from other members. Coaches can use your answers for introductions."
+msgstr "Les autres membres ne voient pas vos réponses. Les coachs peuvent s’en servir pour vous présenter quelqu’un."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_family.html
+msgid "When would you like a relationship?"
+msgstr "Quand aimeriez-vous commencer une relation ?"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_family.html
+msgid "“Prefer not to say” is a complete answer."
+msgstr "« Préfère ne pas dire » est une réponse à part entière."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Your preferences are hidden from other members."
+msgstr "Les autres membres ne voient pas vos préférences."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Firm filters"
+msgstr "Critères obligatoires"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Minimum age"
+msgstr "Âge minimum"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Maximum age"
+msgstr "Âge maximum"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Everyone"
+msgstr "Tout le monde"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Leave all unselected to include everyone."
+msgstr "Ne cochez rien pour inclure tout le monde."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "These help decide who appears first."
+msgstr "Ces préférences influencent l’ordre des profils affichés."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Qualities I like"
+msgstr "Les qualités que j’apprécie"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Who makes the first move?"
+msgstr "Qui fait le premier pas ?"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "I do"
+msgstr "Moi"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "The other person"
+msgstr "L’autre personne"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_ideal_match.html
+msgid "Include zodiac compatibility"
+msgstr "Tenir compte de la compatibilité astrologique"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_intention.html
+msgid "Your relationship goal appears in Coach's Pick."
+msgstr "Le type de relation que vous recherchez apparaît dans Coach’s Pick."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_languages.html
+msgid "Members can see your languages and up to three interests. Coaches can see all your picks."
+msgstr "Les membres voient vos langues et jusqu’à trois centres d’intérêt. Les coachs voient toute votre sélection."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_languages.html
+msgid "My interests"
+msgstr "Mes centres d’intérêt"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_languages.html
+msgid "Choose at least one language and 1–8 interests."
+msgstr "Choisissez au moins une langue et de 1 à 8 centres d’intérêt."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_life.html
+msgid "Height (optional)"
+msgstr "Taille (facultative)"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "Coach’s Pick shows your energy, social style and rhythm."
+msgstr "Coach’s Pick affiche votre niveau d’énergie, votre style social et votre rythme de vie."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "Social style"
+msgstr "Style social"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "Daily rhythm"
+msgstr "Rythme de vie"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Hidden from members"
+msgstr "Invisible pour les membres"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "Choose 1–5 in each group."
+msgstr "Choisissez de 1 à 5 traits par groupe."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "My qualities"
+msgstr "Mes qualités"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_lifestyle.html
+msgid "What I’m working on"
+msgstr "Ce que je souhaite améliorer"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_picker.html
+msgid "No matching interests"
+msgstr "Aucun centre d’intérêt trouvé"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Members can guess your answers. Only you and the coaches can see them."
+msgstr "Les membres peuvent deviner vos réponses. Seuls les coachs et vous pouvez les voir."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Choose exactly 3 questions. Tap Skip to remove one."
+msgstr "Choisissez exactement 3 questions. Appuyez sur « Passer » pour en retirer une."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Replace"
+msgstr "Remplacer"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Replace question"
+msgstr "Remplacer la question"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Answer a new question to replace the current one."
+msgstr "Répondez à une nouvelle question pour remplacer la question actuelle."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Photo sharing"
+msgstr "Partage de photo"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Show my clear photo to matches"
+msgstr "Montrer ma photo nette aux personnes qui me correspondent"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_questions.html
+msgid "Turning this off removes you from discovery."
+msgstr "Si vous désactivez cette option, votre profil ne sera plus proposé aux autres membres."
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "On your discovery card"
+msgstr "Sur votre carte de découverte"
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Active in Connect"
+msgstr "Profil actif sur Connect"
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Photo sharing off"
+msgstr "Partage de photo désactivé"
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Answers hidden from members"
+msgstr "Réponses masquées aux membres"
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Pause profile"
+msgstr "Mettre le profil en pause"
+
+#: crush_lu/templates/crush_lu/crush_connect/profile_edit.html
+msgid "Coaches can see your answers, life details and family plans."
+msgstr "Les coachs voient vos réponses, votre situation personnelle et vos projets de famille."
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_segment.html
+msgctxt "Compact Connect energy"
+msgid "Homebody"
+msgstr "Chez moi"
+
+#: crush_lu/templates/crush_lu/crush_connect/_edit_segment.html
+msgctxt "Compact Connect energy"
+msgid "Adventurer"
+msgstr "Aventure"

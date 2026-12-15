@@ -1,0 +1,31 @@
+/* Disclosure summaries use a single chevron, including on iOS Safari. */
+.connect-edit-picker > summary {
+    list-style: none;
+}
+
+.connect-edit-picker > summary::-webkit-details-marker {
+    display: none;
+}
+
+.connect-edit-picker [data-selected-items] span + span::before {
+    content: ", ";
+}
+
+.connect-edit-chip > input:not(:checked) + span > svg {
+    display: none;
+}
+
+.connect-edit-picker .connect-trait-grid .connect-edit-chip > span {
+    width: 100%;
+    height: 100%;
+}
+
+.connect-edit-picker [data-picked-interests]:empty {
+    display: none;
+}
+
+.connect-edit-picker [data-picked-interests] button::after {
+    content: "×";
+    font-size: 1.15rem;
+    line-height: 1;
+}

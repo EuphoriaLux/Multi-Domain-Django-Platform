@@ -62,18 +62,32 @@ def test_invalid_connect_forms_retain_unsaved_state(client, settings, onboarded)
 
 @pytest.mark.django_db
 def test_profile_preview_and_section_labels_disclose_public_fields(client, settings):
+    from crush_lu.models import ProfilePhotoReviewState
+
     settings.CRUSH_CONNECT_LAUNCHED = True
     me = _make_user(username="privacy_labels")
+    profile = me.crushprofile
+    profile.photo_2 = "users/1/photos/secondary.jpg"
+    profile.save(update_fields=["photo_2"])
+    ProfilePhotoReviewState.objects.create(
+        profile=profile,
+        photo_field="photo_2",
+        photo_key=profile.photo_2.name,
+        status="approved",
+    )
     membership = me.crush_connect_membership
     membership.relationship_goal = "serious"
     membership.save(update_fields=["relationship_goal"])
     _login_eligible(client, me)
     response = client.get(PROFILE_EDIT_URL)
     body = response.content.decode()
-    assert body.count("Includes public card content") == 3
-    assert body.count("Hidden from other members") == 3
-    assert "Public questions; answers hidden from members" in body
-    assert "Coaches can see your answers, life situation and family preferences" in body
+    assert "On your discovery card" in body
+    assert "Hidden from members" in body
+    assert "Answers hidden from members" in body
+    assert "Coaches can see your answers, life details and family plans." in body
+    # Preview the published slots even when the owner could access live uploads.
+    assert body.count("?view=public") == 2
+    assert body.count("data-photo-viewer-open") == 2
     assert (
         "Also visible in Coach&#x27;s Pick" in body
         or "Also visible in Coach's Pick" in body
@@ -298,8 +312,9 @@ def test_lifestyle_profile_editor_has_mobile_flat_layout(client, settings):
 
     assert resp.status_code == 200
     body = resp.content.decode()
-    assert 'class="connect-lifestyle-profile"' in body
-    assert "px-0 sm:px-4" in body
+    assert "connect-edit-actions" in body
+    assert 'class="connect-card' not in body
+    assert body.count("data-edit-picker") == 2
     assert body.count('class="connect-trait-grid"') == 2
 
 
@@ -616,8 +631,7 @@ def test_life_step_height_out_of_bounds_rejected(client, settings):
 
 @pytest.mark.django_db
 def test_profile_edit_life_section_renders_and_saves(client, settings):
-    """The ?section=life editor shares the redesigned partial: slider + tiles
-    render, and a POST saves every field and returns to the index."""
+    """Returning members use compact selects without changing the saved fields."""
     settings.CRUSH_CONNECT_LAUNCHED = True
     me = _make_user(username="me", preferred_genders=["F"], onboarded=True)
     _mark_attended(me)
@@ -627,7 +641,8 @@ def test_profile_edit_life_section_renders_and_saves(client, settings):
     assert resp.status_code == 200
     body = resp.content.decode()
     assert 'name="section" value="life"' in body
-    assert 'x-data="heightSlider"' in body
+    assert '<select name="height_cm"' in body
+    assert 'value="120"' in body and 'value="230"' in body
     assert body.count('<select name="work_field"') == 1
 
     data = dict(_valid_step_data(4), section="life", height_cm="172")
@@ -1057,6 +1072,10 @@ def test_edit_page_renders_index_for_onboarded(client, settings):
     # …and each row links into its focused editor.
     assert "?section=questions" in body
     assert "?section=intention" in body
+    assert body.index("?section=languages") < body.index("?section=questions")
+    assert body.index("?section=questions") < body.index("?section=intention")
+    assert "Hidden from members" in body
+    assert 'name="photo_share_consent"' not in body
 
 
 @pytest.mark.django_db

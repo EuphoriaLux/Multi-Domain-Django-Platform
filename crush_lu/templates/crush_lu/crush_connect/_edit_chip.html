@@ -1,0 +1,7 @@
+<label class="connect-edit-chip block min-w-0 max-w-full cursor-pointer">
+    <input type="checkbox" class="peer sr-only" name="{{ name }}" value="{{ value }}" {% if value in selected %}checked{% endif %}>
+    <span class="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-center text-sm font-semibold leading-snug text-gray-800 dark:text-slate-100 peer-checked:border-purple-600 dark:peer-checked:border-purple-300 peer-checked:bg-purple-100 dark:peer-checked:bg-purple-900/40 peer-checked:text-purple-900 dark:peer-checked:text-purple-200 peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+        {% include "shared/icons/check.html" with class="w-4 h-4 shrink-0" %}
+        <span data-chip-label class="min-w-0 wrap-anywhere">{{ label }}</span>
+    </span>
+</label>

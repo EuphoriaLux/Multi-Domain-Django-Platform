@@ -1,0 +1,25 @@
+{% load i18n %}
+<p class="text-sm text-muted-fg mb-6">{% trans "Coach’s Pick shows your energy, social style and rhythm." %}</p>
+
+<div class="space-y-5">
+    {% trans "Energy" as energy %}
+    {% trans "Social style" as social %}
+    {% trans "Daily rhythm" as rhythm %}
+    {% include "crush_lu/crush_connect/_edit_segment.html" with field=form.lifestyle_energy heading=energy only %}
+    {% include "crush_lu/crush_connect/_edit_segment.html" with field=form.lifestyle_social heading=social only %}
+    {% include "crush_lu/crush_connect/_edit_segment.html" with field=form.lifestyle_pace heading=rhythm only %}
+</div>
+
+<section class="mt-5 border-t border-[var(--border-color)] pt-4" aria-labelledby="private-traits">
+    <h2 id="private-traits" class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+        {% include "shared/icons/lock-closed.html" with class="w-4 h-4 shrink-0" %}
+        {% trans "Hidden from members" %}
+    </h2>
+    <p class="mt-1 mb-1 text-sm text-muted-fg">{% trans "Choose 1–5 in each group." %}</p>
+    {% trans "My qualities" as qualities %}
+    {% trans "What I’m working on" as defects %}
+    <div class="divide-y divide-[var(--border-color)]">
+        {% include "crush_lu/crush_connect/_edit_picker.html" with field=form.qualities selected_ids=selected_quality_ids heading=qualities limit=5 only %}
+        {% include "crush_lu/crush_connect/_edit_picker.html" with field=form.defects selected_ids=selected_defect_ids heading=defects limit=5 only %}
+    </div>
+</section>

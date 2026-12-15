@@ -1,0 +1,18 @@
+{% load i18n %}
+<fieldset class="min-w-0" {% if field.errors %}aria-describedby="{{ field.auto_id }}-error"{% endif %}>
+    <legend class="mb-2 text-sm font-bold">{{ heading }}</legend>
+    <div class="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800 p-1">
+        {% for value, label in field.field.choices %}{% if value %}
+        <label class="min-w-0 cursor-pointer">
+            <input type="radio" name="{{ field.html_name }}" value="{{ value }}" class="peer sr-only" required
+                   {% if field.value == value %}checked{% endif %}>
+            <span class="flex h-full min-h-11 items-center justify-center rounded-xl px-1 py-2 text-center text-[13px] leading-snug hyphens-auto wrap-anywhere text-slate-700 dark:text-slate-200 peer-checked:bg-white dark:peer-checked:bg-slate-900 peer-checked:font-bold peer-checked:text-purple-800 dark:peer-checked:text-purple-200 peer-checked:shadow-sm">
+                {% if value == "homebody" %}{% trans "Homebody" context "Compact Connect energy" %}
+                {% elif value == "adventurer" %}{% trans "Adventurer" context "Compact Connect energy" %}
+                {% else %}{{ label }}{% endif %}
+            </span>
+        </label>
+        {% endif %}{% endfor %}
+    </div>
+    {% if field.errors %}<p id="{{ field.auto_id }}-error" class="mt-2 text-sm text-red-700 dark:text-red-300">{{ field.errors|join:" " }}</p>{% endif %}
+</fieldset>

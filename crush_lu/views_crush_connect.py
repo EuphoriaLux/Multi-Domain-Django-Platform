@@ -11,7 +11,6 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from crush_lu.connect_phase import (
@@ -25,7 +24,6 @@ from crush_lu.services import funnel_events
 from crush_lu.services.premium_billing import entitled_q
 from crush_lu.services.premium_coach_contact import premium_coach_whatsapp
 from crush_lu.onboarding_connect import (
-    CONNECT_STEPS,
     TOTAL_STEPS,
     annotate_steps,
     clamp_step,
@@ -855,28 +853,9 @@ def crush_connect_onboarding_step(request, step: int):
     return render(request, "crush_lu/crush_connect/onboarding.html", context)
 
 
-# Header emoji per edit section — mirrors the emoji each wizard step partial
-# shows in its own card header, so the index list reads as the same sections.
-_CONNECT_SECTION_EMOJI = {
-    "intention": "🌱",
-    "lifestyle": "✨",
-    "languages": "🗣️",
-    "life": "🧩",
-    "family": "🪴",
-    "ideal_match": "💘",
-    "questions": "❓",
-}
-
-
-def _connect_section_summaries(membership):
-    """One-line current-value summary per edit section, keyed by section key.
-
-    Powers the drill-down index so a member sees what each section currently
-    holds without opening it. A blank string means "nothing set yet" — the
-    template renders the fallback for those.
-    """
+def _profile_summary_rows(membership):
+    """The discovery group shows card content directly, other groups use summaries."""
     m = membership
-
     intention = m.get_relationship_goal_display() if m.relationship_goal else ""
 
     lifestyle = " · ".join(
@@ -884,18 +863,6 @@ def _connect_section_summaries(membership):
         for field in ("lifestyle_energy", "lifestyle_social", "lifestyle_pace")
         if getattr(m, field)
     )
-
-    lang_bits = []
-    labels = [str(label) for label in m.languages_display]
-    if labels:
-        lang_bits.append(", ".join(labels))
-    n_interests = m.interests.count()
-    if n_interests:
-        lang_bits.append(
-            ngettext("%(count)d interest", "%(count)d interests", n_interests)
-            % {"count": n_interests}
-        )
-    languages = " · ".join(lang_bits)
 
     life = " · ".join(str(part) for part in m.life_situation_display)
     family = " · ".join(str(part) for part in m.family_future_display)
@@ -913,22 +880,23 @@ def _connect_section_summaries(membership):
         "hi": m.preferred_age_max,
     }
 
-    n_questions = m.gate_questions.count()
-    questions = (
-        ngettext("%(count)d question chosen", "%(count)d questions chosen", n_questions)
-        % {"count": n_questions}
-        if n_questions
-        else ""
-    )
+    # Coach summaries omit withheld answers. Keep a completed section distinct
+    # from one the member has never filled in.
+    if not life and m.work_field == "prefer_not_say":
+        life = _("Prefer not to say")
+    if not family and m.has_children == "prefer_not_say":
+        family = _("Prefer not to say")
+
+    def row(key, summary):
+        return {"cfg": step_for_key(key), "summary": summary}
 
     return {
-        "intention": intention,
-        "lifestyle": lifestyle,
-        "languages": languages,
-        "life": life,
-        "family": family,
-        "ideal_match": ideal_match,
-        "questions": questions,
+        "coach_rows": [row("intention", intention), row("lifestyle", lifestyle)],
+        "private_rows": [
+            row("life", life),
+            row("family", family),
+            row("ideal_match", ideal_match),
+        ],
     }
 
 
@@ -982,27 +950,25 @@ def crush_connect_profile_edit(request):
             "profile": profile,
             "cfg": active,
             "form": form,
+            "editor_template": f"crush_lu/crush_connect/_edit_{active.key}.html",
         }
+        if active.key == "life":
+            context["height_choices"] = range(120, 231)
+        if active.key == "ideal_match":
+            context["age_choices"] = range(18, 100)
         if active.key == "languages":
             context.update(_step3_selection_context(form))
         context.update(_connect_trait_context(active.key, form))
         return render(request, "crush_lu/crush_connect/profile_edit.html", context)
 
-    # Index mode: the tappable section list with current-value summaries.
-    summaries = _connect_section_summaries(membership)
-    index_sections = [
-        {
-            "cfg": s,
-            "emoji": _CONNECT_SECTION_EMOJI.get(s.key, ""),
-            "summary": summaries.get(s.key, ""),
-        }
-        for s in CONNECT_STEPS
-    ]
     context = {
         "mode": "index",
         "membership": membership,
         "profile": profile,
-        "index_sections": index_sections,
+        "prompts": membership.active_gate_questions,
+        "language_section": step_for_key("languages"),
+        "question_section": step_for_key("questions"),
+        **_profile_summary_rows(membership),
     }
     return render(request, "crush_lu/crush_connect/profile_edit.html", context)
 

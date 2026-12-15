@@ -1,0 +1,36 @@
+{% load i18n %}
+<p class="mb-5 text-sm text-muted-fg">{% trans "Your relationship goal appears in Coach's Pick." %}</p>
+
+{% with field=form.relationship_goal %}
+<fieldset id="{{ field.id_for_label }}" class="min-w-0">
+    <legend class="mb-2 text-sm font-semibold text-gray-900 dark:text-white">{% trans "What brings you here?" %}</legend>
+    <div class="divide-y divide-[var(--border-color)]">
+        {% for value, label in field.field.choices %}
+        {% if value %}
+        <label class="relative block cursor-pointer">
+            <input type="radio" name="{{ field.html_name }}" value="{{ value }}" class="peer sr-only"
+                   {% if field.value == value %}checked{% endif %}
+                   {% if field.field.required %}required{% endif %}
+                   {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+            <span class="flex min-h-16 items-center gap-3 py-3 pr-9 text-sm font-semibold text-gray-900 dark:text-white">
+                <span aria-hidden="true" class="shrink-0 text-pink-600 dark:text-pink-300">
+                    {% if value == "serious" %}
+                        {% include "shared/icons/heart.html" with class="w-5 h-5" %}
+                    {% elif value == "open" %}
+                        {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
+                    {% else %}
+                        {% include "shared/icons/eye.html" with class="w-5 h-5" %}
+                    {% endif %}
+                </span>
+                {{ label }}
+            </span>
+            <span aria-hidden="true" class="absolute right-0 top-1/2 -translate-y-1/2 flex h-[22px] w-[22px] items-center justify-center rounded-full border border-gray-500 dark:border-gray-400 text-transparent peer-checked:border-transparent peer-checked:bg-crush-purple-dark peer-checked:text-white dark:peer-checked:bg-purple-300 dark:peer-checked:text-slate-950">
+                {% include "shared/icons/check.html" with class="w-4 h-4" %}
+            </span>
+        </label>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% if field.errors %}<p id="{{ field.auto_id }}_error" class="mt-1 text-sm text-red-700 dark:text-red-300">{{ field.errors|join:" " }}</p>{% endif %}
+</fieldset>
+{% endwith %}

@@ -1,0 +1,38 @@
+{% load i18n %}
+{# Reuse each field's bound choices so that errors retain the submitted selection. #}
+<details class="connect-edit-picker group" data-edit-picker data-limit="{{ limit }}" {% if field.errors %}open{% endif %}>
+    <summary class="flex cursor-pointer items-center justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-sm font-bold">{{ heading }} · <span aria-live="polite" aria-atomic="true"><span data-selection-count>{{ selected_ids|length }}</span>/{{ limit }}</span></span>
+            <span data-selected-items class="mt-1 block text-sm text-muted-fg wrap-anywhere">{% for item in field.field.queryset %}{% if item.pk in selected_ids %}<span>{{ item.label }}</span>{% endif %}{% endfor %}</span>
+        </span>
+        {% include "shared/icons/chevron-right.html" with class="w-4 h-4 shrink-0 text-muted-fg group-open:rotate-90" %}
+    </summary>
+    <fieldset class="min-w-0 pb-4" {% if field.errors %}aria-describedby="{{ field.auto_id }}-error"{% endif %}>
+        <legend class="sr-only">{{ heading }}</legend>
+        {% if field.errors %}<p id="{{ field.auto_id }}-error" class="mb-2 text-sm text-red-700 dark:text-red-300">{{ field.errors|join:" " }}</p>{% endif %}
+        {% if field.name == "interests" %}
+        <div data-picked-interests data-remove-label="{% trans 'Remove' %}" class="flex flex-wrap gap-2 mb-3 empty:hidden"></div>
+        <label class="block text-sm font-semibold mb-2" for="connect-interest-search">{% trans "Search interests" %}</label>
+        <input type="search" id="connect-interest-search" data-interest-search class="input-crush w-full mb-3" autocomplete="off">
+        <p data-no-interests role="status" hidden class="text-sm text-muted-fg">{% trans "No matching interests" %}</p>
+        {% regroup field.field.queryset by get_category_display as categories %}
+        {% for category in categories %}
+        <details data-interest-category class="mb-2">
+            <summary class="text-sm font-semibold">{{ category.grouper }}</summary>
+            <div class="flex flex-wrap gap-2">
+                {% for item in category.list %}
+                {% include "crush_lu/crush_connect/_edit_chip.html" with name=field.html_name value=item.pk label=item.label selected=selected_ids only %}
+                {% endfor %}
+            </div>
+        </details>
+        {% endfor %}
+        {% else %}
+        <div class="connect-trait-grid">
+            {% for item in field.field.queryset %}
+            {% include "crush_lu/crush_connect/_edit_chip.html" with name=field.html_name value=item.pk label=item.label selected=selected_ids only %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </fieldset>
+</details>

@@ -1,0 +1,59 @@
+{% load i18n matching_tags %}
+<p class="text-sm text-muted-fg mb-5">{% trans "Your preferences are hidden from other members." %}</p>
+
+<section aria-labelledby="firm-filters">
+    <h2 id="firm-filters" class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300 mb-3">{% trans "Firm filters" %}</h2>
+    <div class="grid grid-cols-2 gap-3 mb-5">
+        {% trans "Minimum age" as minimum_age %}
+        {% trans "Maximum age" as maximum_age %}
+        {% include "crush_lu/crush_connect/_edit_age.html" with field=form.preferred_age_min heading=minimum_age age_choices=age_choices fallback=18 only %}
+        {% include "crush_lu/crush_connect/_edit_age.html" with field=form.preferred_age_max heading=maximum_age age_choices=age_choices fallback=99 only %}
+    </div>
+
+    <fieldset class="min-w-0" data-edit-picker data-empty="{% trans 'Everyone' %}" aria-describedby="gender-hint{% if form.preferred_genders.errors %} gender-error{% endif %}">
+        <legend class="w-full text-sm font-bold mb-2">
+            <span class="flex items-center justify-between gap-2">
+                {% trans "Interested in" %}
+                <span data-selection-count aria-live="polite" class="text-sm font-semibold text-purple-800 dark:text-purple-300">{% if form.preferred_genders.value %}{{ form.preferred_genders.value|length }}{% else %}{% trans "Everyone" %}{% endif %}</span>
+            </span>
+        </legend>
+        <div class="flex flex-wrap gap-2">
+            {% for value, label in form.preferred_genders.field.choices %}{% if value != "P" %}
+            {% include "crush_lu/crush_connect/_edit_chip.html" with name=form.preferred_genders.html_name value=value label=label selected=form.preferred_genders.value only %}
+            {% endif %}{% endfor %}
+        </div>
+        <p id="gender-hint" class="text-sm text-muted-fg mt-2 mb-0">{% trans "Leave all unselected to include everyone." %}</p>
+        {% if form.preferred_genders.errors %}<p id="gender-error" class="mt-2 text-sm text-red-700 dark:text-red-300">{{ form.preferred_genders.errors|join:" " }}</p>{% endif %}
+    </fieldset>
+</section>
+
+<section class="mt-5 pt-4 border-t border-[var(--border-color)]" aria-labelledby="match-preferences">
+    <h2 id="match-preferences" class="mb-1 text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">{% trans "Preferences" %}</h2>
+    <p class="mb-1 text-sm text-muted-fg">{% trans "These help decide who appears first." %}</p>
+
+    {% trans "Qualities I like" as sought %}
+    {% include "crush_lu/crush_connect/_edit_picker.html" with field=form.sought_qualities selected_ids=selected_sought_ids heading=sought limit=5 only %}
+
+    <label for="{{ form.first_step_preference.auto_id }}" class="block mt-2 mb-2 text-sm font-bold">{% trans "Who makes the first move?" %}</label>
+    <select id="{{ form.first_step_preference.auto_id }}" name="first_step_preference" class="form-select" required
+            {% if form.first_step_preference.errors %}aria-invalid="true" aria-describedby="first-step-error"{% endif %}>
+        {% if not form.first_step_preference.value or form.first_step_preference.errors %}<option value="" selected disabled>{% trans "Not set yet" %}</option>{% endif %}
+        {% for value, label in form.first_step_preference.field.choices %}
+        <option value="{{ value }}"{% if form.first_step_preference.value == value %} selected{% endif %}>{% if value == "i_initiate" %}{% trans "I do" %}{% elif value == "they_initiate" %}{% trans "The other person" %}{% else %}{{ label }}{% endif %}</option>
+        {% endfor %}
+    </select>
+    {% if form.first_step_preference.errors %}<p id="first-step-error" class="mt-2 text-sm text-red-700 dark:text-red-300">{{ form.first_step_preference.errors|join:" " }}</p>{% endif %}
+
+    <label class="flex items-center gap-3 mt-4 cursor-pointer min-h-11">
+        <input type="checkbox" name="astro_enabled" value="on" class="h-5 w-5 shrink-0 rounded border-gray-400 text-purple-700" {% if form.astro_enabled.value %}checked{% endif %}>
+        <span class="text-sm font-semibold">{% trans "Include zodiac compatibility" %}</span>
+    </label>
+    {% if form.astro_enabled.errors %}<p class="mt-2 text-sm text-red-700 dark:text-red-300">{{ form.astro_enabled.errors|join:" " }}</p>{% endif %}
+    {% western_zodiac_info profile as zodiac %}
+    {% if zodiac %}
+    <div class="ml-8 flex items-center gap-2 text-sm text-muted-fg">
+        {% include zodiac.template with class="w-6 h-6 shrink-0" %}
+        <span>{{ zodiac.label }} · {% trans "Auto-detected from your birthdate on file" %}</span>
+    </div>
+    {% endif %}
+</section>
