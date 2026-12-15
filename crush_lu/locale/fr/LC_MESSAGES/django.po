@@ -52011,3 +52011,117 @@ msgstr "Cette politique de confidentialité s'applique à la version 2.2 de nos 
 
 msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.2."
 msgstr "Chaque consentement est enregistré avec votre adresse IP, un horodatage et la version de ces conditions que vous avez acceptée. Cette version est la 2.2."
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+msgid "Connect preview"
+msgstr "Aperçu Connect"
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+msgid "Lobby tile"
+msgstr "Dans le salon"
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+msgid "Chat avatar"
+msgstr "Avatar du chat"
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+msgid "Members see only approved photos."
+msgstr "Les membres voient uniquement les photos approuvées."
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+msgid "How your profile looks to the community"
+msgstr "Votre profil tel que les membres le voient"
+
+#: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
+#, python-format
+msgid "How %(name)s's profile looks to members"
+msgstr "Le profil de %(name)s tel que les membres le voient"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+#, python-format
+msgid "%(name)s won’t receive photo updates until verification is complete."
+msgstr "%(name)s ne recevra aucune notification concernant les photos avant la fin de la vérification."
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Left"
+msgstr "Gauche"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Right"
+msgstr "Droite"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Enhance"
+msgstr "Améliorer"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Guides"
+msgstr "Repères"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Rotate 90° left"
+msgstr "Pivoter de 90° à gauche"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Rotate 90° right"
+msgstr "Pivoter de 90° à droite"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Auto-balance lighting, contrast, and sharpness"
+msgstr "Ajuster automatiquement la luminosité, le contraste et la netteté"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Drag the marker to the face. Changes save on release."
+msgstr "Glissez le repère sur le visage et relâchez pour enregistrer."
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Photo. Drag, click or tap to choose the focus point, or use the arrow keys."
+msgstr "Photo. Déplacez le repère, cliquez ou touchez pour choisir le point de cadrage, ou utilisez les flèches du clavier."
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Quick frame:"
+msgstr "Cadrage rapide"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Upper Face"
+msgstr "Haut du visage"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Portrait Default"
+msgstr "Portrait"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Center"
+msgstr "Centre"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Left ⅓"
+msgstr "Tiers gauche"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Right ⅓"
+msgstr "Tiers droit"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Approve all pending photos"
+msgstr "Approuver les photos en attente"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Back to Verification Workspace"
+msgstr "Retour à la vérification"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Needs replacement"
+msgstr "À remplacer"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Approve & Make main photo"
+msgstr "Approuver et définir comme photo principale"
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "No email is sent to the member while verification is in progress."
+msgstr "Aucun e-mail n’est envoyé au membre pendant la vérification."
+
+#: crush_lu/templates/crush_lu/coach_member_photos.html
+msgid "Approve this photo first, or use the button above to approve and promote it in one step."
+msgstr "Approuvez d’abord cette photo ou utilisez le bouton ci-dessus pour l’approuver et la définir comme photo principale."

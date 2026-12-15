@@ -8,18 +8,28 @@
 {% block content %}
 {# Spec: ai-memory-hub/specs/2026-10-13-crush-photo-framing.md #}
 {% csrf_token %}
-<div class="max-w-4xl mx-auto">
-    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
-        <a href="{% url 'crush_lu:coach_member_overview' member.id %}" class="hover:text-crush-purple transition-colors">{{ profile.display_name }}</a>
-        <span>/</span>
-        <span class="text-gray-700 dark:text-gray-300">{% trans "Photo framing" %}</span>
+<div class="max-w-5xl mx-auto space-y-3 sm:space-y-6" data-framing-studio>
+    <div class="flex items-center justify-between gap-3">
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-0 min-w-0 [overflow-wrap:anywhere]">
+            <span class="sr-only">{% trans "Photo framing" %} · </span>{{ profile.display_name }}
+        </h1>
+        {% if slots %}
+        <a href="#profile-preview" class="inline-flex items-center min-h-11 gap-1.5 text-sm font-semibold no-underline text-crush-purple-dark dark:text-crush-purple-light shrink-0">
+            {% include "shared/icons/eye.html" with class="w-5 h-5" %}
+            {% trans "Preview" %}
+        </a>
+        {% endif %}
     </div>
+    {% if is_unverified %}
+    <div class="flex items-start gap-2 text-sm text-muted-fg" data-silent-photo-notice>
+        {% include "shared/icons/shield-check.html" with class="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400" %}
+        <p class="mb-0">{% blocktrans with name=profile.display_name %}{{ name }} won’t receive photo updates until verification is complete.{% endblocktrans %}</p>
+    </div>
+    {% endif %}
 
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">{% trans "Photo framing" %}</h1>
-    <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">{% trans "Tap the point of each photo that must stay visible, usually the face. Every frame on Crush.lu keeps that point in view: round avatars, lobby tiles and Connect cards. The photo itself is not changed, and the member is not notified." %}</p>
-
+    {# Per-Slot Studio Cards #}
     {% for slot in slots %}
-    <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-4 sm:p-6 mb-6"
+    <section class="border-t border-gray-300/80 dark:border-gray-700 py-3 sm:bg-white sm:dark:bg-gray-800 sm:rounded-2xl sm:shadow-crush-sm sm:border sm:p-6"
              x-data="photoFraming"
              data-field="{{ slot.field }}"
              data-photo-key="{{ slot.photo_key }}"
@@ -31,48 +41,147 @@
              data-saved-text="{% trans 'Framing saved.' %}"
              data-reset-text="{% trans 'Back to the default framing.' %}"
              data-error-text="{% trans 'Could not save the framing. Please try again.' %}"
-             aria-labelledby="framing-title-{{ slot.field }}">
-        <h2 id="framing-title-{{ slot.field }}" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">{{ slot.label }}</h2>
+             aria-labelledby="framing-title-{{ slot.field }}"
+             data-photo-studio-slot="{{ slot.field }}">
+
+        {# Slot Header + Review Status + Quick Approve #}
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="framing-title-{{ slot.field }}" class="text-lg font-semibold text-gray-900 dark:text-white mb-0">{{ slot.label }}</h2>
+                {% if slot.is_approved %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+                    ✓ {% trans "Approved" %}
+                </span>
+                {% elif slot.review_status == 'needs_revision' %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                    {% trans "Needs replacement" %}
+                </span>
+                {% elif slot.review_status == 'flagged_fake' %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                    {% trans "Flagged" %}
+                </span>
+                {% else %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                    {% trans "Pending" %}
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                {% if not slot.is_approved and slot.review_status != 'flagged_fake' %}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.id %}" class="m-0">
+                    {% csrf_token %}
+                    {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
+                    <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                    <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                    <button type="submit" class="btn-crush-outline btn-sm" data-approve-slot="{{ slot.field }}">
+                        {% trans "Approve" %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
         {% if slot.is_replacement %}
         <p class="text-xs text-muted-fg mb-3">{% trans "Members still see the earlier approved photo in this slot. This framing applies once a coach approves this photo." %}</p>
         {% endif %}
+
         <div class="flex flex-col lg:flex-row gap-6">
+            {# Interactive Drag-to-Frame Canvas #}
             <div class="flex-1 min-w-0">
-                <div class="relative inline-block max-w-full cursor-crosshair select-none rounded-lg focus:outline-none focus:ring-2 focus:ring-crush-purple"
+                <div class="relative w-fit mx-auto max-w-full cursor-crosshair select-none rounded-xl overflow-hidden focus-visible:ring-2 focus-visible:ring-crush-purple touch-none"
                      tabindex="0"
                      role="group"
-                     aria-label="{% trans 'Photo. Click or tap to choose the focus point, or use the arrow keys.' %}"
+                     aria-label="{% trans 'Photo. Drag, click or tap to choose the focus point, or use the arrow keys.' %}"
                      @click="pickPoint"
+                     @pointerdown="startDrag"
+                     @pointermove="moveDrag"
+                     @pointerup="endDrag"
+                     @pointercancel="endDrag"
                      @keydown="nudgePoint">
                     <img src="{{ slot.url }}" alt="" draggable="false"
-                         class="block max-w-full max-h-[60svh] w-auto h-auto rounded-lg pointer-events-none">
-                    <span class="absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-2 ring-crush-pink shadow-md pointer-events-none"
-                          :style="markerStyle" aria-hidden="true"></span>
+                         class="block max-w-full max-h-[60svh] w-auto h-auto rounded-xl pointer-events-none">
+
+                    {# Rule-of-thirds & 5:4 safe-zone guide overlay #}
+                    <div x-show="showGuides" class="absolute inset-0 pointer-events-none" aria-hidden="true">
+                        <div class="absolute inset-y-0 left-1/3 w-px bg-white/35"></div>
+                        <div class="absolute inset-y-0 left-2/3 w-px bg-white/35"></div>
+                        <div class="absolute inset-x-0 top-1/3 h-px bg-white/35"></div>
+                        <div class="absolute inset-x-0 top-2/3 h-px bg-white/35"></div>
+                        <div class="absolute inset-x-0 top-[10%] bottom-[10%] border-y border-dashed border-white/55"></div>
+                    </div>
+
+                    <span class="absolute w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-2 ring-crush-pink shadow-md pointer-events-none flex items-center justify-center"
+                          :style="markerStyle" aria-hidden="true">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                    </span>
                 </div>
-                <p class="text-xs text-muted-fg mt-2" aria-live="polite" x-text="positionText"></p>
+                {# One operation per submit. A shared toolbar leaves the canvas in view. #}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_polish' member.id %}"
+                      class="grid grid-cols-4 gap-1 pt-2 pb-3 border-b border-gray-300/80 dark:border-gray-700">
+                    {% csrf_token %}
+                    {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
+                    <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                    <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                    <button type="submit" name="operation" value="rotate_left" data-polish-op="rotate_left"
+                            class="framing-tool" aria-label="{% trans 'Rotate 90° left' %}">
+                        <span class="text-2xl leading-5" aria-hidden="true">↶</span>
+                        {% trans "Left" %}
+                    </button>
+                    <button type="submit" name="operation" value="rotate_right" data-polish-op="rotate_right"
+                            class="framing-tool" aria-label="{% trans 'Rotate 90° right' %}">
+                        <span class="text-2xl leading-5" aria-hidden="true">↷</span>
+                        {% trans "Right" %}
+                    </button>
+                    <button type="submit" name="operation" value="auto_enhance" data-polish-op="auto_enhance"
+                            class="framing-tool" title="{% trans 'Auto-balance lighting, contrast, and sharpness' %}">
+                        {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
+                        {% trans "Enhance" %}
+                    </button>
+                    <button type="button" class="framing-tool" @click="toggleGuides" :aria-pressed="showGuides" data-toggle-guides>
+                        {% include "shared/icons/squares-2x2.html" with class="w-5 h-5" %}
+                        {% trans "Guides" %}
+                    </button>
+                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                    <p class="text-xs text-muted-fg mb-0" aria-live="polite" x-text="positionText"></p>
+                    <span class="text-xs text-muted-fg">{% trans "Drag the marker to the face. Changes save on release." %}</span>
+                </div>
+
+                {# Smart Framing Presets (CSP-safe bare methods) #}
+                <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs text-gray-500 dark:text-gray-400 mr-1">{% trans "Quick frame:" %}</span>
+                    <button type="button" @click="presetUpperFace" class="px-2.5 py-1 rounded-full text-xs border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-crush-purple hover:text-crush-purple transition-colors" data-preset="upper_face">{% trans "Upper Face" %}</button>
+                    <button type="button" @click="presetFaceDefault" class="px-2.5 py-1 rounded-full text-xs border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-crush-purple hover:text-crush-purple transition-colors" data-preset="face_default">{% trans "Portrait Default" %}</button>
+                    <button type="button" @click="presetCenter" class="px-2.5 py-1 rounded-full text-xs border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-crush-purple hover:text-crush-purple transition-colors" data-preset="center">{% trans "Center" %}</button>
+                    <button type="button" @click="presetLeftThird" class="px-2.5 py-1 rounded-full text-xs border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-crush-purple hover:text-crush-purple transition-colors" data-preset="left_third">{% trans "Left ⅓" %}</button>
+                    <button type="button" @click="presetRightThird" class="px-2.5 py-1 rounded-full text-xs border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-crush-purple hover:text-crush-purple transition-colors" data-preset="right_third">{% trans "Right ⅓" %}</button>
+                </div>
             </div>
-            <div class="lg:w-72 shrink-0">
+
+            {# Live 4-Crop Preview Strip #}
+            <div class="lg:w-80 shrink-0">
                 <p class="text-sm font-medium text-gray-900 dark:text-white mb-3">{% trans "How members see it" %}</p>
                 <div class="flex flex-wrap items-end gap-4">
-                    <figure class="text-center">
+                    <figure class="text-center m-0">
                         <div class="w-16 h-16 mx-auto rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700">
                             <img src="{{ slot.url }}" alt="" class="w-full h-full object-cover object-face" :style="previewStyle">
                         </div>
                         <figcaption class="text-xs text-muted-fg mt-1">{% trans "Avatar" %}</figcaption>
                     </figure>
-                    <figure class="text-center">
+                    <figure class="text-center m-0">
                         <div class="w-24 h-24 mx-auto rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-700">
                             <img src="{{ slot.url }}" alt="" class="w-full h-full object-cover object-face" :style="previewStyle">
                         </div>
                         <figcaption class="text-xs text-muted-fg mt-1">{% trans "Event lobby" %}</figcaption>
                     </figure>
-                    <figure class="text-center">
+                    <figure class="text-center m-0">
                         <div class="w-28 aspect-[4/5] mx-auto rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
                             <img src="{{ slot.url }}" alt="" class="w-full h-full object-cover object-face" :style="previewStyle">
                         </div>
                         <figcaption class="text-xs text-muted-fg mt-1">{% trans "Connect card, phone" %}</figcaption>
                     </figure>
-                    <figure class="text-center">
+                    <figure class="text-center m-0">
                         <div class="w-40 aspect-[5/4] mx-auto rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
                             <img src="{{ slot.url }}" alt="" class="w-full h-full object-cover object-face" :style="previewStyle">
                         </div>
@@ -83,25 +192,41 @@
                     <button type="button" class="btn-crush-solid btn-sm" @click="save" :disabled="saveDisabled">{% trans "Save framing" %}</button>
                     <button type="button" class="btn-crush-outline btn-sm" @click="resetFocus" :disabled="resetDisabled">{% trans "Use the default" %}</button>
                 </div>
-                <p role="status" class="text-sm text-green-700 dark:text-green-400 mt-3" x-show="statusMessage" x-text="statusMessage" x-cloak></p>
-                <p role="alert" class="text-sm text-red-700 dark:text-red-300 mt-3" x-show="errorMessage" x-text="errorMessage" x-cloak></p>
+                <p role="status" class="text-sm text-green-700 dark:text-green-400 mt-3 mb-0" x-show="statusMessage" x-text="statusMessage" x-cloak></p>
+                <p role="alert" class="text-sm text-red-700 dark:text-red-300 mt-3 mb-0" x-show="errorMessage" x-text="errorMessage" x-cloak></p>
             </div>
         </div>
+
         {% if slot.field != "photo_1" %}
-        {# Photo order (services/photo_order.py): plain posts, the page reloads with the new order. #}
         <div class="border-t border-gray-200 dark:border-gray-700 mt-6 pt-4">
             <div class="flex flex-wrap gap-3">
-                <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.id %}">
+                {% if slot.can_become_main %}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.id %}" class="m-0">
                     {% csrf_token %}
+                    {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
                     <input type="hidden" name="photo_field" value="{{ slot.field }}">
                     <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
                     <input type="hidden" name="target_field" value="photo_1">
                     <input type="hidden" name="target_key" value="{{ main_key }}">
-                    <button type="submit" class="btn-crush-outline btn-sm"{% if not slot.can_become_main %} disabled{% endif %}>{% trans "Make main photo" %}</button>
+                    <button type="submit" class="btn-crush-outline btn-sm">{% trans "Make main photo" %}</button>
                 </form>
-                {% if slot.previous_field and slot.previous_field != "photo_1" %}
-                <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.id %}">
+                {% else %}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.id %}" class="m-0">
                     {% csrf_token %}
+                    {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
+                    <input type="hidden" name="photo_field" value="{{ slot.field }}">
+                    <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+                    <input type="hidden" name="make_main" value="1">
+                    <button type="submit" class="btn-crush-solid btn-sm" data-approve-and-main="{{ slot.field }}">
+                        ★ {% trans "Approve & Make main photo" %}
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if slot.previous_field and slot.previous_field != "photo_1" %}
+                <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.id %}" class="m-0">
+                    {% csrf_token %}
+                    {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
                     <input type="hidden" name="photo_field" value="{{ slot.field }}">
                     <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
                     <input type="hidden" name="target_field" value="{{ slot.previous_field }}">
@@ -110,12 +235,48 @@
                 </form>
                 {% endif %}
             </div>
-            <p class="text-xs text-muted-fg mt-2">{% trans "The member is told about every change to the order of their photos." %}{% if not slot.can_become_main %} {% trans "Only an approved photo can become the main photo. Approve this photo first." %}{% elif main_is_verified %} {% trans "The current main photo was verified in person: the new main photo has no verified-photo badge until a coach verifies it at an event." %}{% endif %}</p>
+            <p class="text-xs text-muted-fg mt-2 mb-0">
+                {% if is_unverified %}
+                    {% trans "No email is sent to the member while verification is in progress." %}
+                {% else %}
+                    {% trans "The member is told about every change to the order of their photos." %}
+                {% endif %}
+                {% if not slot.can_become_main %} {% trans "Approve this photo first, or use the button above to approve and promote it in one step." %}{% elif main_is_verified %} {% trans "The current main photo was verified in person: the new main photo has no verified-photo badge until a coach verifies it at an event." %}{% endif %}
+            </p>
         </div>
         {% endif %}
     </section>
     {% empty %}
     <p class="text-sm text-muted-fg">{% trans "This member has no photos yet." %}</p>
     {% endfor %}
+
+    {# Review the result before offering bulk approval. #}
+    {% if slots %}
+    <div id="profile-preview" class="framing-preview-anchor">
+        {% include "crush_lu/partials/_how_profile_looks_card.html" with coach_view=True preview_slots=slots %}
+    </div>
+    {% endif %}
+    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:justify-end items-stretch gap-1 sm:gap-3">
+        {% if pending_slot_count > 0 %}
+        <form method="post" action="{% url 'crush_lu:coach_member_photo_approve' member.id %}" class="m-0">
+            {% csrf_token %}
+            {% if from_verify %}<input type="hidden" name="from" value="verify">{% endif %}
+            <input type="hidden" name="mode" value="all">
+            <button type="submit" class="btn-crush-solid btn-sm max-sm:w-full" data-approve-all-photos>
+                ✓ {% trans "Approve all pending photos" %} ({{ pending_slot_count }})
+            </button>
+        </form>
+        {% endif %}
+        {% if from_verify or is_unverified %}
+        <a href="{{ verify_workspace_url }}" class="inline-flex items-center justify-center min-h-11 gap-1.5 text-sm font-semibold text-crush-purple-dark dark:text-crush-purple-light no-underline" data-back-to-workspace>
+            {% include "shared/icons/arrow-left.html" with class="w-4 h-4" %}
+            {% trans "Back to Verification Workspace" %}
+        </a>
+        {% else %}
+        <a href="{% url 'crush_lu:coach_member_overview' member.id %}" class="btn-crush-outline btn-sm no-underline">
+            {% trans "Member Overview" %}
+        </a>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

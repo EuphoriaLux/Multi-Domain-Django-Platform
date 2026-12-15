@@ -11,6 +11,7 @@ from PIL import Image
 from playwright.sync_api import expect
 
 from crush_lu.models import CrushProfile, ProfilePhotoReviewLog
+from crush_lu.services.photo_review import QUEUE_PAGE_SIZE
 from crush_lu.tests.test_coach_photo_review import _make_candidate, _make_coach
 
 pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
@@ -35,7 +36,8 @@ def test_mobile_deck_controls_and_undo(
         "crush_lu.notification_service.NotificationService._send_email",
         lambda *args: False,
     )
-    coach, profile = _make_coach(), _make_candidate()
+    # First upload, not a replacement of an already-published main photo.
+    coach, profile = _make_coach(), _make_candidate(has_photo=False)
     from crush_lu.models.crush_connect import Interest
 
     interest = Interest.objects.create(
@@ -52,6 +54,13 @@ def test_mobile_deck_controls_and_undo(
         key = storage.save(f"{field}.png", ContentFile(image.getvalue()))
         setattr(profile, field, key)
     profile.save(update_fields=["photo_1", "photo_2"])
+    # This case reviews one pending photo, with the other as context only.
+    profile.photo_review_states.create(
+        photo_field="photo_2",
+        photo_key=profile.photo_2.name,
+        status="approved",
+        reviewed_by=coach,
+    )
     client = Client()
     client.force_login(coach.user)
     page.context.add_cookies(
@@ -97,7 +106,10 @@ def test_mobile_deck_controls_and_undo(
     expect(deck.locator(r'[\@click="approveCurrentCard"]')).to_be_disabled()
     page.keyboard.press("k")
     expect(deck.locator('[role="dialog"]')).to_be_hidden()
-    deck.locator(r'[\@click="showPrimaryPhoto"]').click()
+    deck.locator(r'[\@click="showReviewPhoto"]').click()
+    expect(photo).to_have_attribute(
+        "src", f"/{language}/media/profile/{profile.user_id}/photo_1/"
+    )
     expect(deck).to_be_focused()
     page.keyboard.press("k")
     dialog = page.get_by_role(
@@ -151,16 +163,16 @@ def test_mobile_deck_controls_and_undo(
     if language == "en":
         # Skip the entire first batch without deciding; the next profiles must
         # be reachable, and exhausted skips can be revisited explicitly.
-        for i in range(31):
+        for i in range(QUEUE_PAGE_SIZE + 1):
             _make_candidate(username=f"pagination_{i}", photo_key=profile.photo_1.name)
         page.goto(f"{url}/{language}/coach/photo-review/")
         initial_cards = page.evaluate(
             "JSON.parse(document.getElementById('photo-review-cards').textContent)"
         )
-        assert len(initial_cards) == 30
+        assert len(initial_cards) == QUEUE_PAGE_SIZE
         logs_before = ProfilePhotoReviewLog.objects.count()
         skip = deck.locator(r'[\@click="skipCard"]')
-        for _ in range(30):
+        for _ in range(QUEUE_PAGE_SIZE):
             expect(skip).to_be_enabled()
             skip.click()
         expect(deck.locator("article")).to_be_visible()

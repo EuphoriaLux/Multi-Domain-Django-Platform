@@ -65,6 +65,10 @@ def test_member_phone_footer_sits_above_tab_bar(browser, live_server):
         ".getBoundingClientRect().bottom"
     )
     assert last_line <= nav_top, (last_line, nav_top)
+    # The footer itself clears the tabs. Don't reserve a second bar above it.
+    assert page.locator("main.mobile-main").evaluate(
+        "main => parseFloat(getComputedStyle(main).paddingBottom) <= 24"
+    )
     # The full four-column footer stays desktop-only for members.
     assert not page.locator("footer .grid").first.is_visible()
 
