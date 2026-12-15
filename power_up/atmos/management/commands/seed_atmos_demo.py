@@ -22,6 +22,7 @@ from power_up.atmos.models import (
     MenuItem,
     Order,
     OrderItem,
+    Settlement,
     Table,
     Tab,
     Venue,
@@ -29,7 +30,17 @@ from power_up.atmos.models import (
 
 # Every Atmos model the seeded account should be able to administer —
 # nothing outside this app. Used to scope permissions below.
-_ATMOS_MODELS = [Venue, Table, MenuCategory, MenuItem, Tab, Guest, Order, OrderItem]
+_ATMOS_MODELS = [
+    Venue,
+    Table,
+    MenuCategory,
+    MenuItem,
+    Tab,
+    Guest,
+    Order,
+    OrderItem,
+    Settlement,
+]
 
 # Set on the account this command creates, and checked against any existing
 # "atmos_staff" account before granting it anything — see the ownership
@@ -112,8 +123,12 @@ class Command(BaseCommand):
             if table_created:
                 self.stdout.write(f"  + table {label} (qr_token={table.qr_token})")
 
-        for cat_name, items in MENU.items():
-            category, _ = MenuCategory.objects.get_or_create(venue=venue, name=cat_name)
+        for position, (cat_name, items) in enumerate(MENU.items()):
+            # sort_order follows the card's own order (cocktails first), set
+            # only on creation so staff edits in admin survive a re-seed.
+            category, _ = MenuCategory.objects.get_or_create(
+                venue=venue, name=cat_name, defaults={"sort_order": position}
+            )
             for name, price, description, contains_alcohol in items:
                 MenuItem.objects.get_or_create(
                     category=category,
@@ -237,6 +252,9 @@ class Command(BaseCommand):
         for table in venue.tables.all():
             self.stdout.write(
                 f"  Table {table.label}: http://power-up.localhost:8000/atmos/t/{table.qr_token}/"
+            )
+            self.stdout.write(
+                f"    tablet: http://power-up.localhost:8000/atmos/tablet/{table.tablet_token}/"
             )
         self.stdout.write(
             f"  Staff KDS: http://power-up.localhost:8000/atmos/staff/{venue.slug}/kds/"

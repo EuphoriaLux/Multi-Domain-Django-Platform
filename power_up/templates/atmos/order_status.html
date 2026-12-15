@@ -82,6 +82,12 @@ round — it is only a record of what was asked for.{% endcomment %}
 </p>
 {% endif %}
 
+{% if tablet and guest.venue.bar_story_enabled %}
+<div style="margin-top: 1.4rem;">
+  <a class="btn" href="{% url 'atmos:bar_story' %}">Read tonight's Bar Story</a>
+</div>
+{% endif %}
+
 <div style="margin-top: 1.9rem;">
   <a class="btn btn-quiet" href="{% url 'atmos:guest_menu' %}">Order another round</a>
 </div>
