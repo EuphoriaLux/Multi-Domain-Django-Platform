@@ -67,14 +67,20 @@ def _meta_event(entry):
         if item.get("item_category") not in ("event", "premium"):
             # Donations and the founders' campaign are support, not a sale.
             name = "Donate"
-        meta = {"value": params.get("value", 0), "currency": params.get("currency", "EUR")}
+        meta = {
+            "value": params.get("value", 0),
+            "currency": params.get("currency", "EUR"),
+        }
         if item.get("item_id"):
             meta.update(content_ids=[item["item_id"]], content_type="product")
         reference = params.get("transaction_id") or entry.get("eid", "")
         event_id = f"{name.lower()}:{reference}"
     else:
         if params.get("event_id"):
-            meta = {"content_ids": [f"event-{params['event_id']}"], "content_type": "product"}
+            meta = {
+                "content_ids": [f"event-{params['event_id']}"],
+                "content_type": "product",
+            }
         if name == "CompleteRegistration":
             meta = {"status": True}
         event_id = f"{entry['name']}:{entry.get('eid', '')}"

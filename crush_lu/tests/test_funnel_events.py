@@ -596,7 +596,10 @@ class MetaPixelFunnelTests(TestCase):
         self._queue_event("sign_up", method="email")
         html = self._render()
         self.assertIn("gtag('event',\"sign_up\"", html)
-        self.assertIn('["track", "CompleteRegistration", {"status": true}, {"eventID": "sign_up:', html)
+        self.assertIn(
+            '["track", "CompleteRegistration", {"status": true}, {"eventID": "sign_up:',
+            html,
+        )
 
     def test_registration_is_schedule_with_event_content_id(self):
         self._queue_event("event_registration", event_id=42, event_type="mixer")
