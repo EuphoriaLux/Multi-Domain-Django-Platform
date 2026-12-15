@@ -1202,10 +1202,16 @@ class CallQueueTests(CoachUnverifiedBase):
         self.client.force_login(self.coach_user)
 
     def _callable(self, email, status, **extra):
+        # One number per member of the test, counted up. It used to be
+        # `hash(email) % 1000`: Python salts `hash()` per process, so now and
+        # then two members of one test got the same number and the insert
+        # failed on the column's unique constraint (PYTHONHASHSEED=69 did it
+        # for "wait@" and "no@").
+        self._phones_given = getattr(self, "_phones_given", 0) + 1
         return self._profile(
             email,
             status=status,
-            phone_number="+352621000" + str(abs(hash(email)) % 1000).zfill(3),
+            phone_number=f"+352621000{self._phones_given:03d}",
             phone_verified=True,
             **extra,
         )

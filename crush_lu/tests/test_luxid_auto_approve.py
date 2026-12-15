@@ -752,7 +752,8 @@ class TestDashboardLuxidLazyFixup(_SiteMixin, TestCase):
 
 @override_settings(**CRUSH_LU_URL_SETTINGS)
 class TestLuxidProfileDataOverwrite(TestCase):
-    """update_crush_profile_from_luxid overwrites DOB/gender for luxid provider."""
+    """update_crush_profile_from_luxid overwrites DOB/gender for luxid provider,
+    until the profile is approved."""
 
     def setUp(self):
         crush_signals._thread_local.is_crush_luxid_login = False
@@ -998,6 +999,136 @@ class TestLuxidProfileDataOverwrite(TestCase):
         profile.refresh_from_db()
         self.assertFalse(profile.phone_verified)
         self.assertEqual(profile.phone_number, "")
+
+    # --- once the profile is approved --------------------------------------
+    #
+    # Gender and date of birth are locked for the member from approval on
+    # (CrushProfileForm, the wizard's step 1 endpoint). LuxID's values are the
+    # member's own entries in their LuxID account, so a sign-in must not be
+    # the way around that lock.
+
+    def _approve(self, profile):
+        CrushProfile.objects.filter(pk=profile.pk).update(
+            is_approved=True,
+            approved_at=timezone.now(),
+            verification_status="verified",
+            verification_method="luxid",
+        )
+        profile.refresh_from_db()
+
+    def test_luxid_does_not_change_the_birth_date_of_an_approved_profile(self):
+        user, profile, _ = _make_user_with_pending_profile(dob=date(1981, 6, 2))
+        self._approve(profile)
+
+        with self.assertLogs("crush_lu.signals", level="WARNING") as logs:
+            self._run_pre_social_login(
+                user, claims={"birthdate": "1993-03-15"}, provider="luxid"
+            )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1981, 6, 2))
+        kept = [line for line in logs.output if "Date of birth differs" in line]
+        self.assertEqual(len(kept), 1)
+        self.assertIn(f"pk={profile.pk}", kept[0])
+        # The line names the profile, never a date.
+        self.assertNotIn("1993", kept[0])
+        self.assertNotIn("1981", kept[0])
+
+    def test_a_wrong_luxid_date_does_not_make_an_approved_member_a_newborn(self):
+        """What production holds: a LuxID birth date that says 0 years old."""
+        user, profile, _ = _make_user_with_pending_profile(dob=date(1981, 6, 2))
+        self._approve(profile)
+        this_year = timezone.now().date().replace(month=1, day=1)
+
+        self._run_pre_social_login(
+            user, claims={"birthdate": this_year.isoformat()}, provider="luxid"
+        )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1981, 6, 2))
+        self.assertEqual(profile.verification_status, "verified")
+
+    def test_luxid_does_not_change_the_gender_of_an_approved_profile(self):
+        user, profile, _ = _make_user_with_pending_profile(gender="M")
+        self._approve(profile)
+
+        with self.assertLogs("crush_lu.signals", level="WARNING") as logs:
+            self._run_pre_social_login(
+                user, claims={"gender": "female"}, provider="luxid"
+            )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.gender, "M")
+        self.assertEqual(
+            len([line for line in logs.output if "Gender differs" in line]), 1
+        )
+
+    def test_luxid_still_fills_what_an_approved_profile_never_had(self):
+        """A door-verified guest can be approved without either value."""
+        user, profile, _ = _make_user_with_pending_profile()
+        CrushProfile.objects.filter(pk=profile.pk).update(date_of_birth=None, gender="")
+        self._approve(profile)
+
+        self._run_pre_social_login(
+            user,
+            claims={"birthdate": "1993-03-15", "gender": "female"},
+            provider="luxid",
+        )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1993, 3, 15))
+        self.assertEqual(profile.gender, "F")
+
+    def test_values_that_match_an_approved_profile_say_nothing(self):
+        user, profile, _ = _make_user_with_pending_profile(
+            gender="F", dob=date(1993, 3, 15)
+        )
+        self._approve(profile)
+
+        with self.assertNoLogs("crush_lu.signals", level="WARNING"):
+            self._run_pre_social_login(
+                user,
+                claims={"birthdate": "1993-03-15", "gender": "female"},
+                provider="luxid",
+            )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1993, 3, 15))
+        self.assertEqual(profile.gender, "F")
+
+    def test_the_other_luxid_values_still_reach_an_approved_profile(self):
+        """Only gender and date of birth are locked: the phone number LuxID
+        proved still replaces the stored one in the same sign-in."""
+        user, profile, _ = _make_user_with_pending_profile(dob=date(1981, 6, 2))
+        profile.phone_number = "+352621000000"
+        profile.save(update_fields=["phone_number"])
+        self._approve(profile)
+
+        self._run_pre_social_login(
+            user,
+            claims={"birthdate": "1993-03-15", "phone_number": "+352621999999"},
+            provider="luxid",
+        )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1981, 6, 2))
+        self.assertEqual(profile.phone_number, "+352621999999")
+        self.assertTrue(profile.phone_verified)
+
+    def test_a_profile_that_lost_its_approval_follows_luxid_again(self):
+        """The lock is the member forms' lock: it holds while the profile is
+        approved, so a rejected member's date is LuxID's again."""
+        user, profile, _ = _make_user_with_pending_profile(dob=date(1981, 6, 2))
+        CrushProfile.objects.filter(pk=profile.pk).update(
+            is_approved=False, verification_status="rejected"
+        )
+
+        self._run_pre_social_login(
+            user, claims={"birthdate": "1993-03-15"}, provider="luxid"
+        )
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.date_of_birth, date(1993, 3, 15))
 
 
 @override_settings(**CRUSH_LU_URL_SETTINGS)
