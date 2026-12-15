@@ -558,3 +558,105 @@ class FunnelEventsTests(TestCase):
             Context({"request": request, "GOOGLE_ANALYTICS_GTAG_PROPERTY_ID": "G-T"})
         )
         self.assertEqual(html, "")
+
+
+class MetaPixelFunnelTests(TestCase):
+    """The same outbox feeds the Meta Pixel: real conversions, no render-time
+    Purchase, consent-gated through fb_track_js like every fb_event."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username="meta@example.com", email="meta@example.com", password="x"
+        )
+
+    def _render(self, ga4="G-T", pixel="123", consent=True):
+        request = RequestFactory().get("/en/events/", HTTP_HOST="crush.lu")
+        request.user = self.user
+        context = {"request": request}
+        if ga4:
+            context["GOOGLE_ANALYTICS_GTAG_PROPERTY_ID"] = ga4
+        if pixel:
+            context["FACEBOOK_PIXEL_ID"] = pixel
+        from unittest.mock import patch
+
+        with patch(
+            "azureproject.templatetags.analytics.get_cookie_consent",
+            return_value=consent,
+        ):
+            return Template("{% load funnel_tags %}{% funnel_events %}").render(
+                Context(context)
+            )
+
+    def _queue_event(self, name, **params):
+        with self.captureOnCommitCallbacks(execute=True):
+            funnel_events.record(self.user.pk, name, **params)
+
+    def test_sign_up_is_complete_registration(self):
+        self._queue_event("sign_up", method="email")
+        html = self._render()
+        self.assertIn("gtag('event',\"sign_up\"", html)
+        self.assertIn('["track", "CompleteRegistration", {"status": true}, {"eventID": "sign_up:', html)
+
+    def test_registration_is_schedule_with_event_content_id(self):
+        self._queue_event("event_registration", event_id=42, event_type="mixer")
+        html = self._render()
+        self.assertIn('"Schedule", {"content_ids": ["event-42"]', html)
+        self.assertNotIn("Purchase", html)
+
+    def test_paid_event_payment_is_purchase_keyed_by_reference(self):
+        self._queue_event(
+            "purchase",
+            transaction_id="CRUSH-EVT-9",
+            value=25.0,
+            currency="EUR",
+            items=[{"item_id": "event-9", "item_category": "event"}],
+        )
+        html = self._render()
+        self.assertIn(
+            '["track", "Purchase", {"value": 25.0, "currency": "EUR", '
+            '"content_ids": ["event-9"], "content_type": "product"}, '
+            '{"eventID": "purchase:CRUSH-EVT-9"}]',
+            html,
+        )
+
+    def test_donation_is_donate_not_purchase(self):
+        self._queue_event(
+            "purchase",
+            transaction_id="CRUSH-DON-1",
+            value=10.0,
+            currency="EUR",
+            items=[{"item_id": "donation", "item_category": "other"}],
+        )
+        html = self._render()
+        self.assertIn('"Donate"', html)
+        self.assertNotIn('"Purchase"', html)
+
+    def test_login_and_refund_stay_ga4_only(self):
+        self._queue_event("login")
+        self._queue_event("refund", transaction_id="R", value=5.0, items=[])
+        html = self._render()
+        self.assertIn("gtag('event',\"login\"", html)
+        self.assertNotIn("fbq", html)
+
+    def test_pixel_without_ga4_still_delivers_meta(self):
+        self._queue_event("sign_up", method="google")
+        html = self._render(ga4=None)
+        self.assertNotIn("gtag(", html)
+        self.assertIn("CompleteRegistration", html)
+
+    def test_no_marketing_consent_never_buffers(self):
+        # Without consent on the request the call is not queued for the Pixel
+        # loader: it only fires if fbq is already loaded and not refused, which
+        # cannot happen before the banner accepts marketing.
+        self._queue_event("sign_up", method="email")
+        html = self._render(consent=False)
+        self.assertIn("} else if (false && ", html)
+
+    def test_registration_partial_no_longer_fires_render_time_purchase(self):
+        from django.template.loader import get_template
+
+        source = get_template(
+            "crush_lu/_event_registration_success.html"
+        ).template.source
+        self.assertNotIn("fb_event", source)
