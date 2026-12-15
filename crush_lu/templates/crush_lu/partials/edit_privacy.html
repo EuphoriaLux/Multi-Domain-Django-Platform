@@ -24,43 +24,22 @@
             <p x-show="showIdleMessage" class="text-gray-400 dark:text-gray-500 text-sm">{% trans "Changes are saved automatically." %}</p>
         </div>
 
-        <div class="section-card mb-4">
-            <h5 class="section-title">
+        <div class="section-card mobile-flat mb-4">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/shield-check.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "Privacy Settings" %}
             </h5>
             <p class="text-gray-500 dark:text-gray-400 text-sm mb-4">{% trans "Control what other users can see about you." %}</p>
 
-            <div class="privacy-toggle-wrapper">
-                <input type="checkbox"
-                       name="{{ form.show_full_name.html_name }}"
-                       id="{{ form.show_full_name.id_for_label }}"
-                       class="privacy-checkbox-hidden"
-                       {% if form.show_full_name.value %}checked{% endif %}>
-                <label for="{{ form.show_full_name.id_for_label }}" class="privacy-toggle-track" aria-hidden="true"></label>
-                <label for="{{ form.show_full_name.id_for_label }}" class="privacy-toggle-label">
-                    <span class="privacy-toggle-label-text">{% trans "Show my full name" %}</span>
-                    <span class="privacy-toggle-label-hint">{% trans "Otherwise only your first name is shown" %}</span>
-                </label>
-            </div>
-
-            <div class="privacy-toggle-wrapper">
-                <input type="checkbox"
-                       name="{{ form.show_exact_age.html_name }}"
-                       id="{{ form.show_exact_age.id_for_label }}"
-                       class="privacy-checkbox-hidden"
-                       {% if form.show_exact_age.value %}checked{% endif %}>
-                <label for="{{ form.show_exact_age.id_for_label }}" class="privacy-toggle-track" aria-hidden="true"></label>
-                <label for="{{ form.show_exact_age.id_for_label }}" class="privacy-toggle-label">
-                    <span class="privacy-toggle-label-text">{% trans "Show my exact age" %}</span>
-                    <span class="privacy-toggle-label-hint">{% trans "Otherwise show age range (e.g., 25-29)" %}</span>
-                </label>
+            <div class="privacy-controls divide-y divide-gray-300 dark:divide-gray-700">
+                {% include "crush_lu/components/toggle.html" with id=form.show_full_name.id_for_label name=form.show_full_name.html_name checked=form.show_full_name.value label=_("Show my full name") help=_("Otherwise only your first name is shown") only %}
+                {% include "crush_lu/components/toggle.html" with id=form.show_exact_age.id_for_label name=form.show_exact_age.html_name checked=form.show_exact_age.value label=_("Show my exact age") help=_("Otherwise show age range (e.g., 25-29)") only %}
             </div>
 
         </div>
 
         <!-- Action Buttons -->
-        <div class="action-buttons-container action-buttons-sticky">
+        <div class="action-buttons-container">
             <a href="{% url 'crush_lu:edit_profile' %}" class="btn-cancel">
                 {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
                 {% trans "Back" %}

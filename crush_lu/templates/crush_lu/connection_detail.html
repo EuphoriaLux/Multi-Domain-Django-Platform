@@ -337,7 +337,7 @@
 
             {# ===== SECTION E: Consent Form ===== #}
             {% if user_needs_consent %}
-                <div class="card-bordered border-l-4 border-l-yellow-500 p-6">
+                <div class="card-bordered border-l-4 border-l-yellow-500 p-6 mobile-flat max-sm:overflow-visible">
                     <h3 class="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
                         {% include "shared/icons/shield-check.html" with class="w-5 h-5 text-yellow-500" %}
                         {% trans "Consent Required" %}
@@ -351,10 +351,10 @@
                         <ul class="list-disc list-inside text-sm space-y-1">
                             <li>{% trans "Profile details and photos" %}</li>
                         </ul>
-                        <p class="text-xs mt-2 mb-0">
+                        <p class="text-sm sm:text-xs mt-2 mb-0">
                             {% trans "Your email address and phone number are only shared if you tick them below." %}
                         </p>
-                        <p class="text-xs mt-2 mb-0">
+                        <p class="text-sm sm:text-xs mt-2 mb-0">
                             {% trans "Nothing is shared until you both consent." %}
                         </p>
                     </div>
@@ -363,23 +363,23 @@
                         {% csrf_token %}
 
                         <div class="flex items-center gap-2 mb-3">
-                            <input class="w-4 h-4 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="consent_checkbox" required>
-                            <label class="text-sm text-gray-700 dark:text-gray-200" for="consent_checkbox">
+                            <input class="w-4 h-4 max-sm:shrink-0 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="consent_checkbox" required>
+                            <label class="max-sm:flex max-sm:items-center max-sm:min-h-11 text-sm text-gray-700 dark:text-gray-200" for="consent_checkbox">
                                 {% blocktrans with name=other_profile.display_name %}I consent to share my profile details and photos with {{ name }}{% endblocktrans %}
                             </label>
                         </div>
 
                         <div class="flex items-center gap-2 mb-3">
-                            <input class="w-4 h-4 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="share_email_checkbox" name="share_email">
-                            <label class="text-sm text-gray-700 dark:text-gray-200" for="share_email_checkbox">
+                            <input class="w-4 h-4 max-sm:shrink-0 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="share_email_checkbox" name="share_email">
+                            <label class="max-sm:flex max-sm:items-center max-sm:min-h-11 text-sm text-gray-700 dark:text-gray-200" for="share_email_checkbox">
                                 {% blocktrans with name=other_profile.display_name %}Also share my email address with {{ name }}{% endblocktrans %}
                             </label>
                         </div>
 
                         {% if request.user.crushprofile.phone_number %}
                             <div class="flex items-center gap-2 mb-4">
-                                <input class="w-4 h-4 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="share_phone_checkbox" name="share_phone">
-                                <label class="text-sm text-gray-700 dark:text-gray-200" for="share_phone_checkbox">
+                                <input class="w-4 h-4 max-sm:shrink-0 text-purple-600 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500" type="checkbox" id="share_phone_checkbox" name="share_phone">
+                                <label class="max-sm:flex max-sm:items-center max-sm:min-h-11 text-sm text-gray-700 dark:text-gray-200" for="share_phone_checkbox">
                                     {% blocktrans with name=other_profile.display_name %}Also share my phone number with {{ name }}{% endblocktrans %}
                                 </label>
                             </div>

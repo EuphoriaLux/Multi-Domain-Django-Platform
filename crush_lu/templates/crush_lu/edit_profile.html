@@ -108,10 +108,10 @@
         </div>
 
         {# Section cards — iOS Settings style #}
-        <div class="space-y-3">
+        <div class="sm:space-y-3">
             {# Photos #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=photos"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">
                         {% include "shared/icons/photo.html" with class="w-5 h-5" %}
@@ -132,7 +132,7 @@
 
             {# Your Event Identity — merges About You / Your Personality / Event Preferences #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=event_identity"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
                         {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
@@ -149,7 +149,7 @@
 
             {# Contact & Location #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=contact"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
                         {% include "shared/icons/map-pin.html" with class="w-5 h-5" %}
@@ -166,7 +166,7 @@
 
             {# Privacy Settings #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=privacy"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
                         {% include "shared/icons/shield-check.html" with class="w-5 h-5" %}
@@ -186,7 +186,7 @@
             {% if user|crush_connect_visible %}
             {% if connect_onboarded %}
             <a href="{% url 'crush_lu:crush_connect_profile_edit' %}"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 0 1-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 0 0 6.16-12.12A14.98 14.98 0 0 0 9.631 8.41m5.96 5.96a14.926 14.926 0 0 1-5.841 2.58m-.119-8.54a6 6 0 0 0-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 0 0-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 0 1-2.448-2.448 14.9 14.9 0 0 1 .06-.312m-2.24 2.39a4.493 4.493 0 0 0-1.757 4.306 4.493 4.493 0 0 0 4.306-1.758M16.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>
@@ -202,7 +202,7 @@
             </a>
             {% else %}
             <a href="{% url 'crush_lu:crush_connect_teaser' %}"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 0 1-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 0 0 6.16-12.12A14.98 14.98 0 0 0 9.631 8.41m5.96 5.96a14.926 14.926 0 0 1-5.841 2.58m-.119-8.54a6 6 0 0 0-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 0 0-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 0 1-2.448-2.448 14.9 14.9 0 0 1 .06-.312m-2.24 2.39a4.493 4.493 0 0 0-1.757 4.306 4.493 4.493 0 0 0 4.306-1.758M16.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>

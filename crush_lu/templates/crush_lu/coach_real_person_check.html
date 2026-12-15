@@ -120,7 +120,7 @@ Spec: ai-memory-hub/specs/2026-10-24-crush-connect-real-person-check.md
 
             {% if video_call %}
             {# ===== In-app video call (a crush.lu page, not the coach's phone apps) ===== #}
-            <section id="rpc-call" class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4 scroll-mt-24" aria-labelledby="rpc-call-heading">
+            <section id="rpc-call" class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4 scroll-mt-24" aria-labelledby="rpc-call-heading">
                 <div class="flex items-center gap-3 mb-2">
                     <span aria-hidden="true" class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-crush-purple-dark text-xs font-bold text-white [counter-increment:rpc-step] before:content-[counter(rpc-step)]"></span>
                     <h3 id="rpc-call-heading" class="card-title mb-0">{% trans "Video call in Crush.lu" %}</h3>
@@ -132,7 +132,7 @@ Spec: ai-memory-hub/specs/2026-10-24-crush-connect-real-person-check.md
             </section>
             {% elif is_admission and is_live and not links_blocked %}
             {# The call is offered from 15 minutes before a saved appointment (services.real_person_check._call_role). #}
-            <section id="rpc-call" class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4 scroll-mt-24" aria-labelledby="rpc-call-heading">
+            <section id="rpc-call" class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4 scroll-mt-24" aria-labelledby="rpc-call-heading">
                 <div class="flex items-center gap-3 mb-2">
                     <span aria-hidden="true" class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-crush-purple-dark text-xs font-bold text-white [counter-increment:rpc-step] before:content-[counter(rpc-step)]"></span>
                     <h3 id="rpc-call-heading" class="card-title mb-0">{% trans "Video call" %}</h3>
@@ -144,7 +144,7 @@ Spec: ai-memory-hub/specs/2026-10-24-crush-connect-real-person-check.md
 
         <div class="lg:col-span-7 lg:col-start-6 lg:row-start-2">
             {% if video_call %}
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4">
+            <div class="mobile-flat bg-white dark:bg-gray-800 rounded-2xl shadow-crush-sm p-5 mb-4">
                 {% include "crush_lu/partials/_video_review_questions.html" %}
             </div>
             {% endif %}

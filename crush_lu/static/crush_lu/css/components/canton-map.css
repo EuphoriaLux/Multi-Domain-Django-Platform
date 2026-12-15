@@ -272,7 +272,7 @@
     background: transparent;
     border: 1.5px dashed #c9a9dc;
     border-radius: 12px;
-    color: #9b59b6;
+    color: var(--color-purple-700);
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;

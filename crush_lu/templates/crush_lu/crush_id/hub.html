@@ -6,7 +6,7 @@
 {% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 py-6 space-y-6" data-crush-id-level="{{ level }}">
+<div class="max-w-3xl mx-auto sm:px-4 sm:py-6 space-y-6" data-crush-id-level="{{ level }}">
 
     <div>
         <h1 class="text-2xl font-bold dark:text-white">{% trans "Crush ID" %}</h1>
@@ -21,7 +21,7 @@
     </a>
     {% endif %}
 
-    <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-slate-800" aria-labelledby="crush-id-status">
+    <section class="mobile-flat space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-slate-800" aria-labelledby="crush-id-status">
         <div class="flex items-center gap-3">
             <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white {% if level >= 2 %}bg-green-600{% else %}bg-amber-500{% endif %}">
                 {% if level >= 2 %}{% include "shared/icons/check.html" with class="w-6 h-6" %}
@@ -122,8 +122,8 @@
     {% endif %}
 
     {# Personal data sections, all under /id/ since step 4. #}
-    <section class="space-y-3" aria-label="{% trans 'Your data' %}">
-        <a href="{% url 'crush_lu:edit_profile' %}" class="section-edit-card card-tappable">
+    <section class="sm:space-y-3" aria-label="{% trans 'Your data' %}">
+        <a href="{% url 'crush_lu:edit_profile' %}" class="mobile-row section-edit-card card-tappable">
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">{% include "shared/icons/user-circle.html" with class="w-5 h-5" %}</div>
                 <div>
@@ -135,7 +135,7 @@
         </a>
 
         {% if connect_onboarded %}
-        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}" class="section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}" class="mobile-row section-edit-card card-tappable">
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400">{% include "shared/icons/sparkles.html" with class="w-5 h-5" %}</div>
                 <div>
@@ -148,7 +148,7 @@
         {% endif %}
 
         {% if crush_profile.is_approved %}
-        <a href="{% url 'crush_lu:crush_id_privacy' %}" class="section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_privacy' %}" class="mobile-row section-edit-card card-tappable">
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">{% include "shared/icons/eye.html" with class="w-5 h-5" %}</div>
                 <div>
@@ -160,7 +160,7 @@
         </a>
         {% endif %}
 
-        <a href="{% url 'crush_lu:crush_id_data' %}" class="section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_data' %}" class="mobile-row section-edit-card card-tappable">
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">{% include "shared/icons/shield-check.html" with class="w-5 h-5" %}</div>
                 <div>
@@ -171,7 +171,7 @@
             {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-gray-400 flex-shrink-0" %}
         </a>
 
-        <a href="{% url 'crush_lu:crush_id_account' %}" class="section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_account' %}" class="mobile-row section-edit-card card-tappable">
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">{% include "shared/icons/cog.html" with class="w-5 h-5" %}</div>
                 <div>

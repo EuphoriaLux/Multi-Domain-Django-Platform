@@ -23,7 +23,7 @@
         {% csrf_token %}
 
         {# ---------- Working mode ---------- #}
-        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+        <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-1">
                 {{ form.working_mode.label }}
             </h3>
@@ -60,7 +60,7 @@
         </section>
 
         {# ---------- Availability windows (HTMX-managed) ---------- #}
-        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+        <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Your weekly hours" %}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                 {% trans "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg." %}
@@ -119,7 +119,7 @@
 
         {# ---------- Coaching sessions this coach gives (/coaching/) ---------- #}
         {% if coaching_offers %}
-        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5" data-coach-coaching-offers>
+        <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5" data-coach-coaching-offers>
             <input type="hidden" name="coaching_offers_shown" value="1">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "Coaching sessions you give" %}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{% trans "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one." %}</p>
@@ -147,7 +147,7 @@
         {% endif %}
 
         {# ---------- Away & capacity ---------- #}
-        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5 space-y-5">
+        <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5 space-y-5">
 
             <div>
                 <label class="flex items-center gap-3 cursor-pointer">

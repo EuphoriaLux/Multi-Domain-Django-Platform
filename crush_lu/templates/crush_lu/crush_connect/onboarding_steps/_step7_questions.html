@@ -4,12 +4,12 @@ Step 7 - Your 3 questions. Pick exactly 3 of this week's questions and answer
 each about yourself (your hidden "truth"). Other members guess these from your
 photo; reading you well (>=2 of 3) is how they match with you.
 {% endcomment %}
-<div class="connect-card space-y-7"
+<div class="connect-card mobile-flat space-y-5 sm:space-y-7"
      x-data="connectGatePicker">
 
     <div class="text-center">
         <h2 class="connect-card-title">{% trans "Your 3 questions" %}</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="text-sm text-muted-fg mt-1">
             {% trans "Choose three questions for your card and answer honestly. Other members can guess but cannot see your answers. Coaches can see your answers to curate introductions." %}
         </p>
     </div>
@@ -20,7 +20,7 @@ photo; reading you well (>=2 of 3) is how they match with you.
     </div>
 
 
-    <p class="rounded-2xl bg-crush-purple/5 dark:bg-slate-900/40 px-4 py-3 text-sm text-gray-700 dark:text-gray-200 mb-0">
+    <p class="mobile-flat rounded-2xl bg-crush-purple/5 dark:bg-slate-900/40 px-4 py-3 text-sm text-gray-700 dark:text-gray-200 mb-4 sm:mb-0">
         {% trans "Choose exactly 3 questions. Tap Skip to remove one. Continue when you have selected and answered all three." %}
     </p>
 
@@ -31,7 +31,7 @@ photo; reading you well (>=2 of 3) is how they match with you.
         {% endfor %}
     </div>
 
-    <p class="text-xs text-gray-400 dark:text-gray-500">
+    <p class="text-xs text-muted-fg">
         {% trans "You can change your questions anytime from your Connect profile." %}
     </p>
 
@@ -56,7 +56,7 @@ photo; reading you well (>=2 of 3) is how they match with you.
 
     {# What "clear photo" means, shown with their own photo — no blur, no reveal step. #}
     {% if profile.photo_1 %}
-    <div class="flex items-center gap-3.5 rounded-2xl bg-crush-purple/5 p-3.5">
+    <div class="mobile-flat flex items-center gap-3.5 rounded-2xl bg-crush-purple/5 p-3.5">
         {% profile_photo profile 'photo_1' css_class='w-[74px] h-[74px] rounded-xl object-cover shrink-0' %}
         <div class="flex-1 min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-wide text-crush-purple mb-1">📸 {% trans "How your photo appears" %}</p>

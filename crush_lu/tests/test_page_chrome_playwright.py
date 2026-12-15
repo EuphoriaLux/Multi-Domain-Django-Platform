@@ -253,6 +253,16 @@ def test_drill_down_top_bar_shows_back_and_title(browser, live_server, path, tit
     )
     assert box == [48, 0], box
 
+    # Long titles must yield to the navigation and notification targets.
+    page.set_viewport_size({"width": 320, "height": 740})
+    back = bar.locator(".top-bar-mobile-back").bounding_box()
+    heading = bar.locator(".top-bar-mobile-title").bounding_box()
+    bell = bar.locator(".top-bar-mobile-bell").bounding_box()
+    assert back["x"] + back["width"] < heading["x"]
+    assert heading["width"] > 0
+    assert heading["x"] + heading["width"] < bell["x"]
+    assert min(bell["width"], bell["height"]) >= 44
+
 
 def test_top_bar_back_works_from_the_keyboard(browser, live_server):
     page = _page(browser, live_server, _member())

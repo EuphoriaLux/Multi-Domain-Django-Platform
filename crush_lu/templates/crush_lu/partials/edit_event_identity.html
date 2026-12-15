@@ -48,8 +48,8 @@ event vibe, and event languages.
             <p x-show="showIdleMessage" class="text-gray-400 dark:text-gray-500 text-sm">{% trans "Changes are saved automatically." %}</p>
         </div>
 
-        <div class="section-card mb-4">
-            <h5 class="section-title">
+        <div class="section-card mobile-flat mb-6 sm:mb-4">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/sparkles.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "Your Event Identity" %}
             </h5>
@@ -57,8 +57,8 @@ event vibe, and event languages.
         </div>
 
         <!-- Sub-section: Your vibe (qualities & defects) -->
-        <div class="section-card mb-4">
-            <h5 class="section-title">
+        <div class="section-card mobile-flat mb-6 sm:mb-4">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/sparkles.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "Your vibe" %}
             </h5>
@@ -109,7 +109,7 @@ event vibe, and event languages.
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">
                         {% trans "My Defects" %}
                     </label>
-                    <span class="text-sm font-semibold text-pink-600 dark:text-pink-400" x-text="counterText"></span>
+                    <span class="text-sm font-semibold text-pink-700 dark:text-pink-400" x-text="counterText"></span>
                 </div>
                 {% for cat in defects_grouped %}
                 <div class="mb-3">
@@ -136,11 +136,11 @@ event vibe, and event languages.
         </div>
 
         <!-- Sub-section: Interests + Ask me about -->
-        <div class="section-card mb-4"
+        <div class="section-card mobile-flat mb-6 sm:mb-4"
              x-data="eventIdentity"
              data-interest-max="8"
              data-askme-max="3">
-            <h5 class="section-title">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/star.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "Your interests" %}
             </h5>
@@ -199,8 +199,8 @@ event vibe, and event languages.
         </div>
 
         <!-- Sub-section: My event vibe (single choice) -->
-        <div class="section-card mb-4">
-            <h5 class="section-title">
+        <div class="section-card mobile-flat mb-6 sm:mb-4">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/musical-note.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "My event vibe" %}
             </h5>
@@ -227,8 +227,8 @@ event vibe, and event languages.
         </div>
 
         <!-- Sub-section: Event languages -->
-        <div class="section-card mb-4">
-            <h5 class="section-title">
+        <div class="section-card mobile-flat mb-6 sm:mb-4">
+            <h5 class="section-title flex items-center gap-2">
                 {% include "shared/icons/globe-alt.html" with class="w-5 h-5 tw-inline-block tw-align-text-bottom" %}
                 {% trans "How you'll talk at events" %}
             </h5>
@@ -260,7 +260,7 @@ event vibe, and event languages.
         </div>
 
         <!-- Action Buttons -->
-        <div class="action-buttons-container action-buttons-sticky">
+        <div class="action-buttons-container">
             <a href="{% url 'crush_lu:edit_profile' %}" class="btn-cancel">
                 {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
                 {% trans "Back" %}

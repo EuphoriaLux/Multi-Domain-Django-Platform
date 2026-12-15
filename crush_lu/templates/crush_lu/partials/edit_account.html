@@ -5,10 +5,10 @@
     <div class="mb-4">
         {% include "crush_lu/components/page_header.html" with title=_("Account") subtitle=_("Manage your account, linked services, and preferences.") class="mb-4" %}
 
-        <div class="space-y-3">
+        <div class="sm:space-y-3">
             <!-- Account Settings -->
             <a href="{% url 'crush_lu:edit_profile' %}?section=account&sub=settings"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
                         {% include "shared/icons/user-circle.html" with class="w-5 h-5" %}
@@ -23,7 +23,7 @@
 
             <!-- Notification Preferences -->
             <a href="{% url 'crush_lu:edit_profile' %}?section=account&sub=notifications"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
                         {% include "shared/icons/bell.html" with class="w-5 h-5" %}
@@ -37,7 +37,7 @@
             </a>
 
             <!-- Language -->
-            <div class="section-edit-card">
+            <div class="mobile-row section-edit-card">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400">
                         {% include "shared/icons/language.html" with class="w-5 h-5" %}
@@ -54,7 +54,7 @@
             </div>
 
             <!-- Theme -->
-            <div class="section-edit-card" x-data="themeToggle" {% include "crush_lu/components/theme_toggle_labels.html" %}>
+            <div class="mobile-row section-edit-card" x-data="themeToggle" {% include "crush_lu/components/theme_toggle_labels.html" %}>
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
@@ -71,13 +71,13 @@
 
             <!-- Log Out -->
             <a href="{% url 'crush_lu:logout' %}"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
                         {% include "shared/icons/arrow-right-on-rectangle.html" with class="w-5 h-5" %}
                     </div>
                     <div>
-                        <div class="font-medium text-red-600 dark:text-red-400">{% trans "Log Out" %}</div>
+                        <div class="font-medium text-red-700 dark:text-red-400">{% trans "Log Out" %}</div>
                         <div class="text-sm text-muted-fg">{% trans "Sign out of your account on this device" %}</div>
                     </div>
                 </div>
@@ -86,13 +86,13 @@
 
             <!-- Danger Zone -->
             <a href="{% url 'crush_lu:edit_profile' %}?section=account&sub=danger"
-               class="section-edit-card card-tappable">
+               class="mobile-row section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
                     <div class="section-edit-card-icon bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
                         {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5" %}
                     </div>
                     <div>
-                        <div class="font-medium text-red-600 dark:text-red-400">{% trans "Danger Zone" %}</div>
+                        <div class="font-medium text-red-700 dark:text-red-400">{% trans "Danger Zone" %}</div>
                         <div class="text-sm text-muted-fg">{% trans "Delete profile, data management" %}</div>
                     </div>
                 </div>
@@ -102,7 +102,7 @@
     </div>
 
     <!-- Back button -->
-    <div class="action-buttons-container action-buttons-sticky">
+    <div class="action-buttons-container">
         {# Only verified, approved profiles can open the profile editor; everyone else reaches this list too (8-08). #}
         <a href="{% if profile.is_approved and profile.verification_status == 'verified' %}{% url 'crush_lu:edit_profile' %}{% else %}{% url 'crush_lu:dashboard' %}{% endif %}" class="btn-cancel">
             {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
