@@ -198,7 +198,7 @@ def _photo_cache_url(user_id: int, photo_field: str, photo_key: str) -> str:
         "crush_lu:serve_profile_photo",
         kwargs={"user_id": user_id, "photo_field": photo_field},
     )
-    digest = hashlib.sha1(photo_key.encode("utf-8")).hexdigest()[:10]
+    digest = hashlib.sha256(photo_key.encode("utf-8")).hexdigest()[:10]
     return f"{base}?v={digest}"
 
 

@@ -68,15 +68,7 @@
                     {% endfor %}
                 </div>
                 {% endif %}
-                {% if profile.bio %}
-                <p class="text-base text-gray-700 dark:text-gray-300 line-clamp-3 mb-0">
-                    {{ profile.bio }}
-                </p>
-                {% elif profile.has_event_identity %}
-                <div class="text-base text-gray-700 dark:text-gray-300">
-                    {% include "crush_lu/partials/_event_identity.html" with profile=profile %}
-                </div>
-                {% endif %}
+                {% include "crush_lu/partials/_event_identity.html" with profile=profile limit=":4" only %}
                 {% if qualities %}
                 <div class="flex flex-wrap gap-1 pt-1">
                     {% for trait in qualities|slice:":4" %}

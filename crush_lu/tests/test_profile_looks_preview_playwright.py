@@ -29,7 +29,8 @@ def test_phone_preview(
         monkeypatch.setattr(CrushProfile._meta.get_field(field), "storage", storage)
     profile = _unverified_member()
     profile.date_of_birth = date(timezone.now().year - 39, 1, 1)
-    profile.bio = "Architect & weekend trail runner looking for genuine connections in Luxembourg."
+    profile.event_vibe = "quiet_corner"
+    profile.bio = "Legacy coach-only biography"
     if surface == "dashboard":
         profile.verification_status = "verified"
         profile.is_approved = True
@@ -63,6 +64,8 @@ def test_phone_preview(
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.goto(f"{origin}/{language}/{path}").ok
     preview = page.locator("[data-how-profile-looks]")
+    expect(preview.locator(".event-identity")).to_be_visible()
+    expect(preview).not_to_contain_text(profile.bio)
     slides = preview.locator("[data-profile-slide]")
     advance = preview.locator("[data-profile-next]")
     if surface == "framing":

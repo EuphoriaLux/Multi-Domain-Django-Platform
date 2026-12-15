@@ -333,12 +333,8 @@
                     <span class="text-gray-500 dark:text-gray-400">{% trans "Email" %}:</span>
                     {{ member.email }}
                 </p>
-                {% if profile.bio %}
-                <div class="pt-1">
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{% trans "Bio" %}</p>
-                    <p class="text-xs text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 rounded-lg p-2.5 whitespace-pre-line mb-0">{{ profile.bio }}</p>
-                </div>
-                {% endif %}
+                {% include "crush_lu/partials/_event_identity.html" with profile=profile only %}
+                {% include "crush_lu/partials/_legacy_bio_interests.html" with profile=profile only %}
                 {% if qualities or defects or sought_qualities %}
                 <div class="pt-1 space-y-1.5">
                     {% if qualities %}

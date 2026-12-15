@@ -12,6 +12,7 @@ from django.utils.translation import override
 
 from crush_lu.models import ProfilePhotoFraming
 from crush_lu.tests.test_coach_photo_review import _make_candidate, _make_coach
+from crush_lu.tests.test_event_identity_surfaces import _make_interest
 from crush_lu.views_coach_photos import build_member_photo_slots
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls("azureproject.urls_crush")]
@@ -49,6 +50,28 @@ def test_connect_preview_uses_age_band_even_when_exact_age_is_enabled(coach_view
     assert f"Cleo, {profile.age}" not in text
     if coach_view:
         assert "Verified" not in text
+
+
+@pytest.mark.parametrize("coach_view", [True, False], ids=["coach", "dashboard"])
+@pytest.mark.parametrize("with_identity", [True, False], ids=["identity", "empty"])
+def test_preview_only_shows_structured_event_identity(coach_view, with_identity):
+    profile = _make_candidate(is_approved=not coach_view)
+    profile.bio = "Retained legacy bio"
+    profile.interests = "Retained legacy interests"
+    if with_identity:
+        profile.event_vibe = "quiet_corner"
+        profile.interests_new.set(
+            _make_interest(f"trail-{i}", f"Trail {i}", sort_order=i) for i in range(5)
+        )
+
+    html = _preview(profile, coach_view=coach_view)
+
+    assert profile.bio not in html and profile.interests not in html
+    if with_identity:
+        assert "Quiet corner conversations" in html
+        assert re.findall(r"Trail \d", html) == [f"Trail {i}" for i in range(4)]
+    else:
+        assert "event-identity" not in html
 
 
 @pytest.mark.parametrize("slots", [(), (1,), (1, 3), (1, 2, 3)])
