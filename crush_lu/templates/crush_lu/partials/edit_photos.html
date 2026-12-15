@@ -14,11 +14,13 @@
         {% endif %}
 
         <div class="section-card mobile-flat mb-4">
-            <div class="photo-section-header">
-                <h5 class="section-title mb-0 flex items-center gap-2" style="border-bottom: none; padding-bottom: 0;">{% include "shared/icons/photo.html" with class="w-5 h-5" %} {% trans "Photos" %}</h5>
-                <span class="photo-count">{% trans "Up to 3" %}</span>
+            <div class="max-lg:flex max-lg:items-start max-lg:gap-3 max-lg:mb-3">
+                <div class="photo-section-header max-lg:order-last">
+                    <h1 class="max-lg:sr-only lg:flex items-center gap-2 text-lg font-semibold mb-0">{% include "shared/icons/photo.html" with class="w-5 h-5" %} {% trans "Photos" %}</h1>
+                    <span class="photo-count whitespace-nowrap">{% trans "Up to 3" %}</span>
+                </div>
+                <p class="text-muted-fg text-sm mb-0 lg:mb-3 max-lg:flex-1">{% trans "Your main photo will be displayed first to other users." %}</p>
             </div>
-            <p class="text-gray-500 dark:text-gray-400 text-sm mb-3">{% trans "Your main photo will be displayed first to other users." %}</p>
 
             <div class="grid grid-cols-1 md:grid-cols-3 sm:gap-4 max-sm:divide-y divide-gray-300 dark:divide-gray-700">
                 <div id="photo-card-1">
@@ -36,7 +38,7 @@
         <!-- Action Buttons -->
         <div class="action-buttons-container">
             {# Back returns to `next` only once the gate it came from is satisfied (a main photo exists); otherwise that gated view would redirect straight back here. #}
-            <a href="{% if next and profile.photo_1 %}{{ next }}{% else %}{% url 'crush_lu:edit_profile' %}{% endif %}" class="btn-cancel"{% if next %} x-data="photoEditorBack" data-next="{{ next }}" data-fallback="{% url 'crush_lu:edit_profile' %}"{% endif %}>
+            <a href="{% if next and profile.photo_1 %}{{ next }}{% else %}{% url 'crush_lu:edit_profile' %}{% endif %}" class="btn-cancel" data-mobile-back{% if next %} x-data="photoEditorBack" data-next="{{ next }}" data-fallback="{% url 'crush_lu:edit_profile' %}"{% endif %}>
                 {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
                 {% trans "Back" %}
             </a>

@@ -251,6 +251,10 @@
                     {% include "shared/icons/document-text.html" with class="w-5 h-5 text-gray-400 dark:text-gray-500" %}
                     <span>{% trans "Terms of Service" %}</span>
                 </a>
+                <a href="{% url 'crush_lu:child_safety_standards' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm">
+                    {% include "shared/icons/shield-check.html" with class="w-5 h-5 text-gray-400 dark:text-gray-500" %}
+                    <span>{% trans "Child Safety" %}</span>
+                </a>
                 <a href="{% url 'crush_lu:data_deletion' %}" @click="closeDrawer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800 transition-colors font-medium text-sm">
                     {% include "shared/icons/trash.html" with class="w-5 h-5 text-gray-400 dark:text-gray-500" %}
                     <span>{% trans "Data Deletion" %}</span>
@@ -260,6 +264,8 @@
                     <span>{% trans "What's New" %}</span>
                 </a>
             </div>
+
+            <p class="px-3 mt-4 text-xs leading-relaxed text-muted-fg">{% include "crush_lu/partials/imprint.html" %}</p>
 
             {# Logout Section (always last, after a separator) #}
             <div class="border-t border-gray-100 dark:border-gray-800 my-5"></div>

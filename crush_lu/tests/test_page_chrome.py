@@ -108,11 +108,13 @@ class DrawerPreferencesAndHelpTests(TestCase):
     def test_drawer_has_help_and_legal_links_and_logout_last(self):
         drawer = _drawer(self._get())
         self.assertIn(">Help & legal</span>", drawer)
+        self.assertIn("10 rue des Bons Malades", drawer)
         hrefs = [a.get("href") for t, a in _tags(drawer) if t == "a"]
         for path in (
             "/en/support/",
             "/en/privacy-policy/",
             "/en/terms-of-service/",
+            "/en/child-safety-standards/",
             "/en/data-deletion/",
             "/en/changelog/",
         ):

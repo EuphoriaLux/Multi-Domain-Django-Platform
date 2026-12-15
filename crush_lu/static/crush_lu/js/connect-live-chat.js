@@ -189,9 +189,24 @@
     clearTimeout(timer);
     if (!document.hidden) { poll(); acknowledge(); }
   });
-  const keyboard = () => {
+  const keyboard = event => {
     const viewport = window.visualViewport;
-    if (viewport) root.style.setProperty('--connect-keyboard', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+    if (!viewport) return;
+    const edge = viewport.offsetTop + viewport.height;
+    const inset = Math.max(0, window.innerHeight - edge);
+    root.style.setProperty('--connect-keyboard', inset + 'px');
+    // A tall date form can leave the entire thread below the keyboard.
+    // Sticky positioning stops at the thread's top. Move the page as well
+    // when the keyboard opens, without fighting manual scroll or pinch zoom.
+    if (event?.type !== 'resize' || viewport.scale !== 1 || !inset ||
+        !form?.contains(document.activeElement)) return;
+    const composer = form.getBoundingClientRect();
+    const bottomEdge = nearBottom()
+      ? thread.getBoundingClientRect().bottom + composer.height
+      : composer.bottom;
+    if (bottomEdge > edge) {
+      window.scrollBy({top: Math.ceil(bottomEdge - edge), behavior: 'instant'});
+    }
   };
   window.visualViewport?.addEventListener('resize', keyboard);
   window.visualViewport?.addEventListener('scroll', keyboard);

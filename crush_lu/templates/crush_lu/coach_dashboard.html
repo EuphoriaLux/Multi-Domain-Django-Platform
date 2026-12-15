@@ -5,14 +5,15 @@
 {% block title %}{% trans "Coach Dashboard" %} - Crush.lu{% endblock %}
 
 {% block content %}
-<div class="mb-6">
+<div class="mb-4 sm:mb-6">
     <h2 class="text-2xl font-bold dark:text-white">{% trans "Coach Dashboard" %}</h2>
-    <p class="text-lg text-gray-500 dark:text-gray-400">{% blocktrans with name=coach.user.get_full_name %}Welcome, Coach {{ name }}!{% endblocktrans %}</p>
+    <p class="text-sm sm:text-lg text-gray-500 dark:text-gray-400">{% blocktrans with name=coach.user.get_full_name %}Welcome, Coach {{ name }}!{% endblocktrans %}</p>
 </div>
 
+<div class="max-sm:flex max-sm:flex-col">
 {% if rehearsal_enabled %}
 {# Staging/local only: the coach playground and the permanent Quiz Night rehearsal. #}
-<div class="mb-6 space-y-2 rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+<div class="max-sm:order-last mb-6 space-y-2 rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
     <p>
         <a href="{% url 'crush_lu:coach_playground' %}" class="font-semibold underline">{% trans "Coach playground" %}</a>
         <span class="text-sm">&mdash; {% trans "play the member side yourself with a practice member (test server only)." %}</span>
@@ -30,41 +31,34 @@
 </div>
 {% endif %}
 
-{# ======== Row 1: Summary Stat Cards ======== #}
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 text-center">
-        <div class="p-5">
-            <h3 class="text-3xl font-bold text-crush-purple">{{ total_approved }}</h3>
-            <p class="text-gray-500 dark:text-gray-400 text-sm mb-0">{% trans "Approved Profiles" %}</p>
-        </div>
+{# The waiting count and the link use the same pending queue. #}
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-1 sm:gap-4 mb-6">
+    <a href="{% url 'crush_lu:coach_unverified_profiles' %}?status=pending"
+       class="max-sm:mb-2 flex items-center gap-3 sm:flex-col sm:gap-0 sm:justify-center sm:text-center bg-purple-50 dark:bg-purple-900/30 sm:bg-white sm:dark:bg-gray-800 rounded-xl sm:shadow-sm sm:dark:shadow-gray-900/20 p-4 sm:p-5 no-underline hover:underline">
+        <span class="text-2xl sm:text-3xl font-bold tabular-nums text-crush-purple-dark dark:text-purple-200 sm:text-amber-500 sm:dark:text-amber-500">{{ awaiting_verification_count }}</span>
+        <span class="flex-1 sm:flex-none text-sm max-sm:font-semibold text-muted-fg max-sm:text-gray-900 max-sm:dark:text-gray-100">{% trans "Awaiting Verification" %}</span>
+        {% include "shared/icons/chevron-right.html" with class="w-5 h-5 shrink-0 text-crush-purple-dark dark:text-purple-200 sm:hidden" %}
+    </a>
+    <div class="mobile-flat sm:order-first flex flex-row-reverse sm:flex-col items-center justify-between sm:justify-center sm:text-center gap-3 sm:gap-0 bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+        <span class="text-base sm:text-3xl font-bold tabular-nums text-crush-purple-dark dark:text-purple-300 sm:text-crush-purple sm:dark:text-crush-purple">{{ total_approved }}</span>
+        <span class="text-gray-500 dark:text-gray-400 text-sm">{% trans "Approved Profiles" %}</span>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 text-center">
-        <div class="p-5">
-            <h3 class="text-3xl font-bold text-amber-500">{{ awaiting_verification_count }}</h3>
-            <p class="text-gray-500 dark:text-gray-400 text-sm mb-0">
-                <a href="{% url 'crush_lu:coach_unverified_profiles' %}?status=pending" class="hover:text-crush-purple transition-colors">{% trans "Awaiting Verification" %}</a>
-            </p>
-        </div>
+    <div class="mobile-flat flex flex-row-reverse sm:flex-col items-center justify-between sm:justify-center sm:text-center gap-3 sm:gap-0 bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+        <span class="text-base sm:text-3xl font-bold tabular-nums text-green-800 dark:text-green-400">{{ your_total_reviews }}</span>
+        <span class="text-gray-500 dark:text-gray-400 text-sm">{% trans "Your Total Reviews" %}</span>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 text-center">
-        <div class="p-5">
-            <h3 class="text-3xl font-bold text-green-600 dark:text-green-400">{{ your_total_reviews }}</h3>
-            <p class="text-gray-500 dark:text-gray-400 text-sm mb-0">{% trans "Your Total Reviews" %}</p>
-        </div>
+    <div class="mobile-flat flex flex-row-reverse sm:flex-col items-center justify-between sm:justify-center sm:text-center gap-3 sm:gap-0 bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+        <span class="text-base sm:text-3xl font-bold tabular-nums text-pink-700 dark:text-pink-300 sm:text-pink-500 sm:dark:text-pink-500">{{ pending_connections_count }}</span>
+        <span class="text-gray-500 dark:text-gray-400 text-sm">{% trans "Connections Pending" %}</span>
     </div>
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 text-center">
-        <div class="p-5">
-            <h3 class="text-3xl font-bold text-pink-500">{{ pending_connections_count }}</h3>
-            <p class="text-gray-500 dark:text-gray-400 text-sm mb-0">{% trans "Connections Pending" %}</p>
-        </div>
-    </div>
+</div>
 </div>
 
 {# ======== Quick Navigation ======== #}
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 max-sm:[&_a]:px-0">
 
     {# --- Review Queue --- #}
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
+    <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
         <h6 class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2 px-1">{% trans "Review" %}</h6>
         <div class="space-y-1">
             <a href="{% url 'crush_lu:coach_action_queue' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
@@ -100,7 +94,7 @@
     </div>
 
     {# --- People --- #}
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
+    <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
         <h6 class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2 px-1">{% trans "People" %}</h6>
         <div class="space-y-1">
             <a href="{% url 'crush_lu:coach_members' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
@@ -145,7 +139,7 @@
     </div>
 
     {# --- Activities --- #}
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
+    <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-3">
         <h6 class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2 px-1">{% trans "Activities" %}</h6>
         <div class="space-y-1">
             <a href="{% url 'crush_lu:coach_event_list' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">

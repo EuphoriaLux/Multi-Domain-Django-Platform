@@ -1,0 +1,12 @@
+{# The title link and date text below supply the accessible name and date. #}
+<a href="{% url 'crush_lu:event_detail' event.id %}" class="block {% if not event.image %}max-sm:row-span-2 max-sm:self-start{% endif %}" aria-hidden="true" tabindex="-1">
+    {% if event.image %}
+    <img src="{{ event.image.url }}" alt="" class="w-full object-cover max-sm:rounded-xl {% if past %}h-32 grayscale-[30%]{% else %}h-40{% endif %}" loading="lazy" />
+    {% else %}
+    <div class="hidden sm:block w-full bg-gradient-to-br {% if past %}h-32 from-gray-400 to-gray-600{% else %}h-40 from-crush-purple to-crush-pink{% endif %}"></div>
+    <div class="sm:hidden max-sm:flex flex-col items-center justify-center min-h-14 min-w-14 px-1 rounded-xl {% if past %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300{% else %}bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200{% endif %}">
+        <span class="text-xl font-bold leading-tight">{{ event.date_time|date:"j" }}</span>
+        <span class="text-xs font-semibold uppercase">{{ event.date_time|date:"M" }}</span>
+    </div>
+    {% endif %}
+</a>

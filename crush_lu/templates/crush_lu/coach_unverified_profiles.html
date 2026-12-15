@@ -2,79 +2,99 @@
 {% load i18n static crush_media %}
 
 {% block title %}{% trans "Unverified Profiles" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Unverified Profiles" %}{% endblock %}
 
 {% block content %}
-<div class="mb-6">
-    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
-        <a href="{% url 'crush_lu:coach_verify_hub' %}" class="hover:text-crush-purple transition-colors">{% trans "Verification" %}</a>
+<div class="lg:mb-6">
+    <div data-mobile-breadcrumb class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
+        <a data-mobile-back href="{% url 'crush_lu:coach_verify_hub' %}" class="hover:text-crush-purple transition-colors">{% trans "Verification" %}</a>
         <span>/</span>
         <span>{% trans "Unverified Profiles" %}</span>
     </div>
-    <h2 class="text-2xl font-bold dark:text-white">{% trans "Unverified Profiles" %}</h2>
-    <p class="text-gray-500 dark:text-gray-400">{% trans "Everyone still waiting for verification — including members who never entered a review queue. Open the unified workspace to call, review, and verify." %}</p>
+    <h2 class="max-lg:sr-only text-2xl font-bold dark:text-white">{% trans "Unverified Profiles" %}</h2>
+    <p class="max-sm:sr-only sm:mb-4 text-gray-500 dark:text-gray-400">{% trans "Everyone still waiting for verification — including members who never entered a review queue. Open the unified workspace to call, review, and verify." %}</p>
 </div>
 
 {% comment %}Search + filters. One GET form so every control round-trips together
 and the pager below can replay the whole view from `querystring`.{% endcomment %}
-<form method="get" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 mb-6 px-6 py-4">
-    <div class="flex flex-wrap items-end gap-4">
-        <div class="flex flex-col flex-1 min-w-[14rem]">
-            <label for="filter-q" class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Search" %}</label>
+<form method="get" role="search" class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 sm:mb-6 px-6 py-4">
+    <div class="flex flex-wrap items-end gap-x-2 gap-y-1 sm:gap-4">
+        <div class="flex flex-col flex-1 min-w-0 sm:min-w-[14rem]">
+            <label for="filter-q" class="max-sm:sr-only text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Search" %}</label>
             <input type="search" name="q" id="filter-q" value="{{ query }}"
                    placeholder="{% trans 'Name or email' %}"
-                   class="rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                   class="w-full min-w-0 max-sm:h-11 rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-base sm:text-sm">
         </div>
-        <div class="flex flex-col">
-            <label for="filter-signal" class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Signal" %}</label>
-            <select name="signal" id="filter-signal" class="rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
-                <option value="">{% trans "Any" %}</option>
-                {% for chip in signal_chips %}
-                <option value="{{ chip.value }}" {% if signal_filter == chip.value %}selected{% endif %}>{{ chip.label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="flex flex-col">
-            <label for="filter-sort" class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Sort" %}</label>
-            <select name="sort" id="filter-sort" class="rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
-                {% for value, label in sort_choices.items %}
-                <option value="{{ value }}" {% if sort_mode == value %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <input type="hidden" name="status" value="{{ status_filter }}">
-        <div class="flex items-center gap-2 ml-auto">
-            <button type="submit" class="btn-crush-primary text-sm px-4 py-2">{% trans "Apply" %}</button>
-            {% if has_filters %}
-            <a href="{% url 'crush_lu:coach_unverified_profiles' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-crush-purple px-2 py-2">{% trans "Clear" %}</a>
-            {% endif %}
-        </div>
-    </div>
+        <button type="submit" class="sm:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-crush-purple-dark text-white" aria-label="{% trans 'Search' %}">
+            {% include "shared/icons/magnifying-glass.html" with class="w-5 h-5" %}
+        </button>
+        {# One set of GET controls. The disclosure controls its sibling so the same fields stay visible on desktop. #}
+        <details class="peer group sm:hidden w-full">
+            <summary aria-controls="queue-filters" class="flex cursor-pointer min-h-11 items-center gap-2 py-2 list-none text-sm text-crush-purple-dark dark:text-purple-200 [&::-webkit-details-marker]:hidden">
+                <span class="font-semibold">{% trans "Filter" %}</span>
+                <span class="flex-1 text-xs text-gray-600 dark:text-gray-300 wrap-anywhere">
+                    {% for chip in status_chips %}{% if status_filter == chip.value and status_filter != 'all' %}{{ chip.label }} · {% endif %}{% endfor %}
+                    {% for chip in signal_chips %}{% if signal_filter == chip.value %}{{ chip.label }} · {% endif %}{% endfor %}
+                    <span class="sr-only">{% trans "Sort" %}</span>
+                    {% for value, label in sort_choices.items %}{% if sort_mode == value %}{{ label }}{% endif %}{% endfor %}
+                </span>
+                {% include "shared/icons/chevron-down.html" with class="w-4 h-4 shrink-0 group-open:rotate-180" %}
+            </summary>
+        </details>
+        <div id="queue-filters" class="hidden max-sm:peer-open:grid sm:contents w-full min-w-0 gap-3 max-sm:pb-3">
+            <div class="flex flex-col min-w-0 max-w-full">
+                <label for="filter-signal" class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Signal" %}</label>
+                <select name="signal" id="filter-signal" class="min-w-0 max-w-full max-sm:w-full rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                    <option value="">{% trans "Any" %}</option>
+                    {% for chip in signal_chips %}
+                    <option value="{{ chip.value }}" {% if signal_filter == chip.value %}selected{% endif %}>{{ chip.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex flex-col min-w-0 max-w-full">
+                <label for="filter-sort" class="text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "Sort" %}</label>
+                <select name="sort" id="filter-sort" class="min-w-0 max-w-full max-sm:w-full rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm">
+                    {% for value, label in sort_choices.items %}
+                    <option value="{{ value }}" {% if sort_mode == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <input type="hidden" name="status" value="{{ status_filter }}">
+            <div class="flex items-center gap-2 sm:ml-auto">
+                <button type="submit" class="btn-crush-primary max-sm:flex-1 text-sm px-4 py-2">{% trans "Apply" %}</button>
+                {% if has_filters or sort_mode != "recent" %}
+                <a href="{% url 'crush_lu:coach_unverified_profiles' %}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-crush-purple px-2 py-2">{% trans "Clear" %}</a>
+                {% endif %}
+            </div>
 
-    {% comment %}Status chips. Links rather than radios: each is a bookmarkable
-    view, and the counts are of the searched set so they stay meaningful
-    mid-search.{% endcomment %}
-    <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-        {% for chip in status_chips %}
-        <a href="?status={{ chip.value }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if signal_filter %}&signal={{ signal_filter }}{% endif %}{% if sort_mode != 'recent' %}&sort={{ sort_mode }}{% endif %}"
-           class="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-full border transition-colors no-underline {% if status_filter == chip.value %}border-crush-purple bg-crush-purple/10 text-crush-purple dark:text-purple-300 dark:bg-purple-900/30 font-semibold{% else %}border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700{% endif %}">
-            {{ chip.label }}
-            <span class="text-xs opacity-70">{{ chip.count }}</span>
-        </a>
-        {% endfor %}
+            {% comment %}Status chips. Links rather than radios: each is a bookmarkable
+            view, and the counts are of the searched set so they stay meaningful
+            mid-search.{% endcomment %}
+            <div class="w-full flex flex-wrap items-center gap-2 pt-3 sm:pt-4 border-t border-gray-100 dark:border-gray-700">
+                {% for chip in status_chips %}
+                <a href="?status={{ chip.value }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if signal_filter %}&signal={{ signal_filter }}{% endif %}{% if sort_mode != 'recent' %}&sort={{ sort_mode }}{% endif %}"
+                   {% if status_filter == chip.value %}aria-current="page"{% endif %}
+                   class="inline-flex items-center gap-2 px-3 py-1.5 max-sm:min-h-11 text-sm rounded-full border transition-colors no-underline {% if status_filter == chip.value %}border-crush-purple bg-crush-purple/10 text-purple-700 dark:text-purple-300 dark:bg-purple-900/30 font-semibold{% else %}border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700{% endif %}">
+                    {{ chip.label }}
+                    <span class="text-xs opacity-70">{{ chip.count }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
     </div>
 </form>
 
-<div class="flex items-center justify-between mb-4">
+<div class="flex items-center justify-between sm:mb-4 max-sm:border-b max-sm:border-gray-200 max-sm:dark:border-gray-700 max-sm:pb-2">
     <p class="text-sm text-gray-500 dark:text-gray-400">
         {% blocktrans count counter=total_count %}{{ counter }} profile waiting{% plural %}{{ counter }} profiles waiting{% endblocktrans %}
     </p>
 </div>
 
 {% if profiles %}
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden">
+<div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden">
     <div class="divide-y divide-gray-100 dark:divide-gray-700">
         {% for p in profiles %}
-        <div class="px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div class="sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
             <div class="flex items-start gap-4 flex-1 min-w-0">
                 {% if p.photo_1 %}
                 <div class="flex-shrink-0 w-12 h-12 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
@@ -143,7 +163,7 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
                     <div class="flex flex-wrap gap-1.5 mt-1.5">
                         {% for reg in p.upcoming_events %}
                         <a href="{% url 'crush_lu:coach_event_checkin' reg.event.id %}"
-                           class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-full no-underline hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
+                           class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded-full no-underline hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
                             {% include "shared/icons/calendar.html" with class="w-3 h-3" %}
                             {{ reg.event.title }} · {{ reg.event.date_time|date:"j M" }}
                         </a>
@@ -152,7 +172,7 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
                     {% endif %}
 
                     {# Last contact: who called and when, so two coaches don't call the same person. #}
-                    <p class="text-xs mt-2 {% if p.last_contact.result == 'success' %}text-green-700 dark:text-green-400{% elif p.sig_called %}text-amber-700 dark:text-amber-300{% else %}text-gray-500 dark:text-gray-400{% endif %}" data-call-queue-last="{% if p.sig_called %}called{% else %}not_called{% endif %}">
+                    <p class="text-xs mt-2 {% if p.last_contact.result == 'success' %}text-green-800 dark:text-green-400{% elif p.sig_called %}text-amber-700 dark:text-amber-300{% else %}text-gray-500 dark:text-gray-400{% endif %}" data-call-queue-last="{% if p.sig_called %}called{% else %}not_called{% endif %}">
                         {% if p.last_contact %}
                             {% with who=p.last_contact.coach.user.first_name|default:p.last_contact.coach.user.username|default:"?" age=p.last_contact.attempt_date|timesince %}
                             {% if p.last_contact.result == 'failed' and p.last_contact.failure_reason %}
@@ -176,12 +196,12 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
                 </div>
             </div>
 
-            <div class="flex-shrink-0 self-center flex flex-col items-stretch gap-2 sm:items-end">
+            <div class="flex-shrink-0 sm:self-center flex flex-col items-stretch gap-2 sm:items-end max-sm:wrap-anywhere">
                 <a href="{% url 'crush_lu:coach_verify_workspace' p.pk %}" class="btn-crush-solid btn-sm no-underline text-center whitespace-nowrap" data-call-queue-open>
                     {% trans "Open workspace" %}
                 </a>
                 {% if p.phone_verified and p.phone_number and p.verification_status != 'rejected' %}
-                <div class="flex flex-wrap items-center justify-end gap-2" data-call-queue-actions="{{ p.pk }}" data-claim="{{ p.claim.kind }}">
+                <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2" data-call-queue-actions="{{ p.pk }}" data-claim="{{ p.claim.kind }}">
                     {% if p.claim.kind == 'premium_other' %}
                     <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{% blocktrans with name=p.claim.coach.user.first_name %}Premium · {{ name }}{% endblocktrans %}</span>
                     {% elif p.claim.kind == 'taken' %}
@@ -199,7 +219,7 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
                     <form method="post" action="{% url 'crush_lu:coach_unverified_log_call' p.pk %}" class="flex gap-1.5 m-0">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ current_url }}">
-                        <button type="submit" name="outcome" value="reached" class="rounded-lg border border-green-300 px-2.5 py-1 text-xs font-semibold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900/30">{% trans "Reached" %}</button>
+                        <button type="submit" name="outcome" value="reached" class="rounded-lg border border-green-300 px-2.5 py-1 text-xs font-semibold text-green-800 hover:bg-green-50 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900/30">{% trans "Reached" %}</button>
                         <button type="submit" name="outcome" value="no_answer" class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">{% trans "No answer" %}</button>
                     </form>
                     {% endif %}
@@ -215,7 +235,7 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
 </div>
 
 {% if page_obj.has_other_pages %}
-<div class="flex justify-center gap-2 mt-8">
+<div class="flex flex-wrap justify-center gap-2 mt-8">
     {% if page_obj.has_previous %}
     <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}"
        class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm no-underline">

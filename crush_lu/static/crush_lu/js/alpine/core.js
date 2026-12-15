@@ -661,6 +661,9 @@ document.addEventListener("alpine:init", function () {
             get showBackButton() {
                 return this.pageTitle !== "";
             },
+            get drawerOpen() {
+                return this.$store.drawer.open;
+            },
             get showLogo() {
                 return this.pageTitle === "";
             },
@@ -696,11 +699,11 @@ document.addEventListener("alpine:init", function () {
                     navigator.vibrate(10);
                 }
 
-                // Hierarchical back for profile edit sub-sections
-                var params = new URLSearchParams(window.location.search);
-                if ((window.location.pathname.indexOf('/profile/edit/') !== -1 || window.location.pathname.indexOf('/id/profile/') !== -1) && params.has('section')) {
-                    // Navigate to the parent edit profile overview
-                    window.location.href = window.location.pathname;
+                // Use the page's localized return link, even on a direct visit.
+                // Read it at tap time: uploading a photo can change its destination.
+                var parentLink = document.querySelector("#main-content a[data-mobile-back]");
+                if (parentLink) {
+                    window.location.assign(parentLink.href);
                     return;
                 }
 

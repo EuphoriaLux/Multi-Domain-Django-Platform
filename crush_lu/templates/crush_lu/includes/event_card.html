@@ -21,14 +21,12 @@
     </div>
     {% else %}
     {% comment %}
-    No-image header: a short decorative band only — format and live status. The
-    title, date, time, location and ages already live in the body below;
-    repeating them here (as before) roughly doubled card height on mobile
-    (finding 4-07). event_detail.html made the same call for its own
-    no-image header, see the comment there.
+    In the phone Events list the format already appears beside the title.
+    Drop the decorative band while keeping live and past status visible.
+    Other callers (Home and Coaching) keep their illustrated header.
     {% endcomment %}
-    <div class="w-full h-24 bg-gradient-to-br from-crush-purple to-crush-pink rounded-t-xl flex items-center justify-between px-4 relative overflow-hidden {% if is_past %}grayscale-[30%]{% endif %}">
-        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 opacity-20 select-none" aria-hidden="true">
+    <div class="w-full h-24 bg-gradient-to-br from-crush-purple to-crush-pink rounded-t-xl items-center justify-between px-4 relative overflow-hidden {% if compact_list %}max-sm:contents sm:flex{% else %}flex{% endif %} {% if is_past %}grayscale-[30%]{% endif %}">
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 opacity-20 select-none {% if compact_list %}max-sm:hidden{% endif %}" aria-hidden="true">
             {% if event.event_type == 'speed_dating' %}{% include "crush_lu/includes/ghost-story-nervous.html" with class="w-full h-full" %}
             {% elif event.event_type == 'mixer' %}{% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
             {% elif event.event_type == 'activity' %}{% include "crush_lu/includes/ghost-story-running.html" with class="w-full h-full" %}
@@ -38,26 +36,26 @@
             {% else %}{% include "crush_lu/includes/ghost-story-inlove.html" with class="w-full h-full" %}
             {% endif %}
         </div>
-        <span class="relative z-10 inline-flex items-center gap-2">
-            <span class="inline-block px-2 py-0.5 text-xs font-semibold bg-white/20 text-white rounded-full backdrop-blur-sm">
+        <span class="relative z-10 inline-flex items-center gap-2 {% if compact_list %}max-sm:contents{% endif %}">
+            <span class="inline-block px-2 py-0.5 text-xs font-semibold bg-white/20 text-white rounded-full backdrop-blur-sm {% if compact_list %}max-sm:hidden{% endif %}">
                 {{ event.get_event_type_display }}
             </span>
             {% if event.is_live and not is_past %}
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold bg-red-600 text-white rounded-full backdrop-blur-sm">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold bg-red-600 text-white rounded-full backdrop-blur-sm {% if compact_list %}max-sm:self-start max-sm:mt-4 max-sm:mx-4{% endif %}">
                 <span class="animate-pulse w-2 h-2 rounded-full bg-white"></span>{% trans "Live now" %}
             </span>
             {% endif %}
         </span>
         {% if is_past %}
-        <span class="relative z-10 inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-gray-700/80 text-white rounded-full backdrop-blur-sm">{% trans "Past Event" %}</span>
+        <span class="relative z-10 inline-flex items-center px-2.5 py-1 text-xs font-semibold bg-gray-700/80 text-white rounded-full backdrop-blur-sm {% if compact_list %}max-sm:self-start max-sm:mt-4 max-sm:mx-4{% endif %}">{% trans "Past Event" %}</span>
         {% endif %}
     </div>
     {% endif %}
 
-    <div class="p-4 sm:p-6 flex flex-col min-h-0 flex-1">
+    <div class="p-4 sm:p-6 flex flex-col min-h-0 flex-1 {% if compact_list %}max-sm:wrap-anywhere{% endif %}">
         {% if is_past %}
         {# Simplified past event card body #}
-        <div class="flex justify-between items-start mb-3">
+        <div class="flex justify-between items-start mb-3 {% if compact_list %}max-sm:flex-wrap max-sm:gap-2{% endif %}">
             <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
             <span class="badge-crush-soft">{{ event.get_event_type_display }}</span>
         </div>

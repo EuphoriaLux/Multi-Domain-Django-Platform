@@ -1,9 +1,7 @@
 """Playwright: UX Wave 4 WP7b footer and FAQ behaviour in a real browser.
 
-* Decision H (#1055) — a logged-in member on a phone sees the compact footer
-  (help/legal links + imprint), fully above the fixed bottom tab bar once
-  scrolled to the end; on desktop the compact block is hidden and the full
-  footer shows.
+* Signed-in phones keep help, legal links and imprint in the drawer, with a
+  compact footer fallback if scripts fail. Desktop keeps the full footer.
 * 1-10 — the Support FAQ items open on tap.
 
 Excluded from the default run (``-m "not playwright"`` in pytest.ini). Run:
@@ -26,13 +24,13 @@ DESKTOP = {"width": 1440, "height": 900}
 DECLINED = json.dumps({"essential": True, "analytics": False, "marketing": False})
 
 
-def _member_page(browser, live_server, viewport):
+def _member_page(browser, live_server, viewport, *, javascript=True):
     from crush_lu.tests.test_profile_edit_connect_card import _make_member
 
     user = _make_member("wp7b-pw@example.com")
     client = Client()
     client.force_login(user)
-    context = browser.new_context(viewport=viewport)
+    context = browser.new_context(viewport=viewport, java_script_enabled=javascript)
     context.add_cookies(
         [
             {
@@ -49,8 +47,8 @@ def _member_page(browser, live_server, viewport):
     return page
 
 
-def test_member_phone_footer_sits_above_tab_bar(browser, live_server):
-    page = _member_page(browser, live_server, PHONE)
+def test_member_phone_footer_fallback_clears_tabs_without_js(browser, live_server):
+    page = _member_page(browser, live_server, PHONE, javascript=False)
     compact = page.locator("footer nav[aria-label]").first
     page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
     page.wait_for_timeout(400)
@@ -71,6 +69,29 @@ def test_member_phone_footer_sits_above_tab_bar(browser, live_server):
     )
     # The full four-column footer stays desktop-only for members.
     assert not page.locator("footer .grid").first.is_visible()
+
+
+def test_member_phone_drawer_keeps_support_legal_and_imprint(browser, live_server):
+    page = _member_page(browser, live_server, PHONE)
+    assert not page.locator("footer.site-footer-member").is_visible()
+    trigger = page.get_by_role("button", name="Open menu")
+    trigger.click()
+    panel = page.locator("#mobile-drawer-panel")
+    panel.wait_for(state="visible")
+    assert trigger.get_attribute("aria-expanded") == "true"
+    for path in (
+        "support",
+        "privacy-policy",
+        "terms-of-service",
+        "child-safety-standards",
+    ):
+        link = panel.locator(f'a[href="/en/{path}/"]').first
+        link.scroll_into_view_if_needed()
+        assert link.is_visible()
+        assert link.bounding_box()["height"] >= 44
+    assert "10 rue des Bons Malades" in panel.inner_text()
+    page.keyboard.press("Escape")
+    panel.wait_for(state="hidden")
 
     # FAQ items open on tap.
     first = page.locator("details").first

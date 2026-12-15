@@ -6573,10 +6573,8 @@ body.connect-wizard main.has-bottom-nav {
     }
 }
 
-/* Members' footer below lg (decision H, #1055): only the compact imprint +
-   help/legal block, and only where the tab bar is rendered (focused flows
-   such as the Connect wizard drop both). Its bottom padding clears the fixed
-   tab bar and the home-indicator inset, so the links sit above the bar. */
+/* Keep the compact imprint and support links available until the drawer is
+   ready. A failed script must not strand members without these links. */
 @media (max-width: 1023px) {
     .site-footer-member {
         display: none;
@@ -6602,6 +6600,29 @@ body.connect-wizard main.has-bottom-nav {
     .site-footer-member nav a:hover {
         color: var(--text-primary);
         text-decoration: underline;
+    }
+
+    body:has(.top-bar-mobile):has(#mobile-drawer-panel:not([x-cloak])) .site-footer-member {
+        display: none;
+    }
+    body:has(.bottom-nav):has(#mobile-drawer-panel:not([x-cloak])) main.mobile-main.has-bottom-nav {
+        padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1.5rem);
+    }
+    #mobile-drawer-panel a {
+        min-height: 44px;
+    }
+    #mobile-drawer-panel > :last-child {
+        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* A single return action on small screens. Desktop and no-script users
+       retain their in-page links, including the photo editor's live URL. */
+    body:has(.top-bar-mobile-back:not([x-cloak])) #main-content :is(
+        [data-mobile-breadcrumb],
+        .action-buttons-container:has(> a[data-mobile-back]:only-child),
+        a[data-mobile-back]
+    ) {
+        display: none;
     }
 }
 
