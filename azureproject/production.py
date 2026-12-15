@@ -19,7 +19,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import request as django_request
 
 from .settings import *  # noqa
-from .settings import BASE_DIR, _env_bool, channel_layer_hosts
+from .settings import BASE_DIR, _env_bool, channel_layer_hosts, redis_cache_options
 from .host_validation import is_azure_internal_host  # noqa: E402
 
 # settings.py substitutes a committed placeholder key under pytest or DEBUG.
@@ -360,6 +360,9 @@ if _analytics_db_user == "crush_analytics_ro" and _analytics_db_password:
 # IGNORE_EXCEPTIONS=True ensures graceful degradation: if Redis is unreachable,
 # cache operations return None/fail silently instead of raising 500 errors.
 # Rate limiting and site detection already handle cache misses gracefully.
+# That only holds if a failed call fails fast: redis_cache_options() (settings.py)
+# adds 2 s socket timeouts and a pool that skips Redis for 30 s after a failed
+# connection, instead of a 5 s wait on every call (the 2026-12-14 outage).
 #
 # NOTE: The legacy django_cache DB table is no longer used and can be dropped
 # in a future migration. `python manage.py createcachetable` is no longer needed.
@@ -371,11 +374,9 @@ CACHES = {
         ),
         "TIMEOUT": 600,  # 10 minutes
         "KEY_PREFIX": "cache",
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-            "CONNECTION_POOL_KWARGS": {"max_connections": 50},
-            "IGNORE_EXCEPTIONS": True,
-        },
+        "OPTIONS": redis_cache_options(
+            CONNECTION_POOL_KWARGS={"max_connections": 50},
+        ),
     }
 }
 
