@@ -21,6 +21,7 @@ from django.db.models import (
     When,
     Value,
     IntegerField,
+    DateTimeField,
 )
 from django.db.models import prefetch_related_objects
 from django.http import Http404, JsonResponse, HttpResponse
@@ -1273,12 +1274,23 @@ UNVERIFIED_SIGNAL_FILTERS = (
     # those with a verified phone who never finished their profile.
     "callable",  # pending or incomplete, with a verified phone number
     "not_called",  # callable and no coach has called them yet
+    # New signups (Tom, 2026-12-15): call every new member within 72 hours of
+    # signing up. Not-called callable members who joined in the last
+    # NEW_SIGNUP_LOOKBACK; the ones past the 72 h stay listed, marked overdue,
+    # so a missed call is still visible instead of silently dropping off.
+    "new_signups",
 )
+
+#: Coaches aim to call a new member within this long after signing up.
+NEW_SIGNUP_CALL_WINDOW = timedelta(hours=72)
+#: How far back the "New signups" view reaches, overdue rows included.
+NEW_SIGNUP_LOOKBACK = timedelta(days=7)
 
 #: Contact attempts that count as "a coach called this member".
 CALL_RESULTS = ("success", "failed")
 
 UNVERIFIED_SORT_CHOICES = {
+    "deadline": _("New signups: least time left first"),
     "call": _("Call queue: not called, waiting longest"),
     "recent": _("Recently updated"),
     "waiting": _("Waiting longest"),
@@ -1364,7 +1376,55 @@ def _apply_unverified_signal_filter(profiles, signal):
         if signal == "not_called":
             profiles = profiles.filter(sig_called=False)
         return profiles
+    if signal == "new_signups":
+        return new_signups_to_call(profiles, timezone.now())
     return profiles
+
+
+def new_signups_to_call(profiles, now):
+    """Callable members nobody has called yet who signed up within
+    ``NEW_SIGNUP_LOOKBACK``. Needs the ``sig_called`` annotation."""
+    return _callable(profiles).filter(
+        sig_called=False, user__date_joined__gte=now - NEW_SIGNUP_LOOKBACK
+    )
+
+
+def _order_by_call_deadline(profiles, now):
+    """Least time left before the 72 h first; then the overdue ones, most
+    recently overdue first (still the likeliest to pick up); then everyone
+    else, oldest update first."""
+    window_start = now - NEW_SIGNUP_CALL_WINDOW
+    lookback_start = now - NEW_SIGNUP_LOOKBACK
+    return (
+        profiles.annotate(
+            deadline_rank=Case(
+                When(sig_called=True, then=Value(2)),
+                When(user__date_joined__gte=window_start, then=Value(0)),
+                When(user__date_joined__gte=lookback_start, then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
+        )
+        .annotate(
+            in_window_joined=Case(
+                When(deadline_rank=0, then=F("user__date_joined")),
+                default=Value(None),
+                output_field=DateTimeField(),
+            ),
+            overdue_joined=Case(
+                When(deadline_rank=1, then=F("user__date_joined")),
+                default=Value(None),
+                output_field=DateTimeField(),
+            ),
+        )
+        .order_by(
+            "deadline_rank",
+            F("in_window_joined").asc(nulls_last=True),
+            F("overdue_joined").desc(nulls_last=True),
+            "updated_at",
+            "id",
+        )
+    )
 
 
 def _callable(profiles):
@@ -1444,6 +1504,21 @@ def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
             getattr(profile, "sig_luxid_native", False)
             or getattr(profile, "sig_luxid_oidc", False)
         )
+        # The 72 h new-signup call target, shown only while it still applies:
+        # nobody has called, the member is reachable, and they joined
+        # recently enough to be in the "New signups" view.
+        joined = profile.user.date_joined
+        profile.new_signup_deadline = None
+        if (
+            joined
+            and joined >= now - NEW_SIGNUP_LOOKBACK
+            and not getattr(profile, "sig_called", True)
+            and profile.verification_status in ("pending", "incomplete")
+            and profile.phone_verified
+            and profile.phone_number
+        ):
+            profile.new_signup_deadline = joined + NEW_SIGNUP_CALL_WINDOW
+            profile.new_signup_overdue = profile.new_signup_deadline <= now
 
 
 @coach_required
@@ -1520,6 +1595,8 @@ def coach_unverified_profiles(request):
         profiles = profiles.order_by("user__first_name", "user__last_name", "id")
     elif sort_mode == "waiting":
         profiles = profiles.order_by("updated_at", "id")
+    elif sort_mode == "deadline":
+        profiles = _order_by_call_deadline(profiles, now)
     elif sort_mode == "call":
         # Not called first; among them the members waiting for their
         # verification call before unfinished profiles; oldest first.
@@ -1565,6 +1642,7 @@ def coach_unverified_profiles(request):
             {"value": "unowned", "label": _("No coach owns it")},
             {"value": "callable", "label": _("Can be called")},
             {"value": "not_called", "label": _("Not called yet")},
+            {"value": "new_signups", "label": _("New signups (call within 72 h)")},
         ],
         "sort_mode": sort_mode,
         "sort_choices": UNVERIFIED_SORT_CHOICES,
@@ -7229,6 +7307,19 @@ def coach_verify_hub(request):
         "not_called",
     )
     call_count = not_called.count()
+    # New signups: call within 72 h of signing up. Same rows as
+    # ?signal=new_signups, split into still-in-time and overdue.
+    new_signups = new_signups_to_call(not_called, now)
+    new_signup_count = new_signups.count()
+    new_signup_overdue = new_signups.filter(
+        user__date_joined__lte=now - NEW_SIGNUP_CALL_WINDOW
+    ).count()
+    next_deadline_joined = (
+        new_signups.filter(user__date_joined__gt=now - NEW_SIGNUP_CALL_WINDOW)
+        .order_by("user__date_joined")
+        .values_list("user__date_joined", flat=True)
+        .first()
+    )
     oldest_call = (
         not_called.order_by("updated_at").values_list("updated_at", flat=True).first()
     )
@@ -7273,6 +7364,14 @@ def coach_verify_hub(request):
         "assigned": assigned_channel_items(coach),
         "call_count": call_count,
         "oldest_call": oldest_call,
+        "new_signup_count": new_signup_count,
+        "new_signup_overdue": new_signup_overdue,
+        "new_signup_in_time": new_signup_count - new_signup_overdue,
+        "next_new_signup_deadline": (
+            next_deadline_joined + NEW_SIGNUP_CALL_WINDOW
+            if next_deadline_joined
+            else None
+        ),
         "request_count": len(request_times),
         "requests_overdue": requests_overdue,
         "next_event": next_event,
