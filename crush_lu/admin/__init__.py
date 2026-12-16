@@ -76,6 +76,7 @@ from .profiles import (
     CallAttemptAdmin,
 )
 
+from .eventbrite import EventbriteListingSyncAdmin
 from .events import (
     EventRegistrationInline,
     EventInvitationInline,
@@ -308,6 +309,7 @@ from crush_lu.models import (
     FounderContribution,
     PremiumMembership,
     MeetupEvent,
+    EventbriteListingSync,
     EventTypeBanner,
     CuratedEventGroup,
     EventRegistration,
@@ -441,6 +443,7 @@ crush_admin_site.register(PremiumMembership, PremiumMembershipAdmin)
 
 # Event System
 crush_admin_site.register(MeetupEvent, MeetupEventAdmin)
+crush_admin_site.register(EventbriteListingSync, EventbriteListingSyncAdmin)
 crush_admin_site.register(EventTypeBanner, EventTypeBannerAdmin)
 # Hidden, search-only: backs MeetupEventAdmin's partner/offer autocomplete.
 crush_admin_site.register(Location, PartnerLookupAdmin)

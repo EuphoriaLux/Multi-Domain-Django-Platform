@@ -70,6 +70,12 @@ Environment Variables Required:
         az functionapp config appsettings set -g django-app-rg
           -n crush-hybrid-maintenance --settings
           DJANGO_GBP_SYNC_URL=https://crush.lu/api/admin/gbp-sync/)
+    - DJANGO_EVENTBRITE_SYNC_URL: e.g. https://crush.lu/api/admin/eventbrite-sync/
+      (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
+      after the slot swap that puts the route on production:
+        az functionapp config appsettings set -g django-app-rg
+          -n crush-hybrid-maintenance --settings
+          DJANGO_EVENTBRITE_SYNC_URL=https://crush.lu/api/admin/eventbrite-sync/)
     - ADMIN_API_KEY: Bearer token shared with the Django ADMIN_API_KEY setting
     - HYBRID_MAINTENANCE_ENABLED: Should be 'true' in production; anything
       else skips both triggers (safe-default: functions are deployed disabled
@@ -530,6 +536,40 @@ def gbp_sync(timer: func.TimerRequest) -> None:
     logging.info("GbpSync: starting at %s", ts)
     _call_admin_endpoint(
         "GbpSync", "DJANGO_GBP_SYNC_URL", timeout=110, dormant_if_unset=True
+    )
+
+
+@app.function_name(name="EventbriteSync")
+@app.timer_trigger(
+    # Hourly at :18. Clear of invites (:x0), echo :05, GBP :08, the 10-minute
+    # abandoned-checkout sweep (:x9), SLA :15 and the :17 campaign tick's
+    # start; that tick's 110 s tail can overlap, and both are short,
+    # independent HTTP calls to Django.
+    schedule="0 18 * * * *",
+    arg_name="timer",
+    run_on_startup=False,
+    use_monitor=True,
+)
+def eventbrite_sync(timer: func.TimerRequest) -> None:
+    """Close linked Eventbrite listings when the crush.lu event is full or closed.
+
+    Bookings and cancellations already push live; this hourly pass catches a
+    registration deadline passing (nothing saves a row then), bulk updates that
+    skip signals, and retries a push that failed. Cheap to repeat: a listing
+    whose state already matches costs no Eventbrite call. Ships dormant until
+    DJANGO_EVENTBRITE_SYNC_URL is set after the slot swap; the Django side is
+    additionally off until EVENTBRITE_SYNC_ENABLED and EVENTBRITE_API_TOKEN are
+    set on production.
+    """
+    ts = datetime.utcnow().isoformat()
+    if timer.past_due:
+        logging.warning("EventbriteSync: timer past due at %s", ts)
+    logging.info("EventbriteSync: starting at %s", ts)
+    _call_admin_endpoint(
+        "EventbriteSync",
+        "DJANGO_EVENTBRITE_SYNC_URL",
+        timeout=110,
+        dormant_if_unset=True,
     )
 
 
