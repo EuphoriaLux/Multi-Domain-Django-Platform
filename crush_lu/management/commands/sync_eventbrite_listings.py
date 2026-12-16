@@ -19,9 +19,12 @@ cleanly, so the timer can ship first.
 
 Exits non-zero when the sweep itself is broken (token refused, permission or
 rate limit) so the timer invocation shows as Failed. A failure that belongs to
-one listing is recorded on its row and does not stop the others.
+one listing (say a mistyped id) is recorded on its row, named in a WARNING and
+does not fail the run, like ``sync_events_to_gbp``: otherwise one bad link
+would fail the timer every hour. With --event-id every failure is fatal.
 """
 
+import logging
 import time
 from datetime import timedelta
 
@@ -31,6 +34,8 @@ from django.utils import timezone
 
 from crush_lu.models import EventbriteListingSync
 from crush_lu.services import eventbrite
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -101,4 +106,12 @@ class Command(BaseCommand):
         summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "none"
         self.stdout.write(f"Eventbrite sweep done: {summary}, failed={len(failures)}")
         if failures:
-            raise CommandError(f"{len(failures)} Eventbrite listing(s) failed")
+            logger.warning(
+                "[Eventbrite] %d listing(s) failed to sync: %s",
+                len(failures),
+                "; ".join(
+                    f"event {link.event_id} listing {link.eventbrite_event_id}: "
+                    f"{link.last_error}"
+                    for link in failures
+                ),
+            )

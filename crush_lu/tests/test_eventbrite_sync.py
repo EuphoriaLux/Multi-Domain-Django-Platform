@@ -267,6 +267,24 @@ class LiveSignalTests(TestCase):
         self.link.refresh_from_db()
         self.assertEqual(self.link.sale_state, OPEN)
 
+    def test_cancel_on_a_full_event_with_a_waitlist_keeps_it_closed(self):
+        """The freed seat goes to the waitlist, so Eventbrite must not reopen."""
+        with self.captureOnCommitCallbacks(execute=True):
+            reg = register(self.event)
+            waiting = register(self.event, "waitlist")
+        self.assertEqual(self.link.__class__.objects.get().sale_state, CLOSED)
+        calls_before = len(self.session.calls)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            reg.status = "cancelled"
+            reg.save()
+
+        waiting.refresh_from_db()
+        self.assertIn(waiting.status, ("confirmed", "pending"))
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.sale_state, CLOSED)
+        self.assertEqual(len(self.session.calls), calls_before)
+
     def test_irrelevant_saves_queue_nothing(self):
         with self.captureOnCommitCallbacks(execute=True):
             reg = register(self.event, "waitlist")
@@ -334,17 +352,23 @@ class SweepCommandTests(TestCase):
         self.assertIn("unchanged=1", out)
         self.assertEqual(session.calls, [])
 
-    def test_one_failing_listing_does_not_stop_the_others_but_fails_the_run(self):
+    def test_one_failing_listing_neither_stops_the_others_nor_fails_the_run(self):
         link_for(make_event(), ticket_class_ids="1", sale_state=CLOSED)
         link_for(make_event(), ticket_class_ids="2", sale_state=CLOSED)
         session = FakeSession(post=[FakeResponse(400, {"error": "NOPE"})])
-        with self.assertRaises(CommandError):
-            self._run(session)
+        out = self._run(session)
+        self.assertIn("failed=1", out)
         states = sorted(
             (link.sale_state, bool(link.last_error))
             for link in EventbriteListingSync.objects.all()
         )
         self.assertEqual(states, [(CLOSED, True), (OPEN, False)])
+
+    def test_auth_failure_fails_the_run(self):
+        link_for(make_event(), ticket_class_ids="1", sale_state=CLOSED)
+        session = FakeSession(post=[FakeResponse(401, {"error": "INVALID_AUTH"})])
+        with self.assertRaises(CommandError):
+            self._run(session)
 
     @override_settings(EVENTBRITE_SYNC_ENABLED=False)
     def test_disabled_says_why(self):

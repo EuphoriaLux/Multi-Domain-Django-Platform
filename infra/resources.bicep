@@ -523,6 +523,12 @@ resource slotConfigNames 'Microsoft.Web/sites/config@2023-12-01' = {
       // False on one slot would swap away and silently reopen card payments.
       // Pin with: az webapp config appsettings set ... --slot-settings ONLINE_PAYMENTS_ENABLED=False
       'ONLINE_PAYMENTS_ENABLED'
+      // Eventbrite seat sync. Set on production only; unpinned, the first swap
+      // would carry the token and flag to staging and leave production off.
+      // (Staging is refused anyway by EVENTBRITE_SYNC_ALLOWED / DJANGO_ENV.)
+      // Pin with: az webapp config appsettings set ... --slot-settings EVENTBRITE_SYNC_ENABLED=true
+      'EVENTBRITE_API_TOKEN'
+      'EVENTBRITE_SYNC_ENABLED'
       // Event guests switch (#1278). Absent means False (guests off), so the
       // risk runs the other way: staging turning it on to verify a rebuilt,
       // capacity-aware guest feature would swap True into production.
