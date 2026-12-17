@@ -886,6 +886,11 @@ urlpatterns = (
             name="api_admin_gbp_sync",
         ),
         path(
+            "api/admin/eventbrite-sync/",
+            api_admin_events.eventbrite_sync_sweep,
+            name="api_admin_eventbrite_sync",
+        ),
+        path(
             "api/admin/premium-lapse-sweep/",
             api_admin_events.premium_lapse_sweep,
             name="api_admin_premium_lapse_sweep",

@@ -773,3 +773,10 @@ GOOGLE_BUSINESS_PROFILE_LOCATION = (
     if DJANGO_ENV == "production"
     else ""
 )
+
+# Eventbrite seat sync (services/eventbrite.py). The safety belt, keyed off the
+# slot-sticky DJANGO_ENV like GOOGLE_BUSINESS_PROFILE_LOCATION above: staging
+# runs an isolated database, so its links could name a live listing next to a
+# different event, and its EVENTBRITE_API_TOKEN (if a swap ever carried one
+# there) would still write to the real account. Not overridable by env.
+EVENTBRITE_SYNC_ALLOWED = DJANGO_ENV == "production"

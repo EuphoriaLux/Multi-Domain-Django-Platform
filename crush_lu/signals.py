@@ -5801,3 +5801,80 @@ def record_payment_funnel_transitions(sender, instance, created, **kwargs):
         and previous == PaymentTransaction.Status.PAID
     ):
         funnel_events.record_refund(instance)
+
+
+# ---------------------------------------------------------------------------
+# Eventbrite seat sync (services/eventbrite.py)
+# ---------------------------------------------------------------------------
+
+
+def _enqueue_eventbrite_sync(event_id):
+    from .services import eventbrite
+
+    if not event_id or not eventbrite.is_sync_enabled():
+        return
+
+    from .tasks import sync_eventbrite_listing_task
+
+    transaction.on_commit(
+        lambda: sync_eventbrite_listing_task.enqueue(event_id=event_id)
+    )
+
+
+@receiver(post_save, sender=EventRegistration)
+def sync_eventbrite_on_registration_change(sender, instance, created, **kwargs):
+    """Re-check the Eventbrite listing when a seat is taken or freed.
+
+    Only a change in whether the row holds a seat matters: a new seat-holding
+    registration, a cancellation, a waitlist promotion, a pending seat that
+    lapses. Every other save (notes, wallet fields, a confirmed seat checking
+    in) is ignored before anything is queued. Relies on ``_previous_status``
+    from ``remember_previous_registration_status``.
+    """
+    previous = getattr(instance, "_previous_status", None)
+    if not created and previous == instance.status:
+        return
+    was_holding = previous in SEAT_HOLDING_STATUSES
+    is_holding = instance.status in SEAT_HOLDING_STATUSES
+    if was_holding == is_holding:
+        return
+    _enqueue_eventbrite_sync(instance.event_id)
+
+
+@receiver(post_delete, sender=EventRegistration)
+def sync_eventbrite_on_registration_delete(sender, instance, **kwargs):
+    if instance.status in SEAT_HOLDING_STATUSES:
+        _enqueue_eventbrite_sync(instance.event_id)
+
+
+@receiver(post_save, sender=MeetupEvent)
+def sync_eventbrite_on_event_change(sender, instance, created, **kwargs):
+    """Publishing, cancelling, moving the deadline or the capacity: re-check.
+
+    No field diff, like ``sync_event_to_echo_lu``: the service compares the
+    desired sale state with the one last pushed, so an unrelated save costs a
+    seat count and no API call.
+    """
+    if created:
+        return  # a brand-new event cannot be linked to a listing yet
+    _enqueue_eventbrite_sync(instance.pk)
+
+
+@receiver(post_save, sender="crush_lu.EventbriteListingSync")
+def sync_eventbrite_on_link_saved(
+    sender, instance, created, update_fields=None, **kwargs
+):
+    """Push the current state as soon as a listing is linked or edited.
+
+    The sync's own bookkeeping saves (``mark_success``/``mark_failure``) pass
+    ``update_fields`` and are skipped, so this cannot loop. An edit that keeps
+    the same sale state (say a new ticket class id) is forced through by
+    resetting ``sale_state`` first.
+    """
+    if update_fields is not None or not instance.is_active:
+        return
+    if not created and instance.sale_state != instance.SaleState.UNKNOWN:
+        type(instance).objects.filter(pk=instance.pk).update(
+            sale_state=instance.SaleState.UNKNOWN
+        )
+    _enqueue_eventbrite_sync(instance.event_id)

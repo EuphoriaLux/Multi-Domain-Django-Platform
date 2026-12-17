@@ -209,6 +209,24 @@ def gbp_sync_sweep(request):
 
 @csrf_exempt
 @require_http_methods(["POST"])
+def eventbrite_sync_sweep(request):
+    """POST /api/admin/eventbrite-sync/
+
+    Open or close every linked Eventbrite listing so its tickets are on sale
+    exactly while the crush.lu event takes public sign-ups. Invoked hourly by
+    the ``EventbriteSync`` Azure Function timer; the live receiver handles
+    bookings and cancellations, this catches deadlines passing, bulk updates
+    and failed pushes.
+
+    Answers with "Eventbrite sync disabled: …" in the log until the
+    integration is switched on (flag, production-only allow, token), so the
+    timer can ship first. Idempotent: an unchanged listing costs no API call.
+    """
+    return _run(request, "eventbrite_sync", "sync_eventbrite_listings")
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
 def premium_lapse_sweep(request):
     """POST /api/admin/premium-lapse-sweep/
 
