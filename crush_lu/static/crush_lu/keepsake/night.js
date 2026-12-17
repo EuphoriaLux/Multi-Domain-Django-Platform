@@ -478,7 +478,7 @@
                 t("Beautifully done!|Geschafft!|Bravo !|Gepackt!") +
                 "</h2>" +
                 primary("next", next());
-            handlers.next = () => {
+            actions.next = () => {
                 step++;
                 game();
             };
