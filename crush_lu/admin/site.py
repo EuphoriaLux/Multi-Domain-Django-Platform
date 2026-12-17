@@ -319,6 +319,11 @@ class CrushLuAdminSite(admin.AdminSite):
                 "group": "Events & Meetups",
             },
             "eventinvitation": {"order": 3, "icon": "💌", "group": "Events & Meetups"},
+            "eventbritelistingsync": {
+                "order": 3.5,
+                "icon": "🎟️",
+                "group": "Events & Meetups",
+            },  # Eventbrite listings that close when an event fills
             "curatedeventgroup": {
                 "order": 4,
                 "icon": "🧩",

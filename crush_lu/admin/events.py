@@ -50,6 +50,7 @@ from crush_lu.services.registration_confirmation import (
     notify_google_indexing as _notify_google_indexing,
 )
 
+from .eventbrite import EventbriteListingSyncInline
 from .filters import EventCapacityFilter
 from .quiz import QuizEventInline
 
@@ -992,6 +993,7 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
         EventInvitationInline,
         EventVotingSessionInline,
         PresentationQueueInline,
+        EventbriteListingSyncInline,
     ]
     actions = [
         "publish_events",

@@ -235,6 +235,32 @@ GOOGLE_BUSINESS_PROFILE_TIMEOUT_SECONDS = float(
     os.getenv("GOOGLE_BUSINESS_PROFILE_TIMEOUT_SECONDS", "15")
 )
 
+# Eventbrite seat sync (crush_lu/services/eventbrite.py): hides a linked
+# Eventbrite listing's tickets once the crush.lu event is full or closed, and
+# shows them again when a seat frees up. Every write is refused unless the flag
+# is on, the private token is set AND EVENTBRITE_SYNC_ALLOWED is true — which
+# production.py derives from the slot-sticky DJANGO_ENV, so a staging slot
+# (isolated database, its own event IDs) can never touch a live listing.
+EVENTBRITE_SYNC_ENABLED = _env_bool("EVENTBRITE_SYNC_ENABLED", False)
+# Local dev may opt in to try a test listing; production.py replaces this with
+# a DJANGO_ENV check that no env var can override.
+EVENTBRITE_SYNC_ALLOWED = _env_bool("EVENTBRITE_SYNC_ALLOWED", False)
+EVENTBRITE_API_TOKEN = os.getenv("EVENTBRITE_API_TOKEN", "")
+EVENTBRITE_API_BASE_URL = os.getenv(
+    "EVENTBRITE_API_BASE_URL", "https://www.eventbriteapi.com/v3"
+)
+# The hourly sweep's per-call timeout.
+EVENTBRITE_TIMEOUT_SECONDS = float(os.getenv("EVENTBRITE_TIMEOUT_SECONDS", "10"))
+# The live push after a booking or cancellation runs inside that request
+# (production has no task worker), so it gets a much shorter leash; the hourly
+# sweep retries whatever it could not finish.
+EVENTBRITE_SIGNAL_TIMEOUT_SECONDS = float(
+    os.getenv("EVENTBRITE_SIGNAL_TIMEOUT_SECONDS", "3")
+)
+EVENTBRITE_SWEEP_BUDGET_SECONDS = float(
+    os.getenv("EVENTBRITE_SWEEP_BUDGET_SECONDS", "90")
+)
+
 # Use DJANGO_DEBUG env var to control debug mode (default False)
 DEBUG = _env_bool("DJANGO_DEBUG", False)
 

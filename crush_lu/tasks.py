@@ -479,3 +479,21 @@ def sync_event_to_echo_task(event_id):
         logger.info(f"[TASK] echo.lu sync for event {event_id}: {outcome}")
     except echo_lu.EchoLuError as e:
         logger.error(f"[TASK] echo.lu sync failed for event {event_id}: {e}")
+
+
+@task(priority=0)
+def sync_eventbrite_listing_task(event_id):
+    """Open or close the Eventbrite listing linked to one event.
+
+    Lowest priority for the same reason as ``sync_event_to_echo_task``: a
+    mirror listing a few minutes stale is harmless. In production tasks run
+    inline (ImmediateBackend), so ``eventbrite.sync_event`` uses the short
+    ``EVENTBRITE_SIGNAL_TIMEOUT_SECONDS``, makes no API call unless the sale
+    state flips, and never raises; the hourly ``sync_eventbrite_listings``
+    sweep retries anything it could not finish.
+    """
+    from .services import eventbrite
+
+    outcome = eventbrite.sync_event(event_id)
+    if outcome and outcome[0] != "unchanged":
+        logger.info(f"[TASK] Eventbrite sync for event {event_id}: {outcome}")
