@@ -13,7 +13,7 @@ UX review Wave 3, WP2 (auth page): crush_lu/auth.html (the live tabbed
       autofocus attribute.
 2-09  Field-level errors carry aria-invalid/aria-describedby and a
       dark-mode-visible color; non-field error boxes are role=alert. The
-      OTP modal's digit inputs are labelled and its error box is
+      OTP modal's code input is labelled and its error box is
       role=alert with a dark variant.
 2-11  The "(optional)" last-name label no longer wraps to a second line.
 2-13  Both tab panels and the signup reassurance strip carry x-cloak.
@@ -224,7 +224,7 @@ class SignupFieldAriaTests(TestCase):
 
 
 class OtpModalAriaTests(TestCase):
-    """2-09: OTP digits are labelled, grouped, and the error box is alertable."""
+    """2-09: The OTP field is labelled, supports autofill and has an alertable error."""
 
     def _render(self):
         factory = RequestFactory()
@@ -232,11 +232,18 @@ class OtpModalAriaTests(TestCase):
         template = Template('{% include "crush_lu/includes/phone_otp_modal.html" %}')
         return template.render(Context({"request": request}))
 
-    def test_digit_inputs_have_labels_and_are_grouped(self):
+    def test_single_code_input_is_labelled_and_supports_autofill(self):
         html = self._render()
-        self.assertIn('role="group"', html)
-        self.assertIn('aria-label="Digit 1 of 6"', html)
-        self.assertIn('aria-label="Digit 6 of 6"', html)
+        self.assertEqual(html.count('autocomplete="one-time-code"'), 1)
+        field = _input_tag(html, "otp-0")
+        for attribute in (
+            'aria-label="Verification code"',
+            'inputmode="numeric"',
+            'maxlength="6"',
+            'autocomplete="one-time-code"',
+            'pattern="[0-9]{6}"',
+        ):
+            self.assertIn(attribute, field)
 
     def test_error_box_is_alertable_and_dark_mode_visible(self):
         html = self._render()
