@@ -1,0 +1,998 @@
+(() => {
+    "use strict";
+    const root = document.querySelector("#app"),
+        book = JSON.parse(document.querySelector("#story").textContent);
+    const offline = location.protocol === "file:" || book.offline;
+    let lang = 0,
+        state = book.state,
+        index = 0,
+        step = 0,
+        busy = false,
+        timers = [];
+    if (offline)
+        try {
+            state = JSON.parse(localStorage.getItem(book.cacheKey)) || state;
+        } catch {}
+    try {
+        lang = Number(sessionStorage.getItem("keepsake.lang")) || 0;
+        if (![0, 1, 2, 3].includes(lang)) lang = 0;
+    } catch {}
+    const t = (a) => (Array.isArray(a) ? a[lang] : a.split("|")[lang]);
+    const esc = (v) =>
+        String(v).replace(
+            /[&<>"']/g,
+            (x) =>
+                ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;",
+                })[x],
+        );
+    const txt = (a) => esc(t(a)).replaceAll("{name}", () => esc(state.nickname || "✦"));
+    const ch = () => book.chapters[index],
+        done = () => state.chapter || 0;
+    const solved = (i) => state.steps?.[i] || 0;
+    const has = (i, s) => book.assets.some(([a, b]) => i === a && s === b);
+    const media = (i, s) => "media/" + i + "/" + s + "/";
+    const photo = (i, s) =>
+        '<img class="photo" alt="' +
+        t("Memory|Erinnerung|Souvenir|Erënnerung") +
+        " " +
+        (i + 1) +
+        '" src="' +
+        media(i, s) +
+        '">';
+    const photos = (i) =>
+        [0, 1, 2]
+            .filter((s) => has(i, s))
+            .map((s) => photo(i, s))
+            .join("");
+    const heading = (v) => '<h1 tabindex="-1">' + v + "</h1>";
+    const btn = (a, b, c = "") =>
+        '<button type="button" class="' +
+        c +
+        '" data-action="' +
+        a +
+        '">' +
+        b +
+        "</button>";
+    const primary = (a, b) => btn(a, b, "primary");
+    const next = () => t("Continue|Weiter|Continuer|Weider") + " →";
+    const again = () => t("Try again|Nochmal|Réessayer|Nach eng Kéier");
+    const names = ["English", "Deutsch", "Français", "Lëtzebuergesch"];
+    const delay = (fn, ms) => timers.push(setTimeout(fn, ms));
+    let actions = {},
+        screen;
+    function show(html, handlers = {}, here) {
+        timers.forEach(clearTimeout);
+        timers = [];
+        screen = here;
+        actions = { map: map, home: cover, book: album, ...handlers };
+        document.documentElement.lang = ["en", "de", "fr", "lb"][lang];
+        root.innerHTML =
+            "<nav>" +
+            btn("map", "✦ " + t("Map|Karte|Carte|Kaart")) +
+            "<small>" +
+            (book.preview ? "Preview · " : "") +
+            Math.min(done(), 13) +
+            ' / 13</small><select aria-label="Language">' +
+            names
+                .map(
+                    (l, i) =>
+                        '<option value="' +
+                        i +
+                        '" ' +
+                        (lang === i ? "selected" : "") +
+                        ">" +
+                        l +
+                        "</option>",
+                )
+                .join("") +
+            "</select></nav>" +
+            html;
+        root.querySelector("select").onchange = (e) => {
+            if (!busy) {
+                lang = +e.target.value;
+                try {
+                    sessionStorage.setItem("keepsake.lang", lang);
+                } catch {}
+                screen();
+            }
+        };
+        root.querySelector("h1")?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+    }
+    function notice(message) {
+        document.getElementById("notice")?.remove();
+        const n = document.createElement("div");
+        n.id = "notice";
+        n.role = "status";
+        n.textContent = message;
+        document.body.append(n);
+        setTimeout(() => n.remove(), 3800);
+    }
+    root.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-action]")?.dataset.action;
+        if (a && !busy && Object.hasOwn(actions, a)) actions[a]();
+    });
+    async function save(action, text = "") {
+        busy = true;
+        try {
+            if (offline) {
+                if (action === "solve") {
+                    state.steps ??= {};
+                    state.steps[index] = Math.max(solved(index), step + 1);
+                    if (text) state.nickname = text;
+                } else if (action === "finish")
+                    state.chapter = Math.max(done(), index + 1);
+                else if (action === "find")
+                    state.found = [...new Set([...(state.found || []), index])];
+                try {
+                    localStorage.setItem(book.cacheKey, JSON.stringify(state));
+                } catch {
+                    notice(
+                        t(
+                            "Session only|Nur diese Sitzung|Session uniquement|Nëmmen dës Sessioun",
+                        ),
+                    );
+                }
+            } else {
+                const res = await fetch("save/", {
+                    method: "POST",
+                    mode: "same-origin",
+                    headers: {
+                        "X-CSRFToken": document.querySelector(
+                            "[name=csrfmiddlewaretoken]",
+                        ).value,
+                    },
+                    body: new URLSearchParams({ action, index, step, text }),
+                });
+                if (!res.ok || res.redirected) throw Error();
+                state = await res.json();
+            }
+            return true;
+        } catch {
+            notice(
+                t(
+                    "Could not save. Check your connection and sign-in.|Speichern fehlgeschlagen. Prüfe Verbindung und Anmeldung.|Échec de sauvegarde. Vérifie ta connexion.|Net gespäichert. Kontrolléier deng Verbindung.",
+                ),
+            );
+            return false;
+        } finally {
+            busy = false;
+        }
+    }
+
+    // A paper-cut landscape, drawn locally so unopened pages never call third parties.
+    function scene(i, icons = "", secret = false) {
+        const skies = [
+            "#492351",
+            "#603353",
+            "#432445",
+            "#713445",
+            "#855066",
+            "#284278",
+            "#395377",
+            "#713b5d",
+            "#393366",
+            "#61394b",
+            "#26204c",
+            "#2d4671",
+            "#354773",
+        ];
+        const snow = i === 12,
+            color = snow ? "#c5deed" : "#ffba94";
+        let stars = "",
+            trees = "",
+            houses = "";
+        for (let n = 1; n < 83; n++) {
+            let x = (n * 139) % 600,
+                y = (n * n * 43) % 204;
+            stars +=
+                '<circle class="spark" cx="' +
+                x +
+                '" cy="' +
+                y +
+                '" r="' +
+                (n % 4 === 0 ? 1.7 : 0.8) +
+                '" fill="#ffe2af" style="animation-delay:-' +
+                (n % 7) +
+                's"/>';
+        }
+        for (let n = 0; n < 27; n++) {
+            let x = n * 23,
+                y = 272 + Math.sin(n) * 13,
+                h = 30 + ((n * 17) % 44);
+            trees +=
+                '<path d="M' +
+                x +
+                " " +
+                y +
+                "l14 -" +
+                h +
+                " 14 " +
+                h +
+                '" fill="#151c39"/>';
+            houses +=
+                '<g transform="translate(' +
+                x +
+                " " +
+                (261 - h / 2) +
+                ')"><path d="M0 49V0l12 -14 12 14v49" fill="#342446"/><path d="M5 8h4v8h-4zm10 0h4v8h-4z" fill="#ffca87"/></g>';
+        }
+        let landscape =
+            '<path d="M0 234L120 128 207 196 303 151 400 202 505 127 600 186V320H0" fill="#563f64"/>';
+        if (snow)
+            landscape +=
+                '<path d="M0 264L157 181 225 149 275 54 305 31 325 53 357 136 440 197 600 239V320H0" fill="#a2c2d7"/><path d="M95 246L225 149 275 54 305 31 276 109 301 88 260 182Z" fill="#fff1d8"/><path d="M305 31L325 53 357 136 440 197 554 233 359 213 330 173 310 184 296 134 319 140Z" fill="#48557a"/>';
+        landscape +=
+            '<path d="M0 160Q80 228 218 231T600 162V320H0" fill="#302c50"/>' +
+            (i === 6 || i === 1 ? houses : trees) +
+            '<path d="M0 257Q125 224 300 277Q445 233 600 257V320H0" fill="' +
+            (snow ? "#d8e6ee" : "#16172f") +
+            '"/>';
+        if (i === 0 || i === 11)
+            landscape +=
+                '<path d="M215 279V154a85 85 0 0 1 170 0V279Z" fill="#201734" stroke="#deb37a" stroke-width="4"/><path d="M230 279V155a70 70 0 0 1 140 0V279Z" fill="#513051" stroke="#c29870"/><path d="M304 98L366 144V278H304" fill="#ffcf89"/><path d="M304 98L354 145V259L304 278" fill="#341d3b"/><circle cx="341" cy="197" r="5" fill="#ffd595"/>';
+        if (i === 9 || i === 4 || i === 12)
+            landscape +=
+                '<g transform="translate(219 152)"><path d="M0 120V47L80 -9 160 47V120" fill="#553049"/><path d="M-12 54L80 -12 172 54" stroke="#fff1d8" stroke-width="11" fill="none"/><path d="M18 61h27v30H18zm98 0h27v30h-27zm-51 9h30v50H65z" fill="#ffc77b"/></g>';
+        if (i === 10 || i === 2)
+            landscape +=
+                '<g transform="translate(165 180)"><path d="M5 45Q22 -75 190 -57Q290 -45 256 49Z" fill="#151224" stroke="#ebbf89"/><rect width="264" y="38" height="32" fill="#ffeacf"/>' +
+                Array.from(
+                    { length: 15 },
+                    (_, j) =>
+                        '<rect x="' +
+                        (j * 17 + 10) +
+                        '" y="38" width="7" height="20" fill="#261931"/>',
+                ).join("") +
+                "</g>";
+        const iconsByChapter = [
+            "✉",
+            "🦊 🌹",
+            "🎹",
+            "🍕 🥦",
+            "🦋 🌻",
+            "🌹 🌪️ 🦊",
+            "✈️",
+            "👑",
+            "🪞",
+            "🌹 🐾 🦊",
+            "✨",
+            "🌹",
+            "🎿",
+        ];
+        if (!icons)
+            landscape +=
+                '<text x="300" y="286" text-anchor="middle" font-size="44">' +
+                iconsByChapter[i] +
+                "</text>";
+        if (i === 3 || i === 7 || i === 8)
+            landscape +=
+                '<path d="M5 38Q290 227 595 38" fill="none" stroke="#fdd393" stroke-width="2"/>' +
+                Array.from(
+                    { length: 13 },
+                    (_, j) =>
+                        '<circle cx="' +
+                        (55 + j * 41) +
+                        '" cy="' +
+                        (137 - Math.pow(j - 6, 2) * 1.8) +
+                        '" r="6" fill="#ffda96" class="spark"/>',
+                ).join("");
+        if (i === 5 || i === 10)
+            landscape +=
+                '<g stroke="#ffdaad" stroke-width="2" fill="none" class="orbit"><ellipse rx="115" ry="45"/><ellipse rx="45" ry="115"/><circle cx="-115" r="10" fill="#fea39d"/><circle cy="115" r="10" fill="#96e6ff"/>' +
+                (i === 5 ? '<circle cx="115" r="10" fill="#fff5c3"/>' : "") +
+                "</g>";
+        if (snow)
+            landscape +=
+                '<g class="fall">' +
+                stars +
+                '</g><g class="train"><rect x="10" y="277" width="118" height="28" rx="8" fill="#ac333a"/>' +
+                Array.from(
+                    { length: 6 },
+                    (_, n) =>
+                        '<rect x="' +
+                        (18 + n * 18) +
+                        '" y="282" width="11" height="11" fill="#ffdc99"/>',
+                ).join("") +
+                "</g>";
+        return (
+            '<div class="scene"><svg viewBox="0 0 600 320" aria-hidden="true"><defs><linearGradient id="sky' +
+            i +
+            '" x2="0" y2="1"><stop stop-color="#131636"/><stop offset=".52" stop-color="' +
+            skies[i] +
+            '"/><stop offset="1" stop-color="' +
+            color +
+            '"/></linearGradient></defs><rect width="600" height="320" fill="url(#sky' +
+            i +
+            ')"/>' +
+            stars +
+            '<circle cx="423" cy="96" r="53" fill="' +
+            color +
+            '" opacity=".14"/><circle cx="423" cy="96" r="37" fill="#ffe8be"/>' +
+            landscape +
+            "</svg>" +
+            icons +
+            (secret && !state.found?.includes(i)
+                ? '<button data-action="find" class="token secret" style="left:' +
+                  (16 + ((i * 29) % 70)) +
+                  "%;top:" +
+                  (21 + ((i * 17) % 62)) +
+                  '%">🥦</button>'
+                : "") +
+            "</div>"
+        );
+    }
+    function token(a, v, x, y) {
+        return (
+            '<button data-action="' +
+            a +
+            '" class="token" style="left:' +
+            x +
+            "%;top:" +
+            y +
+            '%">' +
+            esc(v) +
+            "</button>"
+        );
+    }
+    function cover() {
+        show(
+            '<p class="kicker">✧ ' +
+                txt(book.title) +
+                " ✧</p>" +
+                heading(txt(book.chapters[0].title)) +
+                scene(0, token("start", "💌", 49, 62)) +
+                "<section>" +
+                txt(book.chapters[0].games[0].prompt) +
+                "<p>" +
+                primary(
+                    "start",
+                    t("Break the seal|Siegel öffnen|Briser le sceau|Sigel opmaachen"),
+                ) +
+                "</p></section>",
+            { start: () => go(0) },
+            cover,
+        );
+    }
+    function map() {
+        const handlers = {};
+        let rows = "";
+        for (let i = 0; i < 13; i++) {
+            const c = book.chapters[i],
+                available = c && (book.preview || i <= done());
+            const label = available ? txt(c.title) : "•••";
+            rows +=
+                "<button " +
+                (available ? 'data-action="c' + i + '"' : "disabled") +
+                "><small>" +
+                String(i + 1).padStart(2, "0") +
+                "</small>" +
+                label +
+                "<span>" +
+                (i < done() ? "✓" : available ? "→" : "◇") +
+                "</span></button>";
+            if (available) handlers["c" + i] = () => go(i);
+        }
+        if (offline)
+            handlers.reset = () => {
+                if (
+                    confirm(
+                        t(
+                            "Reset preview?|Vorschau zurücksetzen?|Réinitialiser ?|Zerécksetzen?",
+                        ),
+                    )
+                ) {
+                    state = {};
+                    try {
+                        localStorage.removeItem(book.cacheKey);
+                    } catch {}
+                    cover();
+                }
+            };
+        show(
+            heading(txt(book.title)) +
+                '<progress max="13" value="' +
+                done() +
+                '"></progress><p>🌹 × ' +
+                done() +
+                "　 🥦 × " +
+                (state.found || []).length +
+                "　 ❄ × " +
+                Math.min(done(), 12) +
+                '</p><div class="trail">' +
+                rows +
+                "</div><section>" +
+                book.chapters
+                    .map((c, i) =>
+                        solved(i) === c.games.length
+                            ? "<p>🏅 " + txt(c.badge) + "</p>"
+                            : "",
+                    )
+                    .join("") +
+                (done() >= 13 || book.preview ? primary("book", bookLabel()) : "") +
+                "</section>" +
+                (offline
+                    ? btn(
+                          "reset",
+                          t(
+                              "Reset preview|Vorschau zurücksetzen|Réinitialiser|Zerécksetzen",
+                          ),
+                      )
+                    : ""),
+            handlers,
+            map,
+        );
+    }
+    function go(i, replay = false) {
+        index = i;
+        step = replay ? 0 : solved(i);
+        if (!ch()) {
+            location.reload();
+            return;
+        }
+        game();
+    }
+    function shuffle(a) {
+        const b = [...a];
+        for (let j = b.length - 1; j > 0; j--) {
+            const k = Math.floor(Math.random() * (j + 1));
+            [b[j], b[k]] = [b[k], b[j]];
+        }
+        return b;
+    }
+    function game() {
+        const g = ch().games[step];
+        if (!g) {
+            letter();
+            return;
+        }
+        const items = g.items.trim().split(/\s+/),
+            kind = g.kind,
+            level = Math.min(8, 3 + Math.floor(index / 2)),
+            answer = g.answer;
+        let hints = 0,
+            finished = false;
+        const handlers = {
+            find: async () => {
+                if (await save("find")) {
+                    root.querySelector(".secret")?.remove();
+                    notice("🥦 +1");
+                }
+            },
+        };
+        async function win(name = "") {
+            if (finished) return;
+            finished = true;
+            if (!(await save("solve", name))) {
+                finished = false;
+                game();
+                return;
+            }
+            gameArea.innerHTML =
+                "<h2>✧ " +
+                t("Beautifully done!|Geschafft!|Bravo !|Gepackt!") +
+                "</h2>" +
+                primary("next", next());
+            handlers.next = () => {
+                step++;
+                game();
+            };
+            root.querySelector("#help").hidden = true;
+            gameArea.querySelector("button").focus();
+        }
+        const choices = (a) => a.map((v, i) => btn("p" + i, esc(v))).join("");
+        let area = "",
+            icons = "",
+            setup = () => {};
+        if (kind === "postcard") {
+            area =
+                card(g) +
+                primary(
+                    "collect",
+                    t("Keep this card|Karte sammeln|Garder la carte|Kaart behalen"),
+                );
+            handlers.collect = () => win();
+        } else if (kind === "pick" || kind === "nickname" || kind === "word") {
+            if (kind !== "word") {
+                area = choices(items);
+                items.forEach(
+                    (v, i) =>
+                        (handlers["p" + i] = () =>
+                            kind === "nickname"
+                                ? win(v)
+                                : v === answer
+                                  ? win()
+                                  : notice(again())),
+                );
+            }
+            if (kind !== "pick") {
+                area +=
+                    '<form><input aria-label="' +
+                    t("Answer|Antwort|Réponse|Äntwert") +
+                    '" required maxlength="32" autocomplete="off" placeholder="' +
+                    (kind === "word"
+                        ? "…"
+                        : t("Your choice|Freie Wahl|Ton choix|Däi Choix")) +
+                    '"><button class="primary">' +
+                    next() +
+                    "</button></form>";
+                setup = () =>
+                    (gameArea.querySelector("form").onsubmit = (e) => {
+                        e.preventDefault();
+                        if (busy) return;
+                        const v = e.target.querySelector("input").value.trim();
+                        if (
+                            v &&
+                            (kind === "nickname" ||
+                                answer
+                                    .split("/")
+                                    .some((a) => a.toLowerCase() === v.toLowerCase()))
+                        )
+                            win(kind === "nickname" ? v : "");
+                        else notice(again());
+                    });
+            }
+        } else if (kind === "hunt" || kind === "catch") {
+            let hits = 0,
+                goal = kind === "catch" ? level : 1;
+            shuffle(items).forEach((v, i) => {
+                icons += token(
+                    "p" + i,
+                    v,
+                    14 + (i % 4) * 24,
+                    28 + Math.floor(i / 4) * 24,
+                );
+                handlers["p" + i] = () => {
+                    if (finished) return;
+                    if (v !== answer) {
+                        notice(again());
+                        return;
+                    }
+                    if (++hits >= goal) {
+                        win();
+                        return;
+                    }
+                    const nodes = [...root.querySelectorAll(".token:not(.secret)")],
+                        m = nodes[i],
+                        n = nodes[(i + hits * 3) % nodes.length];
+                    [m.style.cssText, n.style.cssText] = [
+                        n.style.cssText,
+                        m.style.cssText,
+                    ];
+                    gameArea.textContent = hits + " / " + goal;
+                };
+            });
+            area = esc(answer) + " × " + goal;
+        } else if (kind === "pairs") {
+            const deck = shuffle([...items, ...items]);
+            let open = null,
+                count = 0,
+                wait = false;
+            area = '<div class="grid">' + choices(deck.map(() => "✦")) + "</div>";
+            deck.forEach(
+                (v, i) =>
+                    (handlers["p" + i] = () => {
+                        const b = button(i);
+                        if (wait || b.disabled || open === i) return;
+                        b.textContent = v;
+                        if (open === null) {
+                            open = i;
+                            return;
+                        }
+                        const a = button(open);
+                        if (deck[open] === v) {
+                            a.disabled = b.disabled = true;
+                            if (++count === items.length) win();
+                        } else {
+                            wait = true;
+                            delay(() => {
+                                a.textContent = b.textContent = "✦";
+                                wait = false;
+                            }, 850);
+                        }
+                        open = null;
+                    }),
+            );
+        } else if (kind === "tiles") {
+            const size = items.length === 9 ? 3 : 2;
+            let order = shuffle(items),
+                first = null;
+            if (order.join() == items.join()) order.reverse();
+            area =
+                "<p>" +
+                items.map(esc).join("　") +
+                '</p><div class="grid" style="--cols:' +
+                size +
+                '">' +
+                choices(order) +
+                "</div>";
+            order.forEach(
+                (_, i) =>
+                    (handlers["p" + i] = () => {
+                        if (first === null) {
+                            first = i;
+                            button(i).classList.add("lit");
+                            return;
+                        }
+                        [order[i], order[first]] = [order[first], order[i]];
+                        button(first).classList.remove("lit");
+                        first = null;
+                        order.forEach((v, j) => (button(j).textContent = v));
+                        if (order.join() === items.join()) win();
+                    }),
+            );
+        } else if (kind === "echo" || kind === "order" || kind === "pack") {
+            const seq =
+                kind === "echo"
+                    ? Array.from(
+                          { length: level },
+                          () => items[Math.floor(Math.random() * items.length)],
+                      )
+                    : answer.split(",");
+            let pos = 0,
+                playing = false,
+                remaining = [...seq];
+            area =
+                '<p id="picked"></p>' +
+                choices(items) +
+                (kind === "echo"
+                    ? "<p>" +
+                      btn("listen", "▶ " + t("Listen|Hören|Écouter|Lauschteren")) +
+                      "</p>"
+                    : "");
+            handlers.listen = () => {
+                if (playing) return;
+                pos = 0;
+                playing = true;
+                root.querySelector("#picked").textContent = "";
+                seq.forEach((v, i) =>
+                    delay(() => {
+                        if (finished) return;
+                        const b = button(items.indexOf(v));
+                        b.classList.add("lit");
+                        tone(items.indexOf(v));
+                        delay(() => b.classList.remove("lit"), 420);
+                    }, i * 740),
+                );
+                delay(() => (playing = false), seq.length * 740);
+            };
+            items.forEach(
+                (v, i) =>
+                    (handlers["p" + i] = () => {
+                        if (playing || finished) return;
+                        const good =
+                            kind === "pack" ? remaining.includes(v) : seq[pos] === v;
+                        if (!good) {
+                            notice(again());
+                            pos = 0;
+                            remaining = [...seq];
+                            root.querySelector("#picked").textContent = "";
+                            return;
+                        }
+                        if (kind === "echo") tone(i);
+                        remaining.splice(remaining.indexOf(v), 1);
+                        root.querySelector("#picked").textContent += v + " ";
+                        if (++pos === seq.length) win();
+                    }),
+            );
+        } else if (kind === "reel") {
+            area =
+                primary(
+                    "play",
+                    "▶ " + t("Start the reel|Film starten|Voir le film|Film starten"),
+                ) +
+                " " +
+                btn("end", next());
+            handlers.end = () => win();
+            handlers.play = () => {
+                if (gameArea.querySelector("progress")) return;
+                const frames = book.chapters
+                    .slice(0, index)
+                    .flatMap((c, i) =>
+                        [0, 1, 2]
+                            .filter((s) => has(i, s) || s === 0)
+                            .map((s) => [i, s]),
+                    );
+                gameArea.innerHTML =
+                    '<div id="frame"></div><progress max="184" value="0"></progress>' +
+                    btn("end", next());
+                const start = Date.now();
+                let last = -1;
+                function tick() {
+                    if (finished) return;
+                    const elapsed = (Date.now() - start) / 1000;
+                    if (elapsed >= 184) {
+                        win();
+                        return;
+                    }
+                    const n = Math.floor((frames.length * elapsed) / 184);
+                    gameArea.querySelector("progress").value = elapsed;
+                    if (last !== n) {
+                        last = n;
+                        const [i, s] = frames[n];
+                        gameArea.querySelector("#frame").innerHTML =
+                            (has(i, s) ? photo(i, s) : scene(i)) +
+                            "<p>" +
+                            txt(book.chapters[i].title) +
+                            "</p>";
+                    }
+                    delay(tick, 400);
+                }
+                tick();
+            };
+            if (/^https:\/\/music\.youtube\.com\/watch\?v=[a-zA-Z0-9_-]+$/.test(answer))
+                area +=
+                    '<p><a rel="noopener noreferrer" target="_blank" href="' +
+                    esc(answer) +
+                    '">♫ YouTube Music ↗</a></p>';
+        }
+        function button(i) {
+            return root.querySelector('[data-action="p' + i + '"]');
+        }
+        handlers.skip = () => win();
+        handlers.hint = () => {
+            const help = root.querySelector("#clue");
+            hints++;
+            help.textContent =
+                hints === 1
+                    ? t(g.hint)
+                    : hints === 2
+                      ? t(instructions[kind])
+                      : kind === "word"
+                        ? answer.split("/")[0]
+                        : ["order", "pack", "pick"].includes(kind)
+                          ? answer
+                          : t(
+                                "A little help? I’ll open the door.|Ich öffne dir die Tür.|Je t’ouvre la porte.|Ech maachen dir d’Dier op.",
+                            );
+            if (hints === 3) {
+                root.querySelector('[data-action="hint"]').hidden = true;
+                root.querySelector("#skip").hidden = false;
+            }
+        };
+        show(
+            "<small>✦ " +
+                (index + 1) +
+                " / 13　·　" +
+                (step + 1) +
+                " / " +
+                ch().games.length +
+                "</small>" +
+                heading(txt(ch().title)) +
+                (kind === "reel" ? "" : scene(index, icons, true)) +
+                "<section>" +
+                (kind === "postcard" ? "" : "<h2>" + txt(g.prompt) + "</h2>") +
+                "<p>" +
+                t(instructions[kind]) +
+                '</p><div id="game" aria-live="polite">' +
+                area +
+                '</div></section><div id="help">' +
+                (kind === "nickname" || kind === "postcard" || kind === "reel"
+                    ? ""
+                    : btn("hint", "✧ " + t("Hint|Hinweis|Indice|Tipp"))) +
+                '<p id="clue" role="status"></p><span hidden id="skip">' +
+                btn("skip", next()) +
+                "</span></div>",
+            handlers,
+            game,
+        );
+        const gameArea = root.querySelector("#game");
+        setup();
+    }
+    let sound;
+    function tone(i) {
+        try {
+            sound ??= new AudioContext();
+            const o = sound.createOscillator(),
+                v = sound.createGain();
+            o.frequency.value = 261.63 * 2 ** ([0, 2, 4, 7, 9, 12][i % 6] / 12);
+            o.connect(v);
+            v.connect(sound.destination);
+            v.gain.setValueAtTime(0.14, sound.currentTime);
+            v.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + 0.45);
+            o.start();
+            o.stop(sound.currentTime + 0.5);
+        } catch {}
+    }
+    const instructions = {
+        postcard: "✧|✧|✧|✧",
+        pick: "Choose one.|Wähle eins.|Choisis une réponse.|Wiel eng Äntwert.",
+        nickname:
+            "Choose or write your own.|Wähle oder erfinde einen Namen.|Choisis ou invente un nom.|Wiel oder erfann en Numm.",
+        word: "Type the secret word.|Gib das Geheimwort ein.|Écris le mot secret.|Gëff d’Geheimwuert an.",
+        hunt: "Find the symbol in the scene.|Finde das Symbol im Bild.|Trouve le symbole dans la scène.|Fann d’Symbol am Bild.",
+        catch: "Follow the moving symbol and tap it again.|Folge dem Symbol und tippe erneut.|Suis le symbole et touche-le à nouveau.|Folleg dem Symbol an tipps nach eng Kéier.",
+        pairs: "Turn over two at a time to find the pairs.|Decke je zwei auf und finde die Paare.|Retourne deux cartes et trouve les paires.|Dréi zwou Kaarten ëm a fann d’Koppelen.",
+        tiles: "Tap two tiles to swap. Match the row above.|Tausche je zwei Felder nach der Vorlage.|Échange deux cases pour reproduire le modèle.|Tausch zwou Këschte fir d’Rei nozemaachen.",
+        order: "Tap in order. A mistake restarts the sequence.|Tippe der Reihe nach. Ein Fehler startet neu.|Touche dans l’ordre. Une erreur remet à zéro.|Tipps an der Reiefolleg. Bei engem Feeler geet et vu vir un.",
+        pack: "Pick everything that belongs. A wrong pick empties your bag.|Pack alles Passende ein. Ein Fehler leert die Tasche.|Choisis les bons objets. Une erreur vide le sac.|Wiel wat passt. E Feeler mécht d’Täsch eidel.",
+        echo: "Press play. Repeat the glowing sequence.|Drücke Start. Wiederhole die leuchtende Folge.|Écoute et reproduis les touches illuminées.|Lauschter a widderhuel d’Reiefolleg vun de Luuchten.",
+        reel: "Open the music separately, then start the slideshow.|Öffne die Musik separat und starte die Diashow.|Lance la musique séparément puis le diaporama.|Maach d’Musek separat op a start d’Diashow.",
+    };
+    function card(g) {
+        return (
+            '<div class="card"><small>✦ ' +
+            esc(g.items) +
+            "</small><p>" +
+            txt(g.prompt) +
+            "</p><strong>" +
+            esc(g.answer).replaceAll("{name}", () => esc(state.nickname || "♥")) +
+            "</strong></div>"
+        );
+    }
+    function chapterPage(c, i) {
+        return (
+            "<article><small>✦ " +
+            (i + 1) +
+            " · " +
+            txt(c.badge) +
+            "</small><h2>" +
+            txt(c.title) +
+            "</h2>" +
+            scene(i) +
+            photos(i) +
+            c.games
+                .filter((g) => g.kind === "postcard")
+                .map(card)
+                .join("") +
+            '<div class="letter">' +
+            txt(c.letter) +
+            "</div></article>"
+        );
+    }
+    function letter() {
+        const c = ch(),
+            last = index === 12;
+        const reply = book.preview
+            ? t(
+                  "Preview only · nothing sent|Vorschau · kein Versand|Aperçu · aucun envoi|Virschau · näischt geschéckt",
+              )
+            : t(
+                  "Optional · Share only with the creator|Freiwillig · nur für den Autor|Facultatif · pour le créateur uniquement|Fräiwëlleg · nëmme fir den Auteur",
+              );
+        const handlers = {
+            replay: () => go(index, true),
+            finish: async () => {
+                if (!(await save("finish"))) return;
+                if (last) album();
+                else go(index + 1);
+            },
+            send: async () => {
+                const v = root.querySelector("textarea").value.trim();
+                if (!v) return;
+                if (book.preview || offline) {
+                    notice(reply);
+                    return;
+                }
+                if (await save("reply", v)) {
+                    book.replies[index] = v;
+                    notice(t("Shared ✓|Geteilt ✓|Partagé ✓|Geschéckt ✓"));
+                }
+            },
+        };
+        const pass = last ? "🎟️ " + esc(state.nickname || "♥") : "🌹";
+        show(
+            heading(pass) +
+                chapterPage(c, index) +
+                (has(index, 3)
+                    ? '<audio controls preload="none" src="' +
+                      media(index, 3) +
+                      '"></audio>'
+                    : "") +
+                "<section><label>" +
+                txt(c.question) +
+                '<textarea rows="3" maxlength="2000">' +
+                esc(book.replies[index] || "") +
+                "</textarea></label><p>" +
+                reply +
+                "</p>" +
+                btn(
+                    "send",
+                    t(
+                        "Share my message|Nachricht teilen|Partager mon message|Mäi Message schécken",
+                    ),
+                ) +
+                "</section>" +
+                btn("replay", t("Replay|Wiederholen|Rejouer|Nach eng Kéier")) +
+                primary("finish", last ? bookLabel() : next()),
+            handlers,
+            letter,
+        );
+    }
+    function bookLabel() {
+        return t("The book of us|Unser Buch|Notre livre|Eist Buch");
+    }
+    function album() {
+        const pages = book.chapters.map(chapterPage).join("");
+        const intro =
+            heading(bookLabel()) +
+            '<p class="kicker">' +
+            txt(book.title) +
+            "</p><h2>✧ " +
+            esc(state.nickname || "♥") +
+            " ✧</h2><p>🥦 × " +
+            (state.found || []).length +
+            "</p>";
+        show(
+            intro +
+                primary(
+                    "download",
+                    "↓ " +
+                        t(
+                            "Save book|Buch speichern|Enregistrer le livre|Buch späicheren",
+                        ),
+                ) +
+                btn("print", "PDF / " + t("Print|Drucken|Imprimer|Drécken")) +
+                '<div id="pages">' +
+                pages +
+                "</div>",
+            {
+                print: () => window.print(),
+                download: async () => {
+                    busy = true;
+                    try {
+                        const copy = root.querySelector("#pages").cloneNode(true);
+                        for (const image of copy.querySelectorAll("img")) {
+                            const r = await fetch(image.src, { mode: "same-origin" });
+                            if (!r.ok || r.headers.get("content-type") !== "image/jpeg")
+                                throw Error();
+                            image.src = await new Promise((ok, fail) => {
+                                const reader = new FileReader();
+                                reader.onload = () => ok(reader.result);
+                                reader.onerror = fail;
+                                reader.readAsDataURL(r.blob());
+                            });
+                        }
+                        const css = offline
+                            ? document.querySelector("style").textContent
+                            : await fetch(
+                                  document.querySelector("link[rel=stylesheet]").href,
+                              ).then((r) => {
+                                  if (
+                                      !r.ok ||
+                                      !r.headers
+                                          .get("content-type")
+                                          ?.startsWith("text/css")
+                                  )
+                                      throw Error();
+                                  return r.text();
+                              });
+                        const html =
+                            '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+                            bookLabel() +
+                            "</title><style>" +
+                            css +
+                            "</style><main>" +
+                            intro +
+                            copy.innerHTML +
+                            "</main>";
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(
+                            new Blob([html], { type: "text/html" }),
+                        );
+                        a.download = "Keepsake.html";
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+                    } catch {
+                        notice(
+                            t(
+                                "Use Print → PDF|Drucken → PDF verwenden|Utilise Imprimer → PDF|Drécken → PDF benotzen",
+                            ),
+                        );
+                    } finally {
+                        busy = false;
+                    }
+                },
+            },
+            album,
+        );
+    }
+    if (done() >= 13) album();
+    else if (done() || solved(0)) go(done());
+    else cover();
+})();

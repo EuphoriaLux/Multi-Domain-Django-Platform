@@ -828,6 +828,11 @@ def dashboard(request):
         messages.warning(request, _("Please complete your profile first."))
         return redirect("crush_lu:create_profile")
 
+    from .models import Keepsake
+
+    context["has_keepsake"] = Keepsake.objects.filter(
+        recipient=request.user, active=True
+    ).exists()
     return render(request, "crush_lu/dashboard.html", context)
 
 

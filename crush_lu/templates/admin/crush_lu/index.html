@@ -13,6 +13,7 @@
 {% endblock %}
 
 {% block content %}
+{% if request.user.is_superuser %}<p><a href="{% url 'crush_lu:keepsake_studio' %}">Private keepsake studio</a></p>{% endif %}
 <div class="dashboard-container" x-data="actionCenter">
         {% if pending_actions.total_pending > 0 or pending_actions.legacy_reviews > 0 %}
     <div class="action-center">

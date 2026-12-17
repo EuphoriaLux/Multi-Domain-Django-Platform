@@ -1,0 +1,58 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private keepsakes</title><link rel="stylesheet" href="{% static 'crush_lu/keepsake/night.css' %}"></head>
+<body><main id="studio">
+<a href="{% url 'crush_lu:dashboard' %}">← Dashboard</a>
+<p class="kicker">For your eyes only</p><h1>Private keepsakes</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if book %}
+<section><p class="kicker">{% if book.active %}Live{% else %}Unpublished{% endif %}</p>
+<h2>{{ book.story.title.0 }}</h2>
+<a class="primary" href="{% url 'crush_lu:keepsake_reader' 'preview' %}">Preview chapters</a>
+<form method="post">{% csrf_token %}<button name="action" value="reset">Reset preview only</button></form>
+{% if book.recipient %}<p>Bound to {{ book.recipient.get_full_name }} · account #{{ book.recipient_id }}</p>{% endif %}
+{% if book.active %}
+<form method="post">{% csrf_token %}<button name="action" value="pause">Hide envelope and pause access to edit</button></form>
+{% elif staging %}<p>Preview only on staging. Activation is disabled.</p>
+{% elif target %}
+<p>Check carefully. This will permanently bind the book to {{ target.get_full_name }} ({{ target.username }}) · account #{{ target.pk }} and reveal the envelope.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="configuration" value="{{ config }}">
+<label>Confirm by entering that account number <input required name="confirm" type="number" min="1"></label>
+<button name="action" value="activate">Activate for this account</button></form>
+{% else %}
+<details><summary>Prepare activation</summary>
+<p>Use the ID of the original Wonderland journey configuration on this site. Check the linked account before activating. Keep staging in preview.</p>
+<form method="post">{% csrf_token %}<label>Original journey ID <input name="configuration" type="number" required min="1"></label>
+<button name="action" value="identify">Check recipient</button></form></details>
+{% endif %}</section>
+<h2>Chapters &amp; private replies</h2>
+<p>Use up to three photographs (JPEG, PNG or WebP) and one MP3 per chapter. Maximum 8 MB each. Use {name} for the chosen nickname.</p>
+{% for row in rows %}
+<details><summary>{{ forloop.counter }} · {{ row.title }} {% if row.reply %} ✉{% endif %}</summary>
+{% if row.reply %}<blockquote>{{ row.reply|linebreaksbr }}</blockquote>{% endif %}
+{% if not book.active %}
+{% for n,label,exists in row.slots %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<input type="hidden" name="chapter" value="{{ row.index }}"><input type="hidden" name="slot" value="{{ n }}">
+{% if exists %}<a target="_blank" rel="noopener" href="{% url 'crush_lu:keepsake_media' 'preview' row.index n %}">View {{ label }}</a>
+<button name="action" value="remove" formnovalidate>Remove</button>{% endif %}
+<label>{{ label }} <input required type="file" name="asset" accept="{% if n == 3 %}audio/mpeg{% else %}image/jpeg,image/png,image/webp{% endif %}"></label>
+<button name="action" value="upload">Upload</button></form>
+{% endfor %}
+<form method="post">{% csrf_token %}<input type="hidden" name="chapter" value="{{ row.index }}">
+{% for lang,letter,question in row.texts %}
+<label>{{ lang }} · Letter<textarea rows="8" required name="letter{{ lang }}">{{ letter }}</textarea></label>
+<label>{{ lang }} · Prompt<textarea required name="question{{ lang }}">{{ question }}</textarea></label>
+{% endfor %}<button name="action" value="write">Save chapter</button></form>
+{% endif %}</details>{% endfor %}
+{% endif %}
+{% if not book.recipient_id %}
+<section><h2>Import a private story</h2>
+<p>Upload the JSON story file. Replacing an unbound draft clears its media and preview progress.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label>Story file<input type="file" required name="story" accept=".json"></label>
+{% if book %}<label><input type="checkbox" required> Replace my entire draft</label>{% endif %}
+<button class="primary" name="action" value="import">Save private draft</button></form></section>
+{% endif %}
+</main></body></html>

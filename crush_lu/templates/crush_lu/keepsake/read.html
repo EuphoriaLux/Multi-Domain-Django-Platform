@@ -1,0 +1,13 @@
+{% load static %}
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>✦ Keepsake</title>
+<link rel="stylesheet" href="{% static 'crush_lu/keepsake/night.css' %}">
+</head><body>
+<div hidden>{% csrf_token %}</div>
+{% if payload.preview %}<a id="exit" href="{% url 'crush_lu:keepsake_studio' %}">← Studio</a>{% else %}<a id="exit" href="{% url 'crush_lu:dashboard' %}">← Crush.lu</a>{% endif %}
+<main id="app"></main><noscript>Enable JavaScript to open the envelope.</noscript>
+{{ payload|json_script:"story" }}
+<script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/keepsake/night.js' %}"></script>
+</body></html>

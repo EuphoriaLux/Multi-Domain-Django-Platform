@@ -10,6 +10,7 @@
 {% block pwa_install_banner %}{% endblock %}
 
 {% block content %}
+{% if has_keepsake %}<a class="block rounded-xl bg-purple-950 text-center p-5 mb-4" href="{% url 'crush_lu:keepsake_reader' 'play' %}"><span class="text-4xl">✉️</span><strong class="block text-amber-200">{% trans "A golden envelope for you" %}</strong></a>{% endif %}
 {% if profile %}{% appinsights_event "dashboard_viewed" profile_approved=profile.is_approved %}{% else %}{% appinsights_event "dashboard_viewed" profile_approved="no_profile" %}{% endif %}
 {# GA4 "login" is captured on the real login (services/funnel_events.py), not on every render. #}
 

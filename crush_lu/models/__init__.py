@@ -51,3 +51,5 @@ from .founders import (  # noqa: F401
     FounderTier,
 )
 from .coach_change import CoachChangeRequest  # noqa: F401
+
+from .keepsake import Keepsake, KeepsakeMedia  # noqa: F401

@@ -19,6 +19,7 @@ from . import views_playground
 from . import views_media
 from . import views_oauth_popup
 from . import views_journey
+from . import views_keepsake as keepsake
 from . import api_journey
 from . import views_advent
 from . import views_journey_gift
@@ -675,6 +676,16 @@ urlpatterns = [
     # Phone verification API endpoints are in urls_crush.py (language-neutral)
     # to avoid i18n prefix issues with hardcoded JavaScript API paths
     # User dashboard
+    path("journey/keepsake/studio/", keepsake.studio, name="keepsake_studio"),
+    path("journey/keepsake/<str:mode>/", keepsake.reader, name="keepsake_reader"),
+    path(
+        "journey/keepsake/<str:mode>/save/", keepsake.checkpoint, name="keepsake_save"
+    ),
+    path(
+        "journey/keepsake/<str:mode>/media/<int:index>/<int:slot>/",
+        keepsake.asset,
+        name="keepsake_media",
+    ),
     path("dashboard/", views.dashboard, name="dashboard"),
     path(
         "dashboard/dismiss-welcome/",
