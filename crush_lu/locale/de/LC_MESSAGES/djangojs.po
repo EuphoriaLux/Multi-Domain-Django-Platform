@@ -378,3 +378,12 @@ msgstr "Dauert etwas länger"
 #. verification wait badge (core.js)
 msgid "Extended wait"
 msgstr "Längere Wartezeit"
+
+msgid "We couldn't send an SMS to this number. Check the country code or try another verification method."
+msgstr "Wir konnten keine SMS an diese Nummer senden. Prüfe die Landesvorwahl oder wähle eine andere Bestätigungsmethode."
+
+msgid "Verification is unavailable for this country code. Check the number or use a different number."
+msgstr "Für diese Landesvorwahl ist keine Bestätigung möglich. Prüfe die Nummer oder verwende eine andere."
+
+msgid "We couldn't send the SMS. Check your connection and try again."
+msgstr "Die SMS konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut."

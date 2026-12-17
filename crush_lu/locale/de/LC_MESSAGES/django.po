@@ -52229,3 +52229,6 @@ msgstr[1] "%(n)s über 72 Std."
 #: crush_lu/templates/crush_lu/includes/phone_otp_modal.html
 msgid "Change phone number"
 msgstr "Telefonnummer ändern"
+
+msgid "Verify by WhatsApp instead"
+msgstr "Stattdessen per WhatsApp bestätigen"

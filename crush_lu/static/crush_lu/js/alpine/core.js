@@ -22,7 +22,25 @@ import { makeConfirm, makeTabs, mixin, notifyError } from "./shared.js";
 const phoneChallengeKey = "crush.phone.pending";
 const scopeNode = () => document.querySelector("[data-phone-scope]");
 
+// Match Firebase Authentication > SMS region policy. WhatsApp has its own
+// server-enforced calling-code policy. Never infer either from IP location.
+const smsDestinations = { lu: "352", de: "49", fr: "33", be: "32", pt: "351", es: "34" };
+const otherDestinations = {
+    nl: "31", ch: "41", at: "43", it: "39", gb: "44", ie: "353",
+    us: "1", ca: "1", se: "46", dz: "213",
+};
+
+function smsEligible(phone) {
+    return Object.values(smsDestinations).some(code => phone.startsWith("+" + code));
+}
+
+function whatsappEligible(phone) {
+    const codes = scopeNode()?.getAttribute("data-whatsapp-country-codes");
+    return codes != null && (!codes || codes.split(",").some(code => phone.startsWith("+" + code)));
+}
+
 const reasons = new Set([
+    "unsupported_region",
     "backend_rejected",
     "missing_phone",
     "invalid_number",
@@ -6456,7 +6474,7 @@ document.addEventListener("alpine:init", function () {
             phoneInputId: "",
             failureCount: 0,
             dialCode: "352",
-            whatsAppCountryCodes: [],
+            unsupported: false,
 
             // Computed getters for CSP compatibility
             get notVerified() {
@@ -6487,28 +6505,21 @@ document.addEventListener("alpine:init", function () {
             get phoneHintClass() {
                 return !this.verified ? "text-purple-600 font-medium" : "text-gray-500";
             },
-            // WhatsApp codes only go to the countries in data-whatsapp-country-codes
-            // (WHATSAPP_OTP_ALLOWED_COUNTRY_CODES); no attribute = no restriction.
             get whatsAppAllowed() {
-                if (!this.whatsAppCountryCodes.length) return true;
-                return this.whatsAppCountryCodes.indexOf(this.dialCode) !== -1;
+                return whatsappEligible("+" + this.dialCode);
+            },
+            get showSmsAlternative() {
+                return this.showWhatsAppOption && smsEligible("+" + this.dialCode);
             },
             get showWhatsAppOption() {
-                return !this.verified && this.whatsAppAllowed;
+                return !this.verified && !this.unsupported && this.whatsAppAllowed;
             },
             get showSmsPrimary() {
-                return !this.verified && !this.whatsAppAllowed;
+                return !this.verified && !this.unsupported && !this.whatsAppAllowed;
             },
 
             init: function () {
                 var self = this;
-
-                var codesAttr = this.$el.getAttribute("data-whatsapp-country-codes");
-                this.whatsAppCountryCodes = codesAttr
-                    ? codesAttr.split(",").filter(function (c) {
-                          return c;
-                      })
-                    : [];
 
                 // Read initial state from data attributes
                 var verifiedAttr = this.$el.getAttribute("data-verified");
@@ -6541,22 +6552,10 @@ document.addEventListener("alpine:init", function () {
                             initialCountry: "lu",
                             preferredCountries: ["lu", "de", "fr", "be"],
                             onlyCountries: [
-                                "lu",
-                                "de",
-                                "fr",
-                                "be",
-                                "nl",
-                                "ch",
-                                "at",
-                                "it",
-                                "es",
-                                "pt",
-                                "gb",
-                                "ie",
-                                "us",
-                                "ca",
-                                "se",
-                                "dz",
+                                ...Object.keys(smsDestinations),
+                                ...Object.keys(otherDestinations).filter(iso =>
+                                    whatsappEligible("+" + otherDestinations[iso]),
+                                ),
                             ],
                             separateDialCode: true,
                             nationalMode: false,
@@ -6573,7 +6572,10 @@ document.addEventListener("alpine:init", function () {
                             self.dialCode = (data && data.dialCode) || "";
                         };
                         syncDialCode();
-                        phoneInput.addEventListener("countrychange", syncDialCode);
+                        phoneInput.addEventListener("countrychange", function () {
+                            syncDialCode();
+                            if (self.inputStarted) self.onPhoneInput();
+                        });
 
                         this.iti.promise
                             .then(function () {
@@ -6661,6 +6663,20 @@ document.addEventListener("alpine:init", function () {
                     trackPhone("number_entered");
                     this.inputStarted = true;
                 }
+                const number = this.destination();
+                const blocked = /^\+\d{6,15}$/.test(number) &&
+                    !smsEligible(number) && !whatsappEligible(number);
+                if (blocked && !this.unsupported) trackPhone("blocked", "none", "unsupported_region");
+                this.unsupported = blocked;
+                if (blocked) {
+                    this.canVerify = false;
+                    this.errorMessage = gettext("Verification is unavailable for this country code. Check the number or use a different number.");
+                    return;
+                }
+                if (number.length >= 5 || !this.iti) {
+                    this.dialCode = Object.values({ ...smsDestinations, ...otherDestinations })
+                        .find(code => number.startsWith("+" + code)) || "";
+                }
                 if (this.iti) {
                     this.canVerify =
                         this.iti.isValidNumber() || this.iti.getNumber().length >= 8;
@@ -6672,19 +6688,39 @@ document.addEventListener("alpine:init", function () {
                 this.errorMessage = "";
             },
 
+            destination: function () {
+                const raw = document.getElementById(this.phoneInputId).value
+                    .replace(/[\s().-]/g, "").replace(/^00/, "+");
+                // A pasted international prefix takes precedence over a stale flag.
+                if (raw.startsWith("+")) return raw;
+                if (this.iti) return this.iti.getNumber();
+                if (!raw) return "";
+                return raw.startsWith("352") ? "+" + raw : "+352" + raw.replace(/^0+/, "");
+            },
+
+            checkedDestination: function (channel) {
+                const phone = this.destination();
+                const eligible = channel === "sms" ? smsEligible(phone) : whatsappEligible(phone);
+                if (/^\+\d{6,15}$/.test(phone) && !eligible) {
+                    trackPhone("blocked", channel, "unsupported_region");
+                    this.errorMessage = gettext("Verification is unavailable for this country code. Check the number or use a different number.");
+                    return "";
+                }
+                if (!eligible || !/^\+[1-9]\d{6,14}$/.test(phone) ||
+                    (this.iti && !this.iti.isValidNumber())) {
+                    trackPhone("blocked", channel, "invalid_number");
+                    this.errorMessage = gettext("Please enter a valid phone number");
+                    return "";
+                }
+                this.errorMessage = "";
+                return phone;
+            },
+
             startVerification: function () {
                 var self = this;
                 trackPhone("selected", "sms");
-                if (this.iti && !this.iti.isValidNumber()) {
-                    trackPhone("blocked", "sms", "invalid_number");
-                    this.errorMessage = "Please enter a valid phone number";
-                    return;
-                }
-
-                // Get phone number
-                var phoneNumber = this.iti
-                    ? this.iti.getNumber()
-                    : document.getElementById(this.phoneInputId).value;
+                const phoneNumber = this.checkedDestination("sms");
+                if (!phoneNumber) return;
 
                 // Check if phone is already taken BEFORE sending SMS
                 var csrfToken = document.querySelector(
@@ -6758,15 +6794,9 @@ document.addEventListener("alpine:init", function () {
                     return;
                 }
                 trackPhone("selected", "whatsapp");
-                if (this.iti && !this.iti.isValidNumber()) {
-                    trackPhone("blocked", "whatsapp", "invalid_number");
-                    this.errorMessage = gettext("Please enter a valid phone number");
-                    return;
-                }
-                var phoneNumber = this.iti
-                    ? this.iti.getNumber()
-                    : document.getElementById(this.phoneInputId).value;
-                this.errorMessage = "";
+                const phoneNumber = this.checkedDestination("whatsapp");
+                if (!phoneNumber) return;
+
                 window.dispatchEvent(
                     new CustomEvent("open-whatsapp-modal", { detail: phoneNumber }),
                 );
@@ -6915,7 +6945,15 @@ document.addEventListener("alpine:init", function () {
             },
             get canFallbackToSms() {
                 // SMS won't help when the number is already on another account.
-                return !this.phoneAlreadyInUse;
+                return this.channel === "whatsapp" && !this.phoneAlreadyInUse && smsEligible(this.phoneNumber);
+            },
+            get canFallbackToWhatsApp() {
+                return this.channel === "sms" && whatsappEligible(this.phoneNumber);
+            },
+            showFallback: function () {
+                this.step = "fallback";
+                if (this.canFallbackToSms) trackPhone("fallback_offered", "sms");
+                if (this.canFallbackToWhatsApp) trackPhone("fallback_offered", "whatsapp");
             },
             get isVerifyingStep() {
                 return this.step === "verifying";
@@ -6955,7 +6993,7 @@ document.addEventListener("alpine:init", function () {
                         self.focusCurrentStep();
                     });
                 });
-                this.openSmsHandler = function () {
+                this.openSmsHandler = function (event) {
                     self.channel = "sms";
                     self.open();
                     if (event.detail) self.sendSms(event.detail);
@@ -7034,6 +7072,8 @@ document.addEventListener("alpine:init", function () {
                     target = this.$refs.otp0;
                 } else if (this.step === "fallback" && this.canFallbackToSms) {
                     target = this.$refs.smsFallback;
+                } else if (this.step === "fallback" && this.canFallbackToWhatsApp) {
+                    target = this.$refs.whatsappFallback;
                 } else if (this.step === "success") {
                     target = this.$refs.successTitle;
                 }
@@ -7247,6 +7287,7 @@ document.addEventListener("alpine:init", function () {
                 // The public one-argument callback belongs to Firebase SMS.
                 // Ignore it after cancel or after switching to WhatsApp.
                 if (!this.isOpen || this.channel !== (channel || "sms")) return;
+                this.phoneNumber = phone;
                 this.clearOtp();
                 saveChallenge(this.channel, ttlMinutes || (this.channel === "sms" ? 10 : 3));
                 trackPhone("send_accepted", this.channel);
@@ -7332,6 +7373,12 @@ document.addEventListener("alpine:init", function () {
             sendSms: async function (phone) {
                 const generation = this.flowGeneration;
                 this.phoneNumber = phone;
+                if (!smsEligible(phone)) {
+                    trackPhone("blocked", "sms", "unsupported_region");
+                    this.error = gettext("Verification is unavailable for this country code. Check the number or use a different number.");
+                    this.showFallback();
+                    return;
+                }
                 // Release the native dialog before Firebase may present its iframe.
                 this.syncDialog();
                 trackPhone("send_requested", "sms");
@@ -7349,8 +7396,8 @@ document.addEventListener("alpine:init", function () {
                 }
                 trackPhone("send_failed", "sms", result.error_code || "other");
                 this.failureCount++;
-                this.error = result.error || gettext("Failed to resend code");
-                this.step = "code";
+                this.error = result.error || gettext("We couldn't send the SMS. Check your connection and try again.");
+                this.showFallback();
             },
 
             getCsrfToken: function () {
@@ -7430,11 +7477,13 @@ document.addEventListener("alpine:init", function () {
                         self.phoneAlreadyInUse =
                             data.error_code === "phone_already_in_use";
                         self.error =
-                            data.error ||
+                            (data.error_code === "rate_limit" &&
+                                gettext("Too many attempts. Please wait a few minutes before trying again.")) ||
+                            (self.canFallbackToSms || self.phoneAlreadyInUse ? data.error : "") ||
                             gettext(
                                 "Could not send the WhatsApp code. Please try again.",
                             );
-                        self.step = "fallback";
+                        self.showFallback();
                     })
                     .catch(function () {
                         if (!self.isOpen || generation !== self.flowGeneration) return;
@@ -7442,7 +7491,7 @@ document.addEventListener("alpine:init", function () {
                         self.error = gettext(
                             "Could not send the WhatsApp code. Please try again.",
                         );
-                        self.step = "fallback";
+                        self.showFallback();
                     });
             },
 
@@ -7494,7 +7543,17 @@ document.addEventListener("alpine:init", function () {
                     });
             },
 
+            switchToWhatsApp: function () {
+                if (!this.isFallbackStep || !this.canFallbackToWhatsApp) return;
+                trackPhone("fallback_selected", "whatsapp");
+                window.dispatchEvent(new CustomEvent("open-whatsapp-modal", {
+                    detail: this.phoneNumber,
+                }));
+            },
+
             switchToSms: function () {
+                if (!this.isFallbackStep || !this.canFallbackToSms) return;
+                trackPhone("fallback_selected", "sms");
                 // Hand off to the SMS flow; the component re-opens this modal in
                 // "sms" mode (resetting channel/step) and starts the Firebase send.
                 window.dispatchEvent(

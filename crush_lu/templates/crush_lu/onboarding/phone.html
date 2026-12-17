@@ -177,11 +177,11 @@
         </span>
       </p>
 
-      <div x-show="errorMessage" x-cloak
+      <div x-show="errorMessage" role="alert" x-cloak
            class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
            x-text="errorMessage"></div>
 
-      <p x-show="showWhatsAppOption" class="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">
+      <p x-show="showSmsAlternative" class="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">
         {% trans "No WhatsApp?" %}
         <button type="button"
                 @click="startVerification"
@@ -226,7 +226,7 @@
         </span>
       </p>
 
-      <div x-show="errorMessage" x-cloak
+      <div x-show="errorMessage" role="alert" x-cloak
            class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
            x-text="errorMessage"></div>
       {% endif %}

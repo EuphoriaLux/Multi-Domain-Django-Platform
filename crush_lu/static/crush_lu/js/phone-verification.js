@@ -517,7 +517,7 @@ class PhoneVerification {
                 "This phone number has been disabled. Please contact support.",
             ),
             "auth/operation-not-allowed": gettext(
-                "Phone authentication is not enabled. Please contact support.",
+                "We couldn't send an SMS to this number. Check the country code or try another verification method.",
             ),
             "auth/error-code:-39": gettext(
                 "SMS service temporarily unavailable. Please try again in a few minutes. If the problem persists, contact us via WhatsApp.",
@@ -535,7 +535,7 @@ class PhoneVerification {
             );
         }
 
-        return error.message || gettext("An error occurred. Please try again.");
+        return gettext("An error occurred. Please try again.");
     }
 }
 

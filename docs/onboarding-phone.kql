@@ -31,7 +31,7 @@ starts
     verified=countif(stage in ("verified", "already_verified", "continue")),
     restored=countif(stage == "restored"),
     milestones=make_set_if(stage, stage in ("viewed","number_entered","selected","send_requested",
-        "send_accepted","restored","code_started","verify_requested","verified","continue"), 10),
+        "send_accepted","restored","code_started","verify_requested","verified","continue","fallback_offered","fallback_selected","blocked"), 13),
     arg_max(t, stage),
     methods=make_set_if(method, method != "none", 3),
     failures=make_set_if(reason, isnotempty(reason), 10)
@@ -57,3 +57,6 @@ starts
 //   Missing events alone cannot distinguish abandonment from lost telemetry.
 // - For diagnostics before the first full 72 hours, shorten the cohort cutoff
 //   and the window together. Label those results with the shorter follow-up.
+// - fallback_offered and fallback_selected use the destination channel.
+//   blocked/unsupported_region is a local policy check before sending. A
+//   provider failure such as auth/operation-not-allowed is a separate signal.

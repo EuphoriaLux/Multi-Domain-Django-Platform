@@ -84,7 +84,15 @@ def test_real_onboarding_success_focuses_continue_when_opener_disappears(
         _open(page, f"{live_server.url}/en/onboarding/phone/")
         assert page.locator('script[src*="/alpine/core.min.js"]').count() == 1
         assert page.locator("[data-phone-scope]").get_attribute("data-phone-scope")
-        page.locator("#onboarding_phone_input").fill(PHONE)
+        field = page.locator("#onboarding_phone_input")
+        field.fill("+31612345678")
+        expect(
+            page.get_by_text("Verification is unavailable", exact=False)
+        ).to_be_visible()
+        expect(page.get_by_role("button", name="Verify", exact=True)).to_be_disabled()
+        assert page.evaluate("phoneEvents.at(-1).reason") == "unsupported_region"
+        assert "31612345678" not in page.evaluate("JSON.stringify(phoneEvents)")
+        field.fill(PHONE)
         opener = page.get_by_role("button", name="Verify", exact=True)
         opener.click()
         dialog = page.get_by_role("dialog", name="Verify Your Phone")
@@ -96,6 +104,7 @@ def test_real_onboarding_success_focuses_continue_when_opener_disappears(
         assert page.evaluate("phoneEvents.map(e => e.stage)") == [
             "viewed",
             "number_entered",
+            "blocked",
             "selected",
             "send_requested",
             "send_accepted",

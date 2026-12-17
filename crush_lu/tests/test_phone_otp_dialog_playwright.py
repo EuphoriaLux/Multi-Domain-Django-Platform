@@ -455,3 +455,83 @@ def test_whatsapp_reload_never_auto_sends(page, mode):
         expect(dialog).to_be_hidden()
     assert sends == [1]
     assert page.evaluate("sessionStorage.getItem('crush.phone.pending')") is None
+
+
+@pytest.mark.parametrize(
+    "prefix", ["31", "41", "43", "39", "44", "353", "1", "46", "213"]
+)
+def test_sms_unsupported_destination_never_calls_provider(page, prefix):
+    dialog = _page(page, scope="test")
+    phone = f"+{prefix}612345678"
+    page.evaluate(
+        "phone => dispatchEvent(new CustomEvent('open-phone-modal', {detail: phone}))",
+        phone,
+    )
+    expect(dialog.get_by_role("alert")).to_contain_text("unavailable for this country")
+    expect(page.locator("#otp-0")).to_be_hidden()
+    assert not page.evaluate("Boolean(window.finishSmsSend)")
+    events = page.evaluate("events.map(e => e.properties)")
+    assert events[-1]["reason"] == "unsupported_region"
+    assert phone not in json.dumps(events)
+
+
+@pytest.mark.parametrize("prefix", ["352", "32", "33", "49", "34", "351"])
+def test_sms_failed_offers_only_eligible_whatsapp(page, prefix):
+    dialog = _page(page, scope="test")
+    page.locator("[data-phone-scope]").evaluate(
+        "el => el.dataset.whatsappCountryCodes = '352,32,33,49'"
+    )
+    phone = f"+{prefix}612345678"
+    page.evaluate(
+        "phone => dispatchEvent(new CustomEvent('open-phone-modal', {detail: phone}))",
+        phone,
+    )
+    page.evaluate("""finishSmsSend({
+        success:false, error:'Try another method', error_code:'auth/operation-not-allowed'
+    })""")
+    expect(dialog.get_by_role("alert")).to_contain_text("Try another method")
+    expect(page.locator("#otp-0")).to_be_hidden()
+    option = dialog.get_by_role("button", name="Verify by WhatsApp instead")
+    if prefix in ("34", "351"):
+        expect(option).to_be_hidden()
+        return
+    expect(option).to_be_focused()
+    page.route(
+        "**/api/phone/whatsapp/send/",
+        lambda route: route.fulfill(json={"success": True}),
+    )
+    with page.expect_request("**/api/phone/whatsapp/send/") as request:
+        option.click()
+    assert request.value.post_data_json["phone_number"] == phone
+    expect(page.locator("#otp-0")).to_be_focused()
+    events = page.evaluate("events.map(e => e.properties)")
+    assert [e["stage"] for e in events] == [
+        "send_requested",
+        "send_failed",
+        "fallback_offered",
+        "fallback_selected",
+        "send_requested",
+        "send_accepted",
+    ]
+    assert events[2]["channel"] == events[3]["channel"] == "whatsapp"
+    assert phone not in json.dumps(events)
+
+
+def test_whatsapp_only_country_never_offers_sms(page):
+    dialog = _page(page, scope="test")
+    page.locator("[data-phone-scope]").evaluate(
+        "el => el.dataset.whatsappCountryCodes = '31'"
+    )
+    page.route(
+        "**/api/phone/whatsapp/send/",
+        lambda route: route.fulfill(
+            json={"success": False, "error_code": "not_on_whatsapp", "error": "Try SMS"}
+        ),
+    )
+    page.evaluate("""dispatchEvent(new CustomEvent('open-whatsapp-modal',
+        {detail: '+31612345678'}))""")
+    expect(dialog.get_by_role("alert")).to_contain_text("Could not send")
+    expect(dialog.get_by_role("button", name="Verify by SMS instead")).to_be_hidden()
+    assert "fallback_offered" not in page.evaluate(
+        "events.map(e => e.properties.stage)"
+    )
