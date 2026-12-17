@@ -58,7 +58,6 @@ def test_real_onboarding_success_focuses_continue_when_opener_disappears(
                             this.csrfToken = options.csrfToken;
                         }
                         sendVerificationCode(phone) {
-                            this.options.onCodeSent(phone);
                             return Promise.resolve({success: true});
                         }
                         verifyCode() {
@@ -76,8 +75,15 @@ def test_real_onboarding_success_focuses_continue_when_opener_disappears(
                 content_type="application/json", body='{"available": true}'
             ),
         )
+        page.add_init_script("""
+            window.phoneEvents = [];
+            window.appInsights = { trackEvent(event) {
+                if (event.name === 'onboarding_phone') phoneEvents.push(event.properties);
+            }};
+        """)
         _open(page, f"{live_server.url}/en/onboarding/phone/")
         assert page.locator('script[src*="/alpine/core.min.js"]').count() == 1
+        assert page.locator("[data-phone-scope]").get_attribute("data-phone-scope")
         page.locator("#onboarding_phone_input").fill(PHONE)
         opener = page.get_by_role("button", name="Verify", exact=True)
         opener.click()
@@ -87,6 +93,16 @@ def test_real_onboarding_success_focuses_continue_when_opener_disappears(
         _fill_code(page)
         expect(dialog.get_by_role("heading", name="Phone Verified!")).to_be_focused()
         expect(opener).to_be_hidden()
+        assert page.evaluate("phoneEvents.map(e => e.stage)") == [
+            "viewed",
+            "number_entered",
+            "selected",
+            "send_requested",
+            "send_accepted",
+            "code_started",
+            "verify_requested",
+            "verified",
+        ]
         expect(dialog).to_be_hidden()
         expect(page.get_by_role("link", name="Continue", exact=False)).to_be_focused()
     finally:

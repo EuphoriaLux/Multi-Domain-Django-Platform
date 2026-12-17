@@ -52225,3 +52225,7 @@ msgid "%(n)s past 72 h"
 msgid_plural "%(n)s past 72 h"
 msgstr[0] "%(n)s über 72 Std."
 msgstr[1] "%(n)s über 72 Std."
+
+#: crush_lu/templates/crush_lu/includes/phone_otp_modal.html
+msgid "Change phone number"
+msgstr "Telefonnummer ändern"

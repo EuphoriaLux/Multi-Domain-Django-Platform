@@ -34,6 +34,8 @@
     <section class="mb-6"
              id="phone-verification-container"
              x-data="phoneVerificationComponent"
+             data-phone-scope="{{ phone_scope }}"
+             {% if luxid_linked_without_phone %}data-luxid-linked{% endif %}
              data-verified="{% if profile.phone_verified %}true{% else %}false{% endif %}"
              data-phone-input-id="onboarding_phone_input"
              data-keep-iti="true"{% if whatsapp_otp_enabled %}
@@ -281,19 +283,8 @@
             phoneInputId: 'onboarding_phone_input',
             recaptchaContainerId: 'recaptcha-container',
             csrfToken: '{{ csrf_token }}',
-            onCodeSent: function (phone) {
-                var modal = document.querySelector('[x-data="phoneVerificationModal"]');
-                if (modal && modal._x_dataStack && modal._x_dataStack[0]) {
-                    modal._x_dataStack[0].showCodeStep(phone);
-                }
-            },
-            onVerified: function (phoneNumber) {
-                window.dispatchEvent(new CustomEvent('phone-verified', { detail: phoneNumber }));
-            },
-            onError: function (error) {
-                console.error('Phone verification error:', error);
-            }
         });
+        window.dispatchEvent(new CustomEvent('phone-provider-ready'));
     });
 </script>
 {% endblock %}

@@ -37,15 +37,13 @@ class PhoneVerification {
         this.initializationError = null; // Track initialization errors
 
         // Retry & failure tracking
+        this.sendGeneration = 0;
         this.maxRetries = 2;
         this.retryDelayMs = 1500;
         this.failureCount = 0;
 
         // UI state
         this.state = "idle"; // idle, sending, code_sent, verifying, verified, error
-
-        // localStorage key for persisting verification state
-        this.storageKey = "crush_phone_verification";
 
         // Firebase config from options or global window variables (set by Django template)
         // IMPORTANT: No hardcoded defaults - config must be provided via environment variables
@@ -71,65 +69,24 @@ class PhoneVerification {
             return;
         }
 
-        // Restore state from localStorage
-        this.restoreState();
-
         this.initFirebase();
     }
 
-    /**
-     * Persist verification state to localStorage
-     */
-    saveState() {
-        try {
-            const stateData = {
-                state: this.state,
-                timestamp: Date.now(),
-                hasConfirmation: !!this.confirmationResult,
-            };
-            localStorage.setItem(this.storageKey, JSON.stringify(stateData));
-        } catch (e) {
-            // localStorage not available, silently ignore
-            console.warn("Could not save phone verification state to localStorage");
-        }
-    }
-
-    /**
-     * Restore verification state from localStorage
-     * Only restore if state was saved within last 10 minutes (OTP validity window)
-     */
-    restoreState() {
-        try {
-            const savedData = localStorage.getItem(this.storageKey);
-            if (savedData) {
-                const parsed = JSON.parse(savedData);
-                const ageMinutes = (Date.now() - parsed.timestamp) / 1000 / 60;
-
-                // Only restore if less than 10 minutes old and was in code_sent state
-                if (ageMinutes < 10 && parsed.state === "code_sent") {
-                    // Note: We can't restore confirmationResult, user will need to resend
-                    // But we can show them a helpful message
-                    this.state = "idle";
-                } else {
-                    // Expired or completed, clear storage
-                    this.clearStoredState();
-                }
-            }
-        } catch (e) {
-            // localStorage not available or corrupted data
-            console.warn("Could not restore phone verification state");
-        }
-    }
-
-    /**
-     * Clear stored verification state
-     */
-    clearStoredState() {
-        try {
-            localStorage.removeItem(this.storageKey);
-        } catch (e) {
-            // Ignore
-        }
+    // Firebase compat supports reconstructing a credential from a pending
+    // verificationId. The backend still validates the resulting ID token.
+    resumeChallenge(verificationId) {
+        if (!this.isInitialized || !verificationId) return false;
+        this.confirmationResult = {
+            verificationId,
+            confirm(code) {
+                const credential = firebase.auth.PhoneAuthProvider.credential(
+                    verificationId, code,
+                );
+                return firebase.auth().signInWithCredential(credential);
+            },
+        };
+        this.setState("code_sent");
+        return true;
     }
 
     /**
@@ -297,6 +254,7 @@ class PhoneVerification {
      * On failure, resets the reCAPTCHA container DOM and retries up to maxRetries times.
      */
     async sendVerificationCode(phoneNumber = null) {
+        const generation = ++this.sendGeneration;
         this.setState("sending");
 
         try {
@@ -318,15 +276,20 @@ class PhoneVerification {
                         await new Promise(function (resolve) {
                             setTimeout(resolve, 1500);
                         });
+                        if (generation !== this.sendGeneration) return { success: false };
                         // Full reCAPTCHA DOM reset for clean retry
                         this.resetRecaptchaContainer();
                     } else if (!this.recaptchaVerifier) {
                         this.setupRecaptcha();
                     }
 
-                    this.confirmationResult = await firebase
+                    if (generation !== this.sendGeneration) return { success: false };
+                    const confirmation = await firebase
                         .auth()
                         .signInWithPhoneNumber(phone, this.recaptchaVerifier);
+
+                    if (generation !== this.sendGeneration) return { success: false };
+                    this.confirmationResult = confirmation;
 
                     // Success - reset failure count
                     this.failureCount = 0;
@@ -335,6 +298,7 @@ class PhoneVerification {
 
                     return { success: true, phone: phone };
                 } catch (error) {
+                    if (generation !== this.sendGeneration) return { success: false };
                     lastError = error;
                     console.error(
                         "SMS send attempt " + (attempt + 1) + " failed:",
@@ -363,22 +327,6 @@ class PhoneVerification {
                     " attempts. Total failures: " +
                     this.failureCount,
             );
-            console.error("Last error details:", {
-                code: lastError.code,
-                message: lastError.message,
-                name: lastError.name,
-                customData: lastError.customData,
-                serverResponse: lastError.serverResponse,
-            });
-            if (lastError.serverResponse) {
-                try {
-                    var parsed = JSON.parse(lastError.serverResponse);
-                    console.error("Server response details:", parsed);
-                } catch (e) {
-                    console.error("Server response (raw):", lastError.serverResponse);
-                }
-            }
-
             this.setState("error");
             this.onError(this.formatFirebaseError(lastError));
 
@@ -389,7 +337,11 @@ class PhoneVerification {
                 // Ignore
             }
 
-            return { success: false, error: lastError.message };
+            return {
+                success: false,
+                error: this.formatFirebaseError(lastError),
+                error_code: lastError.code,
+            };
         } catch (error) {
             // Validation errors (phone too short, etc.) - no retry needed
             this.setState("error");
@@ -432,6 +384,7 @@ class PhoneVerification {
             await firebase.auth().signOut();
 
             if (response.success) {
+                this.confirmationResult = null;
                 this.setState("verified");
                 this.onVerified(response.phone_number);
                 return {
@@ -440,11 +393,11 @@ class PhoneVerification {
                 };
             } else {
                 var err = new Error(response.error || "Verification failed");
-                err.errorCode = response.error_code || null;
+                err.errorCode = response.error_code || "backend_rejected";
                 throw err;
             }
         } catch (error) {
-            console.error("Code verification error:", error);
+            console.error("Code verification failed", error.code || "unknown");
             this.setState("error");
 
             // Also sign out on error to clean up state
@@ -458,7 +411,7 @@ class PhoneVerification {
             return {
                 success: false,
                 error: error.message,
-                error_code: error.errorCode || null,
+                error_code: error.errorCode || error.code || null,
             };
         }
     }
@@ -516,6 +469,7 @@ class PhoneVerification {
      * Reset state for new verification attempt
      */
     reset() {
+        this.sendGeneration++;
         this.confirmationResult = null;
         this.setState("idle");
 
@@ -531,19 +485,11 @@ class PhoneVerification {
 
     /**
      * Update internal state and notify listeners
-     * Also persists state to localStorage for recovery after page refresh
      */
     setState(newState) {
         this.state = newState;
         this.onStateChange(newState);
 
-        // Persist state changes to localStorage
-        if (newState === "code_sent") {
-            this.saveState();
-        } else if (newState === "verified" || newState === "idle") {
-            // Clear stored state on completion or reset
-            this.clearStoredState();
-        }
     }
 
     /**

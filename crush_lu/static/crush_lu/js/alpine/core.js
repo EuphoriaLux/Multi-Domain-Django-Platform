@@ -16,6 +16,7 @@
  * crush_lu/partials/alpine_bundle.html. Build: `npm run build:js`.
  */
 
+import { trackPhone, saveChallenge, pendingChallenge, forgetChallenge } from "./phone.js";
 import { makeConfirm, makeTabs, mixin, notifyError } from "./shared.js";
 
 document.addEventListener("alpine:init", function () {
@@ -6352,6 +6353,7 @@ document.addEventListener("alpine:init", function () {
         return {
             verified: false,
             canVerify: false,
+            inputStarted: false,
             errorMessage: "",
             iti: null,
             phoneInputId: "",
@@ -6414,6 +6416,11 @@ document.addEventListener("alpine:init", function () {
                 // Read initial state from data attributes
                 var verifiedAttr = this.$el.getAttribute("data-verified");
                 this.verified = verifiedAttr === "true";
+                trackPhone(this.verified ? "already_verified" : "viewed");
+                this.$el.addEventListener("submit", () => trackPhone("selected", "luxid"));
+                if (this.$el.hasAttribute("data-luxid-linked")) {
+                    trackPhone("blocked", "luxid", "missing_phone");
+                }
 
                 // data-keep-iti="true" preserves the flag/dial-code display after
                 // verification. Use this on pages without a <form> (e.g. onboarding)
@@ -6553,6 +6560,10 @@ document.addEventListener("alpine:init", function () {
 
             // CSP-compatible: no event parameter needed, uses this.$el
             onPhoneInput: function () {
+                if (!this.inputStarted) {
+                    trackPhone("number_entered");
+                    this.inputStarted = true;
+                }
                 if (this.iti) {
                     this.canVerify =
                         this.iti.isValidNumber() || this.iti.getNumber().length >= 8;
@@ -6566,7 +6577,9 @@ document.addEventListener("alpine:init", function () {
 
             startVerification: function () {
                 var self = this;
+                trackPhone("selected", "sms");
                 if (this.iti && !this.iti.isValidNumber()) {
+                    trackPhone("blocked", "sms", "invalid_number");
                     this.errorMessage = "Please enter a valid phone number";
                     return;
                 }
@@ -6592,6 +6605,7 @@ document.addEventListener("alpine:init", function () {
                 })
                     .then(function (response) {
                         if (response.status === 429) {
+                            trackPhone("blocked", "sms", "rate_limit");
                             return response
                                 .json()
                                 .catch(function () {
@@ -6619,6 +6633,7 @@ document.addEventListener("alpine:init", function () {
                             return;
                         }
                         if (!data.available) {
+                            trackPhone("blocked", "sms", "phone_already_in_use");
                             self.errorMessage =
                                 data.error || "This phone number is already in use";
                             return;
@@ -6633,39 +6648,7 @@ document.addEventListener("alpine:init", function () {
             },
 
             _doStartVerification: function (phoneNumber) {
-                var self = this;
-
-                // Dispatch event to open modal
-                window.dispatchEvent(new CustomEvent("open-phone-modal"));
-
-                // Initialize phone verification
-                if (window.phoneVerification) {
-                    window.phoneVerification
-                        .sendVerificationCode(phoneNumber)
-                        .then(function (result) {
-                            if (result.success) {
-                                self.failureCount = 0;
-                            } else {
-                                self.failureCount =
-                                    window.phoneVerification.getFailureCount();
-                                self.errorMessage = result.error;
-                                // Update modal's failure count and show error there too
-                                var modal = document.querySelector(
-                                    '[x-data="phoneVerificationModal"]',
-                                );
-                                if (
-                                    modal &&
-                                    modal._x_dataStack &&
-                                    modal._x_dataStack[0]
-                                ) {
-                                    var modalData = modal._x_dataStack[0];
-                                    modalData.failureCount = self.failureCount;
-                                    modalData.error = result.error;
-                                    modalData.step = "code";
-                                }
-                            }
-                        });
-                }
+                window.dispatchEvent(new CustomEvent("open-phone-modal", { detail: phoneNumber }));
             },
 
             // WhatsApp channel: hand the number to the OTP modal, which owns the
@@ -6677,7 +6660,9 @@ document.addEventListener("alpine:init", function () {
                     this.startVerification();
                     return;
                 }
+                trackPhone("selected", "whatsapp");
                 if (this.iti && !this.iti.isValidNumber()) {
+                    trackPhone("blocked", "whatsapp", "invalid_number");
                     this.errorMessage = gettext("Please enter a valid phone number");
                     return;
                 }
@@ -6787,13 +6772,9 @@ document.addEventListener("alpine:init", function () {
             // Full E.164 number — WhatsApp send/verify has no Firebase
             // confirmationResult to carry it, so the modal keeps it for resend.
             phoneNumber: "",
-            // CSP-compatible: individual properties instead of array (array index access requires eval)
-            otp0: "",
-            otp1: "",
-            otp2: "",
-            otp3: "",
-            otp4: "",
-            otp5: "",
+            otpCode: "",
+            restored: false,
+            codeStarted: false,
             error: "",
             maskedPhone: "",
             resendCountdown: 60,
@@ -6857,67 +6838,14 @@ document.addEventListener("alpine:init", function () {
             get showSupportContact() {
                 return this.failureCount >= 2;
             },
-            // CSP-compatible: getter combines individual OTP fields
-            get otpCode() {
-                return (
-                    this.otp0 +
-                    this.otp1 +
-                    this.otp2 +
-                    this.otp3 +
-                    this.otp4 +
-                    this.otp5
-                );
+            get canResendHere() {
+                return !this.restored;
             },
             get isCodeComplete() {
                 return this.otpCode.length === 6;
             },
             get isCodeIncomplete() {
                 return this.otpCode.length !== 6;
-            },
-
-            // CSP-compatible: combined update + navigation handlers (no $event in template)
-            // Each method updates its field and handles focus navigation
-            handleOtp0Input: function () {
-                var el = this.$refs.otp0;
-                this.otp0 = el.value;
-                if (el.value.length === 1) {
-                    this.$refs.otp1.focus();
-                }
-            },
-            handleOtp1Input: function () {
-                var el = this.$refs.otp1;
-                this.otp1 = el.value;
-                if (el.value.length === 1) {
-                    this.$refs.otp2.focus();
-                }
-            },
-            handleOtp2Input: function () {
-                var el = this.$refs.otp2;
-                this.otp2 = el.value;
-                if (el.value.length === 1) {
-                    this.$refs.otp3.focus();
-                }
-            },
-            handleOtp3Input: function () {
-                var el = this.$refs.otp3;
-                this.otp3 = el.value;
-                if (el.value.length === 1) {
-                    this.$refs.otp4.focus();
-                }
-            },
-            handleOtp4Input: function () {
-                var el = this.$refs.otp4;
-                this.otp4 = el.value;
-                if (el.value.length === 1) {
-                    this.$refs.otp5.focus();
-                }
-            },
-            handleOtp5Input: function () {
-                var el = this.$refs.otp5;
-                this.otp5 = el.value;
-                if (el.value.length === 1) {
-                    this.verifyCode();
-                }
             },
 
             init: function () {
@@ -6933,6 +6861,7 @@ document.addEventListener("alpine:init", function () {
                 this.openSmsHandler = function () {
                     self.channel = "sms";
                     self.open();
+                    if (event.detail) self.sendSms(event.detail);
                 };
                 window.addEventListener("open-phone-modal", this.openSmsHandler);
 
@@ -6946,6 +6875,31 @@ document.addEventListener("alpine:init", function () {
 
                 // Older WebViews lack showModal(). Keep their overlay modal for
                 // keyboard and assistive technology users as well.
+                this.resumeHandler = function () {
+                    if (self.isOpen) return;
+                    const saved = pendingChallenge();
+                    if (!saved) return;
+                    if (saved.channel === "sms" &&
+                        !window.phoneVerification?.resumeChallenge?.(saved.verificationId)) {
+                        trackPhone("resume_failed", "sms", "provider_unavailable");
+                        return;
+                    }
+                    self.channel = saved.channel;
+                    self.open(true);
+                    self.restored = true;
+                    self.maskedPhone = "***" + saved.suffix;
+                    self.step = "code";
+                    trackPhone("restored", self.channel);
+                };
+                if (window.phoneVerification) self.resumeHandler();
+                else window.addEventListener("phone-provider-ready", self.resumeHandler, { once: true });
+
+                this.visibilityHandler = function () {
+                    if (self.isOpen && self.isCodeStep) {
+                        trackPhone(document.hidden ? "backgrounded" : "returned", self.channel);
+                    }
+                };
+                document.addEventListener("visibilitychange", this.visibilityHandler);
                 this.fallbackKeyHandler = function (e) {
                     if (!self.isOpen) return;
                     if (e.key === "Escape" && !self.isNativeModal) {
@@ -6967,6 +6921,8 @@ document.addEventListener("alpine:init", function () {
 
             destroy: function () {
                 this.close();
+                document.removeEventListener("visibilitychange", this.visibilityHandler);
+                window.removeEventListener("phone-provider-ready", this.resumeHandler);
                 window.removeEventListener("open-phone-modal", this.openSmsHandler);
                 window.removeEventListener("open-whatsapp-modal", this.openWhatsAppHandler);
                 document.removeEventListener("keydown", this.fallbackKeyHandler);
@@ -6975,6 +6931,8 @@ document.addEventListener("alpine:init", function () {
 
             focusCurrentStep: function (retried) {
                 if (!this.isOpen || !this.dialogElement.hasAttribute("open")) return;
+                // Let an active Firebase challenge keep focus during delayed rendering.
+                if (this.isAwaitingSms && document.activeElement?.tagName === "IFRAME") return;
                 var target = this.$refs.closeButton;
                 if (this.step === "code") {
                     target = this.$refs.otp0;
@@ -7098,7 +7056,14 @@ document.addEventListener("alpine:init", function () {
                 this.opener = null;
             },
 
-            open: function () {
+            open: function (restoring) {
+                if (!restoring) {
+                    forgetChallenge();
+                    window.phoneVerification?.reset?.();
+                }
+                this.restored = false;
+                this.phoneNumber = "";
+                this.maskedPhone = "";
                 // A repeated event must not replace the real opener with a
                 // digit/close control that already has focus inside the dialog.
                 if (!this.isOpen) {
@@ -7117,13 +7082,7 @@ document.addEventListener("alpine:init", function () {
                 this.step = "sending";
                 this.error = "";
                 this.phoneAlreadyInUse = false;
-                // CSP-compatible: reset individual OTP fields
-                this.otp0 = "";
-                this.otp1 = "";
-                this.otp2 = "";
-                this.otp3 = "";
-                this.otp4 = "";
-                this.otp5 = "";
+                this.clearOtp();
                 this.resendCountdown = 0;
 
                 // Prevent body scroll when modal is open
@@ -7138,7 +7097,14 @@ document.addEventListener("alpine:init", function () {
 
             close: function () {
                 if (!this.isOpen) return;
+                if (this.step !== "success") {
+                    trackPhone("closed", this.channel);
+                    window.phoneVerification?.reset?.();
+                }
+                forgetChallenge();
+                this.clearOtp();
                 this.isOpen = false;
+                this.phoneNumber = "";
                 this.flowGeneration++;
                 clearTimeout(this.successTimer);
                 this.successTimer = null;
@@ -7163,8 +7129,11 @@ document.addEventListener("alpine:init", function () {
             finishVerification: function (phone, generation) {
                 // Verification still updates the page when the user cancelled
                 // while it was in flight, but must not take over a newer dialog.
-                window.dispatchEvent(new CustomEvent("phone-verified", { detail: phone }));
                 if (!this.isOpen || generation !== this.flowGeneration) return;
+                window.dispatchEvent(new CustomEvent("phone-verified", { detail: phone }));
+                forgetChallenge();
+                this.clearOtp();
+                trackPhone("verified", this.channel);
                 this.step = "success";
                 var self = this;
                 this.successTimer = setTimeout(function () {
@@ -7172,57 +7141,38 @@ document.addEventListener("alpine:init", function () {
                 }, 2000);
             },
 
-            showCodeStep: function (phone, channel) {
+            showCodeStep: function (phone, channel, ttlMinutes) {
                 // The public one-argument callback belongs to Firebase SMS.
                 // Ignore it after cancel or after switching to WhatsApp.
                 if (!this.isOpen || this.channel !== (channel || "sms")) return;
+                this.clearOtp();
+                saveChallenge(this.channel, phone, ttlMinutes || (this.channel === "sms" ? 10 : 3));
+                trackPhone("send_accepted", this.channel);
                 this.step = "code";
-                this.maskedPhone = phone.slice(0, 7) + "***" + phone.slice(-2);
+                this.maskedPhone = "***" + phone.slice(-2);
                 this.startResendTimer();
             },
 
-            // CSP-compatible: get index from data-index attribute on element
-            handleOtpInput: function (event) {
-                var el = event.target || this.dialogElement;
-                var index = parseInt(el.dataset.index, 10);
-                var value = el.value;
-                if (value.length === 1 && index < 5) {
-                    var nextRef = this.$refs["otp" + (index + 1)];
-                    if (nextRef) nextRef.focus();
+            handleOtpInput: function () {
+                const input = this.$refs.otp0;
+                input.value = input.value.replace(/\D/g, "").slice(0, 6);
+                this.otpCode = input.value;
+                if (this.otpCode && !this.codeStarted) {
+                    this.codeStarted = true;
+                    trackPhone("code_started", this.channel);
                 }
-                if (index === 5 && value.length === 1) {
-                    this.verifyCode();
-                }
+                if (this.isCodeComplete) this.verifyCode();
             },
 
-            // CSP-compatible: get index from data-index attribute on element
-            handleOtpBackspace: function (event) {
-                var el = event.target || this.dialogElement;
-                var index = parseInt(el.dataset.index, 10);
-                if (!el.value && index > 0) {
-                    var prevRef = this.$refs["otp" + (index - 1)];
-                    if (prevRef) prevRef.focus();
-                }
-            },
-
-            // CSP-compatible: no parameter needed
             handleOtpPaste: function (event) {
+                if (!event.clipboardData) return;
                 event.preventDefault();
-                var paste = (event.clipboardData || window.clipboardData).getData(
-                    "text",
-                );
-                var digits = paste.replace(/\D/g, "").slice(0, 6).split("");
-                // CSP-compatible: set individual OTP fields
-                this.otp0 = digits[0] || "";
-                this.otp1 = digits[1] || "";
-                this.otp2 = digits[2] || "";
-                this.otp3 = digits[3] || "";
-                this.otp4 = digits[4] || "";
-                this.otp5 = digits[5] || "";
-                if (digits.length === 6) this.verifyCode();
+                this.$refs.otp0.value = event.clipboardData.getData("text");
+                this.handleOtpInput();
             },
 
             verifyCode: function () {
+                if (!this.isOpen || this.step !== "code") return;
                 var self = this;
                 var generation = this.flowGeneration;
                 var code = this.otpCode;
@@ -7231,6 +7181,7 @@ document.addEventListener("alpine:init", function () {
                     return;
                 }
 
+                trackPhone("verify_requested", this.channel);
                 this.step = "verifying";
                 this.error = "";
 
@@ -7239,63 +7190,67 @@ document.addEventListener("alpine:init", function () {
                     return;
                 }
 
-                if (window.phoneVerification) {
-                    window.phoneVerification.verifyCode(code).then(function (result) {
-                        if (result.success) {
-                            self.finishVerification(result.phone_number, generation);
-                            return;
-                        }
-                        if (!self.isOpen || generation !== self.flowGeneration) return;
-                        if (result.error_code === "phone_already_in_use") {
-                            self.phoneAlreadyInUse = true;
-                            self.step = "code";
-                            self.error = result.error;
-                        } else {
-                            self.step = "code";
-                            self.error = result.error;
-                            // CSP-compatible: reset individual OTP fields
-                            self.otp0 = "";
-                            self.otp1 = "";
-                            self.otp2 = "";
-                            self.otp3 = "";
-                            self.otp4 = "";
-                            self.otp5 = "";
-                        }
-                    });
+                if (!window.phoneVerification?.verifyCode) {
+                    trackPhone("verify_failed", "sms", "provider_unavailable");
+                    this.step = "code";
+                    this.error = gettext("Verification failed. Please try again.");
+                    this.clearOtp();
+                    return;
                 }
+                window.phoneVerification.verifyCode(code).then(function (result) {
+                    if (result.success) {
+                        self.finishVerification(result.phone_number, generation);
+                        return;
+                    }
+                    if (!self.isOpen || generation !== self.flowGeneration) return;
+                    trackPhone("verify_failed", "sms", result.error_code || "other");
+                    self.phoneAlreadyInUse = result.error_code === "phone_already_in_use";
+                    self.step = "code";
+                    self.error = result.error;
+                    self.clearOtp();
+                });
             },
 
             resendCode: function () {
-                var self = this;
-                var generation = this.flowGeneration;
-                this.step = "sending";
-                this.error = "";
-                if (this.channel === "whatsapp") {
-                    // sendWhatsApp() drives showCodeStep()/fallback on its own.
-                    this.sendWhatsApp(this.phoneNumber);
+                if (!this.canResend || !this.isCodeStep) return;
+                if (this.restored) {
+                    // We deliberately keep no complete number in browser storage.
+                    this.close();
+                    document.getElementById("onboarding_phone_input")?.focus();
                     return;
                 }
-                if (window.phoneVerification) {
-                    window.phoneVerification
-                        .sendVerificationCode()
-                        .then(function (result) {
-                            if (!self.isOpen || generation !== self.flowGeneration) return;
-                            if (result.success) {
-                                self.failureCount = 0;
-                                self.step = "code";
-                                self.startResendTimer();
-                            } else {
-                                self.failureCount =
-                                    window.phoneVerification.getFailureCount();
-                                self.error =
-                                    result.error || gettext("Failed to resend code");
-                                self.step = "code";
-                            }
-                        });
-                }
+                trackPhone("resend", this.channel);
+                this.clearOtp();
+                this.step = "sending";
+                this.error = "";
+                if (this.channel === "whatsapp") this.sendWhatsApp(this.phoneNumber);
+                else this.sendSms(this.phoneNumber);
             },
 
-            // ── WhatsApp OTP channel (Meta delivery, server-side verify) ──────
+            sendSms: async function (phone) {
+                const generation = this.flowGeneration;
+                this.phoneNumber = phone;
+                // Release the native dialog before Firebase may present its iframe.
+                this.syncDialog();
+                trackPhone("send_requested", "sms");
+                let result;
+                try {
+                    result = await window.phoneVerification.sendVerificationCode(phone);
+                } catch {
+                    result = { success: false, error_code: "provider_unavailable" };
+                }
+                if (!this.isOpen || generation !== this.flowGeneration) return;
+                if (result.success) {
+                    this.failureCount = 0;
+                    this.showCodeStep(phone);
+                    return;
+                }
+                trackPhone("send_failed", "sms", result.error_code || "other");
+                this.failureCount++;
+                this.error = result.error || gettext("Failed to resend code");
+                this.step = "code";
+            },
+
             getCsrfToken: function () {
                 // The SMS instance already carries the freshest token (it gets
                 // rotated server-side on POST); fall back to a form input, then
@@ -7327,12 +7282,8 @@ document.addEventListener("alpine:init", function () {
             },
 
             clearOtp: function () {
-                this.otp0 = "";
-                this.otp1 = "";
-                this.otp2 = "";
-                this.otp3 = "";
-                this.otp4 = "";
-                this.otp5 = "";
+                this.otpCode = "";
+                this.codeStarted = false;
             },
 
             sendWhatsApp: function (phone) {
@@ -7342,6 +7293,7 @@ document.addEventListener("alpine:init", function () {
                 this.step = "sending";
                 this.error = "";
                 this.phoneAlreadyInUse = false;
+                trackPhone("send_requested", "whatsapp");
                 fetch("/api/phone/whatsapp/send/", {
                     method: "POST",
                     headers: {
@@ -7353,8 +7305,9 @@ document.addEventListener("alpine:init", function () {
                     body: JSON.stringify({ phone_number: phone }),
                 })
                     .then(function (response) {
+                        if (response.status === 429) return { error_code: "rate_limit" };
                         return response.json().catch(function () {
-                            return {};
+                            return { error_code: "backend_rejected" };
                         });
                     })
                     .then(function (data) {
@@ -7365,12 +7318,13 @@ document.addEventListener("alpine:init", function () {
                         if (!self.isOpen || generation !== self.flowGeneration) return;
                         if (data.success) {
                             self.clearOtp();
-                            self.showCodeStep(phone, "whatsapp");
+                            self.showCodeStep(phone, "whatsapp", data.ttl_minutes);
                             return;
                         }
                         // Failed send: route everything to the fallback step.
                         // not_on_whatsapp / transient errors offer SMS; an
                         // in-use number doesn't (SMS would fail the same way).
+                        trackPhone("send_failed", "whatsapp", data.error_code || "other");
                         self.phoneAlreadyInUse =
                             data.error_code === "phone_already_in_use";
                         self.error =
@@ -7382,6 +7336,7 @@ document.addEventListener("alpine:init", function () {
                     })
                     .catch(function () {
                         if (!self.isOpen || generation !== self.flowGeneration) return;
+                        trackPhone("send_failed", "whatsapp", "network");
                         self.error = gettext(
                             "Could not send the WhatsApp code. Please try again.",
                         );
@@ -7403,8 +7358,9 @@ document.addEventListener("alpine:init", function () {
                     body: JSON.stringify({ code: code }),
                 })
                     .then(function (response) {
+                        if (response.status === 429) return { error_code: "rate_limit" };
                         return response.json().catch(function () {
-                            return {};
+                            return { error_code: "backend_rejected" };
                         });
                     })
                     .then(function (data) {
@@ -7414,6 +7370,7 @@ document.addEventListener("alpine:init", function () {
                             return;
                         }
                         if (!self.isOpen || generation !== self.flowGeneration) return;
+                        trackPhone("verify_failed", "whatsapp", data.error_code || "other");
                         if (data.error_code === "phone_already_in_use") {
                             self.phoneAlreadyInUse = true;
                             self.step = "code";
@@ -7429,6 +7386,7 @@ document.addEventListener("alpine:init", function () {
                     .catch(function () {
                         if (!self.isOpen || generation !== self.flowGeneration) return;
                         self.step = "code";
+                        trackPhone("verify_failed", "whatsapp", "network");
                         self.error = gettext("Verification failed. Please try again.");
                         self.clearOtp();
                     });
@@ -9114,6 +9072,7 @@ document.addEventListener("alpine:init", function () {
 
             init: function () {
                 var self = this;
+                this.$el.querySelector("a")?.addEventListener("click", () => trackPhone("continue"));
                 var initial = this.$el.getAttribute("data-initial-verified");
                 this.verified = initial === "true";
                 window.addEventListener("phone-verified", function () {

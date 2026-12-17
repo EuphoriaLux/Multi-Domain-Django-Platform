@@ -43,13 +43,14 @@ document.getElementById('whatsapp-opener').addEventListener('click', () => {
 """
 
 
-def _page(page, *, native=True):
+def _page(page, *, native=True, scope="", provider=False):
     with translation.override("en"):
         modal = Template(
             '{% include "crush_lu/includes/phone_otp_modal.html" %}'
         ).render(Context({}))
     html = (
         '<!doctype html><html lang="en"><head></head><body>'
+        f'<section data-phone-scope="{scope}" data-verified="false"></section>'
         '<button id="sms-opener">Verify by SMS</button>'
         '<button id="whatsapp-opener">Verify by WhatsApp</button>'
         '<a href="#" id="outside-link">Outside link</a>' + modal + "</body></html>"
@@ -70,6 +71,25 @@ def _page(page, *, native=True):
             content="HTMLDialogElement.prototype.showModal = undefined;"
         )
     page.add_script_tag(content=BOOTSTRAP)
+    page.evaluate(
+        "window.events = []; window.appInsights = {trackEvent: e => events.push(e)}"
+    )
+    if provider:
+        page.add_script_tag(path=str(JS_ROOT / "phone-verification.js"))
+        page.evaluate("""() => {
+            const auth = {
+                signInWithCredential: async cred => {
+                    window.credentialUsed = cred;
+                    return {user: {getIdToken: async () => 'synthetic-token'}};
+                },
+                signOut: async () => {},
+            };
+            window.firebase = {apps: [{}], auth: () => auth};
+            firebase.auth.PhoneAuthProvider = {credential: (id, code) => ({id, code})};
+            window.phoneVerification = new PhoneVerification({
+                firebaseConfig: {apiKey: 'mock', projectId: 'mock'},
+            });
+        }""")
     page.add_script_tag(path=str(JS_ROOT / "alpine/core.min.js"))
     page.add_script_tag(path=str(JS_ROOT / "vendor/alpinejs-csp-3.13.3.min.js"))
     page.wait_for_function(
@@ -88,8 +108,7 @@ def _code_sent(page):
 
 
 def _fill_code(page):
-    for index, digit in enumerate("123456"):
-        page.locator(f"#otp-{index}").fill(digit)
+    page.keyboard.insert_text("123456")
 
 
 def test_named_dialog_contains_focus_and_escape_restores_opener(page):
@@ -104,7 +123,7 @@ def test_named_dialog_contains_focus_and_escape_restores_opener(page):
     page.keyboard.press("Shift+Tab")
     expect(close).to_be_focused()
     page.keyboard.press("Shift+Tab")
-    expect(page.locator("#otp-5")).to_be_focused()
+    expect(page.locator("#otp-0")).to_be_focused()
     page.keyboard.press("Tab")
     expect(close).to_be_focused()
     page.locator("#outside-link").evaluate("element => element.focus()")
@@ -248,7 +267,7 @@ def test_webview_fallback_contains_focus_and_restores_background(page):
     page.keyboard.press("Shift+Tab")
     expect(close).to_be_focused()
     page.keyboard.press("Shift+Tab")
-    expect(page.locator("#otp-5")).to_be_focused()
+    expect(page.locator("#otp-0")).to_be_focused()
     page.keyboard.press("Tab")
     expect(close).to_be_focused()
     # Simulate an older WebView without inert support: the manual focus guard
@@ -332,3 +351,102 @@ def test_success_close_timer_does_not_close_a_new_flow(page):
     page.wait_for_timeout(2100)
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("button", name="Close", exact=True)).to_be_focused()
+
+
+@pytest.mark.parametrize("method", ["typing", "paste", "keyboard_suggestion"])
+def test_code_entry_submits_once_without_logging_input(page, method):
+    _page(page, scope="session-test")
+    page.locator("#sms-opener").click()
+    _code_sent(page)
+    if method == "typing":
+        page.keyboard.type("123456")
+    elif method == "paste":
+        page.evaluate("""() => {
+            const data = new DataTransfer();
+            data.setData("text/plain", "123 456");
+            document.activeElement.dispatchEvent(new ClipboardEvent("paste", {
+                clipboardData: data, cancelable: true, bubbles: true,
+            }));
+        }""")
+    else:
+        _fill_code(page)
+    page.wait_for_function("typeof finishSmsVerification === 'function'")
+    page.evaluate("""finishSmsVerification({
+        success: false, error: 'wrong', error_code: 'secret-provider-detail'
+    })""")
+    expect(page.locator("#otp-0")).to_have_value("")
+    events = page.evaluate("events")
+    assert [e["properties"]["stage"] for e in events] == [
+        "send_accepted",
+        "code_started",
+        "verify_requested",
+        "verify_failed",
+    ]
+    assert events[-1]["properties"]["reason"] == "other"
+    for private in [PHONE, "123456", "secret-provider-detail", "session-test"]:
+        assert private not in json.dumps(events)
+
+
+def test_sms_reload_uses_original_firebase_challenge_and_server_check(page):
+    _page(page, scope="test-session")
+    page.locator("#sms-opener").click()
+    page.evaluate("phoneVerification.confirmationResult = {verificationId: 'test-id'}")
+    _code_sent(page)
+    page.keyboard.type("987")
+    saved = page.evaluate("sessionStorage.getItem('crush.phone.pending')")
+    pending = json.loads(saved)
+    assert set(pending) == {"scope", "verificationId", "suffix", "channel", "expires"}
+    assert pending["suffix"] == PHONE[-2:]
+    assert pending["verificationId"] == "test-id"
+    page.route(
+        "**/api/phone/mark-verified/",
+        lambda route: route.fulfill(json={"success": True, "phone_number": PHONE}),
+    )
+    dialog = _page(page, scope="test-session", provider=True)
+    expect(page.locator("#otp-0")).to_be_focused()
+    expect(page.locator("#otp-0")).to_have_value("")
+    with page.expect_request("**/api/phone/mark-verified/") as request:
+        _fill_code(page)
+    assert request.value.post_data_json == {"idToken": "synthetic-token"}
+    assert page.evaluate("credentialUsed") == {"id": "test-id", "code": "123456"}
+    expect(dialog.get_by_text("Phone Verified!")).to_be_visible()
+    assert page.evaluate("sessionStorage.getItem('crush.phone.pending')") is None
+    assert "test-id" not in page.evaluate("JSON.stringify(events)")
+
+
+@pytest.mark.parametrize("mode", ["restore", "expired", "different_login", "cancel"])
+def test_whatsapp_reload_never_auto_sends(page, mode):
+    sends = []
+
+    def issue(route):
+        sends.append(1)
+        route.fulfill(json={"success": True, "ttl_minutes": 3})
+
+    page.route("**/api/phone/whatsapp/send/", issue)
+    _page(page, scope="original")
+    page.locator("#whatsapp-opener").click()
+    expect(page.locator("#otp-0")).to_be_focused()
+    if mode == "expired":
+        page.evaluate("""() => {
+            const key = 'crush.phone.pending';
+            const saved = JSON.parse(sessionStorage.getItem(key));
+            saved.expires = Date.now() - 1;
+            sessionStorage.setItem(key, JSON.stringify(saved));
+        }""")
+    if mode == "cancel":
+        page.keyboard.press("Escape")
+    dialog = _page(page, scope="different" if mode == "different_login" else "original")
+    if mode == "restore":
+        expect(page.locator("#otp-0")).to_be_focused()
+        page.route(
+            "**/api/phone/whatsapp/verify/",
+            lambda route: route.fulfill(
+                json={"success": True, "phone_verified": True, "phone_number": PHONE}
+            ),
+        )
+        _fill_code(page)
+        expect(dialog.get_by_text("Phone Verified!")).to_be_visible()
+    else:
+        expect(dialog).to_be_hidden()
+    assert sends == [1]
+    assert page.evaluate("sessionStorage.getItem('crush.phone.pending')") is None
