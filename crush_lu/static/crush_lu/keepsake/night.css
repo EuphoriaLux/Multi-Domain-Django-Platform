@@ -368,7 +368,7 @@ audio {
         padding: 14px;
     }
 }
-.orbit {
+svg .orbit {
     transform-origin: 300px 165px;
     animation: orbit 22s linear infinite;
     transform: translate(300px, 165px);
@@ -435,7 +435,7 @@ audio {
 @media (prefers-reduced-motion: reduce) {
     .train,
     .fall,
-    .orbit {
+    svg .orbit {
         animation: none;
     }
 }
@@ -464,7 +464,7 @@ body:has(.pizza) {
 body:has(.windows) {
     --wash: #25655f;
 }
-body:has(.orbit) {
+body:has(.moment.orbit) {
     --wash: #372477;
 }
 body:has(.ice, .rail) {
@@ -794,4 +794,64 @@ body:has(.mirror) {
 }
 #app .letter {
     overflow-wrap: anywhere;
+}
+.response {
+    padding: 16px;
+    margin: 20px auto;
+}
+.response summary {
+    font:
+        italic 20px/1.35 Georgia,
+        serif;
+}
+.folio .letter {
+    max-width: 620px;
+    margin-inline: auto;
+}
+.folio-2 .letter,
+.folio-10 .letter {
+    background: linear-gradient(145deg, #462237, #1a1832);
+    color: #fff3dc;
+    box-shadow: none;
+    border: 1px solid #d5aa82;
+    border-radius: 130px 130px 8px 8px;
+    text-align: center;
+    padding-top: 74px;
+}
+.folio-2 .letter:first-letter,
+.folio-10 .letter:first-letter,
+.folio-11 .letter:first-letter {
+    color: var(--gold);
+}
+.folio-4 .letter,
+.folio-9 .letter {
+    background:
+        repeating-linear-gradient(
+            transparent 0 calc(1.65em - 1px),
+            #639db636 calc(1.65em - 1px) 1.65em
+        ),
+        #fff6df;
+    background-origin: content-box;
+    box-shadow: none;
+}
+.folio-11 .letter {
+    color: #ebf3ff;
+    background: none;
+    box-shadow: none;
+    text-align: center;
+    font-style: italic;
+}
+.folio-12 .letter {
+    border: 2px dashed #b5805c;
+    box-shadow: none;
+    border-radius: 16px;
+}
+@media print {
+    .folio .letter,
+    .folio .letter:first-letter {
+        background: white;
+        color: black;
+        border: none;
+        padding: 12px;
+    }
 }

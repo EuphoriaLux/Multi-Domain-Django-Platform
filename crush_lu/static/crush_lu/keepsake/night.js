@@ -1157,7 +1157,9 @@
     }
     function chapterPage(c, i, playing = false) {
         return (
-            "<article><small>✦ " +
+            '<article class="' +
+            (immersive ? "folio folio-" + i : "") +
+            '"><small>✦ ' +
             (i + 1) +
             " · " +
             txt(c.badge) +
@@ -1167,7 +1169,9 @@
             scene(i, "", immersive && playing === true) +
             photos(i) +
             c.games
-                .filter((g) => g.kind === "postcard")
+                .filter(
+                    (g) => g.kind === "postcard" && !(immersive && playing === true),
+                )
                 .map(card)
                 .join("") +
             '<div class="letter">' +
@@ -1213,16 +1217,21 @@
         };
         const pass = last ? "🎟️ " + esc(state.nickname || "♥") : "🌹";
         show(
-            heading(pass) +
+            (immersive && !last ? "" : heading(pass)) +
                 chapterPage(c, index, true) +
                 (has(index, 3)
                     ? '<audio controls preload="none" src="' +
                       media(index, 3) +
                       '"></audio>'
                     : "") +
-                "<section><label>" +
+                (immersive
+                    ? '<details class="response"><summary>' +
+                      txt(c.question) +
+                      "</summary><label>"
+                    : "<section><label>" + txt(c.question)) +
+                '<textarea aria-label="' +
                 txt(c.question) +
-                '<textarea rows="3" maxlength="2000">' +
+                '" rows="3" maxlength="2000">' +
                 esc(book.replies[index] || "") +
                 "</textarea></label><p>" +
                 reply +
@@ -1233,7 +1242,7 @@
                         "Share my message|Nachricht teilen|Partager mon message|Mäi Message schécken",
                     ),
                 ) +
-                "</section>" +
+                (immersive ? "</details>" : "</section>") +
                 btn("replay", t("Replay|Wiederholen|Rejouer|Nach eng Kéier")) +
                 primary("finish", last ? bookLabel() : next()),
             handlers,
@@ -1244,7 +1253,7 @@
         return t("The book of us|Unser Buch|Notre livre|Eist Buch");
     }
     function album() {
-        const pages = book.chapters.map(chapterPage).join("");
+        const pages = book.chapters.map((c, i) => chapterPage(c, i)).join("");
         const intro =
             heading(bookLabel()) +
             '<p class="kicker">' +
