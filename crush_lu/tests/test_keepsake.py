@@ -130,3 +130,18 @@ class KeepsakeTests(TestCase):
         self.client.post(self.studio, dict(action="pause"))
         self.client.force_login(self.player.user)
         self.assertEqual(self.client.get(self.play + path).status_code, 404)
+
+
+def test_scene_import_requires_translated_control_labels():
+    from crush_lu.views_keepsake import _valid
+
+    content = story()
+    game = content["chapters"][0]["games"][0]
+    game.update(kind="scene", items="chat", lines=[["Hello"] * 4] * 3)
+    assert not _valid(content)
+    game["labels"] = [["Yes"] * 4, ["Maybe"] * 4]
+    assert _valid(content)
+    game["labels"][1] = ["Maybe"]
+    assert not _valid(content)
+    game.update(items="unknown", labels=[])
+    assert not _valid(content)

@@ -340,7 +340,12 @@
             "</button>"
         );
     }
+    const immersive = book.chapters[0].games[0].kind === "scene";
     function cover() {
+        if (immersive) {
+            go(0);
+            return;
+        }
         show(
             '<p class="kicker">✧ ' +
                 txt(book.title) +
@@ -445,6 +450,303 @@
         }
         return b;
     }
+    // Each interlude owns its transient state. Only the completed page is saved.
+    function interlude(g, win, handlers) {
+        const mode = g.items;
+        const line = (i) => txt(g.lines[i]);
+        const label = (i) => txt(g.labels[i]);
+        let html = "",
+            init = () => {},
+            completed = false;
+        const node = (selector) => root.querySelector(selector);
+        const say = (i) => {
+            node(".caption").innerHTML = line(i);
+        };
+        const unlock = () => {
+            if (completed) return;
+            completed = true;
+            node(".forward").hidden = false;
+            node(".bypass").hidden = true;
+        };
+        handlers.advance = () => win();
+        const numbered = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
+        const control = (i, body, handler, cls = "") => {
+            handlers["do" + i] = handler;
+            return btn("do" + i, body, cls);
+        };
+        if (mode === "seal") {
+            html = control(
+                0,
+                "<span>✦</span><em>" + label(0) + "</em>",
+                () => {
+                    node(".wax").classList.add("broken");
+                    say(0);
+                    unlock();
+                },
+                "wax",
+            );
+        } else if (mode === "chat") {
+            let turn = 0;
+            html =
+                '<div class="conversation"><p>' +
+                line(0) +
+                "</p></div>" +
+                control(
+                    0,
+                    label(0),
+                    () => {
+                        if (turn >= 2) return;
+                        const thread = node(".conversation"),
+                            reply = node(".bubble");
+                        thread.insertAdjacentHTML(
+                            "beforeend",
+                            '<p class="mine">' +
+                                label(turn) +
+                                "</p><p>" +
+                                line(++turn) +
+                                "</p>",
+                        );
+                        if (turn === 2) {
+                            reply.hidden = true;
+                            unlock();
+                        } else reply.innerHTML = label(turn);
+                    },
+                    "bubble",
+                );
+        } else if (mode === "piano") {
+            const notes = [0, 2, 4, 3, 1, 2, 0];
+            let played = 0;
+            html =
+                '<div class="staff" aria-hidden="true">' +
+                numbered(notes.length, () => "<i>♪</i>") +
+                '</div><div class="keys">' +
+                numbered(5, (i) =>
+                    control(
+                        i,
+                        String(i + 1),
+                        () => {
+                            tone(i);
+                            if (completed || notes[played] !== i) return;
+                            node(".staff").children[played].classList.add("sung");
+                            node(".keys").children[i].classList.remove("cue");
+                            played++;
+                            if (played === 3) say(0);
+                            if (played === notes.length) {
+                                say(1);
+                                unlock();
+                            } else
+                                node(".keys").children[notes[played]].classList.add(
+                                    "cue",
+                                );
+                        },
+                        i === 0 ? "cue" : "",
+                    ),
+                ) +
+                "</div>";
+        } else if (mode === "pizza") {
+            const ingredients = ["🍅", "🥦", "🧀", "🍄", "🫒"];
+            html =
+                '<div class="pie"></div>' +
+                ingredients
+                    .map((v, i) =>
+                        control(
+                            i,
+                            v,
+                            () => {
+                                const b = node('[data-action="do' + i + '"]');
+                                const on = b.getAttribute("aria-pressed") !== "true";
+                                b.setAttribute("aria-pressed", String(on));
+                                const pie = node(".pie");
+                                if (on)
+                                    pie.insertAdjacentHTML(
+                                        "beforeend",
+                                        numbered(
+                                            4,
+                                            (j) =>
+                                                '<span class="top' +
+                                                i +
+                                                '" style="transform:rotate(' +
+                                                (i * 53 + j * 90) +
+                                                "deg) translateY(" +
+                                                (i % 2 ? 70 : 38) +
+                                                'px)">' +
+                                                v +
+                                                "</span>",
+                                        ),
+                                    );
+                                else
+                                    pie.querySelectorAll(".top" + i).forEach((n) =>
+                                        n.remove(),
+                                    );
+                                say(pie.querySelector(".top1") ? 1 : 0);
+                                if (pie.childElementCount) unlock();
+                                else {
+                                    completed = false;
+                                    node(".forward").hidden = true;
+                                    node(".bypass").hidden = false;
+                                }
+                            },
+                            "ingredient",
+                        ),
+                    )
+                    .join("");
+        } else if (mode === "windows") {
+            let lights = 0;
+            html =
+                '<div class="cottage">' +
+                numbered(3, (i) =>
+                    control(i, "<span>" + label(i) + "</span>", () => {
+                        const w = node(".cottage").children[i];
+                        if (w.classList.contains("on")) return;
+                        w.classList.add("on");
+                        w.setAttribute("aria-pressed", "true");
+                        say(i);
+                        tone(lights * 2);
+                        if (++lights === 3) unlock();
+                    }),
+                ) +
+                "</div>";
+        } else if (mode === "orbit") {
+            const angles = [120, 240, 180];
+            html =
+                '<div class="dial"><b>✧</b>' +
+                numbered(
+                    3,
+                    (i) =>
+                        '<i style="--d:' +
+                        (94 - i * 26) +
+                        "%;transform:rotate(" +
+                        angles[i] +
+                        'deg)"></i>',
+                ) +
+                "</div>" +
+                numbered(3, (i) =>
+                    control(
+                        i,
+                        label(i),
+                        () => {
+                            if (!angles[i]) return;
+                            angles[i] = (angles[i] + 60) % 360;
+                            node(".dial").children[i + 1].style.transform =
+                                "rotate(" + angles[i] + "deg)";
+                            tone(i * 2);
+                            if (!angles[i]) {
+                                node('[data-action="do' + i + '"]').disabled = true;
+                                say(0);
+                            }
+                            if (angles.every((x) => !x)) {
+                                say(1);
+                                unlock();
+                            }
+                        },
+                        "turn",
+                    ),
+                );
+        } else if (mode === "mirror" || mode === "ice") {
+            html =
+                '<div class="looking"><em>' +
+                line(0) +
+                '</em><canvas width="360" height="360" aria-hidden="true"></canvas></div>' +
+                control(0, label(0), clearGlass);
+            function clearGlass() {
+                node(".looking canvas").hidden = true;
+                say(1);
+                unlock();
+            }
+            init = () => {
+                const c = node(".looking canvas"),
+                    ctx = c.getContext("2d");
+                const mist = ctx.createLinearGradient(0, 0, 320, 350);
+                mist.addColorStop(0, "#a9c5e1");
+                mist.addColorStop(0.45, "#faf5f3");
+                mist.addColorStop(1, "#86a1c9");
+                ctx.fillStyle = mist;
+                ctx.fillRect(0, 0, 360, 360);
+                ctx.fillStyle = "#ffffff95";
+                for (let i = 0; i < 190; i++) {
+                    ctx.beginPath();
+                    ctx.arc(
+                        Math.random() * 360,
+                        Math.random() * 360,
+                        Math.random() * 4,
+                        0,
+                        Math.PI * 2,
+                    );
+                    ctx.fill();
+                }
+                ctx.globalCompositeOperation = "destination-out";
+                const cleared = new Set();
+                function wipe(e) {
+                    const r = c.getBoundingClientRect(),
+                        x = (360 * (e.clientX - r.left)) / r.width,
+                        y = (360 * (e.clientY - r.top)) / r.height;
+                    if (Math.hypot(x - 180, y - 180) > 180) return;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 47, 0, Math.PI * 2);
+                    ctx.fill();
+                    cleared.add(Math.floor(x / 50) + 8 * Math.floor(y / 50));
+                    if (cleared.size >= 10) clearGlass();
+                }
+                c.onpointerdown = (e) => {
+                    c.setPointerCapture(e.pointerId);
+                    wipe(e);
+                };
+                c.onpointermove = (e) => {
+                    if (c.hasPointerCapture(e.pointerId)) wipe(e);
+                };
+            };
+        } else if (mode === "rail") {
+            html =
+                '<div class="vista">' +
+                scene(index) +
+                '</div><input type="range" min="0" max="100" value="0" aria-label="' +
+                label(0) +
+                '"><div>' +
+                label(0) +
+                "</div>";
+            init = () => {
+                const slider = node(".rail input");
+                slider.oninput = () => {
+                    const n = Number(slider.value);
+                    node(".rail .train").style.transform =
+                        "translateX(" + n * 4.5 + "px)";
+                    node(".vista").style.filter = "brightness(" + (0.5 + n / 150) + ")";
+                    say(n < 40 ? 0 : n < 85 ? 1 : 2);
+                    if (n === 100) {
+                        slider.disabled = true;
+                        unlock();
+                    }
+                };
+                slider.oninput();
+            };
+        }
+        show(
+            '<div class="moment ' +
+                esc(mode) +
+                '"><small>✦ ' +
+                (index === 0 ? txt(book.title) : index + 1 + " / 13") +
+                "</small>" +
+                heading(txt(ch().title)) +
+                '<p class="directions">' +
+                txt(g.prompt) +
+                "</p>" +
+                html +
+                '<p class="caption" role="status"></p><div class="forward" hidden>' +
+                primary("advance", txt(g.hint) + " →") +
+                "</div>" +
+                '<div class="bypass">' +
+                btn(
+                    "advance",
+                    t(
+                        "Skip this scene|Szene überspringen|Passer cette scène|Zeen iwwersprangen",
+                    ),
+                ) +
+                "</div></div>",
+            handlers,
+            game,
+        );
+        init();
+    }
     function game() {
         const g = ch().games[step];
         if (!g) {
@@ -473,6 +775,11 @@
                 game();
                 return;
             }
+            if (immersive) {
+                step++;
+                game();
+                return;
+            }
             gameArea.innerHTML =
                 "<h2>✧ " +
                 t("Beautifully done!|Geschafft!|Bravo !|Gepackt!") +
@@ -485,12 +792,33 @@
             root.querySelector("#help").hidden = true;
             gameArea.querySelector("button").focus();
         }
+        if (kind === "scene") {
+            interlude(g, win, handlers);
+            return;
+        }
         const choices = (a) => a.map((v, i) => btn("p" + i, esc(v))).join("");
         let area = "",
             icons = "",
             setup = () => {};
         if (kind === "postcard") {
+            const stops = ch().games.filter((item) => item.kind === "postcard");
+            const stamps =
+                stops.length > 1
+                    ? '<div class="stamps">' +
+                      stops
+                          .map(
+                              (item) =>
+                                  "<i>" +
+                                  (ch().games.indexOf(item) <= step
+                                      ? esc(item.answer.slice(0, 1))
+                                      : "·") +
+                                  "</i>",
+                          )
+                          .join("") +
+                      "</div>"
+                    : "";
             area =
+                stamps +
                 card(g) +
                 primary(
                     "collect",
@@ -764,7 +1092,9 @@
                 ch().games.length +
                 "</small>" +
                 heading(txt(ch().title)) +
-                (kind === "reel" ? "" : scene(index, icons, true)) +
+                (kind === "reel" || (immersive && kind === "postcard")
+                    ? ""
+                    : scene(index, icons, true)) +
                 "<section>" +
                 (kind === "postcard" ? "" : "<h2>" + txt(g.prompt) + "</h2>") +
                 "<p>" +
@@ -825,7 +1155,7 @@
             "</strong></div>"
         );
     }
-    function chapterPage(c, i) {
+    function chapterPage(c, i, playing = false) {
         return (
             "<article><small>✦ " +
             (i + 1) +
@@ -834,7 +1164,7 @@
             "</small><h2>" +
             txt(c.title) +
             "</h2>" +
-            scene(i) +
+            scene(i, "", immersive && playing === true) +
             photos(i) +
             c.games
                 .filter((g) => g.kind === "postcard")
@@ -856,6 +1186,12 @@
                   "Optional · Share only with the creator|Freiwillig · nur für den Autor|Facultatif · pour le créateur uniquement|Fräiwëlleg · nëmme fir den Auteur",
               );
         const handlers = {
+            find: async () => {
+                if (await save("find")) {
+                    root.querySelector(".secret")?.remove();
+                    notice("🥦 +1");
+                }
+            },
             replay: () => go(index, true),
             finish: async () => {
                 if (!(await save("finish"))) return;
@@ -878,7 +1214,7 @@
         const pass = last ? "🎟️ " + esc(state.nickname || "♥") : "🌹";
         show(
             heading(pass) +
-                chapterPage(c, index) +
+                chapterPage(c, index, true) +
                 (has(index, 3)
                     ? '<audio controls preload="none" src="' +
                       media(index, 3) +

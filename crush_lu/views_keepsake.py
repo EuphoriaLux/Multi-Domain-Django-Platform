@@ -16,7 +16,20 @@ from .decorators import crush_login_required
 from .models import JourneyConfiguration, Keepsake, KeepsakeMedia
 
 LANGS = ("EN", "DE", "FR", "LB")
+# Minimum numbers of localized captions and control labels for each interactive scene.
+SCENES = {
+    "seal": (1, 1),
+    "chat": (3, 2),
+    "piano": (2, 0),
+    "pizza": (2, 0),
+    "windows": (3, 3),
+    "orbit": (2, 3),
+    "mirror": (2, 1),
+    "ice": (2, 1),
+    "rail": (3, 1),
+}
 KINDS = {
+    "scene",
     "pick",
     "pairs",
     "echo",
@@ -68,6 +81,17 @@ def _valid(story):
                 or not isinstance(g.get("answer"), str)
             ):
                 return False
+            if g["kind"] == "scene":
+                if g["items"] not in SCENES:
+                    return False
+                for field, count in zip(("lines", "labels"), SCENES[g["items"]]):
+                    values = g.get(field)
+                    if (
+                        not isinstance(values, list)
+                        or len(values) != count
+                        or not all(_four(value) for value in values)
+                    ):
+                        return False
     return True
 
 
