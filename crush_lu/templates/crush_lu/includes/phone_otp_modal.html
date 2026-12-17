@@ -60,8 +60,11 @@
             <!-- Step: Enter Code -->
             <div x-show="isCodeStep" class="text-center">
                 <p class="mb-4">
-                    {% trans "We sent a 6-digit code to" %}<br>
-                    <strong x-text="maskedPhone"></strong>
+                    <span x-show="freshChallenge">
+                        {% trans "We sent a 6-digit code to" %}<br>
+                        <strong x-text="maskedPhone"></strong>
+                    </span>
+                    <span x-show="restored" x-cloak>{% trans "Verification code" %}</span>
                     <span x-show="isWhatsAppChannel" x-cloak
                           class="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-green-600 dark:text-green-400">
                         {% include "shared/icons/whatsapp.html" with class="w-4 h-4" %}
@@ -94,7 +97,7 @@
                     <button x-show="canResend"
                             @click="resendCode"
                             class="text-purple-600 dark:text-purple-300 hover:text-purple-800 dark:hover:text-purple-200 font-medium">
-                        <span x-show="canResendHere">{% trans "Resend Code" %}</span>
+                        <span x-show="freshChallenge">{% trans "Resend Code" %}</span>
                         <span x-show="restored">{% trans "Change phone number" %}</span>
                     </button>
                 </div>

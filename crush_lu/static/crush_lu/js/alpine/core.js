@@ -16,8 +16,105 @@
  * crush_lu/partials/alpine_bundle.html. Build: `npm run build:js`.
  */
 
-import { trackPhone, saveChallenge, pendingChallenge, forgetChallenge } from "./phone.js";
 import { makeConfirm, makeTabs, mixin, notifyError } from "./shared.js";
+
+// Only the onboarding page renders a session scope. Do not send it to analytics.
+const phoneChallengeKey = "crush.phone.pending";
+const scopeNode = () => document.querySelector("[data-phone-scope]");
+
+const reasons = new Set([
+    "backend_rejected",
+    "missing_phone",
+    "invalid_number",
+    "phone_already_in_use",
+    "rate_limit",
+    "network",
+    "otp_expired",
+    "otp_invalid",
+    "whatsapp_country_not_supported",
+    "not_on_whatsapp",
+    "auth/invalid-verification-code",
+    "auth/code-expired",
+    "auth/invalid-phone-number",
+    "auth/too-many-requests",
+    "auth/quota-exceeded",
+    "auth/captcha-check-failed",
+    "auth/network-request-failed",
+    "auth/operation-not-allowed",
+    "provider_unavailable",
+]);
+
+function trackPhone(stage, channel = "none", reason = "") {
+    if (!scopeNode()) return;
+    try {
+        window.appInsights?.trackEvent({
+            name: "onboarding_phone",
+            properties: {
+                stage,
+                site: window.location.hostname,
+                channel: ["sms", "whatsapp", "luxid"].includes(channel)
+                    ? channel
+                    : "none",
+                reason: reason ? (reasons.has(reason) ? reason : "other") : "",
+            },
+        });
+    } catch {
+        // A missing or blocked analytics SDK must never interrupt verification.
+    }
+}
+
+function forgetChallenge() {
+    try {
+        sessionStorage.removeItem(phoneChallengeKey);
+    } catch {
+        // Storage is optional.
+    }
+}
+
+function saveChallenge(channel, ttlMinutes) {
+    const scope = scopeNode()?.dataset.phoneScope;
+    const verificationId =
+        channel === "sms"
+            ? window.phoneVerification?.confirmationResult?.verificationId
+            : null;
+    if (!scope || (channel === "sms" && !verificationId)) return;
+    try {
+        sessionStorage.setItem(
+            phoneChallengeKey,
+            JSON.stringify({
+                scope,
+                channel,
+                verificationId,
+                expires: Date.now() + Math.min(ttlMinutes, 10) * 60000,
+            }),
+        );
+    } catch {
+        trackPhone("storage_unavailable", channel);
+    }
+}
+
+function pendingChallenge() {
+    const node = scopeNode();
+    if (!node) return null;
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(phoneChallengeKey));
+        if (!saved) return null;
+        if (
+            node.dataset.verified === "false" &&
+            node.dataset.phoneScope &&
+            saved.scope === node.dataset.phoneScope &&
+            ["sms", "whatsapp"].includes(saved.channel) &&
+            saved.expires > Date.now() &&
+            saved.expires <= Date.now() + 600000
+        )
+            return saved;
+        if (saved.expires <= Date.now()) trackPhone("expired", saved.channel);
+    } catch {
+        // Corrupt or unavailable storage falls back to a normal new attempt.
+    }
+    forgetChallenge();
+    return null;
+}
 
 document.addEventListener("alpine:init", function () {
     // Global drawer store for the mobile side menu (partials/mobile_drawer.html).
@@ -6838,7 +6935,7 @@ document.addEventListener("alpine:init", function () {
             get showSupportContact() {
                 return this.failureCount >= 2;
             },
-            get canResendHere() {
+            get freshChallenge() {
                 return !this.restored;
             },
             get isCodeComplete() {
@@ -6887,7 +6984,6 @@ document.addEventListener("alpine:init", function () {
                     self.channel = saved.channel;
                     self.open(true);
                     self.restored = true;
-                    self.maskedPhone = "***" + saved.suffix;
                     self.step = "code";
                     trackPhone("restored", self.channel);
                 };
@@ -7146,7 +7242,7 @@ document.addEventListener("alpine:init", function () {
                 // Ignore it after cancel or after switching to WhatsApp.
                 if (!this.isOpen || this.channel !== (channel || "sms")) return;
                 this.clearOtp();
-                saveChallenge(this.channel, phone, ttlMinutes || (this.channel === "sms" ? 10 : 3));
+                saveChallenge(this.channel, ttlMinutes || (this.channel === "sms" ? 10 : 3));
                 trackPhone("send_accepted", this.channel);
                 this.step = "code";
                 this.maskedPhone = "***" + phone.slice(-2);

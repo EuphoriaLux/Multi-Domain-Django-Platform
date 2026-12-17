@@ -395,8 +395,7 @@ def test_sms_reload_uses_original_firebase_challenge_and_server_check(page):
     page.keyboard.type("987")
     saved = page.evaluate("sessionStorage.getItem('crush.phone.pending')")
     pending = json.loads(saved)
-    assert set(pending) == {"scope", "verificationId", "suffix", "channel", "expires"}
-    assert pending["suffix"] == PHONE[-2:]
+    assert set(pending) == {"scope", "verificationId", "channel", "expires"}
     assert pending["verificationId"] == "test-id"
     page.route(
         "**/api/phone/mark-verified/",
