@@ -336,6 +336,19 @@ def checkpoint(request, mode):
                 if not 1 <= len(name) <= 32:
                     raise ValueError
                 state["nickname"] = name
+            game = games[n]
+            choice = data.get("text", "")
+            if game["kind"] == "scene" and choice:
+                if len(choice) > 16 or not set(choice) <= set("01234"):
+                    raise ValueError
+                if game["items"] == "piano":
+                    state["tune"] = choice
+                elif game["items"] == "pizza":
+                    state["toppings"] = choice
+                else:
+                    raise ValueError
+            if game["kind"] == "postcard" and choice == "pin":
+                state["favorite"] = [index, n]
             steps[key] = max(step, n + 1)
         elif action == "finish" and step == len(games):
             state["chapter"] = max(chapter, index + 1)

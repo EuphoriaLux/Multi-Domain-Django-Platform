@@ -63,6 +63,36 @@ class KeepsakeTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
 
+    def test_mementos_are_scoped_to_the_reader(self):
+        book = Keepsake.objects.get()
+        book.story["chapters"][0]["games"] = [
+            {"kind": "scene", "items": "piano"},
+            {"kind": "scene", "items": "pizza"},
+            {"kind": "postcard"},
+        ]
+        book.save()
+        self.client.post(self.studio, self.activation)
+        self.client.force_login(self.player.user)
+
+        def solve(step, text):
+            return self.client.post(
+                self.play + "save/",
+                dict(action="solve", index=0, step=step, text=text),
+            )
+
+        self.assertEqual(solve(0, "0" * 17).status_code, 400)
+        self.assertEqual(solve(0, "pin").status_code, 400)
+        self.assertEqual(solve(0, "0240").status_code, 200)
+        self.assertEqual(solve(1, "12").status_code, 200)
+        self.assertEqual(solve(2, "pin").status_code, 200)
+        state = self.client.get(self.play).context["payload"]["state"]
+        self.assertEqual(state["favorite"], [0, 2])
+        self.assertEqual(state["tune"], "0240")
+        self.assertEqual(state["toppings"], "12")
+        book.refresh_from_db()
+        self.assertEqual(book.preview, {})
+        self.assertEqual(book.replies, {})
+
     def test_isolation(self):
         self.assertContains(self.client.get(self.studio), "Preview chapters")
         self.assertContains(self.client.get(self.preview), "Secret 12")

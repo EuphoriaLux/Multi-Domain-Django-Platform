@@ -68,6 +68,7 @@
     function show(html, handlers = {}, here) {
         timers.forEach(clearTimeout);
         timers = [];
+        document.getElementById("notice")?.remove();
         screen = here;
         actions = { map: map, home: cover, book: album, ...handlers };
         document.documentElement.lang = ["en", "de", "fr", "lb"][lang];
@@ -124,7 +125,14 @@
                 if (action === "solve") {
                     state.steps ??= {};
                     state.steps[index] = Math.max(solved(index), step + 1);
-                    if (text) state.nickname = text;
+                    const item = ch().games[step];
+                    if (text && item.kind === "nickname") state.nickname = text;
+                    if (text === "pin" && item.kind === "postcard")
+                        state.favorite = [index, step];
+                    if (text && item.kind === "scene") {
+                        if (item.items === "piano") state.tune = text;
+                        if (item.items === "pizza") state.toppings = text;
+                    }
                 } else if (action === "finish")
                     state.chapter = Math.max(done(), index + 1);
                 else if (action === "find")
@@ -364,6 +372,243 @@
             cover,
         );
     }
+    const repeatArt = (n, draw) =>
+        Array.from({ length: n }, (_, i) => draw(i)).join("");
+    const dust = () =>
+        repeatArt(
+            69,
+            (i) =>
+                '<circle cx="' +
+                ((i * 137) % 600) +
+                '" cy="' +
+                ((i * i * 73) % 288) +
+                '" r="' +
+                (i % 4 === 0 ? 1.55 : 0.8) +
+                '" fill="#fff3cd" opacity=".8"/>',
+        );
+    function panorama(id) {
+        const fir = (x, y, k) =>
+            '<g transform="translate(' +
+            x +
+            " " +
+            y +
+            ") scale(" +
+            k +
+            ')"><path fill="#132540" d="M-19 0 -7 -19 -15 -19 -5 -38 -11 -38 0 -66 11 -38 5 -38 15 -19 7 -19 19 0Z"/><path fill="#aec8e4" d="M-11 -38 0 -66 7 -48 1 -52 -3 -42ZM-15 -19 -5 -38 0 -40 -6 -24Z"/></g>';
+        const trees = repeatArt(33, (i) =>
+            fir(
+                i * 21 - 25,
+                308 - 33 * Math.cos(i * 0.29),
+                0.43 + ((i * 19) % 14) / 22,
+            ),
+        );
+        const lodge = (x, y, k) =>
+            '<g transform="translate(' +
+            x +
+            " " +
+            y +
+            ") scale(" +
+            k +
+            ')"><path fill="#512f46" d="M-30 0V-38L0 -64 30 -38V0Z"/><path fill="#18243d" d="M30 0H82V-39H30Z"/><path fill="#a2c2e0" d="M0 -64H51L91 -34H36Z"/><path d="M-37 -34 0 -64 36 -34H91" fill="none" stroke="#fff4e6" stroke-width="6"/><path fill="#ffc37e" d="M-19 -28h10v13h-10zm30 0h9v13h-9zm32 1h9v12h-9zm18 0h9v12h-9zM-5 -45h10v9H-5z"/></g>';
+        return `<svg class="journey-view" viewBox="0 0 600 400" aria-hidden="true">
+        <defs>
+        <linearGradient id="tw${id}" x2="0" y2="1"><stop stop-color="#081539"/><stop offset=".52" stop-color="#715990"/><stop offset=".81" stop-color="#ffab89"/></linearGradient>
+        <radialGradient id="sun${id}"><stop stop-color="#fff5c3"/><stop offset=".33" stop-color="#ffae7a" stop-opacity=".85"/><stop offset="1" stop-color="#ff905f" stop-opacity="0"/></radialGradient>
+        </defs><rect width="600" height="400" fill="url(#tw${id})"/>${dust()}
+        <g class="sunrise"><circle cx="388" cy="134" r="196" fill="url(#sun${id})"/><circle cx="388" cy="134" r="43" fill="#fff4ca"/></g>
+        <path fill="#9d87a8" d="M0 123 71 206 148 161 209 206 357 215 435 166 468 184 529 119 600 199V340H0Z"/>
+        <g class="summit"><path fill="#dedafa" d="M20 276 154 204 222 157 291 59 317 49 314 77 342 118 357 164 383 196 510 276Z"/>
+        <path fill="#635d88" d="M317 49 314 77 342 118 357 164 383 196 510 276H201L280 173 299 133 291 133 302 95 298 89Z"/>
+        <path fill="#fff1df" d="M154 204 222 157 291 59 317 49 286 81 265 133 256 124 231 167 215 173 196 199Z"/>
+        <path fill="#aaa0c4" d="M317 49 314 77 342 118 328 109 343 159 323 132 310 83ZM293 89 265 157 226 189 252 153Z"/>
+        <path fill="#383f6b" d="M296 141 279 209 307 184 323 205 368 249 228 240Z"/></g>
+        <path fill="#30456b" d="M0 179Q117 249 246 252T600 158V355H0Z"/>
+        <path fill="#c0d3ec" d="M0 230Q245 313 600 205V400H0Z"/>
+        <g class="village">${trees}${lodge(140, 278, 0.65)}${lodge(212, 289, 0.83)}${lodge(426, 268, 0.58)}${lodge(380, 287, 0.74)}</g>
+        <path fill="#2a3c61" d="M0 329H600V400H0Z"/>
+        ${repeatArt(8, (i) => '<path transform="translate(' + i * 76 + ' 0)" fill="#9baece" d="M6 410V383a32 32 0 0 1 64 0V410Z"/>')}
+        <path stroke="#fff1ed" stroke-width="6" d="M0 329H600"/>
+        <g class="express"><path fill="#b33347" d="M0 324v-28h131q18 0 25 28Z"/><path stroke="#f8ccb1" stroke-width="3" d="M0 318h151"/><path stroke="#f7e4dc" stroke-width="5" d="M0 295h134"/>
+        ${repeatArt(9, (i) => '<rect x="' + (6 + i * 16) + '" y="301" width="11" height="11" rx="2" fill="#ffdd86"/>')}
+        <path stroke="#372343" stroke-width="4" d="M64 296v27m49 -27v27"/></g>
+        <g class="banks">${fir(2, 384, 2.4)}${fir(59, 405, 1.42)}${fir(555, 393, 1.6)}${fir(602, 400, 2.6)}<path fill="#132540" d="M0 351Q295 447 600 341V400H0Z"/></g>
+        <g class="flurry">${repeatArt(64, (i) => '<circle cx="' + ((i * 137) % 600) + '" cy="' + (((i * i * 43) % 452) - 57) + '" r="' + (1 + (i % 3) * 0.45) + '" fill="#fff9f4"/>')}</g></svg>`;
+    }
+    function skyMap() {
+        const points = [
+            [50, 25],
+            [34, 12],
+            [17, 17],
+            [10, 36],
+            [16, 57],
+            [32, 75],
+            [50, 90],
+            [68, 75],
+            [84, 57],
+            [90, 36],
+            [83, 17],
+            [66, 12],
+            [50, 46],
+        ];
+        const route = points.slice(0, 12).map(([x, y]) => x * 6 + "," + y * 4.8);
+        route.push(route[0]);
+        const path = (n, cls) =>
+            '<polyline class="' +
+            cls +
+            '" points="' +
+            route.slice(0, n).join(" ") +
+            '"/>';
+        return (
+            '<div class="starpath"><svg aria-hidden="true" viewBox="0 0 600 480">' +
+            dust() +
+            path(13, "ghost") +
+            path(done(), "traced") +
+            "</svg>" +
+            points
+                .map(([x, y], i) => {
+                    const chapter = book.chapters[i],
+                        available = chapter && (book.preview || i <= done());
+                    return (
+                        '<button style="left:' +
+                        x +
+                        "%;top:" +
+                        y +
+                        '%" ' +
+                        (available
+                            ? 'data-action="c' +
+                              i +
+                              '" aria-label="' +
+                              (i + 1) +
+                              " · " +
+                              txt(chapter.title) +
+                              '"'
+                            : "disabled") +
+                        ' class="' +
+                        (i < done() ? "alight" : i === done() ? "now" : "") +
+                        '">' +
+                        (i === 12 ? "♡" : i + 1) +
+                        "</button>"
+                    );
+                })
+                .join("") +
+            "</div>"
+        );
+    }
+    const frequency = (i) => 261.63 * 2 ** ([0, 2, 4, 7, 9, 12][i % 6] / 12);
+    // Keep the reader's notes playable in the script-free offline book.
+    async function musicBox() {
+        if (!immersive || !state.tune || !/^[0-4]{1,16}$/.test(state.tune)) return "";
+        const rate = 16000,
+            spacing = Math.round(0.34 * rate);
+        const samples = (state.tune.length - 1) * spacing + rate;
+        const wav = new DataView(new ArrayBuffer(44 + samples * 2));
+        const tag = (at, value) =>
+            [...value].forEach((letter, j) =>
+                wav.setUint8(at + j, letter.charCodeAt(0)),
+            );
+        const long = (at, value) => wav.setUint32(at, value, true);
+        const short = (at, value) => wav.setUint16(at, value, true);
+        tag(0, "RIFF");
+        long(4, 36 + samples * 2);
+        tag(8, "WAVEfmt ");
+        long(16, 16);
+        short(20, 1);
+        short(22, 1);
+        long(24, rate);
+        long(28, rate * 2);
+        short(32, 2);
+        short(34, 16);
+        tag(36, "data");
+        long(40, samples * 2);
+        [...state.tune].forEach((n, j) => {
+            for (let s = 0; s < rate; s++) {
+                const time = s / rate,
+                    angle = 2 * Math.PI * frequency(Number(n)) * time,
+                    offset = 44 + 2 * (j * spacing + s);
+                const note =
+                    (Math.sin(angle) + 0.25 * Math.sin(2 * angle)) *
+                    Math.min(1, time * 150) *
+                    Math.exp(-5 * time);
+                wav.setInt16(
+                    offset,
+                    wav.getInt16(offset, true) + Math.round(14500 * note),
+                    true,
+                );
+            }
+        });
+        const uri = await new Promise((ok, fail) => {
+            const reader = new FileReader();
+            reader.onload = () => ok(reader.result);
+            reader.onerror = fail;
+            reader.readAsDataURL(new Blob([wav.buffer], { type: "audio/wav" }));
+        });
+        return '<audio controls preload="none" src="' + uri + '"></audio>';
+    }
+    function reprise() {
+        const score = state.tune || "0243120";
+        if (!/^[0-4]{1,16}$/.test(score)) return;
+        const key = root.querySelector('[data-action="reprise"]');
+        if (key) key.disabled = true;
+        [...score].forEach((v, i) => {
+            const play = () => tone(Number(v));
+            if (i === 0) play();
+            else delay(play, i * 340);
+        });
+        delay(() => {
+            if (key) key.disabled = false;
+        }, score.length * 340);
+    }
+    const replayTune = () =>
+        btn(
+            "reprise",
+            "♫ " +
+                t(
+                    "Play our melody|Unsere Melodie spielen|Jouer notre mélodie|Eis Melodie spillen",
+                ),
+            "score",
+        );
+    function pocket() {
+        const fav = state.favorite;
+        const card = fav && book.chapters[fav[0]]?.games[fav[1]];
+        const dish = state.toppings?.includes("1");
+        return (
+            '<div class="pocket">' +
+            (card?.kind === "postcard"
+                ? "<p>♡ " +
+                  t("In your pocket|In deiner Tasche|Dans ta poche|An denger Täsch") +
+                  " · " +
+                  esc(card.items) +
+                  "</p>"
+                : "") +
+            (state.toppings
+                ? "<p>" +
+                  (dish
+                      ? t(
+                            "You packed the broccoli too, didn’t you?|Du hast doch auch den Brokkoli eingepackt, oder?|Tu as pris le brocoli aussi, avoue !|Du hues de Brokkoli och agepaakt, oder?",
+                        )
+                      : t(
+                            "Dinner for two. You’re in charge of the pizza.|Abendessen zu zweit. Du bestimmst die Pizza.|Dîner en tête-à-tête. Tu choisis la pizza.|Iesse fir zwee. Du wiels d’Pizza.",
+                        )) +
+                  "</p>"
+                : "") +
+            "</div>"
+        );
+    }
+    function passCard(g) {
+        return (
+            '<div class="alpine"><div class="pass-head"><span>✦ ' +
+            esc(g.items) +
+            "</span><span>02 ♡</span></div>" +
+            panorama("pass") +
+            '<div class="pass-body"><h2>' +
+            esc(g.answer).replaceAll("{name}", () => esc(state.nickname || "♥")) +
+            "</h2><p>" +
+            txt(g.prompt) +
+            "</p>" +
+            pocket() +
+            "</div></div>"
+        );
+    }
     function map() {
         const handlers = {};
         let rows = "";
@@ -401,6 +646,7 @@
             };
         show(
             heading(txt(book.title)) +
+                (immersive ? skyMap() : "") +
                 '<progress max="13" value="' +
                 done() +
                 '"></progress><p>🌹 × ' +
@@ -468,7 +714,16 @@
             node(".forward").hidden = false;
             node(".bypass").hidden = true;
         };
-        handlers.advance = () => win();
+        let sequence = "";
+        handlers.advance = () => {
+            if (mode === "pizza")
+                sequence = [...root.querySelectorAll(".ingredient")]
+                    .map((b, i) =>
+                        b.getAttribute("aria-pressed") === "true" ? String(i) : "",
+                    )
+                    .join("");
+            win(sequence);
+        };
         const numbered = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
         const control = (i, body, handler, cls = "") => {
             handlers["do" + i] = handler;
@@ -526,6 +781,11 @@
                         String(i + 1),
                         () => {
                             tone(i);
+                            sequence = (sequence + i).slice(-16);
+                            if (completed)
+                                node(".improv").textContent = [...sequence]
+                                    .map((n) => Number(n) + 1)
+                                    .join(" · ");
                             if (completed || notes[played] !== i) return;
                             node(".staff").children[played].classList.add("sung");
                             node(".keys").children[i].classList.remove("cue");
@@ -533,6 +793,14 @@
                             if (played === 3) say(0);
                             if (played === notes.length) {
                                 say(1);
+                                node(".keys").insertAdjacentHTML(
+                                    "afterend",
+                                    '<p class="improv">' +
+                                        t(
+                                            "Add your own ending. I’ll remember these notes.|Spiel dein eigenes Ende. Ich merke mir die Töne.|Ajoute ta propre fin. Je retiendrai ces notes.|Spill däin eegent Enn. Ech behalen dës Téin.",
+                                        ) +
+                                        "</p>",
+                                );
                                 unlock();
                             } else
                                 node(".keys").children[notes[played]].classList.add(
@@ -698,19 +966,28 @@
         } else if (mode === "rail") {
             html =
                 '<div class="vista">' +
-                scene(index) +
+                panorama("trip") +
                 '</div><input type="range" min="0" max="100" value="0" aria-label="' +
                 label(0) +
                 '"><div>' +
                 label(0) +
-                "</div>";
+                "</div>" +
+                replayTune() +
+                pocket();
+            handlers.reprise = reprise;
             init = () => {
                 const slider = node(".rail input");
                 slider.oninput = () => {
                     const n = Number(slider.value);
-                    node(".rail .train").style.transform =
-                        "translateX(" + n * 4.5 + "px)";
-                    node(".vista").style.filter = "brightness(" + (0.5 + n / 150) + ")";
+                    const move = (selector, x, y = 0) =>
+                        (node(".vista " + selector).style.transform =
+                            "translate(" + x + "px," + y + "px)");
+                    move(".express", n * 4.12 + 16);
+                    move(".village", 20 - n * 0.4);
+                    move(".summit", 7 - n * 0.07);
+                    move(".sunrise", 0, 122 - n * 1.22);
+                    node(".vista").style.filter =
+                        "brightness(" + (0.54 + n / 180) + ")";
                     say(n < 40 ? 0 : n < 85 ? 1 : 2);
                     if (n === 100) {
                         slider.disabled = true;
@@ -727,6 +1004,23 @@
                 (index === 0 ? txt(book.title) : index + 1 + " / 13") +
                 "</small>" +
                 heading(txt(ch().title)) +
+                (mode === "seal"
+                    ? '<svg class="opening" viewBox="0 0 600 260" aria-hidden="true">' +
+                      dust() +
+                      '<circle cx="300" cy="106" r="95" fill="#ffdda5" opacity=".045"/><circle cx="300" cy="106" r="69" fill="#ffdda5" opacity=".09"/><circle cx="300" cy="106" r="45" fill="#ffe5b5"/><path fill="#655078" d="M0 128 66 155 125 119 245 184 380 147 420 166 526 84 600 136V260H0Z"/><path fill="#372849" d="M0 112 117 154 175 148 322 215 435 167 551 155 600 105V260H0Z"/>' +
+                      repeatArt(
+                          57,
+                          (i) =>
+                              '<path transform="translate(' +
+                              i * 11 +
+                              " " +
+                              (226 - 43 * Math.cos(i * 0.11)) +
+                              ") scale(" +
+                              (0.36 + ((i * 19) % 14) / 18) +
+                              ')" fill="#14132b" d="M-19 42V0L-9 -21H-15L-6 -38H-11L0 -66 11 -38H6L15 -21H9L19 0V42Z"/>',
+                      ) +
+                      '<path d="M0 179Q300 339 600 174V265H0Z" fill="#14132b"/></svg>'
+                    : "") +
                 '<p class="directions">' +
                 txt(g.prompt) +
                 "</p>" +
@@ -824,6 +1118,28 @@
                     "collect",
                     t("Keep this card|Karte sammeln|Garder la carte|Kaart behalen"),
                 );
+            if (immersive && stops.length > 1) {
+                area += btn(
+                    "pin",
+                    "♡ " +
+                        t(
+                            "Take this one with me|Diese nehme ich mit|J’emporte celle-ci|Déi huelen ech mat",
+                        ),
+                );
+                handlers.pin = () => win("pin");
+            }
+            if (immersive && index === 12) {
+                area =
+                    passCard(g) +
+                    replayTune() +
+                    primary(
+                        "collect",
+                        t(
+                            "Keep my ticket|Ticket behalten|Garder mon billet|Mäin Ticket behalen",
+                        ),
+                    );
+                handlers.reprise = reprise;
+            }
             handlers.collect = () => win();
         } else if (kind === "pick" || kind === "nickname" || kind === "word") {
             if (kind !== "word") {
@@ -1095,7 +1411,9 @@
                 (kind === "reel" || (immersive && kind === "postcard")
                     ? ""
                     : scene(index, icons, true)) +
-                "<section>" +
+                (kind === "postcard" && immersive && index === 12
+                    ? '<section class="terminal">'
+                    : "<section>") +
                 (kind === "postcard" ? "" : "<h2>" + txt(g.prompt) + "</h2>") +
                 "<p>" +
                 t(instructions[kind]) +
@@ -1120,13 +1438,22 @@
             sound ??= new AudioContext();
             const o = sound.createOscillator(),
                 v = sound.createGain();
-            o.frequency.value = 261.63 * 2 ** ([0, 2, 4, 7, 9, 12][i % 6] / 12);
+            o.frequency.value = frequency(i);
+            const harmonic = sound.createOscillator(),
+                quiet = sound.createGain();
+            harmonic.frequency.value = frequency(i) * 2;
+            quiet.gain.value = 0.25;
+            harmonic.connect(quiet);
+            quiet.connect(v);
+            harmonic.start();
+            harmonic.stop(sound.currentTime + 1);
             o.connect(v);
             v.connect(sound.destination);
-            v.gain.setValueAtTime(0.14, sound.currentTime);
-            v.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + 0.45);
+            v.gain.setValueAtTime(0, sound.currentTime);
+            v.gain.linearRampToValueAtTime(0.14, sound.currentTime + 0.007);
+            v.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + 1);
             o.start();
-            o.stop(sound.currentTime + 0.5);
+            o.stop(sound.currentTime + 1);
         } catch {}
     }
     const instructions = {
@@ -1172,7 +1499,7 @@
                 .filter(
                     (g) => g.kind === "postcard" && !(immersive && playing === true),
                 )
-                .map(card)
+                .map((g) => (immersive && i === 12 ? passCard(g) : card(g)))
                 .join("") +
             '<div class="letter">' +
             txt(c.letter) +
@@ -1262,9 +1589,17 @@
             esc(state.nickname || "♥") +
             " ✧</h2><p>🥦 × " +
             (state.found || []).length +
-            "</p>";
+            "</p>" +
+            (immersive && state.found?.length === 13
+                ? '<p class="caption">' +
+                  t(
+                      "Thirteen little trees. You’ve grown a forest on my dinner plate. I love you anyway. ♥|Dreizehn kleine Bäume. Ein ganzer Wald auf meinem Teller. Ich liebe dich trotzdem. ♥|Treize petits arbres. Une forêt dans mon assiette. Je t’aime quand même. ♥|Dräizéng kleng Beem. E ganze Bësch op mengem Teller. Ech hunn dech trotzdeem gär. ♥",
+                  ) +
+                  "</p>"
+                : "");
         show(
             intro +
+                (immersive ? replayTune() : "") +
                 primary(
                     "download",
                     "↓ " +
@@ -1277,6 +1612,7 @@
                 pages +
                 "</div>",
             {
+                reprise,
                 print: () => window.print(),
                 download: async () => {
                     busy = true;
@@ -1314,6 +1650,7 @@
                             css +
                             "</style><main>" +
                             intro +
+                            (await musicBox()) +
                             copy.innerHTML +
                             "</main>";
                         const a = document.createElement("a");
