@@ -7218,6 +7218,12 @@ document.addEventListener("alpine:init", function () {
                 this.restoreOpenerFocus();
             },
 
+            closeFromOutside: function () {
+                // Firebase may move focus to a challenge iframe outside the
+                // dialog. Keep Escape and the close button available throughout.
+                if (!this.isAwaitingSms) this.close();
+            },
+
             onDialogClose: function () {
                 if (this.isOpen && !this.dialogElement.open) this.close();
             },

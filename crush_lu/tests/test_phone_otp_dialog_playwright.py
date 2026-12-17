@@ -301,6 +301,9 @@ def test_sms_challenge_iframe_is_usable_during_initial_send_and_resend(page):
         document.body.appendChild(challenge);
     """)
     challenge_button = page.frame_locator("#challenge").get_by_role("button")
+    # An outside click during the challenge must not discard the SMS flow.
+    page.evaluate("document.body.click()")
+    expect(dialog).to_be_visible()
     challenge_button.click()
     expect(page.locator("#challenge")).to_be_focused()
     expect(dialog).to_have_attribute("aria-modal", "false")
@@ -313,6 +316,9 @@ def test_sms_challenge_iframe_is_usable_during_initial_send_and_resend(page):
     )
     dialog.get_by_role("button", name="Resend Code", exact=True).click()
     expect(dialog).to_have_attribute("aria-modal", "false")
+    # An outside click during the challenge must not discard the SMS flow.
+    page.evaluate("document.body.click()")
+    expect(dialog).to_be_visible()
     challenge_button.click()
     expect(page.locator("#challenge")).to_be_focused()
     _code_sent(page)
