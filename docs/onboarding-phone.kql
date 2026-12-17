@@ -1,0 +1,59 @@
+// Run in Azure Monitor Logs on the production workspace.
+// First observed unverified phone view per consenting Android Chrome browser
+// in the last 31 days. Allow the full 72 hours for retries and app switches.
+// Send acceptance leaves delivery unconfirmed. Geography is network location.
+// Remove the ClientOS/ClientBrowser conditions for an all-browser comparison.
+let events = materialize(
+    AppEvents
+    | where TimeGenerated >= ago(31d) and Name == "onboarding_phone"
+    | where tostring(Properties.site) in ("crush.lu", "www.crush.lu")
+    | where isnotempty(UserId)
+    | project UserId, t=TimeGenerated, stage=tostring(Properties.stage),
+        method=tostring(Properties.channel), reason=tostring(Properties.reason),
+        ClientOS, ClientBrowser, ClientCountryOrRegion
+);
+let starts = events
+    | where stage == "viewed" and ClientOS contains "Android"
+        and ClientBrowser matches regex @"^Chrome Mobile [0-9]"
+    | summarize arg_min(t, ClientCountryOrRegion) by UserId
+    | where t <= ago(72h)
+    | project UserId, started=t, region=case(ClientCountryOrRegion == "Luxembourg", "LU",
+        ClientCountryOrRegion in ("Germany","Belgium","France"), "border", "other/unknown");
+let coach = AppPageViews
+    | where TimeGenerated >= ago(31d) and Url contains "/onboarding/coach-intro/"
+    | where tostring(parse_url(Url).Host) in ("crush.lu", "www.crush.lu")
+    | project UserId, t=TimeGenerated, stage="coach_intro", method="none", reason="";
+starts
+| join kind=inner (union events, coach) on UserId
+| where t between (started .. (started + 72h))
+| summarize
+    reachedCoach=countif(stage == "coach_intro"),
+    verified=countif(stage in ("verified", "already_verified", "continue")),
+    restored=countif(stage == "restored"),
+    milestones=make_set_if(stage, stage in ("viewed","number_entered","selected","send_requested",
+        "send_accepted","restored","code_started","verify_requested","verified","continue"), 10),
+    arg_max(t, stage),
+    methods=make_set_if(method, method != "none", 3),
+    failures=make_set_if(reason, isnotempty(reason), 10)
+    by UserId, region
+| extend outcome=case(reachedCoach>0, "coach_intro", verified>0, "verified_no_coach", stage)
+| summarize browsers=count(), recovered=countif(restored>0) by region, outcome,
+    stages=tostring(array_sort_asc(milestones)),
+    channels=tostring(array_sort_asc(methods)), errors=tostring(array_sort_asc(failures))
+| order by browsers desc
+
+// Reading the report
+// - Sum browsers by region and outcome. "coach_intro" is observed progression.
+// - "verified_no_coach" separates phone success from navigation to the next page.
+// - Other outcomes are the last event observed in 72 hours. Check stages for
+//   the milestones reached before a close, app switch, failed attempt or retry.
+// - "restored" means the tab resumed a pending challenge after a reload.
+//   The recovered column counts browsers that resumed, regardless of outcome.
+// - Each browser has one row group. Channels can overlap when someone switches.
+//   Errors are allowlisted categories across the journey, including retries.
+// - Selection of LuxID records the handoff. A return with no usable number
+//   emits blocked/missing_phone. An external cancellation cannot be inferred.
+// - Browser storage resets, tracking consent and delivery delays affect coverage.
+//   Missing events alone cannot distinguish abandonment from lost telemetry.
+// - For diagnostics before the first full 72 hours, shorten the cohort cutoff
+//   and the window together. Label those results with the shorter follow-up.

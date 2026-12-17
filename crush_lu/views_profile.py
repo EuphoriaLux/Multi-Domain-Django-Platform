@@ -1568,6 +1568,15 @@ def phone_step(request):
         + "?"
         + urlencode({"process": "connect", "next": request.path}),
     }
+    # Bind the tab's pending challenge to this login without exposing a session key.
+    from django.utils.crypto import salted_hmac
+
+    if request.session.session_key:
+        context["phone_scope"] = salted_hmac(
+            "crush.phone.challenge",
+            f"{request.user.pk}:{request.session.session_key}",
+            algorithm="sha256",
+        ).hexdigest()
     context.update(onboarding.stepper_context(current=2))
     return render(request, "crush_lu/onboarding/phone.html", context)
 
