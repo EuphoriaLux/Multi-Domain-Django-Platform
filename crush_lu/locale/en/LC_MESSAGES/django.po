@@ -30128,3 +30128,6 @@ msgstr ""
 #: crush_lu/templates/crush_lu/auth.html
 msgid "Leave this field empty"
 msgstr ""
+
+msgid "Verify by WhatsApp instead"
+msgstr "Verify by WhatsApp instead"
