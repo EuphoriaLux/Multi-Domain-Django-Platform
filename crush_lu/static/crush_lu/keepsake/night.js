@@ -317,7 +317,7 @@
             landscape +
             "</svg>" +
             icons +
-            (secret && !state.found?.includes(i)
+            (secret && !icons && !state.found?.includes(i)
                 ? '<button data-action="find" class="token secret" style="left:' +
                   (16 + ((i * 29) % 70)) +
                   "%;top:" +
