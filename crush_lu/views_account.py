@@ -22,6 +22,8 @@ import base64
 import hashlib
 import hmac
 
+from powerup_identity import services as identity
+
 from .models import (
     CrushProfile,
     ProfileSubmission,
@@ -1343,6 +1345,13 @@ def _accounts_to_erase(user):
     ]
 
 
+def _leave_crush(request):
+    if identity.enabled():
+        identity.leave_current_platform(request, identity.Platform.CRUSH)
+    else:
+        delete_crushlu_profile_only(request.user)
+
+
 def delete_crushlu_profile_only(user, finalize=True, full_account=False):
     """
     Delete ONLY Crush.lu profile data, keeping PowerUp account intact.
@@ -2379,7 +2388,7 @@ def delete_crushlu_profile_view(request):
         # Delete the Crush.lu profile. The account is shut out of Crush.lu
         # until the member comes back by themselves (account_rejoin).
         try:
-            delete_crushlu_profile_only(request.user)
+            _leave_crush(request)
             messages.success(
                 request,
                 _("Your Crush.lu profile and its data have been permanently deleted."),
@@ -2488,7 +2497,7 @@ def gdpr_data_management(request):
         if deletion_type == "crushlu_only":
             # Delete Crush.lu profile only
             try:
-                delete_crushlu_profile_only(request.user)
+                _leave_crush(request)
                 messages.success(
                     request,
                     _(

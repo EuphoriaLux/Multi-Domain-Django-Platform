@@ -39,6 +39,7 @@ from django.utils.translation import gettext_lazy as _
 
 from azureproject.domains import DEV_DOMAIN_MAPPINGS as _DEV_DOMAIN_MAPPINGS
 from azureproject.domains import DOMAINS as _PLATFORM_DOMAINS
+from powerup_identity import services as identity
 
 from .social_photos import _safe_exception_text
 from .utils.image_processing import process_uploaded_image
@@ -1692,6 +1693,8 @@ def create_crush_profile_from_facebook(sender, instance, created, **kwargs):
 
     # Only create CrushProfile if login was from crush.lu
     # This flag is set by update_facebook_profile_on_login in pre_social_login
+    if identity.enabled() and _maxlooking_signup():
+        return
     if not getattr(_thread_local, "is_crush_facebook_login", False):
         logger.info(
             f"Skipping CrushProfile creation for Facebook user {instance.user.email} - not a crush.lu login"
@@ -2095,6 +2098,8 @@ def create_crush_profile_from_google(sender, instance, created, **kwargs):
 
     # Only create CrushProfile if login was from crush.lu
     # This flag is set by update_google_profile_on_login in pre_social_login
+    if identity.enabled() and _maxlooking_signup():
+        return
     if not getattr(_thread_local, "is_crush_google_login", False):
         logger.info(
             f"Skipping CrushProfile creation for Google user {instance.user.email} - not a crush.lu login"
@@ -2283,6 +2288,8 @@ def create_crush_profile_from_microsoft(sender, instance, created, **kwargs):
 
     # Only create CrushProfile if login was from crush.lu
     # This flag is set by update_microsoft_profile_on_login in pre_social_login
+    if identity.enabled() and _maxlooking_signup():
+        return
     if not getattr(_thread_local, "is_crush_microsoft_login", False):
         logger.info(
             f"Skipping CrushProfile creation for Microsoft user {instance.user.email} - not a crush.lu login"
@@ -2919,6 +2926,8 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
     if not created:
         return
 
+    if identity.enabled() and _maxlooking_signup():
+        return
     if not getattr(_thread_local, "is_crush_luxid_login", False):
         return
 

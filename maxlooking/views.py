@@ -16,6 +16,8 @@ from django.views.decorators.http import (
     require_safe,
 )
 
+from powerup_identity import services as identity
+
 from .models import POLICY_VERSION, MaxLookingConsent, Photo
 from .photos import Upload, key, save_photo
 
@@ -83,7 +85,9 @@ def consent(request):
 @require_safe
 def profile(request):
     membership = (
-        open_periods(request.user).filter(policy_version=POLICY_VERSION).first()
+        identity.maxlooking_membership(request.user)
+        if identity.enabled()
+        else open_periods(request.user).filter(policy_version=POLICY_VERSION).first()
     )
     if not membership:
         return redirect("consent")
@@ -98,7 +102,10 @@ def profile(request):
 @verified_email_required
 @require_POST
 def withdraw(request):
-    change_membership(request.user, join=False)
+    if identity.enabled():
+        identity.leave_current_platform(request, identity.Platform.MAXLOOKING)
+    else:
+        change_membership(request.user, join=False)
     return redirect("consent")
 
 
@@ -118,6 +125,8 @@ def pending_for(user):
 
 
 def active(user):
+    if identity.enabled():
+        return identity.has_membership(user, identity.Platform.MAXLOOKING)
     return open_periods(user).filter(policy_version=POLICY_VERSION).exists()
 
 
