@@ -172,6 +172,10 @@ def _get_mapped_domain(request):
     return DEV_DOMAIN_MAPPINGS.get(domain, domain)
 
 
+def _is_maxlooking(request):
+    return bool(request and get_canonical_domain(request.get_host()) == "maxlooking.lu")
+
+
 def _is_crush_domain(request):
     """Check if request is from crush.lu or localhost (dev default)."""
     domain = _get_mapped_domain(request)
@@ -240,7 +244,7 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         providers = super().list_providers(request)
         provider_ids = [p.id for p in providers]
-        if "apple" in provider_ids:
+        if _is_maxlooking(request) or "apple" in provider_ids:
             return providers
 
         from allauth.socialaccount.models import SocialApp
@@ -289,6 +293,13 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         except Exception as e:
             logger.error(f"[OAUTH-ADAPTER] Failed to recover Apple provider: {e}")
         return providers
+
+    def is_email_verified(self, provider, email):
+        # Google and Apple supply an explicit email_verified claim. Leave
+        # allauth’s parsed result intact rather than forcing it to True.
+        if _is_maxlooking(self.request) and provider.id in {"google", "apple"}:
+            return False
+        return super().is_email_verified(provider, email)
 
     def pre_social_login(self, request, sociallogin):
         """
@@ -383,6 +394,21 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
                             )
                         )
 
+        if _is_maxlooking(request):
+            from allauth.account.utils import has_verified_email
+
+            from maxlooking.social import retry
+
+            if sociallogin.is_existing:
+                verified = has_verified_email(sociallogin.user)
+            else:
+                verified = bool(
+                    sociallogin.email_addresses
+                    and sociallogin.email_addresses[0].verified
+                )
+            if not verified:
+                raise ImmediateHttpResponse(retry(request))
+
         # Store the OAuth provider in session for PWA redirect handling
         if _is_crush_domain(request):
             request.session["oauth_provider"] = sociallogin.account.provider
@@ -463,6 +489,13 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
             type(exception).__name__ if exception else "none",
         )
 
+        if _is_maxlooking(request):
+            from maxlooking.social import retry
+
+            raise ImmediateHttpResponse(
+                retry(request, cancelled=error == AuthError.CANCELLED)
+            )
+
         if error == AuthError.CANCELLED and _is_crush_domain(request):
             from django.conf import settings
             from django.contrib import messages
@@ -501,6 +534,10 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         account with a matching verified email rather than creating one, and
         that path never consults this hook.
         """
+        if _is_maxlooking(request):
+            from maxlooking.social import PROVIDERS
+
+            return bool(sociallogin and sociallogin.account.provider in PROVIDERS)
         return _domain_allows_signup(request, SOCIAL_SIGNUP_DOMAINS)
 
     def populate_user(self, request, sociallogin, data):

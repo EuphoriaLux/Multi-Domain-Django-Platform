@@ -9,7 +9,7 @@ by the project's file backend. Test with `pytest -n0 maxlooking/tests`.
 
 The domain uses the existing allauth email and password identity. Password
 resets apply to the shared account. Sessions stay on their own hosts.
-Social callbacks and cross-domain session handoff are outside this release.
+Social login uses the same allauth identity, without cross-domain session handoff.
 The shared UserDataConsent identity record still exists. MaxLooking signup
 does not create a CrushProfile or grant Crush consent. The first subsequent
 Crush profile creation initializes missing dating email preferences.
@@ -25,6 +25,48 @@ marketing or dating discovery permission is implied.
 Archive the exact agreement text and bump POLICY_VERSION when it changes.
 The next profile visit requires renewed acceptance. Obtain legal review
 of the beta text, age checks and retention policy before public registration.
+
+## Social sign-in setup
+
+Use the existing provider applications to preserve provider-specific user IDs.
+Keep all existing Crush.lu callback registrations. Add the exact HTTPS return
+URLs below to the respective provider consoles, including the trailing slash.
+Use staging first. Production redirects www to the bare domain.
+
+| Provider | Staging | Production |
+| --- | --- | --- |
+| Google OAuth web client | https://test.maxlooking.lu/accounts/google/login/callback/ | https://maxlooking.lu/accounts/google/login/callback/ |
+| Facebook Login | https://test.maxlooking.lu/accounts/facebook/login/callback/ | https://maxlooking.lu/accounts/facebook/login/callback/ |
+| Microsoft Entra Web | https://test.maxlooking.lu/accounts/microsoft/login/callback/ | https://maxlooking.lu/accounts/microsoft/login/callback/ |
+| Apple Services ID | https://test.maxlooking.lu/accounts/apple/login/callback/ | https://maxlooking.lu/accounts/apple/login/callback/ |
+
+Add or validate the MaxLooking domains with each provider as needed. Apple
+posts to the callback above. The finish URL is internal. Confirm that the
+provider branding and privacy notices cover both services.
+
+After deploying, visit the site to provision its Django Site. From a shell
+running the deployed Django app with the corresponding database, check the
+assignments and then link only providers with registered callbacks.
+
+```bash
+python manage.py link_maxlooking_providers --site test.maxlooking.lu google facebook
+python manage.py link_maxlooking_providers --site test.maxlooking.lu google facebook --apply
+```
+
+Append `microsoft apple` when ready. Repeat with `--site maxlooking.lu` for
+production. The command reuses the SocialApp from test.crush.lu or crush.lu
+respectively. It never copies secrets. If staging uses a different source
+Site, assign the intended SocialApp explicitly in Django admin. To disable a
+provider, remove only the MaxLooking site from its SocialApp.
+
+Test a new user, returning linked user and cancellation in each console’s
+test mode. Successful sign-in reaches /profile/ and prompts for separate
+consent if needed. Missing email on a first login falls back to email login.
+An already linked identity with a verified local email can return without
+the provider re-supplying that email. Login uses the platform's Facebook
+email trust policy, explicit Google and Apple verification claims and the
+existing Microsoft tenant checks. No token-login or connection routes are
+mounted. OAuth state is scoped to the initiating browser session.
 
 ## Release checklist
 
