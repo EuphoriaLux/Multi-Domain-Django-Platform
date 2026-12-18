@@ -24,6 +24,15 @@
       <h2>Membership &amp; privacy</h2>
       <p>Signed in as {{ user.email }}.</p>
       <p>Accepted {{ membership.policy_version }} on {{ membership.accepted_at|date:"j F Y" }}.</p>
+      {% if links %}
+        <details>
+          <summary>Link a sign-in method</summary>
+          <p>This adds a login to your shared Power-Up account across services. Use a provider with the same verified email within five minutes of signing in.</p>
+          {% for provider, label in links.items %}
+            <form method="post" action="{% url 'link_provider' provider %}">{% csrf_token %}<button class="secondary">Link {{ label }}</button></form>
+          {% endfor %}
+        </details>
+      {% endif %}
       <details>
         <summary>Withdraw from MaxLooking</summary>
         <p>This ends access immediately and schedules all your MaxLooking photos for deletion. We retain the agreement history. Your shared account and any Crush.lu profile stay active.</p>

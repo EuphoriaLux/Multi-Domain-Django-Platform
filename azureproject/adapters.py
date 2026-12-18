@@ -308,6 +308,15 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         Note: popup mode is stored in session by oauth_statekit.db_stash_state()
         """
         super().pre_social_login(request, sociallogin)
+        if _is_maxlooking(request):
+            from allauth.socialaccount.providers.base import AuthProcess
+            from maxlooking.social import allowed_link, retry
+
+            if sociallogin.state.get("process") == AuthProcess.CONNECT:
+                if not allowed_link(request, sociallogin):
+                    raise ImmediateHttpResponse(retry(request))
+            elif request.user.is_authenticated:
+                raise ImmediateHttpResponse(retry(request))
 
         # Debug logging for Microsoft OAuth troubleshooting
         provider = sociallogin.account.provider
@@ -439,10 +448,28 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         allauth's normal signup path, where ACCOUNT_UNIQUE_EMAIL stops a second
         account being created for an address already in use.
         """
+        # A provider UID already bound to this account is resolved by
+        # allauth before this hook. New MaxLooking links require explicit
+        # proof of both accounts. Never let email matching wipe a password.
+        if _is_maxlooking(self.request):
+            return None
         match = super().authenticate_by_email(sociallogin)
         if not match:
             return match
         user, email = match
+
+        # A MaxLooking-only member must not acquire a new shared login
+        # through a different product merely by matching an email address.
+        # Preserve the existing Crush sign-in policy for dating members.
+        if sociallogin.account.provider in {"google", "facebook"} and not getattr(
+            getattr(user, "data_consent", None), "crushlu_consent_given", False
+        ):
+            from maxlooking.models import MaxLookingConsent
+
+            if MaxLookingConsent.objects.filter(
+                user=user, withdrawn_at__isnull=True
+            ).exists():
+                return None
 
         provider = sociallogin.account.provider
         if provider == "microsoft" and not _microsoft_email_is_tenant_owned(
@@ -542,6 +569,34 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def populate_user(self, request, sociallogin, data):
         """Populate user with data from social provider."""
+        # allauth updates the stored token and extra_data during lookup,
+        # before pre_social_login. Reject conflicting identities here.
+        account = sociallogin.account
+        linking = _is_maxlooking(request) and request.user.is_authenticated
+        if linking or account.provider == "facebook":
+            from allauth.socialaccount.models import SocialAccount
+
+            from azureproject.facebook_deletion import (
+                AmbiguousApplication,
+                belongs_to_app,
+            )
+
+            existing = SocialAccount.objects.filter(
+                provider=account.provider, uid=account.uid
+            ).first()
+            if existing and linking:
+                from maxlooking.social import retry
+
+                raise ImmediateHttpResponse(retry(request))
+            if existing and account.provider == "facebook":
+                try:
+                    valid = belongs_to_app(existing, sociallogin.provider.app)
+                except AmbiguousApplication:
+                    valid = False
+                if not valid:
+                    raise ImmediateHttpResponse(
+                        HttpResponseForbidden("Cannot verify this Facebook connection.")
+                    )
         user = super().populate_user(request, sociallogin, data)
 
         # IMPORTANT: first_name and last_name must never be None - database has NOT NULL constraint
@@ -646,6 +701,8 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
 
         The error message is displayed via Django messages framework.
         """
+        if _is_maxlooking(request):
+            return "/profile/"
         if _is_crush_domain(request):
             # After LuxID connect, redirect to profile-submitted only when the
             # user has a pending submission — so they immediately see their

@@ -6,6 +6,7 @@ from django.views.generic import TemplateView
 
 from maxlooking import social, views
 
+from . import facebook_deletion
 from .urls_shared import csp_report, health_check
 
 
@@ -31,6 +32,8 @@ def auth(view, title):
 
 
 urlpatterns = [
+    path("facebook/data-deletion/", facebook_deletion.callback),
+    path("data-deletion/status/", facebook_deletion.status),
     path("accounts/", include(social.urlpatterns)),
     path("photos/", views.gallery, name="gallery"),
     path("photos/<uuid:photo_id>/", views.image, name="image"),

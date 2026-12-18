@@ -65,8 +65,42 @@ consent if needed. Missing email on a first login falls back to email login.
 An already linked identity with a verified local email can return without
 the provider re-supplying that email. Login uses the platform's Facebook
 email trust policy, explicit Google and Apple verification claims and the
-existing Microsoft tenant checks. No token-login or connection routes are
-mounted. OAuth state is scoped to the initiating browser session.
+existing Microsoft tenant checks. OAuth state is scoped to the initiating
+browser session. There is no token-login route.
+
+### Connecting an existing account
+
+A new provider login on MaxLooking cannot take over an existing user by
+matching their email. A returning provider UID still signs in. For new links,
+sign in using the current method, accept MaxLooking membership, and open
+**Profile → Link a sign-in method** within five minutes. Google and Facebook
+require an explicit POST and matching verified email on both sides. Staff
+accounts must use their existing administrative procedures. Existing Crush
+login methods stay in place. A MaxLooking member without Crush consent cannot
+be auto-connected by a Google or Facebook email match through another site.
+
+### Facebook data deletion
+
+Keep the existing Crush callback. The unprefixed HTTPS path
+`/facebook/data-deletion/` accepts Meta POSTs on either product. Register
+only a host assigned to that Meta app. The localized Crush route still works.
+Signatures cover the exact transmitted payload. The signed issue time must be
+within the past day. Receipts expire after 30 days and contain no user ID.
+
+Only the matching Facebook login, provider metadata, local tokens and cached
+provider photo are removed. A shared connection affects sign-in across the
+platforms. A Facebook-only member should use verified email password recovery
+or support. Profile photos already imported by the user, profile fields,
+memberships and the shared account remain. Check retention and Meta obligations
+for imported data before rollout. Full erasure still requires the separate
+account deletion flow.
+
+When multiple Facebook apps exist, stored token ownership must identify the
+app. Ambiguous links or cleanup failures return HTTP 503. Investigate the
+assignment or storage failure and retry with a fresh Meta request. Never
+resolve ambiguity by deleting a user. Test in Meta development mode with
+disposable accounts, including a Facebook-only recovery and a second provider.
+Do not enable additional apps until historical links have been audited.
 
 ## Release checklist
 

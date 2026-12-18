@@ -12,6 +12,11 @@ Split into modules for maintainability:
 - views_pwa.py: PWA, service worker, manifest, special experiences
 """
 
+from azureproject.facebook_deletion import (  # noqa: F401
+    callback as facebook_data_deletion_callback,
+    status as data_deletion_status,
+)
+
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.utils import timezone
@@ -76,11 +81,8 @@ from .views_static import (  # noqa: F401
 # Account & auth
 from .views_account import (  # noqa: F401
     oauth_complete,
-    facebook_data_deletion_callback,
-    parse_facebook_signed_request,
     delete_crushlu_profile_only,
     delete_full_account,
-    data_deletion_status,
     account_settings_url,
     legacy_account_settings,
     update_whatsapp_preference,
