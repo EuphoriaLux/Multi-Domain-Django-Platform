@@ -297,6 +297,22 @@ def trigger_wallet_pass_updates(profile):
     _trigger_google_wallet_object_update(profile)
 
 
+def _maxlooking_signup():
+    from allauth.core import context
+
+    return (
+        getattr(context.request, "urlconf", None)
+        == _PLATFORM_DOMAINS["maxlooking.lu"]["urlconf"]
+    )
+
+
+@receiver(post_save, sender=CrushProfile)
+def ensure_email_preferences_on_join(sender, instance, created, raw=False, **kwargs):
+    # MaxLooking-only registrations defer dating preferences until a profile exists.
+    if created and not raw:
+        EmailPreference.objects.get_or_create(user_id=instance.user_id)
+
+
 @receiver(post_save, sender=User)
 def create_email_preference_for_user(sender, instance, created, **kwargs):
     """
@@ -306,10 +322,9 @@ def create_email_preference_for_user(sender, instance, created, **kwargs):
     - All transactional/engagement emails: ON
     - Marketing emails: OFF (requires explicit opt-in)
 
-    This ensures every user has email preferences from the start,
-    enabling proper unsubscribe functionality.
+    MaxLooking defers these preferences until the user joins Crush.lu.
     """
-    if not created:
+    if not created or _maxlooking_signup():
         return
 
     try:
@@ -357,7 +372,7 @@ def create_user_data_consent(sender, instance, created, **kwargs):
         }
 
         # If OAuth signup, apply implicit Crush.lu consent
-        if oauth_consent:
+        if oauth_consent and not _maxlooking_signup():
             defaults["crushlu_consent_given"] = oauth_consent.get(
                 "crushlu_consent", False
             )

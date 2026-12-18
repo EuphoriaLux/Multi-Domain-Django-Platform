@@ -12,6 +12,12 @@ To test a different site locally, change DEV_DEFAULT:
 """
 
 DOMAINS = {
+    "maxlooking.lu": {
+        "urlconf": "azureproject.urls_maxlooking",
+        "name": "MaxLooking",
+        "app": "maxlooking",
+        "aliases": ["www.maxlooking.lu", "test.maxlooking.lu"],
+    },
     "arborist.lu": {
         "urlconf": "azureproject.urls_arborist",
         "name": "Arborist",
@@ -57,6 +63,7 @@ DEV_DEFAULT = "crush.lu"  # Change this to test different sites locally
 
 # Local development domain mappings (avoids HSTS issues with real domains)
 DEV_DOMAIN_MAPPINGS = {
+    "maxlooking.localhost": "maxlooking.lu",
     "arborist.localhost": "arborist.lu",
     "crush.localhost": "crush.lu",
     "power-up.localhost": "power-up.lu",

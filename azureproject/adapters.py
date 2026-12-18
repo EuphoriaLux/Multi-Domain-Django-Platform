@@ -189,9 +189,8 @@ def _is_crush_domain(request):
 # is a feature there -- the unmaintained brochure sites (arborist) were collecting bot registrations, and
 # power-up/portal accounts are staff-created. Add a domain here only when
 # self-service registration is a deliberate product decision.
-FORM_SIGNUP_DOMAINS = frozenset({"crush.lu", "localhost", "127.0.0.1"})
-
-SOCIAL_SIGNUP_DOMAINS = FORM_SIGNUP_DOMAINS
+SOCIAL_SIGNUP_DOMAINS = frozenset({"crush.lu", "localhost", "127.0.0.1"})
+FORM_SIGNUP_DOMAINS = SOCIAL_SIGNUP_DOMAINS | {"maxlooking.lu"}
 
 
 def _domain_allows_signup(request, allowed_domains):
@@ -766,6 +765,11 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
                 if request is not None
                 else Site(domain="powerup.lu", name="Power Up")
             )
+
+        # Do not let the global account/ template precedence leak another brand.
+        if request and get_canonical_domain(request.get_host()) == "maxlooking.lu":
+            ctx["event"] = template_prefix.rsplit("/", 1)[-1]
+            template_prefix = "maxlooking/email/account"
 
         # Render email subject and body from Allauth templates
         subject = render_to_string(f"{template_prefix}_subject.txt", ctx)

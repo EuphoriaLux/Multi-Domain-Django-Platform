@@ -1,0 +1,1 @@
+MaxLooking • {% if activate_url %}Confirm your email{% elif event == "password_reset_key" %}Reset your password{% else %}Your account{% endif %}
