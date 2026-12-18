@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.test import Client
 
 from crush_lu.models import CrushProfile, OAuthState
-from maxlooking.models import MaxLookingConsent
+from maxlooking.models import POLICY_VERSION, MaxLookingConsent
 
 pytestmark = pytest.mark.django_db
 
@@ -66,8 +66,8 @@ def begin(ml_client, provider):
     return state
 
 
-def finish(ml_client, provider, monkeypatch, **claims):
-    state = begin(ml_client, provider)
+def finish(ml_client, provider, monkeypatch, state=None, **claims):
+    state = state or begin(ml_client, provider)
     adapter = ADAPTERS[provider]
     # Stub only the provider network boundary. Exercise allauth's real state,
     # account resolution, signals, login, and redirect handling.
@@ -119,13 +119,78 @@ def test_new_social_member(ml_client, provider, monkeypatch):
 @pytest.mark.parametrize("provider", ["google", "facebook"])
 def test_shared_identity(ml_client, provider, monkeypatch, django_user_model):
     configure(provider)
-    user = django_user_model.objects.create_user("existing", email=EMAIL)
+    user = django_user_model.objects.create_user(
+        "existing", email=EMAIL, password="original"
+    )
     EmailAddress.objects.create(user=user, email=EMAIL, verified=True, primary=True)
-    assert finish(ml_client, provider, monkeypatch).url == "/profile/"
-    assert SocialAccount.objects.get(provider=provider).user == user
+    response = finish(ml_client, provider, monkeypatch)
+    assert response.status_code == 302
+    assert "_auth_user_id" not in ml_client.session
+    assert not SocialAccount.objects.exists()
+    user.refresh_from_db()
+    assert user.check_password("original")
+    assert not MaxLookingConsent.objects.exists()
+    assert django_user_model.objects.filter(email=EMAIL).count() == 1
+
+
+@pytest.fixture
+def signed_in(ml_client, django_user_model):
+    user = django_user_model.objects.create_user(
+        "member", email=EMAIL, password="original"
+    )
+    EmailAddress.objects.create(user=user, email=EMAIL, verified=True, primary=True)
+    MaxLookingConsent.objects.create(user=user, policy_version=POLICY_VERSION)
+    ml_client.post("/accounts/login/", {"login": EMAIL, "password": "original"})
     assert int(ml_client.session["_auth_user_id"]) == user.pk
-    assert not user.data_consent.crushlu_consent_given
-    assert not MaxLookingConsent.objects.filter(user=user).exists()
+    return user
+
+
+def start_link(client, provider):
+    response = client.post(f"/accounts/link/{provider}/")
+    return parse_qs(urlsplit(response.url).query)["state"][0]
+
+
+@pytest.mark.parametrize("provider", ["google", "facebook"])
+def test_explicit_link(ml_client, signed_in, provider, monkeypatch):
+    configure(provider)
+    assert b"Link a sign-in method" in ml_client.get("/profile/").content
+    state = start_link(ml_client, provider)
+    assert finish(ml_client, provider, monkeypatch, state=state).url == "/profile/"
+    assert SocialAccount.objects.get(provider=provider).user == signed_in
+    assert not signed_in.data_consent.crushlu_consent_given
+    assert not CrushProfile.objects.filter(user=signed_in).exists()
+    signed_in.refresh_from_db()
+    assert signed_in.check_password("original")
+    ml_client.logout()
+    assert finish(ml_client, provider, monkeypatch).url == "/profile/"
+    assert int(ml_client.session["_auth_user_id"]) == signed_in.pk
+
+
+@pytest.mark.parametrize(
+    "reason", ["wrong_email", "unverified", "withdrawn", "owned", "expired"]
+)
+def test_refuse_link(ml_client, signed_in, monkeypatch, django_user_model, reason):
+    configure("google")
+    state = start_link(ml_client, "google")
+    claims = {}
+    if reason == "wrong_email":
+        claims["email"] = "different@example.org"
+    if reason == "unverified":
+        claims["email_verified"] = False
+    if reason == "withdrawn":
+        ml_client.post("/withdraw/")
+    if reason == "expired":
+        monkeypatch.setattr("maxlooking.social.recent_login", lambda req: False)
+    if reason == "owned":
+        other = django_user_model.objects.create_user("other")
+        SocialAccount.objects.create(
+            user=other, provider="google", uid="123", extra_data={"old": True}
+        )
+    finish(ml_client, "google", monkeypatch, state=state, **claims)
+    assert int(ml_client.session["_auth_user_id"]) == signed_in.pk
+    assert not SocialAccount.objects.filter(user=signed_in).exists()
+    if reason == "owned":
+        assert SocialAccount.objects.get(user=other).extra_data == {"old": True}
 
 
 def test_site_and_csrf(ml_client):
@@ -248,3 +313,33 @@ def test_staging_callback_uses_staging_host(ml_client):
     assert params["redirect_uri"] == [
         "https://test.maxlooking.lu/accounts/facebook/login/callback/"
     ]
+
+
+def test_wrong_facebook_app_does_not_refresh_link(
+    ml_client, monkeypatch, django_user_model
+):
+    from allauth.socialaccount.models import SocialToken
+
+    configure("facebook")
+    other = configure("facebook", "crush.lu")
+    user = django_user_model.objects.create_user("other", email=EMAIL)
+    EmailAddress.objects.create(user=user, email=EMAIL, verified=True, primary=True)
+    link = SocialAccount.objects.create(user=user, provider="facebook", uid="123")
+    SocialToken.objects.create(app=other, account=link, token="old")
+    finish(ml_client, "facebook", monkeypatch)
+    assert "_auth_user_id" not in ml_client.session
+    link.refresh_from_db()
+    assert link.extra_data == {}
+    assert SocialToken.objects.get(account=link).token == "old"
+
+
+def test_link_needs_post_csrf_and_recent_login(ml_client, signed_in):
+    configure("google")
+    path = "/accounts/link/google/"
+    assert ml_client.get(path).status_code == 405
+    strict = Client(HTTP_HOST="maxlooking.lu", enforce_csrf_checks=True)
+    strict.force_login(signed_in)
+    assert strict.post(path).status_code == 403
+    ml_client.logout()
+    ml_client.force_login(signed_in)
+    assert ml_client.post(path).url == "/profile/"

@@ -128,6 +128,8 @@ def quiz_display_language_redirect(request, event_id):
 # These include health checks, API endpoints, authentication, SEO files, and PWA files
 urlpatterns = (
     [
+        path("facebook/data-deletion/", views.facebook_data_deletion_callback),
+        path("data-deletion/status/", views.data_deletion_status),
         # Redirect bare allauth account pages to the crush.lu account drill-down
         path("accounts/", lambda req: redirect("/id/account/")),
         path(

@@ -231,6 +231,21 @@ class PrivilegedAccountAutoConnectTests(SocialAppTestCase):
         # account on the same evidence.
         self.assertIsNone(self._claim(admin, provider="google"))
 
+    def test_maxlooking_only_match_requires_proof_but_crush_login_is_preserved(self):
+        from maxlooking.models import MaxLookingConsent, POLICY_VERSION
+
+        member = get_user_model().objects.create_user(
+            username="existing", email="existing@example.org", password="pw-plain"
+        )
+        EmailAddress.objects.create(
+            user=member, email=member.email, verified=True, primary=True
+        )
+        MaxLookingConsent.objects.create(user=member, policy_version=POLICY_VERSION)
+        self.assertIsNone(self._claim(member, provider="google"))
+        member.data_consent.crushlu_consent_given = True
+        member.data_consent.save()
+        self.assertEqual(self._claim(member, provider="google"), (member, member.email))
+
     def test_an_ordinary_member_is_unaffected(self):
         member = get_user_model().objects.create_user(
             username="plain", email=f"plain@{COMPANY_DOMAIN}", password="pw-plain"
