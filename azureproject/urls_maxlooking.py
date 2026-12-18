@@ -1,0 +1,73 @@
+"""Only mount the supported allauth flows. Other sites' social callbacks stay private."""
+
+from allauth.account import views as account
+from django.urls import path, re_path
+
+from maxlooking import views
+
+from .urls_shared import csp_report, health_check
+
+
+def auth(view, title):
+    return view.as_view(
+        template_name="maxlooking/account.html", extra_context={"title": title}
+    )
+
+
+urlpatterns = [
+    path("photos/", views.gallery, name="gallery"),
+    path("photos/<uuid:photo_id>/", views.image, name="image"),
+    path("photos/<uuid:photo_id>/delete/", views.delete_photo, name="delete_photo"),
+    path("moderation/", views.moderation, name="moderation"),
+    path("moderation/<uuid:photo_id>/", views.decide, name="decide"),
+    path("healthz/", health_check, name="health_check"),
+    path("csp-report/", csp_report, name="csp_report"),
+    path("", views.home, name="home"),
+    path("profile/", views.profile, name="profile"),
+    path("consent/", views.consent, name="consent"),
+    path("withdraw/", views.withdraw, name="withdraw"),
+    path("accounts/login/", auth(account.LoginView, "Sign in"), name="account_login"),
+    path(
+        "accounts/signup/",
+        auth(account.SignupView, "Create account"),
+        name="account_signup",
+    ),
+    path(
+        "accounts/logout/", auth(account.LogoutView, "Sign out"), name="account_logout"
+    ),
+    path(
+        "accounts/inactive/",
+        auth(account.AccountInactiveView, "Account inactive"),
+        name="account_inactive",
+    ),
+    path(
+        "accounts/confirm-email/",
+        auth(account.EmailVerificationSentView, "Check your inbox"),
+        name="account_email_verification_sent",
+    ),
+    path(
+        "accounts/confirm-email/<str:key>/",
+        auth(account.ConfirmEmailView, "Confirm email"),
+        name="account_confirm_email",
+    ),
+    path(
+        "accounts/password/reset/",
+        auth(account.PasswordResetView, "Reset password"),
+        name="account_reset_password",
+    ),
+    path(
+        "accounts/password/reset/done/",
+        auth(account.PasswordResetDoneView, "Check your inbox"),
+        name="account_reset_password_done",
+    ),
+    path(
+        "accounts/password/reset/key/done/",
+        auth(account.PasswordResetFromKeyDoneView, "Password updated"),
+        name="account_reset_password_from_key_done",
+    ),
+    re_path(
+        r"^accounts/password/reset/key/(?P<uidb36>[0-9A-Za-z]+)-(?P<key>.+)/$",
+        auth(account.PasswordResetFromKeyView, "Choose a new password"),
+        name="account_reset_password_from_key",
+    ),
+]

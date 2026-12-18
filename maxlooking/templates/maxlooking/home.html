@@ -1,0 +1,8 @@
+{% extends "maxlooking/base.html" %}
+{% block content %}
+  <small>Early access</small>
+  <h1>Which photo feels most like you?</h1>
+  <p>Join the MaxLooking beta. Soon you’ll be able to compare photos and get private feedback on style, expression and first impressions.</p>
+  <a class="button" href="{% url 'account_signup' %}">Create an account</a>
+  <p>Already use Crush.lu? <a href="{% url 'account_login' %}">Use your existing login</a>. Your photos stay separate.</p>
+{% endblock %}

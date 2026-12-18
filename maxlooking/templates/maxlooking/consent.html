@@ -1,0 +1,20 @@
+{% extends "maxlooking/base.html" %}
+{% block content %}
+  <small>Beta terms &amp; privacy · {{ version }}</small>
+  <h1>Join MaxLooking</h1>
+  <p>MaxLooking is for adults in Luxembourg and the Greater Region. Use your own identity and treat others with respect. Photo testing is still in development.</p>
+  <p>We use your shared account to sign you in and store the agreement version, acceptance time and withdrawal time to manage your membership. We keep that history after withdrawal. No photos or dating preferences are imported.</p>
+  <p>Upload only solo photos of yourself as an adult. We remove embedded metadata and store a resized copy for your private gallery. Authorized staff can inspect pending photos. Approval does not share them with other members. We keep your photos until you delete them or withdraw. Access ends immediately on removal. Storage cleanup may take longer.</p>
+  <p>You can withdraw in your profile. This ends your MaxLooking access and leaves your shared login and any Crush.lu membership unchanged.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.version.errors %}<p role="alert">The terms have changed. Reload this page before continuing.</p>{% endif %}
+    {{ form.as_p }}
+    <button>Join MaxLooking</button>
+  </form>
+  {% if existing %}
+    <form method="post" action="{% url 'withdraw' %}">{% csrf_token %}<button class="link">Withdraw my existing agreement</button></form>
+  {% else %}
+  <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link">Leave without joining</button></form>
+  {% endif %}
+{% endblock %}

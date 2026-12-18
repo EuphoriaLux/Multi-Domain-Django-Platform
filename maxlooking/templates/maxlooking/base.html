@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|default:"Your space" }} · MaxLooking</title>
+  <link rel="stylesheet" href="{% static 'maxlooking/site.css' %}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{% url 'home' %}">Max<span>Looking</span></a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link">Sign out</button></form>
+    {% else %}
+      <a href="{% url 'account_login' %}">Sign in</a>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>MaxLooking &nbsp; / &nbsp; Luxembourg &amp; Greater Region &nbsp; / &nbsp; 18+</footer>
+</body>
+</html>

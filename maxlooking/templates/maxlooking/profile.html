@@ -1,0 +1,15 @@
+{% extends "maxlooking/base.html" %}
+{% block content %}
+  <small>Beta member</small>
+  <h1>Your space</h1>
+  <p>Signed in as {{ user.email }}. Your MaxLooking membership is active. Your gallery is private. Community feedback is coming later.</p>
+  <a class="button" href="{% url 'gallery' %}">My private photos</a>
+  {% if moderator %}<p><a href="{% url 'moderation' %}">Review pending photos</a></p>{% endif %}
+  <h2>Membership &amp; privacy</h2>
+  <p>Accepted {{ membership.policy_version }} on {{ membership.accepted_at|date:"j F Y" }}.</p>
+  <details>
+    <summary>Withdraw from MaxLooking</summary>
+    <p>This ends access immediately and schedules all your MaxLooking photos for deletion. We retain the agreement history. Your shared account and any Crush.lu profile stay active.</p>
+    <form method="post" action="{% url 'withdraw' %}">{% csrf_token %}<button>Confirm withdrawal</button></form>
+  </details>
+{% endblock %}

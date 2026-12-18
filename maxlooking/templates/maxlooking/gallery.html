@@ -1,0 +1,31 @@
+{% extends "maxlooking/base.html" %}
+{% block content %}
+  <a href="{% url 'profile' %}">← My profile</a>
+  <h1>Private photos</h1>
+  <p>Only you and authorized staff reviewing pending uploads can see these photos. We remove embedded metadata. Check the background for private details before uploading.</p>
+  <section class="upload">
+    <strong>{{ photos|length }} of 10 photos</strong>
+    {% if enabled %}
+    <p>JPEG, PNG or WebP · 8 MiB · 20 megapixels maximum</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button>Upload for review</button>
+    </form>
+    {% else %}<p>Uploads are paused until private storage in Luxembourg is configured.</p>{% endif %}
+  </section>
+  {% for photo in photos %}
+    <article>
+      <img src="{% url 'image' photo.pk %}" loading="lazy" alt="Your photo uploaded {{ photo.created_at }}">
+      <small>{{ photo.get_status_display }}</small>
+      {% if photo.reason %}<p>{{ photo.get_reason_display }}</p>{% endif %}
+      <details>
+        <summary>Delete photo</summary>
+        <p>This will permanently remove this photo from your gallery.</p>
+        <form method="post" action="{% url 'delete_photo' photo.pk %}">
+          {% csrf_token %}<button>Confirm deletion</button>
+        </form>
+      </details>
+    </article>
+  {% endfor %}
+{% endblock %}

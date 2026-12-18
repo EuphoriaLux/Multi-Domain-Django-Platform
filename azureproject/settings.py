@@ -349,6 +349,7 @@ INSTALLED_APPS = [
     "power_up.onboarding",  # Onboarding - Customer onboarding email builder (submodule)
     "power_up.atmos",  # Atmos - QR bar ordering prototype (submodule)
     "power_up.restophone",  # Restophone - Table-to-table WebRTC phones (submodule)
+    "maxlooking",
     "arborist",  # Tree care informational site for arborist.lu
     "hub",  # JSON API for hub.crush.lu SPA (served on api.crush.lu)
     # Allauth apps
@@ -395,6 +396,7 @@ MIDDLEWARE = [
     "django.middleware.gzip.GZipMiddleware",  # Compress dynamic responses (static files served at ASGI level)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "azureproject.middleware.DomainURLRoutingMiddleware",  # Multi-domain routing - MUST be before LocaleMiddleware
+    "maxlooking.uploads.PrivateUploadMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     # AuthRateLimitMiddleware (UX Wave 3 · WP3, finding 2-04) renders a
     # branded, translated crush_lu/rate_limited.html on a 429, which needs
@@ -1830,6 +1832,11 @@ STORAGES.setdefault(
         "OPTIONS": {"location": BASE_DIR / "private-arborist"},
     },
 )
+
+# Photos have a separate residency boundary. Do not inherit the shared account.
+from maxlooking.config import photo_storage
+
+STORAGES["maxlooking_private"] = photo_storage()
 
 # CSRF Cookie Settings
 # CSRF_COOKIE_HTTPONLY=True prevents JavaScript from reading the CSRF cookie

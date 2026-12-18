@@ -123,6 +123,16 @@ def _get_domain_email_configs():
                 "POWERUP_DEFAULT_FROM_EMAIL", "info@powerup.lu"
             ),
         },
+        "maxlooking.lu": {
+            "DOMAIN": "maxlooking.lu",
+            "USE_GRAPH_API": True,
+            "GRAPH_TENANT_ID": os.getenv("GRAPH_TENANT_ID"),
+            "GRAPH_CLIENT_ID": os.getenv("GRAPH_CLIENT_ID"),
+            "GRAPH_CLIENT_SECRET": os.getenv("GRAPH_CLIENT_SECRET"),
+            "DEFAULT_FROM_EMAIL": os.getenv(
+                "MAXLOOKING_DEFAULT_FROM_EMAIL", "noreply@maxlooking.lu"
+            ),
+        },
         "arborist.lu": {
             "DOMAIN": "arborist.lu",
             "USE_GRAPH_API": True,

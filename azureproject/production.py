@@ -19,6 +19,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import request as django_request
 
 from .settings import *  # noqa
+from maxlooking.config import photo_storage
 from .settings import BASE_DIR, _env_bool, channel_layer_hosts, redis_cache_options
 from .host_validation import is_azure_internal_host  # noqa: E402
 
@@ -191,6 +192,7 @@ STORAGES = {
 }
 
 # MEDIA_URL is now derived from platform-specific storage backends
+STORAGES["maxlooking_private"] = photo_storage(DJANGO_ENV)
 STORAGES["arborist_private"] = {
     "BACKEND": "arborist.storage.AzurePrivateStorage",
     "OPTIONS": {

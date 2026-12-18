@@ -5,13 +5,14 @@
 [![Django 6.0](https://img.shields.io/badge/django-6.0-green.svg)](https://www.djangoproject.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Multi-domain Django application serving 9 distinct platforms from a single codebase, deployed on Azure App Service.
+Multi-domain Django application serving 10 distinct platforms from a single codebase, deployed on Azure App Service.
 
 ## Platforms
 
 | Domain | Description | Type |
 |--------|-------------|------|
 | [crush.lu](https://crush.lu) | Privacy-first event-based dating for Luxembourg | Full-featured |
+| [maxlooking.lu](maxlooking/README.md) | Private photo feedback beta | Account and consent foundation |
 | [api.crush.lu](https://api.crush.lu) | REST API for the hub.crush.lu CRM SPA | API |
 | [vinsdelux.com](https://vinsdelux.com) | Wine vineyard adoption concept explainer | Static |
 | [entreprinder.lu](https://entreprinder.lu) | Entrepreneur networking with Tinder-style matching | Full-featured |
