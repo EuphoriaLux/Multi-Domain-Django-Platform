@@ -1,7 +1,12 @@
-{% load socialaccount i18n static %}
+{% load socialaccount i18n static powerup_id %}
 
 <div class="max-w-3xl mx-auto">
     {% include "crush_lu/components/page_header.html" with title=_("Account Settings") %}
+
+    {% identity_url as identity_link %}
+    {% if identity_link %}
+        <a class="btn-crush-outline btn-sm inline-flex mb-4" href="{{ identity_link }}" rel="noreferrer">Power-Up ID {% include "powerup_identity/arrow.html" %}</a>
+    {% endif %}
 
     <!-- Account Info Card -->
     <div class="bg-[var(--color-surface-card)] dark:bg-gray-800 rounded-2xl shadow-crush-sm mb-6 overflow-hidden">

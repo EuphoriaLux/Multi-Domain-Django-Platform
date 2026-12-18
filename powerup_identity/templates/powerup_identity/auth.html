@@ -1,0 +1,20 @@
+{% extends "powerup_identity/base.html" %}
+{% block content %}
+  <section class="panel auth">
+    <p class="eyebrow">Power-Up ID</p>
+    <h1>{{ title|default:"Welcome back" }}</h1>
+    {% with page=request.resolver_match.url_name %}
+      {% if token_fail %}<p>This link is invalid or has expired.</p><a href="{% url 'account_reset_password' %}">Request another link</a>
+      {% elif form %}
+        <p>This password applies to all services connected to your Power-Up ID.</p>
+        <form method="post">{% csrf_token %}
+          {{ form.as_p }}
+          <button>{{ title|default:"Sign in" }}</button>
+        </form>
+      {% elif page == "account_reset_password_done" %}
+        <p>If this email is eligible, you’ll receive a private link to choose a password.</p>
+      {% endif %}
+      <a href="{% url 'account_login' %}">Back to sign in</a>
+    {% endwith %}
+  </section>
+{% endblock %}

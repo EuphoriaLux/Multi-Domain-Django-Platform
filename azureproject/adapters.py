@@ -244,12 +244,24 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         providers = super().list_providers(request)
         provider_ids = [p.id for p in providers]
-        if _is_maxlooking(request) or "apple" in provider_ids:
+        if (
+            _is_maxlooking(request)
+            or getattr(request, "urlconf", None) == "powerup_identity.urls"
+            or "apple" in provider_ids
+        ):
             return providers
 
         from allauth.socialaccount.models import SocialApp
 
-        apple_app = SocialApp.objects.filter(provider="apple").first()
+        # A portal-only client must never become a product login via recovery.
+        from django.db.models import Count
+
+        apple_app = (
+            SocialApp.objects.filter(provider="apple")
+            .annotate(site_count=Count("sites"))
+            .exclude(site_count=1, sites__domain="test-id.power-up.lu")
+            .first()
+        )
         if apple_app is None:
             # Apple isn't deployed on this slot — nothing to recover.
             return providers
@@ -864,6 +876,8 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
         if request and get_canonical_domain(request.get_host()) == "maxlooking.lu":
             ctx["event"] = template_prefix.rsplit("/", 1)[-1]
             template_prefix = "maxlooking/email/account"
+        elif request and getattr(request, "urlconf", None) == "powerup_identity.urls":
+            template_prefix = "powerup_identity/security"
 
         # Render email subject and body from Allauth templates
         subject = render_to_string(f"{template_prefix}_subject.txt", ctx)
