@@ -277,3 +277,21 @@ def test_cancel_consumes_state_and_keeps_recovery(portal_client, monkeypatch, me
     assert b"private" not in page and b"reset your password" in page
     assert finish(portal_client, "google", monkeypatch, state).url == LOGIN
     assert "_auth_user_id" not in portal_client.session
+
+
+def test_google_form_preserves_origin_and_requires_csrf(portal_client):
+    configure("google")
+    client = Client(HTTP_HOST=HOST, enforce_csrf_checks=True)
+    page = client.get(LOGIN, secure=True)
+    assert page["Referrer-Policy"] == "same-origin"
+    assert b'<meta name="referrer"' not in page.content
+    token = page.context["csrf_token"]
+    for origin in ("null", "https://example.org", f"https://{HOST}"):
+        response = client.post(
+            START, {"csrfmiddlewaretoken": str(token)}, secure=True, HTTP_ORIGIN=origin
+        )
+        if origin == f"https://{HOST}":
+            assert response.status_code == 302
+            assert urlsplit(response.url).hostname == "accounts.google.com"
+        else:
+            assert response.status_code == 403

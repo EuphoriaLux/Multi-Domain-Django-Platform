@@ -51,7 +51,9 @@ def portal(view):
         ):
             raise Http404
         response = view(request, *args, **kwargs)
-        response["Referrer-Policy"] = "no-referrer"
+        # no-referrer makes browsers send Origin: null on same-site form POSTs.
+        # Keep external navigations private while preserving Django's CSRF checks.
+        response["Referrer-Policy"] = "same-origin"
         response["X-Robots-Tag"] = "noindex, nofollow"
         response["X-Frame-Options"] = "DENY"
         return response

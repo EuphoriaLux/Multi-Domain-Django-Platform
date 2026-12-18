@@ -93,7 +93,8 @@ def test_membership_is_host_private(signed, member):
     assert b"Crush.lu" not in response.content and b"MaxLooking" not in response.content
     assert not CrushProfile.objects.filter(user=member).exists()
     assert not MaxLookingConsent.objects.exists()
-    assert response["Referrer-Policy"] == "no-referrer"
+    assert response["Referrer-Policy"] == "same-origin"
+    assert b'<meta name="referrer"' not in response.content
     assert "no-store" in response["Cache-Control"]
     UserDataConsent.objects.filter(user=member).update(crushlu_consent_given=True)
     MaxLookingConsent.objects.create(user=member, policy_version=POLICY_VERSION)
