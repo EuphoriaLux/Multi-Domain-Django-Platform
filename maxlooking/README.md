@@ -89,3 +89,16 @@ Account deletion also schedules blob cleanup.
    region, proxy buffering, temporary request files, database and backups
    separately if processing must also stay in Luxembourg. Disable proxy/CDN
    caching of /photos/ and /moderation/. Set upstream upload size limits.
+
+## Social design and comparison demo
+
+The landing page and member screens use locally hosted DM Sans and Lucide
+icons (licenses alongside the static files). The two WebP sheets contain
+AI-generated sample portraits. The theme toggle remembers only a display
+preference on the current host.
+
+The public GET /demo/ is a client-side walkthrough. Reviews, results and
+credits use fixed examples in memory and reset on reload. No real photos
+or account details are passed to the demo script. Member uploads, approval
+and withdrawal do not publish anything to reviewers. Live comparisons
+would require separate sharing consent and server-side authorization.

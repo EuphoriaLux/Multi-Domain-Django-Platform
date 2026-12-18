@@ -2,6 +2,7 @@
 
 from allauth.account import views as account
 from django.urls import path, re_path
+from django.views.generic import TemplateView
 
 from maxlooking import views
 
@@ -23,6 +24,9 @@ urlpatterns = [
     path("healthz/", health_check, name="health_check"),
     path("csp-report/", csp_report, name="csp_report"),
     path("", views.home, name="home"),
+    path(
+        "demo/", TemplateView.as_view(template_name="maxlooking/demo.html"), name="demo"
+    ),
     path("profile/", views.profile, name="profile"),
     path("consent/", views.consent, name="consent"),
     path("withdraw/", views.withdraw, name="withdraw"),

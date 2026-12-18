@@ -1,0 +1,75 @@
+{% extends "maxlooking/base.html" %}
+{% load static %}
+{% block title %}Photo comparison demo{% endblock %}
+{% block layout %}
+  <script defer src="{% static 'maxlooking/demo.js' %}"></script>
+  <div class="width demo">
+    <div class="line">
+      <a href="{% url 'home' %}">← Exit demo</a>
+      <button class="chip" data-screen="wallet">{% include 'maxlooking/icon.html' with icon='zap' %}<span id="credits">15</span> credits</button>
+    </div>
+    <p>Demo only · AI portraits and simulated votes. Credits reset on refresh. Your gallery stays private.</p>
+    <nav aria-label="Demo">
+      <button data-screen="review">Review</button>
+      <button data-screen="compare">Compare</button>
+      <button data-screen="insights">Insights</button>
+      <button data-screen="wallet">Wallet</button>
+    </nav>
+  </div>
+  <noscript>Enable JavaScript for the demo. Your private gallery works without it.</noscript>
+  <div class="review">
+    <div class="width compact">
+      <p id="status" role="status"></p>
+      <section id="review">
+        <span class="tag">Quick pick · +2 credits</span>
+        <h1>Which feels more <em id="quality">approachable?</em></h1>
+        <div class="duo">
+          <button class="photo" aria-label="Photo A" aria-pressed="false"><b>A</b></button>
+          <button class="photo right" aria-label="Photo B" aria-pressed="false"><b>B</b></button>
+          <span class="vs">VS</span>
+        </div>
+        <p id="prompt">Choose a portrait to give feedback.</p>
+        <form id="feedback" hidden>
+          <label>What stood out?
+            <select required name="reason">
+              <option value="">Choose one detail</option>
+              <option>Lighting</option><option>Expression</option><option>Framing</option><option>Eye contact</option>
+            </select>
+          </label>
+          <button class="primary">Send feedback</button>
+        </form>
+      </section>
+      <section id="complete" hidden>
+        <h2>Thanks for helping!</h2>
+        <p>You’ve reviewed all three sample pairs.</p>
+        <button class="primary" data-screen="compare">Try a comparison</button>
+      </section>
+      <section id="compare" hidden>
+        <h2>Compare sample photos</h2>
+        <div class="duo">
+          <div class="photo"><b>A</b></div><div class="photo right"><b>B</b></div><span class="vs">VS</span>
+        </div>
+        <label>Which feels more…
+          <select id="goal"><option>Approachable</option><option>Confident</option><option>Natural</option></select>
+        </label>
+        <button class="primary" id="spend">Request feedback · 5 credits</button>
+      </section>
+      <section id="insights" class="card stack" hidden>
+        <h2>Sample insights</h2>
+        <label>Comparison<select id="history"><option value="0">Approachable · Example</option></select></label>
+        <p>40 simulated votes</p>
+        <div class="split">
+          <div class="photo"><b>A</b></div><div class="photo right"><b>B</b></div>
+        </div>
+        <div class="line"><strong id="score-a"></strong><strong id="score-b"></strong></div>
+        <progress max="100" aria-label="Share of votes for A"></progress>
+        <p id="tip"></p>
+      </section>
+      <section id="wallet" class="card stack" hidden>
+        <h2>Demo wallet</h2>
+        <p>Earn 2 credits per review. Spend 5 per comparison.</p>
+        <ul id="ledger"><li class="line">Welcome gift <strong>+15</strong></li></ul>
+      </section>
+    </div>
+  </div>
+{% endblock %}

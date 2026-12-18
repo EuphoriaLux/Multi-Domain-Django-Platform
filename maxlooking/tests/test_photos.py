@@ -417,3 +417,14 @@ def test_shared_erasure(
     assert not store.exists(key(photo.pk))
     reviewed.refresh_from_db()
     assert reviewed.reviewed_by is None
+
+
+def test_demo_is_separate_from_private_gallery(uploaded):
+    owner, client, photo, path = uploaded
+    demo = client.get("/demo/")
+    assert demo.status_code == 200
+    assert path.encode() not in demo.content
+    assert key(photo.pk).encode() not in demo.content
+    assert owner.email.encode() not in demo.content
+    assert b"maxlooking/demo.js" not in client.get("/photos/").content
+    assert b"maxlooking/demo.js" not in client.get("/profile/").content
