@@ -1,0 +1,12 @@
+{% load i18n %}
+<details class="event-alerts">
+    <summary>{% trans "Email me when new events open" %}</summary>
+    <form method="post" action="{% url 'crush_lu:event_alerts' %}">
+        {% csrf_token %}
+        <label>{% trans "Email" %}<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        <input hidden tabindex="-1" name="website" autocomplete="off">
+        <label class="opt-in"><input type="checkbox" name="consent" value="yes" required>{% trans "I want new event emails. I can unsubscribe at any time." %}</label>
+        <p><a class="underline" href="{% url 'crush_lu:privacy_policy' %}">{% trans "Privacy Policy" %}</a></p>
+        <button class="btn-crush-solid" type="submit">{% trans "Send confirmation link" %}</button>
+    </form>
+</details>

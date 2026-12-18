@@ -231,15 +231,36 @@ def home(request):
     candidates = published.filter(
         date_time__gte=MeetupEvent.live_lookback_cutoff(now)
     ).filter(Q(date_time__gte=now) | Q(registration_deadline__gt=now))
+    from .models.event_polls import EventPoll
+
     upcoming_events = []
-    for event in candidates.order_by("date_time"):
+    featured = full = None
+    for event in candidates.with_registration_counts().order_by("date_time", "pk"):
         if event.date_time < now and event.end_time <= now:
             continue
-        upcoming_events.append(event)
-        if len(upcoming_events) == 3:
+        if len(upcoming_events) < 3:
+            upcoming_events.append(event)
+        if event.is_registration_accepting:
+            if event.uses_curated_registration or not event.is_full:
+                featured = featured or event
+            elif full is None:
+                full = event
+        if featured and len(upcoming_events) == 3:
             break
 
+    polls = []
+    if not featured and not full:
+        polls = list(
+            EventPoll.objects.filter(
+                is_published=True, start_date__lte=now, end_date__gte=now
+            ).order_by("end_date")[:2]
+        )
     context = {
+        "feature_event": featured or full,
+        "home_state": (
+            "open" if featured else "full" if full else "poll" if polls else "empty"
+        ),
+        "home_polls": polls,
         "upcoming_events": upcoming_events,
     }
     return render(request, "crush_lu/home.html", context)
