@@ -11,16 +11,13 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse, HttpResponsePermanentRedirect, JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods
-from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_post_parameters
 from django.conf import settings
 from django.core.cache import cache
 import logging
-import uuid
 import json
-import base64
 import hashlib
-import hmac
 
 from .models import (
     CrushProfile,
@@ -91,143 +88,6 @@ def oauth_complete(request):
         "user": request.user,
     }
     return render(request, "crush_lu/oauth_complete.html", context)
-
-
-# SEC-03: @csrf_exempt is intentional here. Authentication is provided by
-# Facebook's signed_request (HMAC-SHA256 with app_secret, verified below via
-# parse_facebook_signed_request). Facebook cannot fetch and return our CSRF
-# token, so standard Django CSRF protection is not applicable — the signed
-# request IS the CSRF-equivalent authenticity proof. Do not remove.
-@csrf_exempt
-@require_http_methods(["POST"])
-def facebook_data_deletion_callback(request):
-    """
-    Facebook Data Deletion Callback URL.
-
-    Facebook sends a signed request when a user requests to delete their data.
-    This endpoint:
-    1. Verifies the signed request using app secret
-    2. Finds and deletes/anonymizes the user's data
-    3. Returns a JSON response with confirmation URL and code
-
-    Facebook docs: https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback
-    """
-    try:
-        signed_request = request.POST.get("signed_request")
-        if not signed_request:
-            logger.error("Facebook data deletion: No signed_request provided")
-            return JsonResponse({"error": "No signed_request"}, status=400)
-
-        # Parse and verify the signed request
-        data = parse_facebook_signed_request(signed_request)
-        if not data:
-            logger.error("Facebook data deletion: Invalid signed_request")
-            return JsonResponse({"error": "Invalid signed_request"}, status=400)
-
-        facebook_user_id = data.get("user_id")
-        if not facebook_user_id:
-            logger.error("Facebook data deletion: No user_id in signed_request")
-            return JsonResponse({"error": "No user_id"}, status=400)
-
-        # Find the user by their Facebook social account
-        from allauth.socialaccount.models import SocialAccount
-
-        try:
-            social_account = SocialAccount.objects.get(
-                provider="facebook", uid=facebook_user_id
-            )
-            user = social_account.user
-
-            # Generate a unique confirmation code
-            confirmation_code = str(uuid.uuid4())
-
-            # Log the deletion request
-            logger.info(
-                f"Facebook data deletion request for user {user.id} (FB ID: {facebook_user_id})"
-            )
-
-            # Delete/anonymize user data
-            delete_full_account(user)
-
-            # Build the status URL where user can check deletion status
-            status_url = request.build_absolute_uri(
-                f"/data-deletion/status/?code={confirmation_code}"
-            )
-
-            # Return the required JSON response
-            return JsonResponse(
-                {"url": status_url, "confirmation_code": confirmation_code}
-            )
-
-        except SocialAccount.DoesNotExist:
-            # User not found - still return success (data already doesn't exist)
-            logger.warning(
-                f"Facebook data deletion: No user found for FB ID {facebook_user_id}"
-            )
-            confirmation_code = str(uuid.uuid4())
-            status_url = request.build_absolute_uri(
-                f"/data-deletion/status/?code={confirmation_code}"
-            )
-            return JsonResponse(
-                {"url": status_url, "confirmation_code": confirmation_code}
-            )
-
-    except Exception as e:
-        logger.exception(f"Facebook data deletion error: {str(e)}")
-        return JsonResponse({"error": "Server error"}, status=500)
-
-
-def parse_facebook_signed_request(signed_request):
-    """
-    Parse and verify a Facebook signed request.
-
-    Args:
-        signed_request: The signed_request string from Facebook
-
-    Returns:
-        dict: The decoded payload if valid, None otherwise
-    """
-    try:
-        # Get app secret from settings
-        from allauth.socialaccount.models import SocialApp
-
-        try:
-            facebook_app = SocialApp.objects.get(provider="facebook")
-            app_secret = facebook_app.secret
-        except SocialApp.DoesNotExist:
-            logger.error("Facebook app not configured in SocialApp")
-            return None
-
-        # Split the signed request
-        parts = signed_request.split(".")
-        if len(parts) != 2:
-            return None
-
-        encoded_sig, payload = parts
-
-        # Decode the signature
-        # Facebook uses URL-safe base64, add padding if needed
-        encoded_sig += "=" * (4 - len(encoded_sig) % 4)
-        sig = base64.urlsafe_b64decode(encoded_sig)
-
-        # Decode the payload
-        payload += "=" * (4 - len(payload) % 4)
-        data = json.loads(base64.urlsafe_b64decode(payload))
-
-        # Verify the signature
-        expected_sig = hmac.new(
-            app_secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256
-        ).digest()
-
-        if not hmac.compare_digest(sig, expected_sig):
-            logger.error("Facebook signed request signature mismatch")
-            return None
-
-        return data
-
-    except Exception as e:
-        logger.exception(f"Error parsing Facebook signed request: {str(e)}")
-        return None
 
 
 def _mark_deletion_in_progress(user):
@@ -1908,18 +1768,6 @@ def _anonymize_login_account(user):
     SocialToken.objects.filter(account__user=user).delete()
     with already_erased_social_photo_cache():
         SocialAccount.objects.filter(user=user).delete()
-
-
-def data_deletion_status(request):
-    """
-    Page where users can check the status of their data deletion request.
-    """
-    confirmation_code = request.GET.get("code", "")
-    return render(
-        request,
-        "crush_lu/data_deletion_status.html",
-        {"confirmation_code": confirmation_code},
-    )
 
 
 @login_required

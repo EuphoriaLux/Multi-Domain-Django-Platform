@@ -87,10 +87,16 @@ def profile(request):
     )
     if not membership:
         return redirect("consent")
+    from .social import link_options
+
     return render(
         request,
         "maxlooking/profile.html",
-        {"membership": membership, "moderator": can_moderate(request.user)},
+        {
+            "membership": membership,
+            "moderator": can_moderate(request.user),
+            "links": link_options(request),
+        },
     )
 
 
