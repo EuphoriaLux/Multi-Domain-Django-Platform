@@ -135,6 +135,12 @@ def patch_allauth_statekit():
         """
         provider_kwargs = _provider_kwargs(provider_id)
 
+        # MaxLooking has its own host-only session and no Crush PWA handoff.
+        if getattr(request, "urlconf", None) == "azureproject.urls_maxlooking":
+            return _original_stash_state(
+                request, state=state, state_id=state_id, **provider_kwargs
+            )
+
         # Check for popup mode parameter and store in session
         # This happens BEFORE the redirect to the OAuth provider
         is_popup = request.GET.get("popup") == "1"
@@ -266,6 +272,8 @@ def patch_allauth_statekit():
     ) -> Optional[Dict[str, Any]]:
         # First, try original session-based lookup (fast path)
         state = _original_unstash_state(request, state_id=state_id, **provider_kwargs)
+        if getattr(request, "urlconf", None) == "azureproject.urls_maxlooking":
+            return state
         if state is not None:
             logger.debug(f"[OAUTH] State {state_id[:8]}... found in session")
             # Session and cross-browser callbacks share a single consume gate.

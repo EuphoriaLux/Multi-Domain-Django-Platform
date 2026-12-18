@@ -1,12 +1,27 @@
 """Only mount the supported allauth flows. Other sites' social callbacks stay private."""
 
 from allauth.account import views as account
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 from django.views.generic import TemplateView
 
-from maxlooking import views
+from maxlooking import social, views
 
 from .urls_shared import csp_report, health_check
+
+
+class ProviderOptions:
+    def get_context_data(self, **kwargs):
+        data = super().get_context_data(**kwargs)
+        data["providers"] = social.configured(self.request)
+        return data
+
+
+class LoginView(ProviderOptions, account.LoginView):
+    pass
+
+
+class SignupView(ProviderOptions, account.SignupView):
+    pass
 
 
 def auth(view, title):
@@ -16,6 +31,7 @@ def auth(view, title):
 
 
 urlpatterns = [
+    path("accounts/", include(social.urlpatterns)),
     path("photos/", views.gallery, name="gallery"),
     path("photos/<uuid:photo_id>/", views.image, name="image"),
     path("photos/<uuid:photo_id>/delete/", views.delete_photo, name="delete_photo"),
@@ -30,10 +46,10 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("consent/", views.consent, name="consent"),
     path("withdraw/", views.withdraw, name="withdraw"),
-    path("accounts/login/", auth(account.LoginView, "Sign in"), name="account_login"),
+    path("accounts/login/", auth(LoginView, "Sign in"), name="account_login"),
     path(
         "accounts/signup/",
-        auth(account.SignupView, "Create account"),
+        auth(SignupView, "Create account"),
         name="account_signup",
     ),
     path(
