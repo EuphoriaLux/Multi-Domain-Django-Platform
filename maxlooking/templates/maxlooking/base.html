@@ -4,22 +4,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title|default:"Your space" }} · MaxLooking</title>
+  <title>{% block title %}{{ title|default:"Your space" }}{% endblock %} · MaxLooking</title>
+  <script src="{% static 'maxlooking/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'maxlooking/site.css' %}">
 </head>
-<body>
+<body{% if membership or request.resolver_match.url_name == 'gallery' %} class="member"{% endif %}>
   <header>
-    <a class="brand" href="{% url 'home' %}">Max<span>Looking</span></a>
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link">Sign out</button></form>
-    {% else %}
-      <a href="{% url 'account_login' %}">Sign in</a>
+    <a class="logo" href="{% url 'home' %}">{% include 'maxlooking/icon.html' with icon='heart' %}MaxLooking</a>
+    {% if membership or request.resolver_match.url_name == 'gallery' %}
+      <nav class="iconnav" aria-label="Member navigation">
+        <a href="{% url 'profile' %}">{% include 'maxlooking/icon.html' with icon='house' %}Home</a>
+        <a href="{% url 'gallery' %}">{% include 'maxlooking/icon.html' with icon='images' %}Photos</a>
+        <a href="{% url 'demo' %}">{% include 'maxlooking/icon.html' with icon='sparkles' %}Demo</a>
+        <a href="{% url 'profile' %}#membership">{% include 'maxlooking/icon.html' with icon='user' %}Profile</a>
+      </nav>
+    {% elif not user.is_authenticated %}
+      <nav class="guestnav"><a href="{% url 'home' %}#steps">How it works</a><a href="{% url 'home' %}#privacy">Privacy</a></nav>
     {% endif %}
+    <div class="row">
+      <button id="theme" class="round" aria-label="Dark mode" hidden>{% include 'maxlooking/icon.html' with icon='moon' %}{% include 'maxlooking/icon.html' with icon='sun' %}</button>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button>Sign out</button></form>
+      {% else %}
+        <a href="{% url 'account_login' %}">Sign in</a>
+        <a href="{% url 'account_signup' %}" class="primary">Get started</a>
+      {% endif %}
+    </div>
   </header>
   <main>
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    {% block content %}{% endblock %}
+    {% for message in messages %}<p role="status" class="width notice">{{ message }}</p>{% endfor %}
+    {% block layout %}
+      <section class="width page stack {% block size %}compact{% endblock %}">
+        {% block content %}{% endblock %}
+      </section>
+    {% endblock %}
   </main>
-  <footer>MaxLooking &nbsp; / &nbsp; Luxembourg &amp; Greater Region &nbsp; / &nbsp; 18+</footer>
+  <footer><span>MaxLooking · Luxembourg &amp; Greater Region · 18+</span><a href="{% url 'demo' %}">Explore the demo</a></footer>
 </body>
 </html>

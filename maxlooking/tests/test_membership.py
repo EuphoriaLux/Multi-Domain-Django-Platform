@@ -178,3 +178,22 @@ def test_csrf_required(member):
     for path in ("/consent/", "/withdraw/"):
         assert client.post(path, AGREE).status_code == 403
     assert not MaxLookingConsent.objects.exists()
+
+
+def test_social_entry_points(ml_client):
+    home = ml_client.get("/")
+    assert b'href="/accounts/signup/"' in home.content
+    assert b'href="/demo/"' in home.content
+    assert b"maxlooking/demo.js" not in home.content
+    assert (
+        ml_client.get("/accounts/login/").content.count(
+            b'href="/accounts/password/reset/"'
+        )
+        == 1
+    )
+    demo = ml_client.get("/demo/?pick=A")
+    assert demo.status_code == 200
+    assert b"maxlooking/demo.js" in demo.content
+    assert b"simulated votes" in demo.content
+    assert ml_client.post("/demo/", {"pick": "A"}).status_code == 405
+    assert not MaxLookingConsent.objects.exists()

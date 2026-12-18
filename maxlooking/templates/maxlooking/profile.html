@@ -1,15 +1,31 @@
 {% extends "maxlooking/base.html" %}
+{% block size %}{% endblock %}
 {% block content %}
-  <small>Beta member</small>
-  <h1>Your space</h1>
-  <p>Signed in as {{ user.email }}. Your MaxLooking membership is active. Your gallery is private. Community feedback is coming later.</p>
-  <a class="button" href="{% url 'gallery' %}">My private photos</a>
-  {% if moderator %}<p><a href="{% url 'moderation' %}">Review pending photos</a></p>{% endif %}
-  <h2>Membership &amp; privacy</h2>
-  <p>Accepted {{ membership.policy_version }} on {{ membership.accepted_at|date:"j F Y" }}.</p>
-  <details>
-    <summary>Withdraw from MaxLooking</summary>
-    <p>This ends access immediately and schedules all your MaxLooking photos for deletion. We retain the agreement history. Your shared account and any Crush.lu profile stay active.</p>
-    <form method="post" action="{% url 'withdraw' %}">{% csrf_token %}<button>Confirm withdrawal</button></form>
-  </details>
+  <section class="banner line">
+    <div class="stack">
+      <div><span class="tag">Beta member</span></div>
+      <h1>Your <em>space</em></h1>
+      <p>Your MaxLooking membership is active. Your gallery is private. Community feedback is coming later.</p>
+      <a class="primary" href="{% url 'gallery' %}">My private photos {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
+    </div>
+    {% include 'maxlooking/pair.html' %}
+  </section>
+  {% if moderator %}<a class="secondary" href="{% url 'moderation' %}">Review pending photos</a>{% endif %}
+  <div class="split">
+    <section class="card stack">
+      <h2>Quick picks</h2>
+      <p>Try a photo review, earn sample credits and see example results. Your own photos stay out of the demo.</p>
+      <a class="secondary" href="{% url 'demo' %}">Try the demo</a>
+    </section>
+    <section class="card stack" id="membership">
+      <h2>Membership &amp; privacy</h2>
+      <p>Signed in as {{ user.email }}.</p>
+      <p>Accepted {{ membership.policy_version }} on {{ membership.accepted_at|date:"j F Y" }}.</p>
+      <details>
+        <summary>Withdraw from MaxLooking</summary>
+        <p>This ends access immediately and schedules all your MaxLooking photos for deletion. We retain the agreement history. Your shared account and any Crush.lu profile stay active.</p>
+        <form method="post" action="{% url 'withdraw' %}">{% csrf_token %}<button class="primary">Confirm withdrawal</button></form>
+      </details>
+    </section>
+  </div>
 {% endblock %}

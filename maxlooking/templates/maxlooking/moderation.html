@@ -1,22 +1,25 @@
 {% extends "maxlooking/base.html" %}
+{% block size %}{% endblock %}
 {% block content %}
   <a href="{% url 'profile' %}">← My profile</a>
   <h1>Photo review</h1>
   <p>Approve only clear, non-explicit solo adult portraits without sensitive details. When unsure, choose the relevant rejection reason.</p>
-  {% for photo in photos %}
-    <article>
-      <img src="{% url 'image' photo.pk %}" loading="lazy" alt="Pending photo {{ forloop.counter }}">
-      <form method="post" action="{% url 'decide' photo.pk %}">
-        {% csrf_token %}
-        <label>Decision
-          <select name="decision" required>
-            <option value="">Select a decision</option>
-            <option value="approve">Approve</option>
-            {% for value, label in reasons %}<option value="{{ value }}">Reject · {{ label }}</option>{% endfor %}
-          </select>
-        </label>
-        <button>Submit decision</button>
-      </form>
-    </article>
-  {% empty %}<p>No photos awaiting review.</p>{% endfor %}
+  <div class="gallery">
+    {% for photo in photos %}
+      <article class="card stack">
+        <img src="{% url 'image' photo.pk %}" loading="lazy" alt="Pending photo {{ forloop.counter }}">
+        <form method="post" action="{% url 'decide' photo.pk %}">
+          {% csrf_token %}
+          <label>Decision
+            <select name="decision" required>
+              <option value="">Select a decision</option>
+              <option value="approve">Approve</option>
+              {% for value, label in reasons %}<option value="{{ value }}">Reject · {{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="primary">Submit decision</button>
+        </form>
+      </article>
+    {% empty %}<p>No photos awaiting review.</p>{% endfor %}
+  </div>
 {% endblock %}

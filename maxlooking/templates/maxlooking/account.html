@@ -1,32 +1,34 @@
 {% extends "maxlooking/base.html" %}
 {% block content %}
-  <h1>{{ title }}</h1>
-  {% with name=request.resolver_match.url_name %}
-    {% if name == 'account_signup' %}
-      <p>This creates a shared sign-in. Joining MaxLooking takes a separate step. You won’t join Crush.lu.</p>
-    {% elif name == 'account_login' %}
-      <p>Use your shared account email and password.</p>
-    {% elif name == 'account_reset_password' %}
-      <p>Your new password will apply across the services that share your account.</p>
-    {% endif %}
-    {% if token_fail %}
-      <p>This link has expired or is invalid. <a href="{% url 'account_reset_password' %}">Request a reset</a></p>
-    {% elif form or can_confirm or name == 'account_logout' %}
-      {% if can_confirm %}<p>Confirm {{ email }} for your shared account.</p>{% endif %}
-      <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button>{{ title }}</button>
-      </form>
-    {% elif name == 'account_confirm_email' %}
-      <p>This confirmation link is no longer valid. Sign in to try again.</p>
-    {% elif name == 'account_email_verification_sent' or name == 'account_reset_password_done' %}
-      <p>If your address is eligible, follow the link we sent you. Check your spam folder too.</p>
-    {% endif %}
-    {% if name == 'account_login' %}
-      <p><a href="{% url 'account_reset_password' %}">Forgot password?</a> · <a href="{% url 'account_signup' %}">Create account</a></p>
-    {% elif not user.is_authenticated %}
-      <p><a href="{% url 'account_login' %}">Back to sign in</a></p>
-    {% endif %}
-  {% endwith %}
+  <div class="card stack">
+    <h1>{{ title }}</h1>
+    {% with name=request.resolver_match.url_name %}
+      {% if name == 'account_signup' %}
+        <p>This creates a shared sign-in. Joining MaxLooking takes a separate step. You won’t join Crush.lu.</p>
+      {% elif name == 'account_login' %}
+        <p>Use your shared account email and password.</p>
+      {% elif name == 'account_reset_password' %}
+        <p>Your new password will apply across the services that share your account.</p>
+      {% endif %}
+      {% if token_fail %}
+        <p>This link has expired or is invalid. <a href="{% url 'account_reset_password' %}">Request a reset</a></p>
+      {% elif form or can_confirm or name == 'account_logout' %}
+        {% if can_confirm %}<p>Confirm {{ email }} for your shared account.</p>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="primary">{{ title }}</button>
+        </form>
+      {% elif name == 'account_confirm_email' %}
+        <p>This confirmation link is no longer valid. Sign in to try again.</p>
+      {% elif name == 'account_email_verification_sent' or name == 'account_reset_password_done' %}
+        <p>If your address is eligible, follow the link we sent you. Check your spam folder too.</p>
+      {% endif %}
+      {% if name == 'account_login' %}
+        <p><a href="{% url 'account_signup' %}">Create account</a></p>
+      {% elif not user.is_authenticated %}
+        <p><a href="{% url 'account_login' %}">Back to sign in</a></p>
+      {% endif %}
+    {% endwith %}
+  </div>
 {% endblock %}
