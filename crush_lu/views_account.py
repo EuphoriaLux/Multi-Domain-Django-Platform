@@ -805,6 +805,9 @@ ACCOUNT_ERASURE_ANONYMIZE = (
 # Other apps: personal data on the User that only the FULL account deletion
 # removes (Crush.lu-profile-only deletion stays scoped to crush_lu).
 ACCOUNT_ERASURE_PURGE_OTHER_APPS = (
+    # Photo.post_delete schedules private blob cleanup after commit.
+    ("maxlooking", "Photo", ("owner",)),
+    ("maxlooking", "MaxLookingConsent", ("user",)),
     ("hub", "HubTimelineEvent", ("user",)),
     ("hub", "HubRequest", ("user",)),
     ("hub", "HubProfile", ("user",)),
@@ -833,6 +836,7 @@ ACCOUNT_LEGACY_USER_TABLES = (
     ),
 )
 ACCOUNT_ERASURE_ANONYMIZE_OTHER_APPS = (
+    ("maxlooking", "Photo", "reviewed_by"),
     ("power_up", "Pixel", "placed_by"),
     ("power_up", "PixelHistory", "placed_by"),
 )

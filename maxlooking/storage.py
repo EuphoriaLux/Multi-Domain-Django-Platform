@@ -12,6 +12,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage
 
+from .config import PRODUCTION_RESOURCE_ID
+
 
 def _luxembourg_location(account):
     """ARM reports an EdgeZone separately from its parent region."""
@@ -38,6 +40,12 @@ class PrivatePhotos(Storage):
 
     @property
     def configured(self):
+        if (
+            self.resource_id.lower() == PRODUCTION_RESOURCE_ID.lower()
+            and self.container
+            not in {"maxlooking-private", "maxlooking-private-staging"}
+        ):
+            return False
         return bool(
             re.fullmatch(
                 r"/subscriptions/[0-9a-fA-F-]+/resourceGroups/[\w.()-]+/providers/Microsoft\.Storage/storageAccounts/[a-z0-9]{3,24}",
@@ -81,12 +89,15 @@ class PrivatePhotos(Storage):
         response.raise_for_status()
         account = response.json()
         props = account.get("properties", {})
+        # This shared account also serves public assets for other sites.
+        # Only the two dedicated containers can use its mixed access policy.
+        shared = self.resource_id.lower() == PRODUCTION_RESOURCE_ID.lower()
         if (
             account.get("id", "").lower() != self.resource_id.lower()
             or account.get("sku", {}).get("name")
             not in {"Standard_LRS", "Standard_ZRS", "Premium_LRS", "Premium_ZRS"}
             or props.get("secondaryLocation")
-            or props.get("allowBlobPublicAccess") is not False
+            or (not shared and props.get("allowBlobPublicAccess") is not False)
             or not _luxembourg_location(account)
         ):
             raise ImproperlyConfigured(
@@ -96,7 +107,10 @@ class PrivatePhotos(Storage):
 
     def verified_container(self):
         self.verify_region()
-        if self.client.get_container_properties().get("public_access"):
+        if (
+            self.client.get_container_properties().get("public_access", "unknown")
+            is not None
+        ):
             raise ImproperlyConfigured("MaxLooking requires a private container")
         return self.client
 

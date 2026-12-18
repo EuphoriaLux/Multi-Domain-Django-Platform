@@ -57,8 +57,10 @@ Account deletion also schedules blob cleanup.
 
 1. Confirm with the provider that a Luxembourg Azure Blob account is actually
    available. A domain, billing address or nearby EU region is insufficient.
-   Use separate resources for test and production. Disable anonymous access
-   at account level, use LRS or ZRS and provision a private container. Check
+   Keep the shared mediacrushlux account policy unchanged. Only the private
+   maxlooking-private-staging and maxlooking-private containers may be used
+   there. The SDK must report private access on every read and write.
+   Other accounts require anonymous access disabled at account level. Check
    backup, versioning, soft-delete, replication and export policies separately.
 2. Production defaults to mediacrushlux in rg-lux-ez and the dedicated
    maxlooking-private container. Keep DJANGO_ENV=staging sticky on staging.

@@ -321,9 +321,14 @@ def test_rollback_keeps_blob(uploaded, store, django_capture_on_commit_callbacks
     assert not BlobRemoval.objects.exists()
 
 
-def test_luxembourg_extended_zone(monkeypatch):
-    resource = "/subscriptions/1234/resourceGroups/rg-lux-ez/providers/Microsoft.Storage/storageAccounts/examplelu"
-    storage = PrivatePhotos(resource, "photos")
+@pytest.mark.parametrize(
+    "container", ["maxlooking-private", "maxlooking-private-staging"]
+)
+def test_luxembourg_extended_zone(monkeypatch, container):
+    from maxlooking.config import PRODUCTION_RESOURCE_ID
+
+    resource = PRODUCTION_RESOURCE_ID
+    storage = PrivatePhotos(resource, container)
     storage.credential = Mock()
     storage.client = Mock()
     storage.client.get_container_properties.return_value = {"public_access": None}
@@ -332,7 +337,7 @@ def test_luxembourg_extended_zone(monkeypatch):
     zone = {"name": "luxembourg", "type": "EdgeZone"}
     properties = {
         "primaryLocation": "germanywestcentral",
-        "allowBlobPublicAccess": False,
+        "allowBlobPublicAccess": True,
     }
     account = {
         "id": resource,
@@ -350,15 +355,26 @@ def test_luxembourg_extended_zone(monkeypatch):
         {"kind": "StorageV2"},
         {"sku": {"name": "Standard_GRS"}},
         {"properties": {**properties, "primaryLocation": "westeurope"}},
-        {"properties": {**properties, "allowBlobPublicAccess": True}},
     ):
         arm.return_value.json.return_value = {**account, **changes}
         with pytest.raises(ImproperlyConfigured):
             storage.save("photo.jpg", ContentFile(b"data"))
     storage.client.upload_blob.assert_not_called()
     arm.return_value.json.return_value = account
+    storage.container = "crush-lu-private"
+    with pytest.raises(ImproperlyConfigured):
+        storage.verify_region()
+    storage.container = container
     storage.save("photo.jpg", ContentFile(b"data"))
     storage.client.upload_blob.assert_called_once()
+    for access in ({"public_access": "blob"}, {"public_access": "container"}, {}):
+        storage.client.get_container_properties.return_value = access
+        with pytest.raises(ImproperlyConfigured):
+            storage.open("photo.jpg")
+        with pytest.raises(ImproperlyConfigured):
+            storage.save("another.jpg", ContentFile(b"data"))
+    storage.client.upload_blob.assert_called_once()
+    storage.client.download_blob.assert_not_called()
 
 
 def test_storage_slot_defaults(monkeypatch):
@@ -378,3 +394,26 @@ def test_storage_slot_defaults(monkeypatch):
     assert backend.client.account_name == "mediacrushlux"
     monkeypatch.setenv("MAXLOOKING_LU_RESOURCE_ID", "")
     assert not PrivatePhotos(**photo_storage("production")["OPTIONS"]).configured
+
+
+def test_shared_erasure(
+    uploaded, people, store, django_capture_on_commit_callbacks, monkeypatch
+):
+    from crush_lu.views_account import delete_crushlu_profile_only, delete_full_account
+
+    monkeypatch.setattr(
+        "crush_lu.storage.delete_user_storage", Mock(return_value=(True, 0))
+    )
+    owner, _, photo, _ = uploaded
+    other, _ = people("other")
+    reviewed = Photo.objects.create(owner=other, reviewed_by=owner, status="approved")
+    delete_crushlu_profile_only(owner)
+    assert Photo.objects.filter(pk=photo.pk).exists()
+    assert MaxLookingConsent.objects.filter(user=owner).exists()
+    with django_capture_on_commit_callbacks(execute=True):
+        delete_full_account(owner)
+    assert not Photo.objects.filter(pk=photo.pk).exists()
+    assert not MaxLookingConsent.objects.filter(user=owner).exists()
+    assert not store.exists(key(photo.pk))
+    reviewed.refresh_from_db()
+    assert reviewed.reviewed_by is None
