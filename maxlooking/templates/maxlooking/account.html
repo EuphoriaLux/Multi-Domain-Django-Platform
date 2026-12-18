@@ -6,9 +6,20 @@
       {% if name == 'account_signup' %}
         <p>This creates a shared sign-in. Joining MaxLooking takes a separate step. You won’t join Crush.lu.</p>
       {% elif name == 'account_login' %}
-        <p>Use your shared account email and password.</p>
+        <p>Use your shared account. Your MaxLooking membership stays separate.</p>
       {% elif name == 'account_reset_password' %}
         <p>Your new password will apply across the services that share your account.</p>
+      {% endif %}
+      {% if providers %}
+        <div class="social-options">
+          {% for provider, label in providers.items %}
+            <form method="post" action="{% url provider|add:'_login' %}">
+              {% csrf_token %}
+              <button class="secondary" type="submit">Continue with {{ label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+        <small class="email-divider">or continue with email</small>
       {% endif %}
       {% if token_fail %}
         <p>This link has expired or is invalid. <a href="{% url 'account_reset_password' %}">Request a reset</a></p>

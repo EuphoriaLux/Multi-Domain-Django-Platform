@@ -834,3 +834,23 @@ progress {
 .page form p:has(input[type="checkbox"]) input {
   order: -1;
 }
+.social-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 12px;
+}
+.social-options .secondary {
+  background: var(--wash);
+  padding: 14px;
+}
+.email-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.email-divider::before,
+.email-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
