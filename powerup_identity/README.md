@@ -2,7 +2,7 @@
 
 Django User and allauth remain the shared account. Password resets and connected
 providers still belong to that account. Cookies remain host-specific. There is
-no new login endpoint, session handoff, automatic enrollment, migration or
+no cross-domain session handoff, automatic enrollment, migration or
 consent backfill. This app adds no models or signal receivers.
 
 ## Boundaries
@@ -19,9 +19,8 @@ consent backfill. This app adds no models or signal receivers.
   It delegates profile deletion or withdrawal to the existing product code.
   Full erasure is separate and still covers both services. A rollback does
   not restore deleted data.
-* Keep Facebook disabled on MaxLooking until its deletion callback has been
-  reviewed. The existing Crush callback assumes one app and calls full erasure.
-  This pilot does not configure providers or change that callback.
+* The existing signed Facebook deletion callback removes the app connection.
+  Keep the product callback registered when enabling portal sign-in.
 
 ## Staging runbook
 
@@ -86,3 +85,68 @@ Facebook, Apple or Microsoft with proof of a working password, and edit their
 name when no dating profile or protected identity controls it. LuxID stays
 under the existing service's verification rules. New email verification,
 MFA enrollment, session inventory and cross-domain SSO are outside this pilot.
+
+## Milestone 4A · Progressive sign-in on staging
+
+The premium login page replaces the email form on the enabled dashboard host.
+The default is email and password only. Each button needs both a name in
+`POWERUP_ID_SOCIAL_PROVIDERS` and exactly one visible, complete allauth
+Social Application assigned to the `test-id.power-up.lu` Site. Credentials
+in global settings alone cannot enable a button. Starts and callbacks check
+the same configuration. A visible button does not verify external credentials.
+
+1. Open https://test-id.power-up.lu/accounts/login/ and verify the Django
+   Site exists. Confirm you can sign in and reset a test password.
+2. Choose one **staging** client. Register its additional return URL below
+   without replacing existing redirect URLs. Keep production credentials out
+   of staging. In staging Django admin, add the portal Site to that client's
+   Social Application, preserving every existing site. Leave provider ID
+   blank or equal to the key. Use a test member already linked through the
+   corresponding product. No signup or email-based linking occurs here.
+
+| Key | Additional authorized return URL |
+| --- | --- |
+| google | `https://test-id.power-up.lu/accounts/google/login/callback/` |
+| facebook | `https://test-id.power-up.lu/accounts/facebook/login/callback/` |
+| microsoft | `https://test-id.power-up.lu/accounts/microsoft/login/callback/` |
+| apple | `https://test-id.power-up.lu/accounts/apple/login/callback/` |
+| luxid | `https://test-id.power-up.lu/accounts/luxid/login/callback/` |
+
+Use a web client with client ID and secret. For Apple use the Services ID,
+Key ID in secret, Team ID in key and private key in `settings.certificate_key`.
+Apple posts to the listed URL. The finish URL is internal. For LuxID use
+`{"server_url":"https://login-uat.luxid.lu"}` with the standard subject claim.
+Confirm POST Luxembourg allows the new redirect before enabling LuxID.
+
+For Facebook use the same staging Social Application as the linked product.
+Keep its signed deletion callback on that product. Creating a second app
+can make legacy Facebook links without stored tokens ambiguous across the
+database. Leave this option off if you cannot establish app ownership.
+
+3. In Azure Cloud Shell (Bash), set the complete list for this stage. Start
+   with just one configured provider. Each update restarts the shared staging
+   slot. Keep an existing email sign-in available for recovery.
+
+```bash
+(
+  set -euo pipefail
+  web=(--subscription 64c21818-0806-461a-919c-1c02b989a2d1
+       --resource-group django-app-rg --name django-app-ajfffwjb5ie3s-app-service
+       --slot staging)
+  enabled=google
+  env_name=$(az webapp config appsettings list "${web[@]}" --query "[?name=='DJANGO_ENV'].value | [0]" -o tsv)
+  [[ "$env_name" == staging ]] || exit 1
+  az webapp config appsettings set "${web[@]}" --slot-settings "POWERUP_ID_SOCIAL_PROVIDERS=$enabled" -o none
+  az webapp config appsettings list "${web[@]}" --query "[?name=='POWERUP_ID_SOCIAL_PROVIDERS'].{Providers:value,Sticky:slotSetting}" -o table
+)
+```
+
+4. Verify the chosen button, cancellation, a linked verified test member,
+   rejection of an unlinked identity with the same email, sign-out and the
+   15-minute limit. Verify existing product logins, including LuxID on
+   test.crush.lu. Check that the product sessions and memberships stay separate.
+   Repeat with an expanded list, up to `google,facebook,microsoft,apple,luxid`.
+5. Roll back by rerunning the block with a smaller list or `enabled=off`
+   for email only. No schema, account, product callback or secret changes
+   are needed. Disabling a provider blocks new callbacks and leaves existing
+   authenticated sessions subject to the dashboard timeout.

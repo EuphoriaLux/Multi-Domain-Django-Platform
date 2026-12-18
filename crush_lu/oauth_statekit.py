@@ -135,8 +135,11 @@ def patch_allauth_statekit():
         """
         provider_kwargs = _provider_kwargs(provider_id)
 
-        # MaxLooking has its own host-only session and no Crush PWA handoff.
-        if getattr(request, "urlconf", None) == "azureproject.urls_maxlooking":
+        # MaxLooking and Power-Up ID have host-only sessions and no Crush PWA handoff.
+        if getattr(request, "urlconf", None) in (
+            "azureproject.urls_maxlooking",
+            "powerup_identity.urls",
+        ):
             return _original_stash_state(
                 request, state=state, state_id=state_id, **provider_kwargs
             )
@@ -272,7 +275,10 @@ def patch_allauth_statekit():
     ) -> Optional[Dict[str, Any]]:
         # First, try original session-based lookup (fast path)
         state = _original_unstash_state(request, state_id=state_id, **provider_kwargs)
-        if getattr(request, "urlconf", None) == "azureproject.urls_maxlooking":
+        if getattr(request, "urlconf", None) in (
+            "azureproject.urls_maxlooking",
+            "powerup_identity.urls",
+        ):
             return state
         if state is not None:
             logger.debug(f"[OAUTH] State {state_id[:8]}... found in session")

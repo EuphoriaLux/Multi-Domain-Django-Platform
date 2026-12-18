@@ -330,6 +330,11 @@ CSRF_TRUSTED_ORIGINS += [
 # Application definition
 
 POWERUP_IDENTITY_ENABLED = _env_bool("POWERUP_IDENTITY_ENABLED", False)
+POWERUP_ID_SOCIAL_PROVIDERS = {
+    key.strip().lower()
+    for key in os.environ.get("POWERUP_ID_SOCIAL_PROVIDERS", "").split(",")
+    if key.strip()
+}
 POWERUP_ID_DASHBOARD_ENABLED = _env_bool("POWERUP_ID_DASHBOARD_ENABLED", False)
 
 INSTALLED_APPS = [
