@@ -1,70 +1,17 @@
-{% extends 'crush_lu/base.html' %}
 {% load i18n %}
-
-{% block title %}{% trans "Data Deletion Status - Crush.lu" %}{% endblock %}
-
-{% block content %}
-<div class="flex justify-center py-12 px-4">
-    <div class="w-full max-w-lg">
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20">
-            <div class="p-8 text-center">
-                <div class="mb-6">
-                    {% include "shared/icons/check-circle.html" with class="w-16 h-16 text-green-500 mx-auto" %}
-                </div>
-
-                <h1 class="text-2xl font-bold dark:text-white mb-3">{% trans "Data Deletion Complete" %}</h1>
-
-                <p class="text-gray-500 dark:text-gray-400 mb-6">
-                    {% trans "Your data deletion request has been processed. All personal data associated with your account has been removed from our systems." %}
-                </p>
-
-                {% if confirmation_code %}
-                <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 mb-6">
-                    <small class="text-gray-500 dark:text-gray-400">{% trans "Confirmation Code:" %}</small><br>
-                    <code class="text-lg dark:text-gray-200">{{ confirmation_code }}</code>
-                </div>
-                {% endif %}
-
-                <div class="mt-6 text-left">
-                    <h5 class="font-semibold dark:text-white mb-3 text-center">{% trans "What was deleted:" %}</h5>
-                    <ul class="space-y-2">
-                        <li class="flex items-center gap-2 dark:text-gray-300">
-                            {% include "shared/icons/check.html" with class="w-5 h-5 text-green-500" %}
-                            {% trans "Profile information" %}
-                        </li>
-                        <li class="flex items-center gap-2 dark:text-gray-300">
-                            {% include "shared/icons/check.html" with class="w-5 h-5 text-green-500" %}
-                            {% trans "Profile photos" %}
-                        </li>
-                        <li class="flex items-center gap-2 dark:text-gray-300">
-                            {% include "shared/icons/check.html" with class="w-5 h-5 text-green-500" %}
-                            {% trans "Event registrations" %}
-                        </li>
-                        <li class="flex items-center gap-2 dark:text-gray-300">
-                            {% include "shared/icons/check.html" with class="w-5 h-5 text-green-500" %}
-                            {% trans "Connections and messages" %}
-                        </li>
-                        <li class="flex items-center gap-2 dark:text-gray-300">
-                            {% include "shared/icons/check.html" with class="w-5 h-5 text-green-500" %}
-                            {% trans "Facebook account link" %}
-                        </li>
-                    </ul>
-                </div>
-
-                <hr class="my-6 border-gray-200 dark:border-gray-700">
-
-                <p class="text-gray-500 dark:text-gray-400 text-sm mb-6">
-                    {% trans "Some anonymized data may be retained for legal compliance as described in our" %}
-                    <a href="{% url 'crush_lu:privacy_policy' %}" class="text-purple-600 dark:text-purple-400 hover:underline">{% trans "Privacy Policy" %}</a>.
-                </p>
-
-                <div>
-                    <a href="{% url 'crush_lu:home' %}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors">
-                        {% trans "Return to Home" %}
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% trans "Facebook connection removal" %}</title>
+</head>
+<body>
+  <main>
+    <h1>{% trans "Facebook request processed" %}</h1>
+    <p>{% trans "We removed any matching Facebook login connection, access tokens and cached provider photo. Your shared account and platform memberships remain separate." %}</p>
+    <p>{% trans "If Facebook was your only sign-in method, use password reset with your verified email or contact support. To delete your profile or shared account, use the privacy settings in the service you joined." %}</p>
+  </main>
+</body>
+</html>
