@@ -12,6 +12,12 @@ To test a different site locally, change DEV_DEFAULT:
 """
 
 DOMAINS = {
+    "test-id.power-up.lu": {
+        "urlconf": "powerup_identity.urls",
+        "name": "Power-Up ID",
+        "app": "powerup_identity",
+        "aliases": [],
+    },
     "maxlooking.lu": {
         "urlconf": "azureproject.urls_maxlooking",
         "name": "MaxLooking",

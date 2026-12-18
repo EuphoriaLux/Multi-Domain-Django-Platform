@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Power-Up ID · Account</title>
+  <link rel="stylesheet" href="{% static 'powerup_identity/account.css' %}">
+</head>
+<body>
+  <header><div class="wrap row">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#fe4901"/><path d="M17 7v10M11 11a9 9 0 1 0 12 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>
+      Power-Up <span>ID</span>
+    </a>
+    {% if account_page %}<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="outline">Sign out</button></form>{% else %}<span class="tag">Staging</span>{% endif %}
+  </div></header>
+  <main class="wrap">
+    {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap">Power-Up ID &nbsp; / &nbsp; Staging · Luxembourg</footer>
+</body>
+</html>

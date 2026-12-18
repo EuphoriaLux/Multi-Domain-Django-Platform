@@ -1,6 +1,9 @@
 {% extends "maxlooking/base.html" %}
 {% block size %}{% endblock %}
+{% load powerup_id %}
 {% block content %}
+  {% identity_url as identity_link %}
+  {% if identity_link %}<a class="secondary" href="{{ identity_link }}" rel="noreferrer">Manage Power-Up ID {% include "powerup_identity/arrow.html" %}</a>{% endif %}
   <section class="banner line">
     <div class="stack">
       <div><span class="tag">Beta member</span></div>

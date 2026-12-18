@@ -1,0 +1,71 @@
+{% extends "powerup_identity/base.html" %}
+{% block content %}
+  <div class="intro">
+    <p class="eyebrow">Account overview</p>
+    <h1>Your Power-Up ID</h1>
+    <p>Manage your shared sign-in and the services you’ve joined.</p>
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <h2>Personal details</h2>
+      <div class="person">
+        <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.email|first|upper }}{{ user.last_name|first|upper }}</span>
+        <div><strong>{{ user.get_full_name|default:"My account" }}</strong><div>{{ user.email }}</div></div>
+        <span class="tag">Verified</span>
+      </div>
+      {% if editable %}
+        <details><summary>Edit shared name</summary>
+          <form method="post" action="{% url 'edit_name' %}">
+            <label>First name<input name="first_name" autocomplete="given-name" maxlength="150" value="{{ user.first_name }}"></label>
+            <label>Last name<input name="last_name" autocomplete="family-name" maxlength="150" value="{{ user.last_name }}"></label>
+            {% include "powerup_identity/proof.html" %}<button>Save name</button>
+          </form>
+        </details>
+      {% else %}<p>Use your service’s identity settings or contact support for name changes.</p>{% endif %}
+      {% for address in addresses %}
+        <details><summary>Make {{ address.email }} primary</summary>
+          <form method="post" action="{% url 'primary' address.pk %}">
+            <p>This changes your primary email across all connected services.</p>
+            {% include "powerup_identity/proof.html" %}<button>Confirm primary email</button>
+          </form>
+        </details>
+      {% endfor %}
+    </section>
+    <section class="panel">
+      <h2>Security</h2>
+      <p>Your dashboard session lasts 15 minutes. Sign out when using a shared device.</p>
+      <details><summary>Change password</summary>
+        <form method="post" action="{% url 'change_password' %}">
+          <p>Other browser sessions using this shared password will need to sign in again.</p>
+          {% include "powerup_identity/proof.html" %}
+          <label>New password<input type="password" name="new_password1" autocomplete="new-password" required></label>
+          <label>Repeat new password<input type="password" name="new_password2" autocomplete="new-password" required></label>
+          <button>Update password</button>
+        </form>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>Sign-in methods</h2>
+      <div class="row method"><strong>Email and password</strong><span class="tag">Active</span></div>
+      {% for key,label,removable in connections %}
+        {% if removable %}
+          <details><summary>{{ label }} · Connected</summary>
+            <form method="post" action="{% url 'disconnect' key %}">
+              <p>Disconnect {{ label }} everywhere this account uses it. You can still sign in with your password.</p>
+              {% include "powerup_identity/proof.html" %}<button class="danger">Disconnect {{ label }}</button>
+            </form>
+          </details>
+        {% else %}<div class="row method">{{ label }} <span class="tag">Managed by service</span></div>{% endif %}
+      {% empty %}<p>No social logins connected.</p>{% endfor %}
+      {% if crush %}<a href="https://test.crush.lu/en/id/account/?sub=settings" rel="noreferrer">Manage connections on Crush.lu {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+      {% if looking %}<a href="https://test.maxlooking.lu/profile/#membership" rel="noreferrer">Manage sign-in on MaxLooking {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>My services</h2>
+      <p>Each service handles its own privacy and membership. You may need to sign in again.</p>
+      {% if crush %}<a class="row service" rel="noreferrer" href="https://test.crush.lu/en/id/data/"><span class="badge crush">C</span><strong>Crush.lu</strong><span>Manage {% include "powerup_identity/arrow.html" %}</span></a>{% endif %}
+      {% if looking %}<a class="row service" rel="noreferrer" href="https://test.maxlooking.lu/profile/#membership"><span class="badge ml">M</span><strong>MaxLooking</strong><span>Manage {% include "powerup_identity/arrow.html" %}</span></a>{% endif %}
+      {% if not crush and not looking %}<p>No active memberships to manage here.</p>{% endif %}
+    </section>
+  </div>
+{% endblock %}
