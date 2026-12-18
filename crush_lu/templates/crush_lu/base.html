@@ -218,6 +218,9 @@
     <!-- HTMX Configuration -->
     <meta name="htmx-config" content='{"defaultSwapStyle":"innerHTML","globalViewTransitions":false}'>
 
+    {% if not user.is_authenticated %}
+    <link rel="stylesheet" href="{% static 'crush_lu/css/discovery.css' %}">
+    {% endif %}
     {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" x-data="pageShell">
@@ -266,6 +269,20 @@
                     <a class="navbar-brand flex items-center gap-2" href="{% url 'crush_lu:home' %}">{% include "crush_lu/includes/ghost-logo.html" with class="w-7 h-7" %}<span>Crush.lu</span></a>
                 {% endif %}
 
+                {% if not user.is_authenticated %}
+                <div class="discovery-nav">
+                    {% get_current_language as current_lang %}
+                    {% get_available_languages as choices %}
+                    <form action="{% url 'set_language' %}" method="post" data-current-path="{{ request.get_full_path }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <select name="language" aria-label="{% trans 'Language' %}" class="lang-select-auto-submit">
+                            {% for code, name in choices %}<option value="{{ code }}" {% if code == current_lang %}selected{% endif %}>{{ code|upper }}</option>{% endfor %}
+                        </select>
+                    </form>
+                    <a href="{% url 'crush_lu:login' %}{% if request.resolver_match.url_name == 'event_detail' %}?next={{ request.path|urlencode }}{% endif %}">{% trans "Login" %}</a>
+                </div>
+                {% endif %}
                 <!-- Mobile menu button -->
                 <button type="button"
                         @click="toggleMobile"

@@ -236,6 +236,12 @@
                 </div>
                 {% endif %}
 
+                {% if not user.is_authenticated and event.event_type == "quiz_night" %}
+                <aside class="arrival-note">
+                    <strong>{% trans "Coming alone?" %}</strong>
+                    <p>{% trans "Your coach welcomes you and helps you find a team. No quiz experience needed." %}</p>
+                </aside>
+                {% endif %}
                 {# Description section: collapsed after ~4 lines behind "Read more" (#4-03) #}
                 <div class="mb-6 sm:mb-8" x-data="eventDescriptionToggle" {% if event.description|wordcount > 40 %}data-collapsible="true"{% endif %}>
                     <div id="event-description-text" x-ref="description" class="prose dark:prose-invert prose-sm sm:prose-base max-w-none text-gray-600 dark:text-gray-300{% if event.description|wordcount > 40 %} line-clamp-4{% endif %}">{{ event.description|linebreaks }}</div>

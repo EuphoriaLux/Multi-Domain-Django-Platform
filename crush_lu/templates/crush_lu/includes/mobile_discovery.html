@@ -1,0 +1,37 @@
+{% load i18n static crush_price %}
+<section class="discovery" data-home-state="{{ home_state }}">
+    <h1>{% trans "Meet singles in" %} <em>{% trans "Luxembourg" %}.</em></h1>
+    <p class="discovery-sub">{% trans "Meet in person at small events hosted by local coaches." %}</p>
+    <article>
+        {% with event=feature_event %}
+        <div class="discovery-art{% if event.event_type == 'quiz_night' %} quiz-art{% endif %}">
+            {% if event.image %}<img src="{{ event.image.url }}" alt="" fetchpriority="high">{% endif %}
+            {% if event %}<time datetime="{{ event.date_time|date:'c' }}"><b>{{ event.date_time|date:"d" }}</b>{{ event.date_time|date:"M" }}</time>{% endif %}
+        </div>
+        <div class="discovery-body">
+            {% if event %}
+            <small>{% if home_state == "full" %}{% trans "Full" %}{% else %}{% trans "Next event" %}{% endif %}</small>
+            <div class="discovery-name"><h2>{{ event.title }}</h2><strong>{% if event.registration_fee %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</strong></div>
+            <p>{% include "shared/icons/map-pin.html" with class="w-4 h-4" %} {{ event.canton|default:"Luxembourg" }}</p>
+            <p>{{ event.date_time|date:"D j M Y · H:i" }}{% for lang in event.get_languages_display %}{% if forloop.first %} · {% else %} / {% endif %}{{ lang.code|upper }}{% endfor %}</p>
+            {% url 'crush_lu:event_detail' event.pk as destination %}
+            {% elif home_polls %}
+            <h2>{% trans "Help shape our next events!" %}</h2>
+            <p>{{ home_polls.0.title }}</p>
+            {% if home_polls|length == 1 %}{% url 'crush_lu:poll_detail' home_polls.0.pk as destination %}{% else %}{% url 'crush_lu:poll_list' as destination %}{% endif %}
+            {% else %}
+            <h2>{% trans "Between events" %}</h2>
+            <p>{% trans "No dates are open yet. Set up your profile now so you’re ready for the next event." %}</p>
+            {% url 'crush_lu:signup' as destination %}
+            {% endif %}
+            <a class="btn-crush-solid" data-discovery-action href="{{ destination }}">{% if home_state == 'full' %}{% trans "Join Waitlist" %}{% elif event %}{% trans "View Details" %}{% elif home_polls %}{% trans "Vote now" %}{% else %}{% trans "Create a free account" %}{% endif %} <span aria-hidden="true">→</span></a>
+        </div>
+        {% endwith %}
+    </article>
+    {% if feature_event %}
+        <a class="discovery-link" href="{% url 'crush_lu:event_list' %}">{% trans "View All Events" %}</a>
+        {% if feature_event.event_type == 'quiz_night' %}
+        <aside class="arrival-note"><strong>{% trans "Coming alone?" %}</strong><p>{% trans "Your coach welcomes you and helps you find a team. No quiz experience needed." %}</p></aside>
+        {% endif %}
+    {% endif %}
+</section>

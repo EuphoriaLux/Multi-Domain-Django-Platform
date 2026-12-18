@@ -123,8 +123,8 @@
                         <h2 class="text-xl font-semibold mb-2 dark:text-white">{% trans "The ghosts are planning something" %}</h2>
                         <p class="text-gray-500 dark:text-gray-400 {% if not user.is_authenticated %}mb-4{% endif %}">{% trans "No upcoming events right now — check back soon for speed dating nights and social mixers." %}</p>
                         {% if not user.is_authenticated %}
-                        {# No newsletter/alerts subscription endpoint exists yet (findings_deferred) — point the anonymous CTA at the one real next step instead of a dead link. #}
-                        <a href="{% url 'account_signup' %}" class="btn-crush-outline btn-sm">{% trans "Create a profile to get notified" %}</a>
+
+                        <a href="{% url 'account_signup' %}" class="btn-crush-outline btn-sm">{% trans "Create a free account" %}</a>
                         {% endif %}
                     </div>
                 </div>
@@ -162,6 +162,7 @@
         <a href="{% url 'crush_lu:speed_dating_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Speed Dating" %}</a>
         <a href="{% url 'crush_lu:single_parents_night_guide' %}" class="btn-crush-outline btn-sm">{% trans "Discover Single Parents Night" %}</a>
     </nav>
+{% if not user.is_authenticated %}{% include "crush_lu/includes/event_alert_signup.html" %}{% endif %}
 {% if active_polls %}
     {% include "crush_lu/includes/_event_poll_banner.html" %}
 {% endif %}

@@ -55,6 +55,15 @@ def dispatch_campaigns_endpoint(request):
             status=200,
         )
 
+    # Separate double opt-in list. Never dispatch staging addresses on a slot swap.
+    if getattr(settings, "DJANGO_ENV", "") == "production":
+        from .services.event_alerts import dispatch_alerts
+
+        try:
+            dispatch_alerts()
+        except Exception:
+            logger.error("Event alert tick failed")
+
     from crush_lu.services.campaigns import dispatch_campaigns
 
     started = timezone.now()

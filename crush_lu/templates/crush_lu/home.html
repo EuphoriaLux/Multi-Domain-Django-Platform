@@ -73,6 +73,7 @@
 {% block content %}
 {% luxid_available as luxid_offered %}
 <div class="home-page">
+{% include "crush_lu/includes/mobile_discovery.html" %}
 <!-- Hero Section -->
 <section class="hero-section" aria-labelledby="hero-heading" x-data="ghostEyes">
     <div class="hero-content">
@@ -108,6 +109,17 @@
     </div>
 </section>
 
+{% include "crush_lu/includes/event_alert_signup.html" %}
+{% if not feature_event %}
+<div class="mobile-formats">
+        <a class="discovery-link" href="{% url 'crush_lu:event_list' %}?tab=past">{% trans "Past Events" %}</a>
+        <div class="discovery-formats">
+            <a href="{% url 'crush_lu:quiz_night_guide' %}">{% trans "Quiz nights" %}</a>
+            <a href="{% url 'crush_lu:speed_dating_guide' %}">{% trans "Speed dating" %}</a>
+            <a href="{% url 'crush_lu:single_parents_night_guide' %}">{% trans "Single Parents Night" %}</a>
+        </div>
+</div>
+{% endif %}
 <!-- Facts row: event languages only (static). Finding 1-09, UX Wave 4 · WP6 -->
 <div class="home-facts-row flex justify-center mt-6 px-4">
     <p class="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 ring-1 ring-crush-purple/20 dark:ring-purple-400/30 shadow-crush-sm px-4 py-2 text-sm font-semibold text-crush-dark dark:text-gray-100">

@@ -51,3 +51,4 @@ from .founders import (  # noqa: F401
     FounderTier,
 )
 from .coach_change import CoachChangeRequest  # noqa: F401
+from .event_alerts import EventAlertSubscription as EventAlertSubscription
