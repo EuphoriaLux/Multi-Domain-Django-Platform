@@ -51,3 +51,38 @@ consent backfill. This app adds no models or signal receivers.
    MaxLooking membership survives. Check LuxID login on test.crush.lu.
 5. Roll back by setting the staging flag to `false`. Recheck the report and
    sign-in. No database rollback or provider credential rotation is required.
+
+## Power-Up ID dashboard pilot
+
+The dashboard uses its own opt-in switch. It does not depend on the membership
+pilot flag. Both default to off. No database or OAuth changes are required.
+
+1. On staging only, bind `test-id.power-up.lu` to the staging slot, set up
+   HTTPS, and confirm the Power-Up transactional sender can deliver recovery
+   email to a test mailbox. Leave existing product OAuth callbacks unchanged.
+2. With sticky `DJANGO_ENV=staging`, set the **slot setting**
+   `POWERUP_ID_DASHBOARD_ENABLED=true`. The app restarts. Other slots and
+   hosts cannot serve the dashboard. The entry points on test.crush.lu and
+   test.maxlooking.lu appear only with this switch.
+3. Visit https://test-id.power-up.lu/account/ with a synthetic member.
+   Use the verified primary address and shared password. A social-only user
+   can set a password via email. Staff, playground accounts and accounts
+   without a verified primary address cannot use this pilot. There is no
+   registration, shared cookie or automatic session transfer.
+4. Verify the 15-minute limit, password prompts, sign-out and password reset.
+   A password change invalidates other Django browser sessions. It does not
+   revoke independent API tokens. A password reset affects all products.
+5. Check service links using a member of one product and a member of both.
+   The owner sees active memberships only. Follow the links to the product
+   to manage connections, consent or withdrawal. The explicit MaxLooking
+   link flow needs the separate OAuth safeguards change (#1487).
+   Use disposable data for withdrawal tests. Verify sign-in still works on
+   the other product. This dashboard cannot erase a shared account.
+6. Disable the dashboard slot setting to roll back. Completed changes to
+   the member's credentials and verified addresses persist.
+
+The member can select another already verified address, disconnect Google,
+Facebook, Apple or Microsoft with proof of a working password, and edit their
+name when no dating profile or protected identity controls it. LuxID stays
+under the existing service's verification rules. New email verification,
+MFA enrollment, session inventory and cross-domain SSO are outside this pilot.

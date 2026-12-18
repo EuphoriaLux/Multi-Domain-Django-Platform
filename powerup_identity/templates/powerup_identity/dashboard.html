@@ -1,0 +1,124 @@
+{% extends "powerup_identity/base.html" %}
+{% load static %}
+{% block content %}
+  <section class="hero">
+    <img src="{% static 'powerup_identity/power.webp' %}" alt="">
+    <div class="kicker">Power-Up ID</div>
+    <h1>
+      <span>{{ user.get_full_name|default:"My account" }}</span>
+      <svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Verified email">
+        <path d="M12 0l3 2 4 .3 1.2 3.5L23 8l-.6 4 .6 4-2.8 2.2-1.2 3.5-4 .3-3 2-3-2-4-.3-1.2-3.5L1 16l.6-4L1 8l2.8-2.2L5 2.3 9 2z"/>
+        <path d="M7 12l3.3 3.3L17 8.6" fill="none" stroke="white" stroke-width="2.3"/>
+      </svg>
+    </h1>
+    <p>{{ user.email }}</p>
+    {% if editable %}
+      <details>
+        <summary class="edit">{% include "powerup_identity/icon.html" with icon="edit" %}Edit profile</summary>
+        <form method="post" action="{% url 'edit_name' %}">
+          <p>Your name is shared across connected services.</p>
+          <label>First name<input name="first_name" autocomplete="given-name" maxlength="150" value="{{ user.first_name }}"></label>
+          <label>Last name<input name="last_name" autocomplete="family-name" maxlength="150" value="{{ user.last_name }}"></label>
+          {% include "powerup_identity/proof.html" %}
+          <button>Save name</button>
+        </form>
+      </details>
+    {% else %}
+      <p class="locked">Use your service’s identity settings or contact support for name changes.</p>
+    {% endif %}
+  </section>
+
+  <section id="services">
+    <div class="line">
+      <h2>My services</h2>
+      <small>{% include "powerup_identity/icon.html" with icon="lock" %}Separate profiles and privacy settings</small>
+    </div>
+    <div class="grid">
+      {% if crush %}
+        {% include "powerup_identity/service.html" with theme="crush" name="Crush.lu" description="Dating & events" illustration="powerup_identity/ghost.webp" destination="https://test.crush.lu/en/id/data/" only %}
+      {% endif %}
+      {% if looking %}
+        {% include "powerup_identity/service.html" with theme="ml" name="MaxLooking" description="Photo feedback" illustration="powerup_identity/camera.webp" destination="https://test.maxlooking.lu/profile/#membership" only %}
+      {% endif %}
+      {% if not crush and not looking %}<p class="empty">No active memberships to manage here.</p>{% endif %}
+    </div>
+  </section>
+
+  <div class="grid lower" id="security">
+    <section class="panel">
+      <h2>{% include "powerup_identity/icon.html" with icon="key" %}Sign-in methods</h2>
+      <div class="row">
+        <span class="tile">{% include "powerup_identity/icon.html" with icon="mail" %}</span>
+        <span class="txt">Email &amp; password<small>{{ user.email }}</small></span>
+        <span class="tag">Primary</span>
+      </div>
+      {% for address in addresses %}
+        <details>
+          <summary class="row">
+            <span class="txt">Make {{ address.email }} primary</span>
+            {% include "powerup_identity/icon.html" with icon="next" %}
+          </summary>
+          <form method="post" action="{% url 'primary' address.pk %}">
+            <p>This changes your primary email across all connected services.</p>
+            {% include "powerup_identity/proof.html" %}
+            <button>Confirm primary email</button>
+          </form>
+        </details>
+      {% endfor %}
+      {% for key,label,removable in connections %}
+        {% if removable %}
+          <details>
+            <summary class="row">
+              <span class="tile">
+                {% if label == "Google" %}{% include "powerup_identity/icon.html" with icon="google" %}
+                {% else %}{% include "powerup_identity/icon.html" with icon="user" %}{% endif %}
+              </span>
+              <span class="txt">{{ label }}</span>
+              <span class="tag">Connected</span>
+              {% include "powerup_identity/icon.html" with icon="next" %}
+            </summary>
+            <form method="post" action="{% url 'disconnect' key %}">
+              <p>Disconnect {{ label }} everywhere this account uses it. You can still sign in with your password.</p>
+              {% include "powerup_identity/proof.html" %}
+              <button class="danger">Disconnect {{ label }}</button>
+            </form>
+          </details>
+        {% else %}
+          <div class="row">{{ label }} <span class="tag">Managed by service</span></div>
+        {% endif %}
+      {% empty %}<p>No social logins connected.</p>{% endfor %}
+      {% if crush %}<a href="https://test.crush.lu/en/id/account/?sub=settings" rel="noreferrer">Manage connections on Crush.lu {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+      {% if looking %}<a href="https://test.maxlooking.lu/profile/#membership" rel="noreferrer">Manage sign-in on MaxLooking {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>{% include "powerup_identity/icon.html" with icon="shield" %}Security</h2>
+      <details>
+        <summary class="row">
+          <span class="tile">{% include "powerup_identity/icon.html" with icon="lock" %}</span>
+          <span class="txt">Change password<small>Shared across your services</small></span>
+          {% include "powerup_identity/icon.html" with icon="next" %}
+        </summary>
+        <form method="post" action="{% url 'change_password' %}">
+          <p>Other browser sessions using this shared password will need to sign in again.</p>
+          {% include "powerup_identity/proof.html" %}
+          <label>New password<input type="password" name="new_password1" autocomplete="new-password" required></label>
+          <label>Repeat new password<input type="password" name="new_password2" autocomplete="new-password" required></label>
+          <button>Update password</button>
+        </form>
+      </details>
+      <details>
+        <summary class="row">
+          <span class="tile">{% include "powerup_identity/icon.html" with icon="clock" %}</span>
+          <span class="txt">Dashboard session<small>15-minute session limit</small></span>
+          {% include "powerup_identity/icon.html" with icon="next" %}
+        </summary>
+        <form method="post" action="{% url 'account_logout' %}">
+          <p>Sign out when using a shared device.</p>
+          {% csrf_token %}
+          <button>Sign out</button>
+        </form>
+      </details>
+    </section>
+  </div>
+{% endblock %}

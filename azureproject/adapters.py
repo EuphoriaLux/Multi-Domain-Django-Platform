@@ -864,6 +864,8 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
         if request and get_canonical_domain(request.get_host()) == "maxlooking.lu":
             ctx["event"] = template_prefix.rsplit("/", 1)[-1]
             template_prefix = "maxlooking/email/account"
+        elif request and getattr(request, "urlconf", None) == "powerup_identity.urls":
+            template_prefix = "powerup_identity/security"
 
         # Render email subject and body from Allauth templates
         subject = render_to_string(f"{template_prefix}_subject.txt", ctx)

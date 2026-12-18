@@ -1,0 +1,10 @@
+{% load static %}
+<a class="service {{ theme }}" href="{{ destination }}" rel="noreferrer">
+  <img src="{% static illustration %}" alt="">
+  <span class="star" aria-hidden="true">✦</span>
+  <span class="active">Active</span>
+  <strong>{{ name }}</strong>
+  <small>{{ description }}</small>
+  <span class="pill">Manage service {% include "powerup_identity/arrow.html" %}</span>
+  <span class="star" aria-hidden="true">✦</span>
+</a>
