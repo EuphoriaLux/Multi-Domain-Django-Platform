@@ -2949,6 +2949,7 @@ def signup(request):
         "signup_form": signup_form,
         "login_form": login_form,
         "mode": "signup",
+        "signup_intent": event_intent.current(request),
     }
     response = render(request, "crush_lu/auth.html", context, status=status_code)
     if status_code == 429:

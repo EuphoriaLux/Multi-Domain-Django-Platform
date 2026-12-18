@@ -52350,3 +52350,87 @@ msgstr "Changer de numéro de téléphone"
 
 msgid "Verify by WhatsApp instead"
 msgstr "Vérifier plutôt via WhatsApp"
+
+msgid "A new event is open on Crush.lu."
+msgstr "Les inscriptions à un nouvel événement sont ouvertes sur Crush.lu."
+
+msgid "Between events"
+msgstr "Entre deux événements"
+
+msgid "Coming alone?"
+msgstr "Tu viens en solo ?"
+
+msgid "Confirm event alerts"
+msgstr "Confirmer les alertes"
+
+msgid "Confirm within 48 hours to receive emails about new events. If you did not request this, ignore this email."
+msgstr "Confirme dans les 48 heures pour recevoir les nouveaux événements par e-mail. Si tu n’as rien demandé, ignore ce message."
+
+msgid "Confirm your Crush.lu event alerts"
+msgstr "Confirme tes alertes événements Crush.lu"
+
+msgid "Create a free account"
+msgstr "Créer un compte gratuit"
+
+msgid "Email me when new events open"
+msgstr "Me prévenir par e-mail des nouveaux événements"
+
+msgid "Enter a valid email address."
+msgstr "Saisis une adresse e-mail valide."
+
+msgid "Essential cookies keep you signed in. Analytics and marketing are optional."
+msgstr "Les cookies essentiels maintiennent ta connexion. L’analyse et le marketing sont facultatifs."
+
+msgid "Event alerts"
+msgstr "Alertes événements"
+
+msgid "Event alerts are on. You can unsubscribe in any alert email."
+msgstr "Tes alertes sont activées. Tu peux te désabonner dans chaque e-mail."
+
+msgid "Event alerts have been stopped."
+msgstr "Tu ne recevras plus d’alertes."
+
+msgid "I want new event emails. I can unsubscribe at any time."
+msgstr "Je souhaite recevoir les nouveaux événements par e-mail. Je peux me désabonner à tout moment."
+
+msgid "If you are not already subscribed, check your inbox for a confirmation link. It expires in 48 hours."
+msgstr "Si tu ne reçois pas encore nos alertes, consulte ta boîte mail. Le lien de confirmation expire dans 48 heures."
+
+msgid "Meet in person at small events hosted by local coaches."
+msgstr "Fais des rencontres en petit groupe avec des coachs de la région."
+
+msgid "Meet singles in"
+msgstr "Rencontres au"
+
+msgid "New event on Crush.lu"
+msgstr "Nouvel événement sur Crush.lu"
+
+msgid "No dates are open yet. Set up your profile now so you’re ready for the next event."
+msgstr "Aucune date ouverte pour le moment. Prépare ton profil pour le prochain événement."
+
+msgid "Please opt in to receive event alerts."
+msgstr "Merci de cocher la case pour recevoir les alertes."
+
+msgid "Quiz nights"
+msgstr "Soirées quiz"
+
+msgid "Receive an email when a new event opens?"
+msgstr "Recevoir un e-mail dès qu’un nouvel événement ouvre ?"
+
+msgid "Send confirmation link"
+msgstr "Envoyer le lien de confirmation"
+
+msgid "Stop event alerts"
+msgstr "Me désabonner"
+
+msgid "Stop receiving new event emails?"
+msgstr "Ne plus recevoir les nouveaux événements par e-mail ?"
+
+msgid "This link is no longer valid."
+msgstr "Ce lien n’est plus valide."
+
+msgid "Your coach welcomes you and helps you find a team. No quiz experience needed."
+msgstr "Ton coach t’accueille et t’aide à trouver une équipe. Pas besoin d’expérience en quiz."
+
+msgid "Your seat isn’t reserved yet."
+msgstr "Ta place n’est pas encore réservée."

@@ -1,0 +1,14 @@
+{% load i18n static %}
+<!doctype html>
+<html lang="{{ request.LANGUAGE_CODE }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% trans "Event alerts" %} · Crush.lu</title>
+<link rel="stylesheet" href="{% static 'crush_lu/css/tailwind.css' %}"></head>
+<body class="bg-purple-50 text-gray-900">
+<main class="max-w-md mx-auto p-6 mt-10">
+{% include "crush_lu/includes/ghost-logo-icon.html" with class="w-12 h-12" %}
+<h1 class="text-2xl font-bold mt-4">{% trans "Event alerts" %}</h1>
+<p class="my-5">{{ notice }}</p>
+{% if button %}<form method="post">{% csrf_token %}<button class="btn-crush-primary">{{ button }}</button></form>{% endif %}
+<a class="inline-block py-4 underline" href="{% url 'crush_lu:home' %}">Crush.lu</a>
+</main></body></html>

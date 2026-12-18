@@ -7,6 +7,7 @@ from allauth.account.views import LoginView, LogoutView
 from allauth.account.forms import LoginForm
 from . import views
 from . import views_static
+from . import views_event_alerts
 from . import views_events
 from . import views_women_1y
 from . import views_pre_screening
@@ -321,6 +322,8 @@ urlpatterns = [
     ),
     # Landing and public pages
     path("", views.home, name="home"),
+    path("event-alerts/", views_event_alerts.subscribe, name="event_alerts"),
+    path("event-alerts/<str:action>/<uuid:token>/", views_event_alerts.action, name="alert_action"),
     path("about/", views.about, name="about"),
     # Women's 1-year campaign landing + CTA router (crush_lu/campaign_women_1y.py)
     path("women-1-year/", views_women_1y.women_1y_landing, name="women_1y_landing"),

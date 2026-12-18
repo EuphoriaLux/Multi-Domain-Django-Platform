@@ -3,7 +3,7 @@
 {% load socialaccount %}
 {% load static %}
 {% load social_tags %}
-{% load analytics %}
+{% load analytics crush_price %}
 
 {% block title %}{% if mode == 'signup' %}{% trans "Join" %}{% else %}{% trans "Login" %}{% endif %} - Crush.lu{% endblock %}
 
@@ -32,6 +32,15 @@
         <div class="auth-card bg-white dark:bg-gray-800 rounded-2xl shadow-lg dark:shadow-gray-900/20">
             <div class="p-6 md:p-10">
                 {% include "crush_lu/playground/_sso_login_block.html" %}
+                {% if signup_intent.open %}
+                {% with picked=signup_intent.event %}
+                <aside class="signup-summary">
+                    <strong>{{ picked.title }}</strong>
+                    <p>{{ picked.date_time|date:"D j M Y · H:i" }} · {% if picked.registration_fee %}{{ picked.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</p>
+                    <p>{% trans "Your seat isn’t reserved yet." %}</p>
+                </aside>
+                {% endwith %}
+                {% endif %}
                 <!-- Tab Navigation - Alpine.js Tabs -->
                 <div x-data="tabNav" data-initial-tab="{% if mode == 'signup' %}signup{% else %}login{% endif %}" class="auth-tabs-container mb-6">
                     {# Page heading for assistive tech: the tab pair below is the visible title, so this stays sr-only and follows the active tab. #}
@@ -47,7 +56,7 @@
                          x-transition:enter-start="opacity-0"
                          x-transition:enter-end="opacity-100"
                          class="mb-4 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 to-pink-50 p-4 dark:border-purple-700/40 dark:from-purple-900/20 dark:to-pink-900/20">
-                        <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="{% if signup_intent.open %}hidden md:grid{% else %}grid{% endif %} grid-cols-3 gap-2 text-center">
                             <div>
                                 <div class="text-lg" aria-hidden="true">📅</div>
                                 <p class="mt-1 text-[11px] font-semibold leading-tight text-gray-700 dark:text-gray-200">{% trans "Events first" %}</p>

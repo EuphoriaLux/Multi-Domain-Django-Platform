@@ -1503,6 +1503,11 @@ document.addEventListener("alpine:init", function () {
         var inactiveClass =
             "text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-700/50 hover:bg-white/80 dark:hover:bg-gray-700/80";
         return mixin(makeTabs("upcoming", ["upcoming", "past"]), {
+            init() {
+                if (new URLSearchParams(window.location.search).get("tab") === "past") {
+                    this.setTab("past");
+                }
+            },
             get isUpcoming() {
                 return this.isTabActive("upcoming");
             },
