@@ -250,12 +250,16 @@ def home(request):
 
     polls = []
     if not featured and not full:
-        polls = list(EventPoll.objects.filter(
-            is_published=True, start_date__lte=now, end_date__gte=now
-        ).order_by("end_date")[:2])
+        polls = list(
+            EventPoll.objects.filter(
+                is_published=True, start_date__lte=now, end_date__gte=now
+            ).order_by("end_date")[:2]
+        )
     context = {
         "feature_event": featured or full,
-        "home_state": "open" if featured else "full" if full else "poll" if polls else "empty",
+        "home_state": (
+            "open" if featured else "full" if full else "poll" if polls else "empty"
+        ),
         "home_polls": polls,
         "upcoming_events": upcoming_events,
     }
