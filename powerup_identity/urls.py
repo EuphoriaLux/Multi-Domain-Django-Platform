@@ -1,7 +1,7 @@
 from allauth.account import views as account
 from django.urls import path, re_path
 
-from . import views
+from . import social, views
 from .views import portal
 
 
@@ -58,3 +58,30 @@ urlpatterns = [
         name="account_reset_password_from_key",
     ),
 ]
+
+for key in social.PROVIDERS:
+    prefix = f"accounts/{key}/login/"
+    urlpatterns.append(
+        path(prefix, portal(social.start), {"key": key}, name=f"{key}_login")
+    )
+    if key == "apple":
+        urlpatterns.append(
+            path(prefix + "callback/", portal(social.apple_post), name="apple_callback")
+        )
+        urlpatterns.append(
+            path(
+                prefix + "callback/finish/",
+                portal(social.callback),
+                {"key": key},
+                name="apple_finish_callback",
+            )
+        )
+    else:
+        urlpatterns.append(
+            path(
+                prefix + "callback/",
+                portal(social.callback),
+                {"key": key},
+                name=f"{key}_callback",
+            )
+        )

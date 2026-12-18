@@ -6,8 +6,7 @@
     {% with page=request.resolver_match.url_name %}
       {% if token_fail %}<p>This link is invalid or has expired.</p><a href="{% url 'account_reset_password' %}">Request another link</a>
       {% elif form %}
-        {% if page == "account_login" %}<p>Sign in with your verified primary email and shared password to manage your account.</p>
-        {% else %}<p>This password applies to all services connected to your Power-Up ID.</p>{% endif %}
+        <p>This password applies to all services connected to your Power-Up ID.</p>
         <form method="post">{% csrf_token %}
           {{ form.as_p }}
           <button>{{ title|default:"Sign in" }}</button>
@@ -15,9 +14,7 @@
       {% elif page == "account_reset_password_done" %}
         <p>If this email is eligible, you’ll receive a private link to choose a password.</p>
       {% endif %}
-      {% if page == "account_login" %}
-        <a href="{% url 'account_reset_password' %}">Forgot your password or usually use social login?</a>
-      {% else %}<a href="{% url 'account_login' %}">Back to sign in</a>{% endif %}
+      <a href="{% url 'account_login' %}">Back to sign in</a>
     {% endwith %}
   </section>
 {% endblock %}

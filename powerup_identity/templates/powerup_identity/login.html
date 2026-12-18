@@ -1,0 +1,75 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome back · Power-Up ID</title>
+  <link rel="stylesheet" href="{% static 'powerup_identity/login.css' %}">
+  <script defer src="{% static 'powerup_identity/login.js' %}"></script>
+</head>
+<body>
+<main>
+  <aside>
+    <div class="logo">{% include "powerup_identity/icon.html" with icon="power" %}Power-Up <b>ID</b></div>
+    <img class="waves" src="{% static 'powerup_identity/login-waves.svg' %}" alt="">
+    <div class="art">
+      <div class="orbit">
+        <img class="power" src="{% static 'powerup_identity/power.webp' %}" alt="">
+        <img class="ghost" src="{% static 'powerup_identity/ghost.webp' %}" alt="">
+        <img class="camera" src="{% static 'powerup_identity/camera.webp' %}" alt="">
+        <i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="intro">
+      <h2>One identity.<span>Your services.</span></h2>
+      <p>Manage your sign-in for Crush.lu and MaxLooking in one place. Your profiles and privacy settings stay separate.</p>
+    </div>
+  </aside>
+  <section>
+    <div class="box">
+      <div class="logo">{% include "powerup_identity/icon.html" with icon="power" %}Power-Up <b>ID</b></div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your Power-Up ID.</p>
+      {% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+      {% if providers %}
+        <div class="providers">
+          {% for key, label, url in providers %}
+            <form method="post" action="{{ url }}">
+              {% csrf_token %}
+              <button class="provider" type="submit">
+                <span aria-hidden="true">{% include "powerup_identity/icon.html" with icon=key %}</span>
+                Continue with {{ label }}
+              </button>
+            </form>
+          {% endfor %}
+        </div>
+        <div class="or">or use email</div>
+      {% endif %}
+      <form class="email" method="post" action="{% url 'account_login' %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label for="{{ form.login.id_for_label }}">Email address</label>
+        {{ form.login.errors }}
+        <div class="field">{% include "powerup_identity/icon.html" with icon="mail" %}{{ form.login }}</div>
+        <div class="between">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          <a class="text" href="{% url 'account_reset_password' %}">Forgot password?</a>
+        </div>
+        {{ form.password.errors }}
+        <div class="field">
+          {% include "powerup_identity/icon.html" with icon="lock" %}{{ form.password }}
+          <button type="button" id="eye" aria-label="Show password" aria-controls="{{ form.password.id_for_label }}" aria-pressed="false" hidden>
+            {% include "powerup_identity/icon.html" with icon="eye" %}
+            {% include "powerup_identity/icon.html" with icon="hide" %}
+          </button>
+        </div>
+        {% if form.remember %}<label class="remember">{{ form.remember }} {{ form.remember.label }}</label>{% endif %}
+        <button class="submit" type="submit">Sign in {% include "powerup_identity/icon.html" with icon="arrow" %}</button>
+      </form>
+      <div class="foot">{% include "powerup_identity/icon.html" with icon="shield" %}Staging · Luxembourg</div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

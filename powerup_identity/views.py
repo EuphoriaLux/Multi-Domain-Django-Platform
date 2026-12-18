@@ -82,18 +82,27 @@ class MemberLoginForm(LoginForm):
         return data
 
 
+def mark_entry(request, user):
+    if request.user.is_authenticated and request.user.pk == user.pk:
+        request.session[SESSION] = [user.pk, time.time()]
+        request.session.set_expiry(900)
+
+
 class SignIn(account.LoginView):
-    template_name = "powerup_identity/auth.html"
+    template_name = "powerup_identity/login.html"
     form_class = MemberLoginForm
+
+    def get_context_data(self, **kwargs):
+        from .social import buttons
+
+        return super().get_context_data(**kwargs, providers=buttons(self.request))
 
     def get_success_url(self):
         return "/account/"
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        if self.request.user.is_authenticated and self.request.user.pk == form.user.pk:
-            self.request.session[SESSION] = [form.user.pk, time.time()]
-            self.request.session.set_expiry(900)
+        mark_entry(self.request, form.user)
         return response
 
 
