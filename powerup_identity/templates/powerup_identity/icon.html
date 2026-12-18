@@ -1,0 +1,21 @@
+{% if icon == "google" %}
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M22.6 12.2q0-1.1-.2-2.2H12v4.3h6a5.2 5.2 0 0 1-2.2 3.3v2.9h3.6q3.2-3 3.2-8.3"/>
+    <path fill="#34A853" d="M12 23q4.4 0 7.4-2.5l-3.6-2.9q-1.5 1-3.8 1A6.7 6.7 0 0 1 5.8 14H2v3A11 11 0 0 0 12 23"/>
+    <path fill="#FBBC05" d="M5.8 14a7 7 0 0 1 0-4V7H2a11 11 0 0 0 0 10z"/>
+    <path fill="#EA4335" d="M12 5.4q2.6 0 4.5 1.8l3.3-3.1A11 11 0 0 0 2 7l3.8 3A6.7 6.7 0 0 1 12 5.4"/></svg>
+{% else %}
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    {% if icon == "power" %}<path d="M12 2v10 M6.2 5.3a9 9 0 1 0 11.6 0"/>
+    {% elif icon == "down" %}<path d="M7 10l5 5 5-5"/>
+    {% elif icon == "edit" %}<path d="M15 5l4 4 M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15z"/>
+    {% elif icon == "lock" %}<path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/>
+    {% elif icon == "next" %}<path d="M9 6l6 6-6 6"/>
+    {% elif icon == "key" %}<path d="M14 13a6 6 0 1 0-3-3L3 18v4h4v-3h3v-2z M17 7h.1"/>
+    {% elif icon == "shield" %}<path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M8 12l3 3 5-6"/>
+    {% elif icon == "mail" %}<path d="M3 5h18v14H3z M3 6l9 7 9-7"/>
+    {% elif icon == "clock" %}<path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2"/>
+    {% elif icon == "user" %}<path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21q0-6 8-6t8 6"/>
+    {% endif %}
+  </svg>
+{% endif %}

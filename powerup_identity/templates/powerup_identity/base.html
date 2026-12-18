@@ -8,14 +8,33 @@
   <title>Power-Up ID · Account</title>
   <link rel="stylesheet" href="{% static 'powerup_identity/account.css' %}">
 </head>
-<body>
-  <header><div class="wrap row">
-    <a class="brand" href="{% url 'dashboard' %}">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#fe4901"/><path d="M17 7v10M11 11a9 9 0 1 0 12 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>
-      Power-Up <span>ID</span>
-    </a>
-    {% if account_page %}<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="outline">Sign out</button></form>{% else %}<span class="tag">Staging</span>{% endif %}
-  </div></header>
+<body id="overview">
+  <header>
+    <div class="wrap{% if account_page %} member{% endif %}">
+      <a class="brand" href="{% url 'dashboard' %}">
+        {% include "powerup_identity/icon.html" with icon="power" %}Power-Up <b>ID</b>
+      </a>
+      {% if account_page %}
+        <nav aria-label="Account">
+          <a href="#overview">Overview</a>
+          <a href="#services">My services</a>
+          <a href="#security">Sign-in &amp; security</a>
+        </nav>
+        <details class="account">
+          <summary aria-label="Account menu">
+            <span class="avatar">{{ user.first_name|default:user.email|first|upper }}{{ user.last_name|first|upper }}</span>
+            {% include "powerup_identity/icon.html" with icon="down" %}
+          </summary>
+          <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button>Sign out</button>
+          </form>
+        </details>
+      {% else %}
+        <span class="tag">Staging</span>
+      {% endif %}
+    </div>
+  </header>
   <main class="wrap">
     {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}

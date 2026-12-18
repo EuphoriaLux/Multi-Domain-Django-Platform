@@ -106,7 +106,22 @@ def test_membership_is_host_private(signed, member):
     assert b"Crush.lu" not in page and b"MaxLooking" not in page
 
 
+@pytest.mark.parametrize("crush", [True, False])
+def test_service_cards_are_independent(signed, member, crush):
+    if crush:
+        UserDataConsent.objects.filter(user=member).update(crushlu_consent_given=True)
+    else:
+        MaxLookingConsent.objects.create(user=member, policy_version=POLICY_VERSION)
+    page = signed.get(HOME, secure=True).content
+    assert (b"https://test.crush.lu/en/id/data/" in page) is crush
+    assert (b"https://test.crush.lu/en/id/account/" in page) is crush
+    assert (b"ghost.webp" in page) is crush
+    assert (b"https://test.maxlooking.lu/profile/#membership" in page) is not crush
+    assert (b"camera.webp" in page) is not crush
+
+
 def test_name_proof_and_product_lock(signed, member):
+    assert b"/account/name/" in signed.get(HOME, secure=True).content
     signed.post("/account/name/", {"first_name": "Wrong"}, secure=True)
     member.refresh_from_db()
     assert not member.first_name
@@ -114,6 +129,7 @@ def test_name_proof_and_product_lock(signed, member):
     member.refresh_from_db()
     assert member.first_name == "Jamie"
     CrushProfile.objects.create(user=member)
+    assert b"/account/name/" not in signed.get(HOME, secure=True).content
     assert (
         signed.post(
             "/account/name/", {**PROOF, "first_name": "No"}, secure=True
@@ -130,6 +146,8 @@ def test_primary(signed, member, django_user_model):
         user=other, email="other@example.org", verified=True
     )
     own = EmailAddress.objects.create(user=member, email="second@example.org")
+    page = signed.get(HOME, secure=True).content
+    assert own.email.encode() not in page and foreign.email.encode() not in page
     for address in [foreign, own]:
         assert (
             signed.post(f"/account/email/{address.pk}/", PROOF, secure=True).status_code
@@ -137,6 +155,7 @@ def test_primary(signed, member, django_user_model):
         )
     own.verified = True
     own.save()
+    assert own.email.encode() in signed.get(HOME, secure=True).content
     assert (
         signed.post(f"/account/email/{own.pk}/", PROOF, secure=True).status_code == 302
     )
@@ -160,6 +179,9 @@ def test_disconnect(signed, member, django_user_model):
     SocialToken.objects.create(account=own, token="hidden-token")
     page = signed.get(HOME, secure=True).content
     assert b"Google" in page
+    assert b"/account/name/" not in page
+    assert f"/account/disconnect/{own.pk}/".encode() in page
+    assert f"/account/disconnect/{protected.pk}/".encode() not in page
     assert all(
         value not in page
         for value in (b"secret@example.org", b"private-uid", b"hidden-token")
