@@ -329,6 +329,8 @@ CSRF_TRUSTED_ORIGINS += [
 
 # Application definition
 
+POWERUP_IDENTITY_ENABLED = _env_bool("POWERUP_IDENTITY_ENABLED", False)
+
 INSTALLED_APPS = [
     "modeltranslation",  # MUST be before admin for translation tabs in admin
     "django.contrib.admin",
@@ -350,6 +352,7 @@ INSTALLED_APPS = [
     "power_up.atmos",  # Atmos - QR bar ordering prototype (submodule)
     "power_up.restophone",  # Restophone - Table-to-table WebRTC phones (submodule)
     "maxlooking",
+    "powerup_identity",
     "arborist",  # Tree care informational site for arborist.lu
     "hub",  # JSON API for hub.crush.lu SPA (served on api.crush.lu)
     # Allauth apps

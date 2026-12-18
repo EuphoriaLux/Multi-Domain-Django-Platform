@@ -15,6 +15,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from powerup_identity import services as identity
+
 logger = logging.getLogger(__name__)
 
 CRUSH_URLCONF = "azureproject.urls_crush"
@@ -444,6 +446,8 @@ class CrushConsentMiddleware:
         Returns True if:
         - User has UserDataConsent record with crushlu_consent_given=True
         """
+        if identity.enabled():
+            return identity.has_membership(user, identity.Platform.CRUSH)
         if not hasattr(user, "data_consent"):
             # No consent record - should not happen with signals, but be safe
             logger.warning(f"User {user.id} has no data_consent record")
