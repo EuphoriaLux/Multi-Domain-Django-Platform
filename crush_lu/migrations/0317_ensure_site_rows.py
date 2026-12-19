@@ -19,19 +19,31 @@ OTHER_SITES = (
 
 def ensure_sites(apps, schema_editor):
     Site = apps.get_model("sites", "Site")
-    if not Site.objects.filter(domain="crush.lu").exists():
-        if Site.objects.filter(id=1).exists():
-            Site.objects.filter(id=1).update(domain="crush.lu", name="Crush.lu")
-        else:
-            Site.objects.create(id=1, domain="crush.lu", name="Crush.lu")
+    connection = schema_editor.connection
+    sites = Site.objects.using(connection.alias)
+    if not sites.filter(domain="crush.lu").exists():
+        # Replace Django's placeholder only. A real tenant may already own ID 1.
+        sites.filter(id=1, domain="example.com").update(
+            domain="crush.lu", name="Crush.lu"
+        )
+        sites.get_or_create(id=1, defaults={"domain": "crush.lu", "name": "Crush.lu"})
+
+    # PostgreSQL doesn't advance the identity sequence on explicit inserts.
+    # Catch up before the first automatic ID, without rewinding a used sequence.
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT setval(seq, highest)
+                FROM (
+                    SELECT pg_get_serial_sequence('django_site', 'id')::regclass AS seq,
+                           MAX(id) AS highest
+                    FROM django_site
+                ) AS site_ids
+                WHERE COALESCE(pg_sequence_last_value(seq), 0) < highest
+                """)
+    sites.get_or_create(domain="crush.lu", defaults={"name": "Crush.lu"})
     for domain, name in OTHER_SITES:
-        Site.objects.get_or_create(domain=domain, defaults={"name": name})
-    if schema_editor.connection.vendor == "postgresql":
-        with schema_editor.connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT setval(pg_get_serial_sequence('django_site', 'id'), "
-                "(SELECT MAX(id) FROM django_site));"
-            )
+        sites.get_or_create(domain=domain, defaults={"name": name})
 
 
 class Migration(migrations.Migration):
