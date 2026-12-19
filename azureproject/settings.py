@@ -336,6 +336,7 @@ POWERUP_ID_SOCIAL_PROVIDERS = {
     if key.strip()
 }
 POWERUP_ID_DASHBOARD_ENABLED = _env_bool("POWERUP_ID_DASHBOARD_ENABLED", False)
+MAXLOOKING_PRODUCTION_ENABLED = _env_bool("MAXLOOKING_PRODUCTION_ENABLED", False)
 
 INSTALLED_APPS = [
     "modeltranslation",  # MUST be before admin for translation tabs in admin

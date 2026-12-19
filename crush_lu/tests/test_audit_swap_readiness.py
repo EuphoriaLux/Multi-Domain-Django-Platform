@@ -1,6 +1,8 @@
 import io
 import json
 from decimal import Decimal
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -64,6 +66,35 @@ class TestAuditSwapReadinessCommand(TestCase):
         self.assertIn("upcoming_events", data)
         self.assertEqual(len(data["upcoming_events"]), 1)
         self.assertEqual(data["upcoming_events"][0]["title"], "Audit Test Event")
+
+    @patch("crush_lu.management.commands.audit_swap_readiness.MigrationExecutor")
+    def test_pending_and_unexpected_migrations_are_reported(self, executor_cls):
+        from django.db.migrations import Migration
+
+        executor = executor_cls.return_value
+        pending = Migration("0321_event_alerts", "crush_lu")
+        previous = Migration("0320_baseline", "crush_lu")
+        previous.replaces = [("crush_lu", "0319_old")]
+        executor.loader.disk_migrations = {("crush_lu", previous.name): previous}
+        executor.loader.applied_migrations = {
+            ("crush_lu", previous.name),
+            ("crush_lu", "0319_old"),
+            ("crush_lu", "0321_private_keepsakes"),
+        }
+        executor.migration_plan.return_value = [(pending, False)]
+        out = io.StringIO()
+        call_command("audit_swap_readiness", "--json", stdout=out)
+        report = json.loads(out.getvalue())
+        migrations = report["migrations"]
+        self.assertEqual(migrations["unapplied_list"], ["crush_lu.0321_event_alerts"])
+        self.assertEqual(
+            migrations["applied_missing_from_build"],
+            ["crush_lu.0321_private_keepsakes"],
+        )
+        self.assertIn(previous.name, migrations["recent_crush_applied"])
+        self.assertTrue(
+            any("0321_private_keepsakes" in msg for msg in report["anomalies"])
+        )
 
     def test_audit_swap_readiness_with_credits(self):
         issue_credit(

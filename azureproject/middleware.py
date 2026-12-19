@@ -982,6 +982,22 @@ class DomainURLRoutingMiddleware:
         config = get_domain_config(host)
 
         if config:
+            if config["app"] == "maxlooking":
+                # Binding the new hostname must not launch the beta during a swap.
+                environment = getattr(settings, "DJANGO_ENV", None)
+                if environment == "production" and (
+                    not settings.MAXLOOKING_PRODUCTION_ENABLED
+                    or host not in {"maxlooking.lu", "www.maxlooking.lu"}
+                ):
+                    return HttpResponse(status=404)
+                if environment == "staging" and host != "test.maxlooking.lu":
+                    return HttpResponse(status=404)
+            if config["app"] == "powerup_identity":
+                # Fail closed before SafeCurrentSiteMiddleware can create a Site.
+                from powerup_identity.routing import portal_for_request
+
+                if not portal_for_request(request):
+                    return HttpResponse(status=404)
             request.urlconf = config["urlconf"]
             logger.debug(
                 f"DomainURLRoutingMiddleware: Routing to {config['urlconf']} for host: {host}"

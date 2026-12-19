@@ -25,9 +25,9 @@ from django.views.decorators.http import require_POST, require_safe
 
 from crush_lu.models import CrushProfile, PlaygroundAccount
 
+from .routing import portal_for_request
 from .services import Platform, has_membership
 
-HOST = "test-id.power-up.lu"
 SESSION = "powerup_id_entered"
 METHODS = {
     "google": "Google",
@@ -43,12 +43,8 @@ def portal(view):
     @sensitive_post_parameters()
     @wraps(view)
     def guarded(request, *args, **kwargs):
-        if not (
-            getattr(settings, "DJANGO_ENV", None) == "staging"
-            and settings.POWERUP_ID_DASHBOARD_ENABLED
-            and request.get_host().lower() == HOST
-            and request.is_secure()
-        ):
+        request.identity_portal = portal_for_request(request)
+        if not request.identity_portal:
             raise Http404
         response = view(request, *args, **kwargs)
         # no-referrer makes browsers send Origin: null on same-site form POSTs.
@@ -123,7 +119,9 @@ def dashboard(request):
         return redirect("account_login")
     user = request.user
     crush = has_membership(user, Platform.CRUSH)
-    looking = has_membership(user, Platform.MAXLOOKING)
+    looking = (
+        request.identity_portal.staging or settings.MAXLOOKING_PRODUCTION_ENABLED
+    ) and has_membership(user, Platform.MAXLOOKING)
     connections = [
         (
             pk,
@@ -139,6 +137,8 @@ def dashboard(request):
         "powerup_identity/dashboard.html",
         {
             "account_page": True,
+            "crush_url": f"https://{request.identity_portal.crush}/en/id/data/",
+            "looking_url": f"https://{request.identity_portal.maxlooking}/profile/#membership",
             "crush": crush,
             "looking": looking,
             "connections": connections,

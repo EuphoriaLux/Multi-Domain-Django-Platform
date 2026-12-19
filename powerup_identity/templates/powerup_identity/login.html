@@ -67,7 +67,7 @@
         {% if form.remember %}<label class="remember">{{ form.remember }} {{ form.remember.label }}</label>{% endif %}
         <button class="submit" type="submit">Sign in {% include "powerup_identity/icon.html" with icon="arrow" %}</button>
       </form>
-      <div class="foot">{% include "powerup_identity/icon.html" with icon="shield" %}Staging · Luxembourg</div>
+      <div class="foot">{% include "powerup_identity/icon.html" with icon="shield" %}{% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg</div>
     </div>
   </section>
 </main>

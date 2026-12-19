@@ -30,8 +30,8 @@ from azureproject.settings import (
     redis_cache_options,
 )
 
-# Port 1 on the loopback interface refuses at once, so nothing here waits on a
-# timeout or leaves the machine.
+# Port 1 on loopback refuses locally. Windows may retry for about two seconds
+# before reporting WSAECONNREFUSED, so the test must allow that refusal to arrive.
 UNREACHABLE = "redis://127.0.0.1:1/{db}"
 
 
@@ -42,7 +42,8 @@ def _connect_timeout():
 @pytest.fixture
 def pool():
     return CircuitBreakerConnectionPool.from_url(
-        UNREACHABLE.format(db=0), socket_connect_timeout=1
+        UNREACHABLE.format(db=0),
+        socket_connect_timeout=4 if sys.platform == "win32" else 1,
     )
 
 

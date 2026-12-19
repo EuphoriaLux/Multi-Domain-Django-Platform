@@ -29,7 +29,7 @@
             <button>Sign out</button>
           </form>
         </details>
-      {% else %}
+      {% elif request.identity_portal.staging %}
         <span class="tag">Staging</span>
       {% endif %}
     </div>
@@ -38,6 +38,6 @@
     {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="wrap">Power-Up ID &nbsp; / &nbsp; Staging · Luxembourg</footer>
+  <footer class="wrap">Power-Up ID &nbsp; / &nbsp; {% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg</footer>
 </body>
 </html>

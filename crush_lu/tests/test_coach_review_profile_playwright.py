@@ -1029,18 +1029,16 @@ class TestEdgeCases:
     def test_back_to_dashboard_button(
         self, authenticated_coach_page, pending_profile_submission
     ):
-        """Test back to dashboard button navigates correctly."""
+        """Return to the coach's verification channel from a profile review."""
         submission, coach_user, coach = pending_profile_submission
         page = authenticated_coach_page
 
         page.goto(get_review_url(page, submission.id))
         page.wait_for_load_state("networkidle")
 
-        # Click back to dashboard
-        back_button = page.locator('a:has-text("Back to Profile Reviews")')
+        back_button = page.get_by_role("link", name="Verification Channel", exact=True)
         expect(back_button).to_be_visible()
         back_button.click()
         page.wait_for_load_state("networkidle")
 
-        # Should be redirected to coach profile-review dashboard
-        assert "coach" in page.url
+        assert page.url.endswith("/coach/channel/")
