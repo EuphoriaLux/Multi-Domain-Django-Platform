@@ -35,10 +35,10 @@
     </div>
     <div class="grid">
       {% if crush %}
-        {% include "powerup_identity/service.html" with theme="crush" name="Crush.lu" description="Dating & events" illustration="powerup_identity/ghost.webp" destination="https://test.crush.lu/en/id/data/" only %}
+        {% include "powerup_identity/service.html" with theme="crush" name="Crush.lu" description="Dating & events" illustration="powerup_identity/ghost.webp" destination=crush_url only %}
       {% endif %}
       {% if looking %}
-        {% include "powerup_identity/service.html" with theme="ml" name="MaxLooking" description="Photo feedback" illustration="powerup_identity/camera.webp" destination="https://test.maxlooking.lu/profile/#membership" only %}
+        {% include "powerup_identity/service.html" with theme="ml" name="MaxLooking" description="Photo feedback" illustration="powerup_identity/camera.webp" destination=looking_url only %}
       {% endif %}
       {% if not crush and not looking %}<p class="empty">No active memberships to manage here.</p>{% endif %}
     </div>
@@ -87,8 +87,8 @@
           <div class="row">{{ label }} <span class="tag">Managed by service</span></div>
         {% endif %}
       {% empty %}<p>No social logins connected.</p>{% endfor %}
-      {% if crush %}<a href="https://test.crush.lu/en/id/account/?sub=settings" rel="noreferrer">Manage connections on Crush.lu {% include "powerup_identity/arrow.html" %}</a>{% endif %}
-      {% if looking %}<a href="https://test.maxlooking.lu/profile/#membership" rel="noreferrer">Manage sign-in on MaxLooking {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+      {% if crush %}<a href="https://{{ request.identity_portal.crush }}/en/id/account/?sub=settings" rel="noreferrer">Manage connections on Crush.lu {% include "powerup_identity/arrow.html" %}</a>{% endif %}
+      {% if looking %}<a href="{{ looking_url }}" rel="noreferrer">Manage sign-in on MaxLooking {% include "powerup_identity/arrow.html" %}</a>{% endif %}
     </section>
 
     <section class="panel">

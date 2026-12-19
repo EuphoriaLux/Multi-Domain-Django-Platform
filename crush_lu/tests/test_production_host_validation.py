@@ -246,6 +246,9 @@ def production_hosts():
         {
             "DJANGO_SETTINGS_MODULE": "azureproject.production",
             "SECRET_KEY": "isolated-production-host-test",
+            "DJANGO_ENV": "production",
+            "POWERUP_ID_DASHBOARD_ENABLED": "false",
+            "MAXLOOKING_PRODUCTION_ENABLED": "false",
             "WEBSITE_HOSTNAME": "a2-app.azurewebsites.net",
             "CUSTOM_DOMAINS": "crush.lu,extra-staging.example.com",
             "ALLOWED_HOSTS_ENV": "a2-app-staging.azurewebsites.net",
@@ -285,8 +288,17 @@ def test_unknown_host_headers_cannot_reach_routes_redirects_or_probes(production
 
 def test_configured_sites_and_staging_hosts_keep_their_routes(production_hosts):
     responses = production_hosts["responses"]
+    closed = {
+        "configured:id.power-up.lu",
+        "configured:test-id.power-up.lu",
+        "configured:maxlooking.lu",
+    }
+    for name in closed:
+        assert responses[name]["status"] == 404, (name, responses[name])
     for name, response in responses.items():
-        if name.startswith(("configured:", "staging:", "valid-probe:")):
+        if name not in closed and name.startswith(
+            ("configured:", "staging:", "valid-probe:")
+        ):
             assert response["status"] == 200, (name, response)
     assert (
         responses["staging:test.crush.lu"]["payload"]["urlconf"]

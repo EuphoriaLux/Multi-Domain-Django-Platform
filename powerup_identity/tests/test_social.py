@@ -17,7 +17,9 @@ from crush_lu import signals
 from crush_lu.models import CrushProfile, OAuthState
 from crush_lu.providers.luxid.views import LuxIDOAuth2Adapter
 from maxlooking.models import MaxLookingConsent
-from powerup_identity.views import HOST
+from powerup_identity.routing import PRODUCTION, STAGING
+
+HOST = STAGING.host
 
 pytestmark = pytest.mark.django_db
 LOGIN = "/accounts/login/"
@@ -72,14 +74,14 @@ def configure(key, host=HOST):
     return app
 
 
-def begin(client, key):
+def begin(client, key, host=HOST):
     path = f"/accounts/{key}/login/"
     response = client.post(
         path + "?process=connect&next=https://crush.lu/&scope=bogus", secure=True
     )
     params = parse_qs(urlsplit(response.url).query)
     assert params["client_id"] == ["pilot"]
-    assert params["redirect_uri"] == [f"https://{HOST}{path}callback/"]
+    assert params["redirect_uri"] == [f"https://{host}{path}callback/"]
     assert "bogus" not in response.url
     state = params["state"][0]
     assert not OAuthState.objects.filter(state_id=state).exists()
@@ -295,3 +297,24 @@ def test_google_form_preserves_origin_and_requires_csrf(portal_client):
             assert urlsplit(response.url).hostname == "accounts.google.com"
         else:
             assert response.status_code == 403
+
+
+@pytest.mark.parametrize("key", ["google", "facebook", "microsoft", "apple"])
+def test_production_linked_member(portal_client, settings, key, member, monkeypatch):
+    settings.DJANGO_ENV = "production"
+    configure(key, PRODUCTION.host)
+    SocialAccount.objects.create(user=member, provider=key, uid="123")
+    client = Client(HTTP_HOST=PRODUCTION.host)
+    state = begin(client, key, PRODUCTION.host)
+    assert finish(client, key, monkeypatch, state).url == "/account/"
+    assert client.get("/account/", secure=True).status_code == 200
+
+
+def test_production_excludes_staging_clients_and_luxid_uat(portal_client, settings):
+    settings.DJANGO_ENV = "production"
+    configure("google", STAGING.host)
+    configure("luxid", PRODUCTION.host)
+    client = Client(HTTP_HOST=PRODUCTION.host)
+    assert b"Continue with" not in client.get(LOGIN, secure=True).content
+    for key in ("google", "luxid"):
+        assert client.post(f"/accounts/{key}/login/", secure=True).status_code == 404

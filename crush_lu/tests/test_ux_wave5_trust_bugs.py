@@ -96,9 +96,7 @@ def test_footer_promises_luxid_only_when_offered(client):
 
 @pytest.mark.django_db
 def test_footer_check_never_links_other_apps_to_the_site(client):
-    """The footer renders on every page; it must not trigger the adapter's
-    ``list_providers`` recovery, which links an unlinked Apple app to the
-    current site (a write that could expose another domain's OAuth app)."""
+    """Rendering the footer must leave unassigned Apple clients untouched."""
     from allauth.socialaccount.models import SocialApp
 
     apple = SocialApp.objects.create(

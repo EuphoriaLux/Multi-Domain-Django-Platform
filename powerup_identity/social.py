@@ -29,7 +29,8 @@ from requests import RequestException
 
 from azureproject.facebook_deletion import AmbiguousApplication, belongs_to_app
 
-from .views import HOST, METHODS, eligible, mark_entry
+from .routing import portal_for_request
+from .views import METHODS, eligible, mark_entry
 
 PROVIDERS = {**METHODS, "luxid": "LuxID"}
 logger = logging.getLogger(__name__)
@@ -75,19 +76,22 @@ def usable(app, key):
 
 
 def configured(request):
+    portal = portal_for_request(request)
     enabled = settings.POWERUP_ID_SOCIAL_PROVIDERS
     site = getattr(request, "site", None)
     if (
         not enabled
         or not site
-        or site.domain.lower() != HOST
+        or not portal
+        or site.domain.lower() != portal.host
         or get_current_site(request).pk != site.pk
     ):
         return {}
     apps = get_adapter(request).list_apps(request)
     result = {}
     for key in PROVIDERS:
-        if key not in enabled:
+        # The LuxID pilot client is UAT-only.
+        if key not in enabled or (key == "luxid" and not portal.staging):
             continue
         matches = [
             app
@@ -113,9 +117,9 @@ def application(request, key):
     return app
 
 
-def binding(app):
+def binding(request, app):
     return {
-        "host": HOST,
+        "host": request.identity_portal.host,
         "app": app.pk,
         "client": app.client_id,
         "provider": app.provider,
@@ -138,7 +142,7 @@ def start(request, key):
             request,
             process=AuthProcess.LOGIN,
             next_url=reverse("dashboard"),
-            data=binding(app),
+            data=binding(request, app),
         )
     except PROVIDER_ERRORS as exc:
         logger.warning("Power-Up ID %s start failed (%s)", key, type(exc).__name__)
@@ -162,7 +166,7 @@ def linked_member(request, app):
     state = provider.unstash_redirect_state(request, state_id)
     if (
         state.get("process") != AuthProcess.LOGIN
-        or state.get("data") != binding(app)
+        or state.get("data") != binding(request, app)
         or "error" in request.GET
         or not request.GET.get("code")
     ):

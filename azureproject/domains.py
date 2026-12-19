@@ -12,6 +12,12 @@ To test a different site locally, change DEV_DEFAULT:
 """
 
 DOMAINS = {
+    "id.power-up.lu": {
+        "urlconf": "powerup_identity.urls",
+        "name": "Power-Up ID",
+        "app": "powerup_identity",
+        "aliases": [],
+    },
     "test-id.power-up.lu": {
         "urlconf": "powerup_identity.urls",
         "name": "Power-Up ID",

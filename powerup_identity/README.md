@@ -22,6 +22,41 @@ consent backfill. This app adds no models or signal receivers.
 * The existing signed Facebook deletion callback removes the app connection.
   Keep the product callback registered when enabling portal sign-in.
 
+## Production dashboard preparation
+
+The dashboard is off by default. Keep the two dashboard controls pinned to
+their respective slots. The membership and withdrawal pilot remains restricted
+to staging regardless of these controls.
+
+| Slot and DJANGO_ENV | Exact HTTPS host | Product hosts |
+| --- | --- | --- |
+| staging | test-id.power-up.lu | test.crush.lu, test.maxlooking.lu |
+| production | id.power-up.lu | crush.lu, maxlooking.lu |
+
+Before swap, keep production `POWERUP_ID_DASHBOARD_ENABLED=false` and
+`POWERUP_ID_SOCIAL_PROVIDERS` empty. The routing middleware returns 404 before
+automatic Site creation on a disabled or wrong-slot portal. A swap alone
+does not publish the dashboard.
+
+For a separately approved release, bind the production hostname and TLS
+certificate, provision its Django Site, and check transactional mail delivery.
+Enabling the dashboard exposes password sign-in and recovery to eligible
+members across the slot. There is no per-user rollout flag. Check that the
+reset URL stays on the production portal and that the product links point
+only at production.
+
+Add `https://id.power-up.lu/accounts/{provider}/login/callback/` to each
+appropriate production client, preserving all product callbacks. Use
+`google`, `facebook`, `microsoft` or `apple` for `{provider}`. Confirm the client
+matches existing linked identities and assign its Social Application to the
+production portal Site. Keep staging clients separate. Enable one provider at
+a time and test with a verified non-staff member already linked through the
+product. LuxID UAT cannot be enabled on this portal.
+
+To stop portal access, turn the dashboard flag off, clear the provider list
+and verify the login, reset and callback paths return 404. This does not undo
+changes to accounts, provider registrations or product access.
+
 ## Staging runbook
 
 1. After deployment, run the following in App Service SSH. The report contains
@@ -60,8 +95,8 @@ pilot flag. Both default to off. No database or OAuth changes are required.
    HTTPS, and confirm the Power-Up transactional sender can deliver recovery
    email to a test mailbox. Leave existing product OAuth callbacks unchanged.
 2. With sticky `DJANGO_ENV=staging`, set the **slot setting**
-   `POWERUP_ID_DASHBOARD_ENABLED=true`. The app restarts. Other slots and
-   hosts cannot serve the dashboard. The entry points on test.crush.lu and
+   `POWERUP_ID_DASHBOARD_ENABLED=true`. The app restarts. The staging host is closed
+   outside staging. The entry points on test.crush.lu and
    test.maxlooking.lu appear only with this switch.
 3. Visit https://test-id.power-up.lu/account/ with a synthetic member.
    Use the verified primary address and shared password. A social-only user

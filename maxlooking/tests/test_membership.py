@@ -88,6 +88,24 @@ def test_domains(host):
     assert client.get("/healthz/").status_code == 200
 
 
+@pytest.mark.parametrize(
+    "env,enabled,host,expected",
+    [
+        ("production", False, "maxlooking.lu", 404),
+        ("production", True, "maxlooking.lu", 200),
+        ("production", True, "test.maxlooking.lu", 404),
+        ("staging", False, "test.maxlooking.lu", 200),
+        ("staging", True, "maxlooking.lu", 404),
+    ],
+)
+def test_beta_release_gate(settings, env, enabled, host, expected):
+    settings.DJANGO_ENV = env
+    settings.MAXLOOKING_PRODUCTION_ENABLED = enabled
+    client = Client(HTTP_HOST=host)
+    for path in ("/", "/accounts/login/", "/accounts/signup/"):
+        assert client.get(path, secure=True).status_code == expected
+
+
 def test_opt_in_and_withdraw(ml_client, member):
     consent = member.data_consent
     consent.crushlu_consent_given = True

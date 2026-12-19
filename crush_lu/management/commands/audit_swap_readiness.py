@@ -80,17 +80,34 @@ class Command(BaseCommand):
         executor = MigrationExecutor(connection)
         targets = executor.loader.graph.leaf_nodes()
         unapplied_migrations = [
-            f"{app}.{name}" for app, name in executor.migration_plan(targets)
+            f"{migration.app_label}.{migration.name}"
+            for migration, backwards in executor.migration_plan(targets)
+            if not backwards
         ]
         applied_crush_migrations = [
             name
             for app, name in executor.loader.applied_migrations
-            if app == "crush_lu" and name.startswith("02")
+            if app == "crush_lu"
         ]
+        # A previous build can leave tables behind even when migrate --check passes.
+        known = set(executor.loader.disk_migrations)
+        for migration in executor.loader.disk_migrations.values():
+            known.update(migration.replaces)
+        missing = sorted(
+            f"{app}.{name}"
+            for app, name in executor.loader.applied_migrations
+            if app in {"crush_lu", "maxlooking", "powerup_identity"}
+            and (app, name) not in known
+        )
+        if missing:
+            report["anomalies"].append(
+                "Applied migrations absent from this build: " + ", ".join(missing)
+            )
 
         report["migrations"] = {
             "unapplied_count": len(unapplied_migrations),
             "unapplied_list": unapplied_migrations,
+            "applied_missing_from_build": missing,
             "recent_crush_applied": sorted(applied_crush_migrations)[-10:],
         }
 
@@ -372,11 +389,15 @@ class Command(BaseCommand):
 
         # Migrations
         m = report["migrations"]
-        if m["unapplied_count"] == 0:
+        if m["applied_missing_from_build"]:
+            self.stdout.write(
+                self.style.WARNING("Migration history differs from this build.")
+            )
+        if not m["unapplied_count"] and not m["applied_missing_from_build"]:
             self.stdout.write(
                 self.style.SUCCESS("✅ Migrations: ALL APPLIED (0 unapplied)")
             )
-        else:
+        elif m["unapplied_count"]:
             self.stdout.write(
                 self.style.WARNING(
                     f"⚠️ Migrations: {m['unapplied_count']} unapplied migration(s)"

@@ -9,7 +9,9 @@ from django.test import Client
 
 from crush_lu.models import CrushProfile, UserDataConsent
 from maxlooking.models import POLICY_VERSION, MaxLookingConsent
-from powerup_identity.views import HOST
+from powerup_identity.routing import PRODUCTION, STAGING
+
+HOST = STAGING.host
 
 pytestmark = pytest.mark.django_db
 
@@ -271,3 +273,46 @@ def test_staging_link_only(browser, member, rf, settings):
     request = rf.get("/", HTTP_HOST="test.crush.lu")
     request.user = member
     assert not template.render(Context({"request": request}))
+
+
+@pytest.mark.parametrize(
+    "env,flag", [("staging", True), ("production", False), ("", True)]
+)
+def test_production_closed_before_site_creation(browser, settings, env, flag):
+    from django.contrib.sites.models import Site
+
+    settings.DJANGO_ENV = env
+    settings.POWERUP_ID_DASHBOARD_ENABLED = flag
+    for path in (HOME, LOGIN, RESET, "/accounts/google/login/callback/"):
+        assert (
+            browser.get(path, secure=True, HTTP_HOST=PRODUCTION.host).status_code == 404
+        )
+    assert not Site.objects.filter(domain=PRODUCTION.host).exists()
+
+
+def test_production_dashboard_and_links(browser, member, rf, settings, mailoutbox):
+    from powerup_identity.templatetags.powerup_id import identity_url
+
+    settings.DJANGO_ENV = "production"
+    client = Client(HTTP_HOST=PRODUCTION.host)
+    assert client.get(LOGIN).status_code == 404
+    assert b"Staging" not in client.get(LOGIN, secure=True).content
+    assert client.post(RESET, {"email": member.email}, secure=True).status_code == 302
+    assert (
+        urlsplit(re.search(r"https?://\S+", mailoutbox[0].body).group()).hostname
+        == PRODUCTION.host
+    )
+    assert signin(client, member).url == HOME
+    UserDataConsent.objects.filter(user=member).update(crushlu_consent_given=True)
+    MaxLookingConsent.objects.create(user=member, policy_version=POLICY_VERSION)
+    settings.MAXLOOKING_PRODUCTION_ENABLED = False
+    assert b"maxlooking.lu" not in client.get(HOME, secure=True).content
+    settings.MAXLOOKING_PRODUCTION_ENABLED = True
+    page = client.get(HOME, secure=True).content
+    assert b"https://crush.lu/en/id/data/" in page
+    assert b"https://maxlooking.lu/profile/" in page
+    assert b"Staging" not in page and b"https://test." not in page
+    for host in (PRODUCTION.crush, PRODUCTION.maxlooking):
+        request = rf.get("/", secure=True, HTTP_HOST=host)
+        request.user = member
+        assert identity_url({"request": request}) == "https://id.power-up.lu/account/"

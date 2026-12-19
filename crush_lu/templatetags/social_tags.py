@@ -184,11 +184,9 @@ def luxid_available(context):
     ``list_apps(provider="luxid")`` matches both ``provider`` and ``provider_id``,
     so this also includes legacy ``openid_connect`` apps with
     ``provider_id="luxid"`` from either registry. Hidden apps are not offered.
-    It never goes through ``list_providers``:
-    ``MultiDomainSocialAccountAdapter.list_providers`` has a recovery branch
-    that *writes* (it links the Apple app to the current site), which must not
-    run from a footer rendered on every page. Memoised on the request. Never
-    raises: a broken registry must not 500 a page over one sentence.
+    Query just LuxID so rendering the footer does not need to instantiate
+    unrelated providers. Cache the result on the request and omit the copy
+    if the registry is unavailable.
     """
     request = context.get("request")
     cached = getattr(request, "_crush_luxid_available", None)
