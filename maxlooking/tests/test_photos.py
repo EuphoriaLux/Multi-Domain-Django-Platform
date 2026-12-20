@@ -1,5 +1,7 @@
+from datetime import timedelta
 from io import BytesIO
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -51,6 +53,52 @@ def people(django_user_model):
         return user, client
 
     return make
+
+
+def test_scheduled_removal_requires_bearer_post_and_opt_in(settings, store):
+    client = Client(HTTP_HOST="crush.lu", enforce_csrf_checks=True)
+    path = "/api/admin/maxlooking-deletions/"
+    settings.ADMIN_API_KEY = "local-test"
+    settings.MAXLOOKING_DELETION_RETRIES_ENABLED = False
+    job = BlobRemoval.objects.create(photo_id=uuid4())
+    auth = {"HTTP_AUTHORIZATION": "Bearer local-test"}
+    assert client.get(path, **auth).status_code == 405
+    assert client.post(path).status_code == 401
+    assert client.post(path, **auth).json()["skipped"] is True
+    assert BlobRemoval.objects.filter(pk=job.pk).exists()
+    settings.MAXLOOKING_DELETION_RETRIES_ENABLED = True
+    future = BlobRemoval.objects.create(
+        photo_id=uuid4(), due=timezone.now() + timedelta(hours=1)
+    )
+    store.save(key(job.pk), ContentFile(b"test"))
+    assert client.post(path, **auth).status_code == 200
+    assert not store.exists(key(job.pk))
+    assert not BlobRemoval.objects.filter(pk=job.pk).exists()
+    assert BlobRemoval.objects.filter(pk=future.pk).exists()
+
+
+def test_expired_sweep_budget_preserves_pending_work(store):
+    from maxlooking.management.commands.retry_maxlooking_deletions import retry_due
+
+    job = BlobRemoval.objects.create(photo_id=uuid4())
+    store.save(key(job.pk), ContentFile(b"test"))
+    assert retry_due(seconds=0)["processed"] == 0
+    assert store.exists(key(job.pk))
+    assert BlobRemoval.objects.filter(pk=job.pk).exists()
+
+
+def test_scheduled_removal_reports_retry(settings, rf, store, monkeypatch):
+    from crush_lu.api_admin_maxlooking import retry_deletions
+
+    settings.ADMIN_API_KEY = "local-test"
+    settings.MAXLOOKING_DELETION_RETRIES_ENABLED = True
+    monkeypatch.setattr(store, "delete", Mock(side_effect=OSError()))
+    job = BlobRemoval.objects.create(photo_id=uuid4())
+    response = retry_deletions(rf.post("/", HTTP_AUTHORIZATION="Bearer local-test"))
+    assert response.status_code == 503
+    assert b'"rescheduled": 1' in response.content
+    job.refresh_from_db()
+    assert job.due > timezone.now()
 
 
 def portrait(fmt="JPEG", size=(80, 50)):
