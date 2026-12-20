@@ -153,7 +153,8 @@ def _arrive(page, station):
     )
     with page.expect_response("**/cache/api/position/") as fix:
         page.locator("#rotation-start").click()
-    assert fix.value.json()["arrived"]
+    result = fix.value.json()
+    assert result["arrived"], (station.order, fix.value.request.post_data_json, result)
 
 
 def _sync(page, phase):
@@ -247,25 +248,28 @@ def _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox):
 
     if len(phones) == 6:
         rounds = ((1, 2), (3,), (4,), (5,))
-        first_team = "ABC"
+        first_team, second_team = "ABC", "DEF"
     else:
         rounds = ((1, 2), (3, 4), (5, 6), (7,))
-        first_team = "ABCD"
+        first_team, second_team = "ABCD", "EFGH"[: len(phones) - 4]
     for station, numbers in zip(stations, rounds, strict=True):
         for page in phones.values():
             _sync(page, "navigate")
             expect(page.locator("#rotation-station")).to_have_text(str(station.order))
 
         now += timedelta(minutes=2)
-        _arrive(phones["A"], station)
+        # Rotate navigators. The accelerated walk otherwise reuses a browser
+        # GPS reading cached up to three real seconds at the previous market.
+        index = station.order - 1
+        _arrive(phones[first_team[index % len(first_team)]], station)
         # Even a full round later the first team must still be waiting.
         now += timedelta(seconds=301)
         for seat, page in phones.items():
             _sync(page, "waiting" if seat in first_team else "navigate")
-        _arrive(phones["E"], station)
+        _arrive(phones[second_team[index % len(second_team)]], station)
 
         for number in numbers:
-            elapsed = 90 if number == 4 else 0
+            elapsed = 90 if number == 4 and "H" in phones else 0
             now += timedelta(seconds=elapsed)
             _check_round(phones, number, 300 - elapsed)
             now += timedelta(seconds=300 - elapsed)
