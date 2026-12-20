@@ -504,8 +504,8 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         # allauth updates the stored token and extra_data during lookup,
         # before pre_social_login. Reject conflicting identities here.
         account = sociallogin.account
-        linking = _is_maxlooking(request) and request.user.is_authenticated
-        if linking or account.provider == "facebook":
+        maxlooking = _is_maxlooking(request)
+        if maxlooking or account.provider == "facebook":
             from allauth.socialaccount.models import SocialAccount
 
             from azureproject.facebook_deletion import (
@@ -513,10 +513,11 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
                 belongs_to_app,
             )
 
-            existing = SocialAccount.objects.filter(
+            links = SocialAccount.objects.filter(
                 provider=account.provider, uid=account.uid
-            ).first()
-            if existing and linking:
+            )
+            existing = (links.select_related("user") if maxlooking else links).first()
+            if existing and maxlooking and request.user.is_authenticated:
                 from maxlooking.social import retry
 
                 raise ImmediateHttpResponse(retry(request))
@@ -529,6 +530,10 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
                     raise ImmediateHttpResponse(
                         HttpResponseForbidden("Cannot verify this Facebook connection.")
                     )
+            if existing and maxlooking:
+                from maxlooking.social import check_linked_user
+
+                check_linked_user(request, existing.user)
         user = super().populate_user(request, sociallogin, data)
 
         # IMPORTANT: first_name and last_name must never be None - database has NOT NULL constraint
