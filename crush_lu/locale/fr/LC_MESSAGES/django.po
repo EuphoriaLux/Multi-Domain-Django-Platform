@@ -52834,5 +52834,17 @@ msgstr "Retour aux vérifications"
 msgid "This photo could not be loaded."
 msgstr "Impossible de charger cette photo."
 
+msgid "Android app notifications"
+msgstr "Notifications de l’application Android"
+
+msgid "Browser notifications"
+msgstr "Notifications du navigateur"
+
+msgid "No Android device is registered yet. Allow notifications for Crush.lu, then reopen the app."
+msgstr "Aucun appareil Android n’est encore enregistré. Autorisez les notifications pour Crush.lu, puis rouvrez l’application."
+
+msgid "On Android, open Settings → Apps → Crush.lu → Notifications and turn on Allow notifications."
+msgstr "Sur Android, ouvrez Paramètres → Applications → Crush.lu → Notifications et activez « Autoriser les notifications »."
+
 msgid "Confirm gender and age range — update the filters in the live preview."
 msgstr "Confirme le genre et la tranche d’âge, puis ajuste les filtres dans l’aperçu en direct."

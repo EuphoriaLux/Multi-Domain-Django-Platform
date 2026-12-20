@@ -262,6 +262,22 @@ const probes = [
         mustMatchStrategy: "NetworkOnly",
     },
     {
+        name: "account_notifications_navigation",
+        url: "https://crush.lu/fr/id/account/?sub=notifications",
+        mode: "navigate",
+        destination: "document",
+        mustBeClaimed: true,
+        mustMatchStrategy: "NetworkOnly",
+    },
+    {
+        name: "android_notifications_navigation",
+        url: "https://crush.lu/en/id/account/?sub=notifications&source=android_app",
+        mode: "navigate",
+        destination: "document",
+        mustBeClaimed: true,
+        mustMatchStrategy: "NetworkOnly",
+    },
+    {
         // A file upload must reach the server natively. Routed through the
         // queue's NetworkOnly strategy it is cloned and re-sent, and on iOS
         // WebKit the profile form then arrived with an EMPTY body (production

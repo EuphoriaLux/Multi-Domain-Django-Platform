@@ -1,24 +1,52 @@
 {% load i18n %}
-{# Replaces the web-push cards inside the native app shells (is_native_app) #}
+{# The Play app registrations can also be managed from a browser. #}
 <div id="push-notifications-native" class="bg-[var(--color-surface-card)] dark:bg-gray-800 rounded-2xl shadow-crush-sm mb-6 overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
         <h2 class="text-lg font-semibold text-crush-dark dark:text-white flex items-center gap-2">
             {% include "shared/icons/bell.html" with class="w-5 h-5 text-purple-600 dark:text-purple-300" %}
-            {% trans "Push Notifications" %}
+            {% if is_ios_native_app %}{% trans "Push Notifications" %}{% else %}{% trans "Android app notifications" %}{% endif %}
         </h2>
     </div>
     <div class="p-6">
-        <p class="text-gray-600 dark:text-gray-300 mb-0">{% trans "Notifications are managed in the app" %}</p>
-        {# #1064: if notifications are blocked, the way back is the phone's own settings. #}
-        <p class="text-sm text-muted-fg mt-2 mb-0">{% trans "If you aren't receiving notifications, check that they are allowed for Crush.lu in your phone's settings." %}</p>
         {% if is_ios_native_app %}
+        <p class="text-gray-600 dark:text-gray-300 mb-0">{% trans "Notifications are managed in the app" %}</p>
+        <p class="text-sm text-muted-fg mt-2 mb-0">{% trans "If you aren't receiving notifications, check that they are allowed for Crush.lu in your phone's settings." %}</p>
         <a href="app-settings:" class="btn-crush-outline btn-sm mt-4 inline-flex items-center gap-2" data-os-settings-link>
             {% include "shared/icons/cog.html" with class="w-4 h-4" %}{% trans "Open notification settings" %}
         </a>
-        {% elif is_android_native_app %}
-        <a href="intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE={{ android_app_package }};end" class="btn-crush-outline btn-sm mt-4 inline-flex items-center gap-2" data-os-settings-link>
-            {% include "shared/icons/cog.html" with class="w-4 h-4" %}{% trans "Open notification settings" %}
-        </a>
+        {% else %}
+        {% if android_push_devices %}
+        <p class="text-sm text-muted-fg mb-4">{% trans "Configure which notifications you receive on your devices. Changes are saved automatically." %}</p>
+        {% endif %}
+        {% for device in android_push_devices %}
+        <fieldset class="space-y-4 mb-5" disabled x-data="androidPushPreferences" @change="save"
+                  data-save-url="{% url 'api_android_push_preference' device.id %}"
+                  data-saved="{% trans "Saved" %}" data-error="{% trans "Error saving. Please try again." %}">
+            <legend class="break-words font-medium text-gray-900 dark:text-white">
+                {{ device.device_name|default:"Android" }}
+                <span class="block text-xs text-muted-fg">{% trans "Last active:" %} {{ device.last_seen_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+            </legend>
+            {% include "crush_lu/components/toggle.html" with checked=device.notify_new_messages pref_key="newMessages" label=_("New Messages") %}
+            {% include "crush_lu/components/toggle.html" with checked=device.notify_event_reminders pref_key="eventReminders" label=_("Event Reminders") %}
+            {% include "crush_lu/components/toggle.html" with checked=device.notify_new_connections pref_key="newConnections" label=_("New Connections") %}
+            {% include "crush_lu/components/toggle.html" with checked=device.notify_profile_updates pref_key="profileUpdates" label=_("Profile Updates") %}
+        </fieldset>
+        {% empty %}
+        <p class="text-sm text-muted-fg">{% trans "No Android device is registered yet. Allow notifications for Crush.lu, then reopen the app." %}</p>
+        {% endfor %}
+        {% if is_android_native_app %}
+        {# Earlier Play builds silently ignore this intent. Always provide a way to find the screen. #}
+        <div x-data="androidNotificationSettings">
+            <a href="intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE={{ android_app_package }};end"
+               class="btn-crush-outline btn-sm mt-2 inline-flex items-center gap-2" data-os-settings-link
+               @click="showHelp" aria-controls="android-settings-help" :aria-expanded="expanded">
+                {% include "shared/icons/cog.html" with class="w-4 h-4" %}{% trans "Open notification settings" %}
+            </a>
+            <p id="android-settings-help" x-ref="help" role="status" x-show="expanded" class="mt-3 text-sm text-muted-fg">
+                {% trans "On Android, open Settings → Apps → Crush.lu → Notifications and turn on Allow notifications." %}
+            </p>
+        </div>
+        {% endif %}
         {% endif %}
     </div>
 </div>

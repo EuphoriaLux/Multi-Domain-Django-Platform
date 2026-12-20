@@ -66,6 +66,8 @@ document.addEventListener('alpine:init', () => {
         hasPushEnabled: false,
 
         init() {
+            // The settings card already offers activation and permission help.
+            if (document.getElementById('push-notifications')) return;
             this.$watch('shouldShowPrompt', (on) => Alpine.store('prompts').set('push', on));
             // Check if user is PWA user
             this.isPwaUser = window.matchMedia('(display-mode: standalone)').matches ||
@@ -109,7 +111,11 @@ document.addEventListener('alpine:init', () => {
             try {
                 // Call existing push notification function
                 if (window.CrushPushNotifications && window.CrushPushNotifications.subscribe) {
-                    await window.CrushPushNotifications.subscribe();
+                    const result = await window.CrushPushNotifications.subscribe();
+                    if (!result.success) {
+                        window.dispatchEvent(new CustomEvent('show-toast', { detail: { type: 'error', message: result.error } }));
+                        return;
+                    }
                     this.shouldShowPrompt = false;
                     this.hasPushEnabled = true;
 

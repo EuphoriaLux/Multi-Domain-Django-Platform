@@ -38,6 +38,7 @@ GATED_API = [
     ("get", "/api/mobile/android/devices/"),
     ("post", "/api/mobile/android/devices/register/"),
     ("post", "/api/mobile/android/devices/preferences/"),
+    ("post", "/api/mobile/android/devices/1/preferences/"),
 ]
 
 # Allowlisted pre-consent routes. The view may answer anything (400, 404,

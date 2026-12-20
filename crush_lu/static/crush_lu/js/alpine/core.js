@@ -2110,6 +2110,51 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
+    Alpine.data("androidNotificationSettings", () => ({
+        expanded: false,
+        showHelp() {
+            this.expanded = true;
+            // The link can sit just above the fixed mobile tab bar.
+            this.$nextTick(() => this.$refs.help.scrollIntoView({ block: "center" }));
+        },
+    }));
+
+    Alpine.data("androidPushPreferences", () => ({
+        init() {
+            // Until the change handler is attached a tap would only look saved.
+            this.$nextTick(() => { this.$el.disabled = false; });
+        },
+        async save(event) {
+            const input = event.target;
+            const { saveUrl, saved, error } = event.currentTarget.dataset;
+            const value = input.checked;
+            // Only lock this switch while saving. Different categories update
+            // independent columns, so their responses can arrive in any order.
+            input.disabled = true;
+            let success = false;
+            try {
+                const response = await fetch(saveUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": document.getElementById("csrf-token-input").value,
+                    },
+                    body: JSON.stringify({ key: input.dataset.prefKey, value }),
+                });
+                success = response.ok && (await response.json()).success === true;
+            } catch {
+                // Fall through to the same rollback as a rejected request.
+            } finally {
+                input.disabled = false;
+            }
+            if (!success) input.checked = !value;
+            Alpine.store("toasts").add({
+                type: success ? "success" : "error",
+                message: success ? saved : error,
+            });
+        },
+    }));
+
     // Push notification preferences component (account settings)
     // Handles both enabling push and managing preferences
     // Uses event delegation for CSP compliance - no inline event handlers
@@ -2500,34 +2545,28 @@ document.addEventListener("alpine:init", function () {
                 return diffMonths + " " + this.i18n.monthsAgo;
             },
 
-            enablePush: function () {
-                var self = this;
-                if (!this.isSupported || this.isEnabling) return;
-
+            async enablePush() {
+                if (!this.canEnable) return;
                 this.isEnabling = true;
                 this.errorMessage = "";
-
-                window.CrushPush.subscribe()
-                    .then(function (result) {
-                        self.isEnabling = false;
-                        if (result.success) {
-                            self.isSubscribed = true;
-                            // Reload page to get fresh subscription data
-                            window.location.reload();
-                        } else {
-                            if (result.error === "Permission denied") {
-                                self.permissionDenied = true;
-                            } else {
-                                self.errorMessage =
-                                    result.error || "Failed to enable notifications";
-                            }
-                        }
-                    })
-                    .catch(function (err) {
-                        self.isEnabling = false;
-                        self.errorMessage = gettext("An error occurred. Please try again.");
-                        console.error("[Push] Enable error:", err);
-                    });
+                try {
+                    const result = await window.CrushPush.subscribe();
+                    if (result.success) {
+                        window.location.reload();
+                    } else if (
+                        result.permission === "denied" ||
+                        window.Notification?.permission === "denied"
+                    ) {
+                        this.permissionDenied = true;
+                    } else {
+                        this.errorMessage =
+                            result.error || gettext("Failed to enable notifications");
+                    }
+                } catch {
+                    this.errorMessage = gettext("An error occurred. Please try again.");
+                } finally {
+                    this.isEnabling = false;
+                }
             },
 
             disablePush: function () {

@@ -74,6 +74,19 @@ def test_admin_pages_are_never_cached():
     )
 
 
+def test_notification_settings_are_never_cached():
+    results = _run_sw_route_probe()
+    for name in (
+        "account_notifications_navigation",
+        "android_notifications_navigation",
+    ):
+        probe = results[name]
+        assert probe["matchedRoute"] == "NetworkOnly", (
+            f"{probe['url']} resolved to {probe['matchedRoute']}. "
+            "The push controls depend on the signed-in member and app shell."
+        )
+
+
 def _run_replay_probe():
     """The onSync half of the probe: what the queue actually re-fetches."""
     import crush_lu

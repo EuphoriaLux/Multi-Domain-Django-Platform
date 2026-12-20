@@ -52718,3 +52718,15 @@ msgstr "Zurück zur Prüfliste"
 
 msgid "This photo could not be loaded."
 msgstr "Das Foto konnte nicht geladen werden."
+
+msgid "Android app notifications"
+msgstr "Benachrichtigungen der Android-App"
+
+msgid "Browser notifications"
+msgstr "Browser-Benachrichtigungen"
+
+msgid "No Android device is registered yet. Allow notifications for Crush.lu, then reopen the app."
+msgstr "Es ist noch kein Android-Gerät registriert. Erlaube Benachrichtigungen für Crush.lu und öffne die App erneut."
+
+msgid "On Android, open Settings → Apps → Crush.lu → Notifications and turn on Allow notifications."
+msgstr "Öffne unter Android Einstellungen → Apps → Crush.lu → Benachrichtigungen und aktiviere „Benachrichtigungen zulassen“."

@@ -51,6 +51,9 @@ msgstr "Aktivierung fehlgeschlagen"
 msgid "Permission denied"
 msgstr "Berechtigung verweigert"
 
+msgid "Notifications are still off. Try again and choose Allow in your browser."
+msgstr "Benachrichtigungen sind noch deaktiviert. Versuche es erneut und wähle im Browser „Zulassen“."
+
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1712
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1755
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1801

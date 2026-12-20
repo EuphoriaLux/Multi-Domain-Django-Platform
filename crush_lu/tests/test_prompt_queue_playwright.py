@@ -11,8 +11,9 @@ settings cards:
 * 8-02 — ``PWAInstaller.init()`` returns early in a native shell.
 * 8-09 — "Checking notification support…" gives up after 3 s with Try Again.
 
-The browser is an iPhone (UA), where pwa-install.js offers the install card
-without waiting for ``beforeinstallprompt``.
+The default user agent is an iPhone, where pwa-install.js offers the install
+card without waiting for ``beforeinstallprompt``. The French push settings
+tests also cover Android Chrome and the Play app.
 
 Excluded from the default run (``-m "not playwright"`` in pytest.ini). Run:
     pytest -m playwright crush_lu/tests/test_prompt_queue_playwright.py -n 0
@@ -78,9 +79,21 @@ def _member():
     return _make_eligible_member("prompt-queue@example.com")
 
 
-def _phone(browser, live_server, user, *, consent=True, returning=False, extra=None):
+def _phone(
+    browser,
+    live_server,
+    user,
+    *,
+    consent=True,
+    returning=False,
+    extra=None,
+    user_agent=IPHONE_UA,
+):
     context = browser.new_context(
-        viewport=PHONE, user_agent=IPHONE_UA, extra_http_headers=extra or {}
+        viewport=PHONE,
+        user_agent=user_agent,
+        extra_http_headers=extra or {},
+        has_touch="Android" in user_agent,
     )
     for pattern in OPTIONAL_EXTERNAL_RESOURCES:
         context.route(
@@ -208,6 +221,8 @@ def test_flash_message_holds_the_install_card_until_dismissed(browser, live_serv
         "/en/account/settings/",  # retired URL: 301 to the drill-down overview
         "/en/profile/edit/?section=account&sub=settings",
         NOTIFICATIONS,
+        "/fr/id/account/?sub=notifications",
+        "/fr/id/profile/?section=account&sub=notifications",
         "/en/account/delete/",
     ],
 )
@@ -418,3 +433,140 @@ def test_push_card_offers_retry_when_the_push_script_never_loads(browser, live_s
     expect(card.get_by_role("button", name="Enable Push Notifications")).to_have_count(
         0
     )
+
+
+# Exercise the real settings UI and Django endpoints without involving the
+# browser vendor's push service or prompting for real notification permission.
+ANDROID_PUSH_JS = """
+let permission = sessionStorage.pushEnabled ? 'granted' : 'default';
+Object.defineProperty(Notification, 'permission', {get: () => permission});
+window.permissionAnswer = 'granted';
+window.requests = 0;
+Notification.requestPermission = async () => {
+    window.requests++;
+    permission = window.permissionAnswer;
+    return permission;
+};
+const subscription = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/test-android',
+    getKey: () => new Uint8Array([1, 2, 3]).buffer,
+};
+const pushManager = {
+    getSubscription: async () => sessionStorage.pushEnabled ? subscription : null,
+    subscribe: async () => {
+        sessionStorage.pushEnabled = 'yes';
+        return subscription;
+    },
+};
+Object.defineProperty(ServiceWorkerContainer.prototype, 'ready', {
+    get: () => Promise.resolve({pushManager}),
+});
+"""
+
+
+def _android_push(browser, live_server, user):
+    page = _phone(
+        browser,
+        live_server,
+        user,
+        user_agent="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
+        "Chrome/120.0 Mobile Safari/537.36",
+    )
+    page.add_init_script(ANDROID_PUSH_JS)
+    _open(page, f"{live_server.url}/fr/id/account/?sub=notifications")
+    card = page.locator("#push-notifications")
+    button = card.get_by_role("button", name="Activer les notifications push")
+    expect(button).to_be_visible()
+    return page, card, button
+
+
+def test_french_android_push_permission_blocked(browser, live_server):
+    page, card, button = _android_push(browser, live_server, _member())
+    page.evaluate("window.permissionAnswer = 'denied'")
+    button.tap()
+    assert page.evaluate("window.requests") == 1
+    expect(card.get_by_text("Notifications bloquées", exact=True)).to_be_visible()
+    expect(card.get_by_text("Autorisations", exact=False)).to_be_visible()
+    expect(button).to_be_hidden()
+
+
+def test_french_android_prompt_does_not_claim_success_after_denial(
+    browser, live_server
+):
+    page = _phone(
+        browser, live_server, _member(), returning=True, user_agent="Android Chrome/120"
+    )
+    page.add_init_script(ANDROID_PUSH_JS)
+    _open(page, f"{live_server.url}/fr/events/")
+    page.evaluate("window.permissionAnswer = 'denied'")
+    prompt = page.locator("[x-data='pushActivationPrompt']")
+    prompt.evaluate("el => { Alpine.$data(el).shouldShowPrompt = true; }")
+    prompt.get_by_role("button", name="Activer maintenant").tap()
+    expect(page.locator("#toast-container")).to_contain_text("Permission refusée")
+    assert not prompt.evaluate("el => Alpine.$data(el).hasPushEnabled")
+    assert not page.evaluate("window.CrushPushNotifications.refresh()")
+
+
+def test_french_android_push_enable_and_edit(browser, live_server, settings):
+    from crush_lu.models import PushSubscription
+
+    settings.VAPID_PUBLIC_KEY = "A" * 87
+    user = _member()
+    page, card, button = _android_push(browser, live_server, user)
+    page.evaluate("window.permissionAnswer = 'default'")
+    button.tap()
+    expect(card.get_by_role("alert")).to_contain_text("Réessayez")
+    expect(button).to_be_enabled()
+    page.evaluate("window.permissionAnswer = 'granted'")
+    with page.expect_response("**/api/push/subscribe/") as response:
+        button.tap()
+    assert response.value.ok
+    expect(card.get_by_text("Cet appareil", exact=True)).to_be_visible()
+    expect(button).to_be_hidden()
+    expect(card.get_by_role("switch")).to_have_count(4)
+    with page.expect_response("**/api/push/preferences/") as saved:
+        card.get_by_text("Nouveaux messages", exact=True).tap()
+    assert saved.value.ok
+    assert not PushSubscription.objects.get(user=user).notify_new_messages
+
+
+def test_french_android_play_settings(browser, live_server):
+    from crush_lu.models import AndroidAppDevice
+
+    user = _member()
+    device = AndroidAppDevice.objects.create(
+        user=user,
+        registration_token="local-test-token",
+        device_name="Pixel 8",
+        notify_profile_updates=False,
+    )
+    page = _phone(browser, live_server, user, user_agent="Android CrushLUAndroid/1.0.4")
+    _open(page, f"{live_server.url}/fr/id/account/?sub=notifications")
+    card = page.locator("#push-notifications-native")
+    expect(card).to_contain_text("Notifications de l’application Android")
+    expect(card).to_contain_text("Pixel 8")
+    expect(card.get_by_role("switch")).to_have_count(4)
+    expect(card.locator('[data-pref-key="profileUpdates"]')).not_to_be_checked()
+    expect(card.locator('[data-pref-key="newMessages"]')).to_be_enabled()
+    expect(page.locator(".enable-push-btn")).to_have_count(0)
+    url = f"**/api/mobile/android/devices/{device.pk}/preferences/"
+    messages = card.get_by_text("Nouveaux messages", exact=True)
+    with page.expect_response(url) as saved:
+        messages.tap()
+    assert saved.value.ok
+    device.refresh_from_db()
+    assert not device.notify_new_messages
+    page.reload()
+    switch = card.locator('[data-pref-key="newMessages"]')
+    expect(switch).not_to_be_checked()
+    page.route(url, lambda route: route.fulfill(status=403))
+    with page.expect_response(url):
+        messages.tap()
+    expect(switch).to_be_enabled()
+    expect(switch).not_to_be_checked()
+
+    # Older Play builds consume the intent without opening a settings activity.
+    link = card.locator("[data-os-settings-link]")
+    link.evaluate("el => el.addEventListener('click', e => e.preventDefault())")
+    link.tap()
+    expect(card.get_by_text("Paramètres → Applications → Crush.lu")).to_be_visible()
