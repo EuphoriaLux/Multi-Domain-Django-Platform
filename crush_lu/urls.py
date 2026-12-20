@@ -952,6 +952,21 @@ urlpatterns = [
     ),
     # Staging only (404 elsewhere): Crush Cache field-test / daily rehearsal hub
     path(
+        "coach/cache-rehearsal/christmas/",
+        views_crush_cache.cache_rehearsal_christmas,
+        name="cache_rehearsal_christmas",
+    ),
+    path(
+        "cache/rehearsal/<int:event_id>/",
+        views_crush_cache.cache_rehearsal_join,
+        name="cache_rehearsal_join",
+    ),
+    path(
+        "coach/cache-rehearsal/<int:event_id>/arrive/",
+        views_crush_cache.cache_rehearsal_arrive,
+        name="cache_rehearsal_arrive",
+    ),
+    path(
         "coach/cache-rehearsal/",
         views_crush_cache.cache_rehearsal_hub,
         name="cache_rehearsal",

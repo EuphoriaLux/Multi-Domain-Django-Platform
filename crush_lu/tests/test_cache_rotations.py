@@ -275,11 +275,12 @@ def test_coach_sees_same_pairs_and_deadline_without_advancing(
     client, live, monkeypatch
 ):
     endpoint = url(live, "coach_state_api")
+    station = live.ordered_stations().first()
     assert client.get(endpoint).json()["rotation"] == {
         "phase": "navigate",
         "arrived_teams": 0,
+        "station_id": station.pk,
     }
-    station = live.ordered_stations().first()
     start = timezone.now()
     for team in live.teams.all():
         CacheStationAttempt.objects.create(team=team, station=station, arrived_at=start)

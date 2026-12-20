@@ -26,9 +26,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from .decorators import crush_login_required, ratelimit
+from .decorators import coach_required, crush_login_required, ratelimit
 from .geo import bearing_deg, haversine_m
 from .ios_app_utils import ios_cache_suppressed
 from .models import EventRegistration
@@ -44,7 +44,7 @@ from .models.crush_cache import (
 )
 
 from .models.events import SEAT_HOLDING_STATUSES
-from .services import cache_rotations
+from .services import cache_private_rehearsal, cache_rotations
 
 logger = logging.getLogger(__name__)
 
@@ -1050,6 +1050,7 @@ def cache_state_api(request, event_id):
 
 
 @crush_login_required
+@never_cache
 def cache_coach_dashboard(request, event_id):
     """Live control room: readiness, start/finish, leaderboard, team map."""
     hunt = _get_hunt_or_404(event_id, request=request)
@@ -1112,10 +1113,29 @@ def cache_coach_dashboard(request, event_id):
             for member in team.members.all():
                 member.rotation_seat = letters.get(member.pk)
 
+    practice = {}
+    if cache_private_rehearsal.is_host(hunt, request.user):
+        practice["private_rehearsal"] = True
+        if hunt.status == "draft":
+            from .qr_utils import HAS_QRCODE, generate_qr_code_base64
+
+            practice["rehearsal_count"] = cache_private_rehearsal.registrations(
+                hunt
+            ).count()
+            practice["rehearsal_url"] = request.build_absolute_uri(
+                reverse("crush_lu:cache_rehearsal_join", args=[hunt.event_id])
+            )
+            # Only the URL is scannable. Keep the code out of logs and history.
+            if HAS_QRCODE:
+                practice["rehearsal_qr"] = generate_qr_code_base64(
+                    practice["rehearsal_url"]
+                )
+
     return render(
         request,
         "crush_lu/cache/coach_dashboard.html",
         {
+            **practice,
             "hunt": hunt,
             "event": hunt.event,
             "teams": teams,
@@ -1322,19 +1342,17 @@ def cache_coach_state_api(request, event_id):
             "team"
         )
     ]
-    return JsonResponse(
-        {
-            "ok": True,
-            "status": hunt.status,
-            "leaderboard": hunt.get_serialized_leaderboard(),
-            "positions": positions,
-            **(
-                {"rotation": cache_rotations.coach_snapshot(hunt)}
-                if hunt.rotation_mode and hunt.is_live
-                else {}
-            ),
-        }
-    )
+    state = {
+        "ok": True,
+        "status": hunt.status,
+        "leaderboard": hunt.get_serialized_leaderboard(),
+        "positions": positions,
+    }
+    if hunt.rotation_mode and hunt.is_live:
+        state["rotation"] = cache_rotations.coach_snapshot(hunt)
+    if hunt.status == "draft" and cache_private_rehearsal.is_host(hunt, request.user):
+        state["rehearsal_count"] = cache_private_rehearsal.registrations(hunt).count()
+    return JsonResponse(state)
 
 
 @crush_login_required
@@ -1384,6 +1402,62 @@ def cache_coach_qr_sheet(request, event_id):
 # =============================================================================
 # Staging-only Field-Test / Rehearsal Hub (404 off staging & DEBUG=False)
 # =============================================================================
+
+
+def _private_rehearsal_view(view):
+    """Keep rehearsal routes absent off staging, including before sign-in."""
+    from .services.cache_rehearsal import cache_rehearsal_enabled
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not cache_rehearsal_enabled() or not _cache_enabled(request):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+@_private_rehearsal_view
+@coach_required
+@require_POST
+def cache_rehearsal_christmas(request):
+    hunt = cache_private_rehearsal.prepare(request.coach)
+    return redirect("crush_lu:cache_coach_dashboard", event_id=hunt.event_id)
+
+
+@_private_rehearsal_view
+@crush_login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@ratelimit(key="user", rate="10/m", method="POST", block=True)
+def cache_rehearsal_join(request, event_id):
+    hunt = _get_hunt_or_404(event_id, request=request)
+    if not cache_private_rehearsal.is_private_rehearsal(hunt):
+        raise Http404
+    if request.method == "POST" and cache_private_rehearsal.join(
+        hunt, request.user, request.POST.get("code", "")
+    ):
+        return redirect("crush_lu:cache_lobby", event_id=hunt.event_id)
+    return render(
+        request,
+        "crush_lu/cache/rehearsal_join.html",
+        {
+            "event": hunt.event,
+            "registered": _get_registration(hunt, request.user) is not None,
+            "join_error": request.method == "POST",
+        },
+    )
+
+
+@_private_rehearsal_view
+@coach_required
+@require_POST
+def cache_rehearsal_arrive(request, event_id):
+    hunt = _get_hunt_or_404(event_id, request=request)
+    cache_private_rehearsal.simulate_arrival(
+        hunt, request.user, request.POST.get("station_id")
+    )
+    return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
 
 def _cache_rehearsal_view(view_func):

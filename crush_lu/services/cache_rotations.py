@@ -161,14 +161,18 @@ def coach_snapshot(hunt):
         or roster(hunt) != hunt.rotation_roster
     ):
         return blocked
-    orders = list(
+    stations = list(
         CacheTeamProgress.objects.filter(
             team__hunt=hunt, is_finished=False
-        ).values_list("current_station__order", flat=True)
+        ).values_list("current_station__order", "current_station_id")
     )
-    if len(orders) != 2 or orders[0] != orders[1] or orders[0] not in range(1, 5):
+    if (
+        len(stations) != 2
+        or stations[0] != stations[1]
+        or stations[0][0] not in range(1, 5)
+    ):
         return blocked
-    order = orders[0]
+    order, station_id = stations[0]
     arrivals = list(
         CacheStationAttempt.objects.filter(
             team__hunt=hunt,
@@ -178,7 +182,11 @@ def coach_snapshot(hunt):
         ).values_list("arrived_at", flat=True)
     )
     if len(arrivals) < 2:
-        return {"phase": "navigate", "arrived_teams": len(arrivals)}
+        return {
+            "phase": "navigate",
+            "arrived_teams": len(arrivals),
+            "station_id": station_id,
+        }
     timestamp = now()
     phase, number, deadline = _phase(max(arrivals), timestamp, BY_MARKET[order - 1])
     if phase == "complete":

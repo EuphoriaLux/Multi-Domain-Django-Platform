@@ -132,6 +132,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- Polling fallback + leaderboard refresh ---
     var rotation = document.getElementById("coach-rotation");
+    var count = document.getElementById("rehearsal-count");
+    var arrival = document.getElementById("rehearsal-arrive");
     var timer;
     var refreshing = false;
     function renderRotation(data, elapsed) {
@@ -139,6 +141,10 @@ document.addEventListener("DOMContentLoaded", function () {
         var pairs = document.getElementById("coach-rotation-pairs");
         var clock = document.getElementById("coach-rotation-timer");
         var label = rotation.dataset[data.phase];
+        if (arrival) {
+            arrival.hidden = data.phase !== "navigate" || !data.station_id;
+            document.getElementById("rehearsal-station-id").value = data.station_id || "";
+        }
         clearInterval(timer);
         clock.textContent = "";
         pairs.textContent = "";
@@ -183,6 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
                 if (rotation && data.rotation) renderRotation(data.rotation, performance.now() - started);
+                if (count && Number.isInteger(data.rehearsal_count)) count.textContent = data.rehearsal_count;
                 (data.positions || []).forEach(function (p) {
                     if (p.lat === null) return;
                     upsertTeamMarker(p.team_id, p.team_name, p.team_color, p.lat, p.lng);
@@ -245,5 +252,5 @@ document.addEventListener("DOMContentLoaded", function () {
     if (rotation) refreshState();
     setInterval(function () {
         if (!wsHealthy || rotations) refreshState();
-    }, rotation ? 4000 : 30000);
+    }, rotation || count ? 4000 : 30000);
 });

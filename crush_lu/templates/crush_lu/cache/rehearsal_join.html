@@ -1,0 +1,39 @@
+{% extends "crush_lu/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Private Christmas rehearsal · 8 players" %} - Crush.lu{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block pwa_install_banner %}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-lg px-4 pt-6 pb-16">
+    <div class="rounded-2xl bg-white p-5 shadow-crush-sm dark:bg-gray-800 sm:p-8">
+        <div class="text-center">
+            {% include "crush_lu/includes/ghost-logo-animated.html" with class="mx-auto h-16 w-16 ghost-glow" %}
+            <p class="mt-3 text-sm font-semibold uppercase tracking-widest text-crush-purple-dark dark:text-purple-200">{% trans "Crush Cache" %}</p>
+            <h1 class="mt-2 font-display text-2xl font-bold">{% trans "Private Christmas rehearsal · 8 players" %}</h1>
+        </div>
+        {% if registered %}
+        <p class="my-5 text-center" role="status">{% trans "You're registered for this event!" %}</p>
+        <a class="btn-crush-solid w-full" href="{% url 'crush_lu:cache_lobby' event.id %}">{% trans "Open the lobby" %}</a>
+        {% else %}
+        <p id="rehearsal-help" class="my-5 text-sm text-gray-700 dark:text-gray-200">{% trans "Use your own staging account. Enter the 10-character code from your coach." %}</p>
+        <form method="post">
+            {% csrf_token %}
+            <label for="rehearsal-code" class="block text-sm font-semibold">{% trans "Rehearsal code" %}</label>
+            <input id="rehearsal-code" name="code" type="text" required minlength="10" maxlength="10"
+                   autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" dir="ltr"
+                   aria-describedby="rehearsal-help{% if join_error %} rehearsal-error{% endif %}"
+                   {% if join_error %}aria-invalid="true"{% endif %}
+                   class="input-crush mt-2 w-full text-center font-mono text-lg uppercase tracking-widest">
+            {% if join_error %}
+            <p role="alert" id="rehearsal-error" class="mt-2 text-sm font-semibold text-red-800 dark:text-red-200">
+                {% trans "Unable to join. Check the code with your coach and try again." %}
+            </p>
+            {% endif %}
+            <button type="submit" class="btn-crush-primary mt-5 w-full">{% trans "Join the rehearsal" %}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

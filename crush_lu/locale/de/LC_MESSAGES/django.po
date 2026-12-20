@@ -52918,3 +52918,43 @@ msgstr ""
 
 msgid "Team progress"
 msgstr "Teamfortschritt"
+
+msgid "Private Christmas rehearsal · 8 players"
+msgstr "Private Weihnachtsprobe · 8 Personen"
+
+msgid ""
+"Share this link and code privately. Each player signs in with their own "
+"staging account and enters the code. No invitations are sent."
+msgstr ""
+"Teile den Link und den Code nur mit deiner Gruppe. Alle melden sich mit "
+"ihrem eigenen Testkonto an und geben den Code ein. Es werden keine "
+"Einladungen verschickt."
+
+msgid "Player link"
+msgstr "Link für die Gruppe"
+
+msgid "Rehearsal code"
+msgstr "Probencode"
+
+msgid "Registered players"
+msgstr "Angemeldete Personen"
+
+msgid "Simulate both teams arriving"
+msgstr "Ankunft beider Teams simulieren"
+
+msgid ""
+"Use your own staging account. Enter the 10-character code from your coach."
+msgstr ""
+"Nutze dein eigenes Testkonto. Gib den zehnstelligen Code von deinem Coach "
+"ein."
+
+msgid "Unable to join. Check the code with your coach and try again."
+msgstr ""
+"Die Teilnahme hat nicht geklappt. Prüfe den Code mit deinem Coach und "
+"versuche es erneut."
+
+msgid "Join the rehearsal"
+msgstr "An der Probe teilnehmen"
+
+msgid "Open the lobby"
+msgstr "Lobby öffnen"
