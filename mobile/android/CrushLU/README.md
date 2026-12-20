@@ -6,7 +6,7 @@ Native Android WebView shell for the Crush.lu Play Store submission.
 
 - App name: Crush.lu
 - Package name: `lu.crush.app`
-- Version: `1.0.4`
+- Version: `1.0.5`
 - Version code: computed at CI runtime via `-PCRUSH_VERSION_CODE` (`4` local fallback)
 - Category: Dating or Social
 - Start URL: `https://crush.lu/en/dashboard/?source=android_app`
@@ -51,7 +51,8 @@ from a committed `gradle.properties`:
 
 Releases run one at a time (concurrency group `android-release`,
 `cancel-in-progress: false`) and upload to the `internal` track. Release notes
-ship from `distribution/whatsnew/whatsnew-en-US` — edit before each release.
+ship from `distribution/whatsnew/whatsnew-<locale>`. Update the en-US, fr-FR and
+de-DE files before each release.
 
 ## Backend Environment
 
@@ -59,8 +60,8 @@ Set these in production before submitting:
 
 - `ANDROID_APP_PACKAGE=lu.crush.app`
 - `ANDROID_APP_NAME=Crush.lu`
-- `ANDROID_APP_VERSION=1.0.0`
-- `ANDROID_APP_BUILD=1`
+- `ANDROID_APP_VERSION=1.0.5`
+- `ANDROID_APP_BUILD=<version code of the published bundle>`
 - `ANDROID_NATIVE_COMMERCE_ENABLED=false`
 - `ANDROID_AUTH_REDIRECT_URIS=crushlu://auth`
 - `ANDROID_APP_SHA256_CERT_FINGERPRINTS=<SHA-256 fingerprint from the Play app signing certificate>`
