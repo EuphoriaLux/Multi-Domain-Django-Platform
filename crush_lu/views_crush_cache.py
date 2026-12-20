@@ -162,14 +162,30 @@ def _broadcast_cache(hunt_id, msg_type, data, coach_only=False):
     Player positions go only to the coach group — teams never see each
     other's location.
     """
-    channel_layer = get_channel_layer()
-    if not channel_layer:
-        return
     group = f"cache_{hunt_id}_coach" if coach_only else f"cache_{hunt_id}"
     try:
+        channel_layer = get_channel_layer()
+        if not channel_layer:
+            return
         async_to_sync(channel_layer.group_send)(group, {"type": msg_type, "data": data})
     except Exception:
         logger.exception("Failed to broadcast %s for hunt %s", msg_type, hunt_id)
+
+
+def _notify_rotation_arrival(hunt):
+    """Send only committed timing data over Channels, never a player's state."""
+
+    def notify():
+        _broadcast_cache(
+            hunt.pk,
+            "cache.rotation",
+            {
+                "reason": "arrival",
+                "deadlines": cache_rotations.notification_deadlines(hunt),
+            },
+        )
+
+    transaction.on_commit(notify, robust=True)
 
 
 def _challenge_states(attempt):
@@ -493,14 +509,20 @@ def cache_rotation_sync(request, event_id):
         return JsonResponse({"ok": False, "error": "no_team"}, status=403)
     state = cache_rotations.synchronize(hunt, member, request.POST.get("answer"))
     finished = state.pop("just_finished", False)
-    if finished:
-        _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
     if state.pop("just_advanced", False) or finished:
-        _broadcast_cache(
-            hunt.pk,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
+
+        def notify():
+            if finished:
+                _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
+            else:
+                _broadcast_cache(hunt.pk, "cache.rotation", {"reason": "market"})
+            _broadcast_cache(
+                hunt.pk,
+                "cache.leaderboard",
+                {"leaderboard": hunt.get_serialized_leaderboard()},
+            )
+
+        transaction.on_commit(notify, robust=True)
     return JsonResponse(state)
 
 
@@ -769,7 +791,7 @@ def cache_position_api(request, event_id):
                     and distance
                     <= station.radius_meters + min(accuracy, ACCURACY_TOLERANCE_CAP_M)
                 ):
-                    CacheStationAttempt.objects.filter(
+                    updated = CacheStationAttempt.objects.filter(
                         pk=attempt.pk, arrived_at__isnull=True
                     ).update(arrived_at=now)
                     try:
@@ -786,6 +808,8 @@ def cache_position_api(request, event_id):
                             }
                         )
                     response["arrived"] = True
+                    if updated and hunt.rotation_mode:
+                        _notify_rotation_arrival(locked)
 
             response["arrived"] = response["arrived"] or attempt.arrived_at is not None
             response["unlocked"] = attempt.is_unlocked
@@ -1478,6 +1502,21 @@ def _private_rehearsal_view(view):
 
 @_private_rehearsal_view
 @coach_required
+@require_GET
+@never_cache
+def cache_rehearsal_simulation(request):
+    """Run a self-contained practice walk without opening a hunt or a lobby."""
+    from .services.cache_simulation import build_simulation
+
+    return render(
+        request,
+        "crush_lu/cache/simulation.html",
+        {"simulation": build_simulation()},
+    )
+
+
+@_private_rehearsal_view
+@coach_required
 @require_POST
 def cache_rehearsal_christmas(request):
     hunt = cache_private_rehearsal.prepare(request.coach)
@@ -1513,9 +1552,10 @@ def cache_rehearsal_join(request, event_id):
 @require_POST
 def cache_rehearsal_arrive(request, event_id):
     hunt = _get_hunt_or_404(event_id, request=request)
-    cache_private_rehearsal.simulate_arrival(
+    if cache_private_rehearsal.simulate_arrival(
         hunt, request.user, request.POST.get("station_id")
-    )
+    ):
+        _notify_rotation_arrival(hunt)
     return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
 

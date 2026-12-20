@@ -1,5 +1,5 @@
 {% extends "crush_lu/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% trans "Crush Cache" %} - {{ event.title }}{% endblock %}
 
@@ -217,41 +217,13 @@
 {% endif %}
 
 {% if hunt.rotation_mode and registration and hunt.status == 'draft' %}
-<script nonce="{{ csp_nonce }}">
-    // Players can open the lobby before the final seats are assigned.
-    (function () {
-        const assigned = {{ membership|yesno:"true,false" }};
-        async function waitForStart() {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 6500);
-            try {
-                const response = await fetch("{% url 'crush_lu:cache_state_api' event.id %}", {
-                    cache: "no-store", signal: controller.signal,
-                });
-                if (response.status === 404 && document.getElementById("cache-closed")) {
-                    document.getElementById("cache-waiting").hidden = true;
-                    document.getElementById("cache-waiting-hint").hidden = true;
-                    document.getElementById("cache-closed").hidden = false;
-                    return;
-                }
-                if (response.ok) {
-                    const state = await response.json();
-                    if (state.assigned && state.status !== "draft") {
-                        location.replace("{% url 'crush_lu:cache_play' event.id %}");
-                        return;
-                    }
-                    if (state.status !== "draft" || state.assigned !== assigned) {
-                        location.replace("{% url 'crush_lu:cache_lobby' event.id %}");
-                        return;
-                    }
-                }
-            } catch (_) { /* retry on the next poll */ }
-            finally { clearTimeout(timeout); }
-            setTimeout(waitForStart, 4000);
-        }
-        setTimeout(waitForStart, 2000);
-    })();
-</script>
+{# Only assigned players may subscribe. Keep polling while assignments are pending. #}
+<div id="cache-rotation-lobby" hidden
+     {% if membership %}data-hunt-id="{{ hunt.id }}"{% endif %}
+     data-state-url="{% url 'crush_lu:cache_state_api' event.id %}"
+     data-play-url="{% url 'crush_lu:cache_play' event.id %}"
+     data-lobby-url="{% url 'crush_lu:cache_lobby' event.id %}"></div>
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-rotations.js' %}" defer></script>
 {% elif membership and hunt.status == 'draft' %}
 <script nonce="{{ csp_nonce }}">
     (function() {

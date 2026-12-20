@@ -24,6 +24,10 @@
     </div>
     {% endif %}
 
+    {% if rehearsal_is_coach and cache_flag_enabled and not ios_suppressed %}
+    <a class="btn-crush-solid btn-sm mb-6" href="{% url 'crush_lu:cache_rehearsal_simulation' %}">{% trans "Simulate 6–8 players on one screen" %}</a>
+    {% endif %}
+
     {% if rehearsal_is_practice %}
     <p class="mb-4 text-xs font-medium text-gray-500 dark:text-gray-400">
         {% trans "Practising as your practice member — coach controls stay hidden." %}

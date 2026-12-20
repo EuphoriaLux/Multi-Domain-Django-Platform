@@ -2445,6 +2445,40 @@ class CacheHuntConsumer(BaseCrushWebsocketConsumer):
     see each other's location.
     """
 
+    _clock_task = None
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # A broken channel layer can close ASGI without a disconnect event.
+            self._stop_clock()
+
+    def _stop_clock(self):
+        if self._clock_task is not None:
+            self._clock_task.cancel()
+            self._clock_task = None
+
+    def _follow_clock(self, deadlines):
+        # Redis fans out the same absolute timetable to every worker. There
+        # is no per-worker game state, leader election or per-second broadcast.
+        if deadlines:
+            self._stop_clock()
+            self._clock_task = asyncio.create_task(self._wake_at_boundaries(deadlines))
+
+    async def _wake_at_boundaries(self, deadlines):
+        try:
+            for deadline in deadlines:
+                await asyncio.sleep(max(0, deadline - timezone.now().timestamp()))
+                await self.send_json(
+                    {"type": "rotation", "data": {"reason": "boundary"}}
+                )
+        except (OSError, RuntimeError):
+            # A peer may leave just as the countdown expires.
+            logger.debug(
+                "Crush Cache socket closed during a timer update", exc_info=True
+            )
+
     async def connect(self):
         user = self.scope.get("user")
         if not user or not user.is_authenticated:
@@ -2469,11 +2503,13 @@ class CacheHuntConsumer(BaseCrushWebsocketConsumer):
 
         await self.accept()
 
-        state = await self._initial_state()
+        state, deadlines = await self._initial_state()
         if state:
             await self.send_json({"type": "state", "data": state})
+            self._follow_clock(deadlines)
 
     async def disconnect(self, close_code):
+        self._stop_clock()
         await self._safe_group_discards(
             getattr(self, "cache_group", None),
             getattr(self, "cache_coach_group", None),
@@ -2485,7 +2521,19 @@ class CacheHuntConsumer(BaseCrushWebsocketConsumer):
     # --- Channel layer handlers (types sent by _broadcast_cache) ---
 
     async def cache_status(self, event):
+        if event["data"].get("status") == "finished":
+            self._stop_clock()
         await self.send_json({"type": "status", "data": event["data"]})
+
+    async def cache_rotation(self, event):
+        # Only send an invalidation. Even an old socket never receives another
+        # player's partner, assignment, answer, deadline or GPS coordinates.
+        reason = event["data"]["reason"]
+        if reason == "arrival":
+            self._follow_clock(event["data"].get("deadlines"))
+        elif reason != "market":
+            return
+        await self.send_json({"type": "rotation", "data": {"reason": reason}})
 
     async def cache_progress(self, event):
         await self.send_json({"type": "progress", "data": event["data"]})
@@ -2545,11 +2593,12 @@ class CacheHuntConsumer(BaseCrushWebsocketConsumer):
     @database_sync_to_async
     def _initial_state(self):
         from crush_lu.models.crush_cache import CacheHunt
+        from crush_lu.services.cache_rotations import notification_deadlines
 
         hunt = CacheHunt.objects.filter(pk=self.hunt_id).first()
         if not hunt:
-            return None
+            return None, []
         return {
             "status": hunt.status,
             "leaderboard": hunt.get_serialized_leaderboard(),
-        }
+        }, notification_deadlines(hunt)

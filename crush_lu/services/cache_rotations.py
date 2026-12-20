@@ -272,16 +272,22 @@ def _ms(timestamp):
     return int(timestamp.timestamp() * 1000)
 
 
+def _windows(start, numbers):
+    """One timetable for HTTP responses and server-side WebSocket wake-ups."""
+    cursor = start
+    for index, number in enumerate(numbers):
+        if index:
+            cursor += timedelta(seconds=CHANGE_SECONDS)
+            yield "change", number, cursor
+        cursor += timedelta(seconds=ROUND_SECONDS)
+        yield "round", number, cursor
+
+
 def _phase(start, timestamp, numbers):
     """Deadlines are anchored to the last team arrival, never to a poll."""
-    cursor = start
-    for number in numbers:
-        if timestamp < cursor:
-            return "change", number, cursor
-        deadline = cursor + timedelta(seconds=ROUND_SECONDS)
+    for phase, number, deadline in _windows(start, numbers):
         if timestamp < deadline:
-            return "round", number, deadline
-        cursor = deadline + timedelta(seconds=CHANGE_SECONDS)
+            return phase, number, deadline
     return "complete", numbers[-1], deadline
 
 
@@ -297,15 +303,7 @@ def _advance(progress, station, target, timestamp):
     )
 
 
-def coach_snapshot(hunt):
-    """Read the same deadlines as the phones without advancing anyone via GET."""
-    blocked = {"phase": "blocked"}
-    if (
-        not hunt.rotation_roster
-        or hunt.event.is_cancelled
-        or roster(hunt) != hunt.rotation_roster
-    ):
-        return blocked
+def _market_clock(hunt):
     stations = list(
         CacheTeamProgress.objects.filter(
             team__hunt=hunt, is_finished=False
@@ -316,7 +314,7 @@ def coach_snapshot(hunt):
         or stations[0] != stations[1]
         or stations[0][0] not in range(1, 5)
     ):
-        return blocked
+        return None
     order, station_id = stations[0]
     arrivals = list(
         CacheStationAttempt.objects.filter(
@@ -326,6 +324,41 @@ def coach_snapshot(hunt):
             arrived_at__isnull=False,
         ).values_list("arrived_at", flat=True)
     )
+    return order, station_id, arrivals
+
+
+def notification_deadlines(hunt):
+    """Epoch seconds for the current market only. Never mutates the game."""
+    if not hunt.rotation_mode or not hunt.is_live or not hunt.rotation_roster:
+        return []
+    clock = _market_clock(hunt)
+    if not clock:
+        return []
+    order, _, arrivals = clock
+    if len(arrivals) != 2:
+        return []
+    markets = SIX_BY_MARKET if len(hunt.rotation_roster) == 6 else BY_MARKET
+    timestamp = now()
+    return [
+        deadline.timestamp()
+        for _, _, deadline in _windows(max(arrivals), markets[order - 1])
+        if deadline > timestamp
+    ]
+
+
+def coach_snapshot(hunt):
+    """Read the same deadlines as the phones without advancing anyone via GET."""
+    blocked = {"phase": "blocked"}
+    if (
+        not hunt.rotation_roster
+        or hunt.event.is_cancelled
+        or roster(hunt) != hunt.rotation_roster
+    ):
+        return blocked
+    clock = _market_clock(hunt)
+    if not clock:
+        return blocked
+    order, station_id, arrivals = clock
     if len(arrivals) < 2:
         return {
             "phase": "navigate",

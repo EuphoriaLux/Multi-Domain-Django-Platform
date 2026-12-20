@@ -9,6 +9,7 @@
 
 {% block content %}
 <div id="cache-rotations" class="mx-auto max-w-lg pb-16"
+     data-hunt-id="{{ hunt.id }}"
      data-sync-url="{% url 'crush_lu:cache_rotation_sync' event.id %}"
      data-position-url="{% url 'crush_lu:cache_position_api' event.id %}"
      data-gps-accuracy="{% trans 'GPS accuracy: ±{n} m' %}"
@@ -27,24 +28,30 @@
             {% trans "Unable to join. Open the lobby to check your registration." %}
         </p>
     </div>
+    {% partialdef player_panel inline %}
     <div id="rotation-panel" class="overflow-hidden rounded-2xl bg-white shadow-crush-sm dark:bg-gray-800">
         <div class="rotation-header flex items-center gap-3 px-4 py-4 sm:px-6" hidden data-show="navigate waiting round change finale">
-            {% if team.name == 'Sapin' or team.name == 'Étoile' %}
+            {% if simulating or team.name == 'Sapin' or team.name == 'Étoile' %}
             <div data-show="navigate waiting" hidden aria-hidden="true" class="w-16 shrink-0">
             <svg viewBox="0 0 64 64">
-                {% if team.name == 'Sapin' %}
+                {% if simulating or team.name == 'Sapin' %}
+                <g id="rotation-tree">
                 <path fill="currentColor" d="M28 52h8v9h-8z"/>
                 <path fill="currentColor" class="text-emerald-300" d="M32 2 15 24h7L10 39h8L5 54h54L46 39h8L42 24h7Z"/>
                 <path d="M21 33q11 6 22 0M16 46q16 7 32 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                {% else %}
+                </g>
+                {% endif %}
+                {% if simulating or team.name == 'Étoile' %}
+                <g id="rotation-star">
                 <path fill="currentColor" class="text-amber-300" d="M32 2 41 22 63 25 46 40 51 62 32 50 13 62 18 40 1 25 23 22Z"/>
                 <path fill="currentColor" opacity=".7" d="M32 2v33L1 25l22-3zm0 33 31-10-17 15 5 22zm0 0-19 27 5-22z"/>
+                </g>
                 {% endif %}
             </svg>
             </div>
             {% endif %}
             <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold">{{ team.name }}</p>
+                <p class="text-sm font-semibold" id="rotation-team">{{ team.name }}</p>
                 <div class="mt-1 flex flex-wrap items-center gap-2">
                     <span class="rotation-letter" id="rotation-seat"></span>
                     <span class="text-sm font-bold">{% trans "Your letter" %}</span>
@@ -115,15 +122,23 @@
                         <p hidden data-gps="retry">{% trans "GPS signal lost — searching…" %}</p>
                     </div>
                 </div>
+                {% if simulating %}
+                <p class="my-3 text-sm text-muted-fg">{% trans "The compass and distance are simulated. Your location stays private." %}</p>
+                <button type="button" class="btn-crush-solid btn-block" id="rotation-start">{% trans "Simulate my team’s arrival" %}</button>
+                {% else %}
                 <p class="text-sm">{% trans "The arrow points straight to the station. Follow pedestrian routes and stop to read the screen." %}</p>
                 <p class="my-3 text-sm">{% trans "Only one phone per team needs GPS. Your coach can see your last shared position. Updates stop on arrival or when you stop sharing." %}</p>
                 <button type="button" class="btn-crush-solid btn-block" id="rotation-start">{% trans "Enable GPS and compass" %}</button>
                 <button type="button" class="btn-crush-outline w-full" id="rotation-stop" hidden>{% trans "Stop sharing location" %}</button>
+                {% endif %}
             </div>
 
             <div data-show="waiting" hidden>
                 <p class="mt-2">{% trans "Stay together. Your round starts automatically when both teams arrive." %}</p>
                 <p class="badge-crush-soft mt-4">{% trans "Teams here" %}&nbsp;<span id="rotation-arrivals"></span>&nbsp;/ 2</p>
+                {% if simulating %}
+                <button type="button" id="sim-other-arrival" class="btn-crush-solid btn-block mt-4">{% trans "Simulate the other team’s arrival" %}</button>
+                {% endif %}
             </div>
             <div data-show="change" hidden class="mt-4">
                 <p id="rotation-merge" class="mb-3 font-semibold" hidden>{% trans "Both teams meet at Place de la Constitution. Stay together from now on." %}</p>
@@ -149,8 +164,16 @@
             <div data-show="finale" hidden>
                 <p class="mt-3">{% trans "Read your clue aloud, listen to the other team and agree on a single word." %}</p>
                 <p id="rotation-clue" class="my-4 rounded-xl bg-pink-50 p-4 text-lg font-bold dark:bg-pink-950"></p>
+                {% if simulating %}
+                <details id="sim-other-clue" class="mb-4 rounded-lg bg-purple-50 p-3 dark:bg-purple-950">
+                    <summary class="cursor-pointer font-semibold">{% trans "Read the other team’s clue" %}</summary>
+                    <p class="mt-2" id="sim-clue"></p>
+                </details>
+                <form id="rotation-form" method="dialog">
+                {% else %}
                 <form id="rotation-form" method="post" action="{% url 'crush_lu:cache_rotation_sync' event.id %}">
                     {% csrf_token %}
+                {% endif %}
                     <label class="block font-semibold" for="rotation-answer">{% trans "Your answer" context "cache rotations" %}</label>
                     <input type="text" name="answer" id="rotation-answer" autocomplete="off" maxlength="60" required
                            aria-describedby="rotation-incorrect rotation-unsent" class="input-crush mt-2 w-full">
@@ -167,10 +190,15 @@
                     <p class="mt-2">{% trans "What did you learn about someone tonight that made you smile?" %}</p>
                 </div>
                 <h2 class="mt-4" id="rotation-ended">{% trans "This hunt has finished." %}</h2>
+                {% if simulating %}
+                <button type="button" class="btn-crush-outline mt-4" id="sim-again">{% trans "Restart" %}</button>
+                {% else %}
                 <a class="btn-crush-outline mt-4" href="{% url 'crush_lu:event_detail' event.id %}">{% trans "View event" %}</a>
+                {% endif %}
             </div>
         </div>
     </div>
+    {% endpartialdef %}
 </div>
 {% endblock %}
 

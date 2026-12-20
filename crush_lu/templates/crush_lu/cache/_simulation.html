@@ -1,0 +1,133 @@
+{% load i18n %}
+<div id="cache-sim" class="mx-auto max-w-5xl px-3 py-5 text-gray-900 dark:text-gray-100"
+     data-round="{% trans 'Round' context 'cache rotations' %}" data-solo="{% trans 'Solo' %}"
+     data-pause="{% trans 'Pause' %}" data-play="{% trans 'Play at 30×' %}"
+     data-changes="{% trans 'Change partners' %}" data-travel="{% trans 'Simulated arrivals' %}"
+     data-finale="{% trans 'Final clue' %}">
+    <header class="mb-4">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-bold text-crush-purple-dark dark:text-purple-300">Crush Cache · {% trans "Simulation" %}</span>
+            <div class="inline-flex rounded-full bg-white p-1 text-sm font-bold shadow-crush-sm dark:bg-gray-800" role="group" aria-label="{% trans 'Simulation' %}">
+                <button type="button" class="min-h-10 rounded-full px-4 aria-pressed:bg-purple-800 aria-pressed:text-white" id="sim-coach-view" aria-controls="sim-coach" aria-pressed="true">{% trans "Coach view" %}</button>
+                <button type="button" class="min-h-10 rounded-full px-4 aria-pressed:bg-purple-800 aria-pressed:text-white" id="sim-player-view" aria-controls="sim-player" aria-pressed="false">{% trans "Player view" %}</button>
+            </div>
+        </div>
+        <h1>{% trans "Four Christmas markets" %}</h1>
+        <p id="sim-intro" class="mt-1 text-sm text-muted-fg">{% trans "Practise with fictional players in this tab. No phones, GPS or real registrations are needed." %}</p>
+    </header>
+    <div id="sim-player" hidden>
+        <div class="mx-auto grid max-w-4xl items-start gap-4 lg:grid-cols-5">
+            <aside class="min-w-0 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 lg:order-2 lg:col-span-2 lg:p-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <label for="sim-person" class="font-bold">{% trans "Play as" %}</label>
+                    <button class="btn-link" type="button" id="sim-rewind">{% trans "Restart" %}</button>
+                </div>
+                <select id="sim-person" class="form-select w-full" autocomplete="off"></select>
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                    <button class="btn-crush-solid btn-sm disabled:opacity-50" type="button" id="sim-fast">{% trans "Play at 30×" %}</button>
+                    <button class="btn-crush-outline btn-sm disabled:opacity-50" type="button" id="sim-step">{% trans "Next step" %}</button>
+                </div>
+                <details id="sim-seek" class="mt-4 border-t border-gray-200 pt-3 dark:border-gray-600">
+                    <summary class="cursor-pointer text-sm font-semibold">{% trans "Jump to a round" %}</summary>
+                    <nav id="sim-player-jumps" aria-label="{% trans 'Jump to a round' %}" class="mt-2 flex gap-1"></nav>
+                    <p class="mt-3 text-sm text-muted-fg">{% trans "Use the coach view to change who is present." %}</p>
+                </details>
+            </aside>
+            <div id="cache-rotations" class="mx-auto w-full min-w-0 max-w-lg lg:col-span-3">
+                {% include "crush_lu/cache/rotations.html#player_panel" with simulating=True only %}
+            </div>
+        </div>
+    </div>
+    <div id="sim-coach">
+    <div class="grid items-start gap-4 lg:grid-cols-3">
+        <section class="min-w-0 overflow-hidden rounded-2xl bg-white shadow-crush-sm dark:bg-gray-800 lg:col-span-2" aria-labelledby="sim-place">
+            <div class="bg-purple-950 p-4 text-white sm:p-6">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="mb-1 text-xs font-bold uppercase tracking-wider text-purple-200">{% trans "Market" %} <span id="sim-market"></span> / 4 · <span id="sim-name"></span></p>
+                        <h2 class="card-title text-white" id="sim-place"></h2>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p id="sim-time" role="timer" class="text-2xl font-bold tabular-nums"></p>
+                        <p id="sim-phase" role="status" class="text-sm text-purple-100"></p>
+                    </div>
+                </div>
+                <nav id="sim-jumps" aria-label="{% trans 'Jump to a round' %}" class="mt-4 flex gap-1.5"></nav>
+            </div>
+            <div class="p-4 sm:p-6">
+                <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <button class="btn-crush-primary btn-sm disabled:opacity-50" type="button" id="sim-play">{% trans "Play at 30×" %}</button>
+                    <button class="btn-crush-outline btn-sm disabled:opacity-50" type="button" id="sim-next">{% trans "Next round" context "cache rotations" %}</button>
+                    <button class="btn-link text-sm" type="button" id="sim-reset">{% trans "Restart" %}</button>
+                </div>
+                <div id="sim-active">
+                    <ul id="sim-pairs" class="grid gap-2 sm:grid-cols-2"></ul>
+                    <div id="sim-change" class="mt-4 text-sm" hidden>
+                        {% trans "Show your letter and say hello. Your next challenge will appear when the timer ends." %}
+                    </div>
+                    <div id="sim-challenge" class="mt-5">
+                        <h3 id="sim-title" class="card-title"></h3>
+                        <p id="sim-instructions" class="mt-1 whitespace-pre-line"></p>
+                        <div id="sim-cards" class="mt-3 rounded-xl bg-pink-50 p-4 dark:bg-pink-950">
+                            <p id="sim-prompt" class="font-semibold" aria-live="polite"></p>
+                            <button id="sim-draw" type="button" class="btn-link mt-2 text-sm">{% trans "Next card" %} · <span id="sim-index"></span></button>
+                        </div>
+                        <div id="sim-solo" class="mt-3 rounded-xl bg-amber-50 p-4 text-amber-950 dark:bg-amber-950 dark:text-amber-100" hidden>
+                            <h4 class="font-bold" id="sim-solo-name"></h4>
+                            <p id="sim-solo-prompt" class="mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+                <div id="sim-arrive" hidden>
+                    <h3 class="card-title">{% trans "Teams here" %} · <span id="sim-arrived"></span> / 2</h3>
+                    <p class="mt-2" id="sim-hint"></p>
+                    <p class="mt-2 text-sm text-muted-fg">{% trans "Mark each team as present to start the round, or press play to simulate both arrivals." %}</p>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <button class="btn-crush-solid btn-sm disabled:opacity-50" type="button" data-arrival="0">Sapin</button>
+                        <button class="btn-crush-solid btn-sm disabled:opacity-50" type="button" data-arrival="1">Étoile</button>
+                    </div>
+                </div>
+                <div id="sim-finish" hidden>
+                    <h3 class="card-title">{% trans "Final clue" %}</h3>
+                    <p class="mt-2">{% trans "Read your clue aloud, listen to the other team and agree on a single word." %}</p>
+                    <p class="mt-3"><strong>Sapin</strong> · {% trans "I travel from face to face without taking a single step." %}</p>
+                    <p class="mt-2"><strong>Étoile</strong> · {% trans "People often say cheese to bring me out in a photo." %}</p>
+                    <details class="mt-4 rounded-xl bg-pink-50 p-4 dark:bg-pink-950" id="sim-solution">
+                        <summary class="cursor-pointer font-semibold">{% trans "Reveal the answer" %}</summary>
+                        <p class="mt-2">{% trans "A smile" %}</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <aside class="min-w-0 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-5">
+            <fieldset>
+                <legend class="card-title">{% trans "Checked in" context "cache rotations" %} · <span id="sim-count"></span> / 8</legend>
+                <div class="mt-3 flex gap-2" role="group" aria-label="{% trans 'Number of players' %}">
+                    {% for n in "678" %}
+                    <button type="button" data-size="{{ n }}" class="min-h-11 flex-1 rounded-xl border border-purple-300 font-bold aria-pressed:border-purple-800 aria-pressed:bg-purple-800 aria-pressed:text-white">{{ n }}</button>
+                    {% endfor %}
+                </div>
+                <p class="my-3 text-sm text-muted-fg">{% trans "Uncheck up to two names to try a no-show. Each change restarts the rehearsal." %}</p>
+                <div class="grid grid-cols-2 gap-2">
+                    {% for player in simulation.players %}
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-gray-50 px-2 text-sm dark:bg-gray-700">
+                        <input type="checkbox" value="{{ player.id }}" checked autocomplete="off" class="h-4 w-4 accent-purple-800" data-player>
+                        <span>{{ player.name }}</span>
+                        <span class="ml-auto text-xs text-muted-fg" title="{% if player.gender == 'F' %}{% trans 'Woman' %}{% else %}{% trans 'Man' %}{% endif %}">{% if player.gender == 'F' %}♀{% else %}♂{% endif %}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <h3 class="mt-5 text-sm font-bold text-emerald-800 dark:text-emerald-300">Sapin</h3>
+            <p id="sim-sapin" class="mt-1 text-sm"></p>
+            <h3 class="mt-3 text-sm font-bold text-amber-800 dark:text-amber-300">Étoile</h3>
+            <p id="sim-etoile" class="mt-1 text-sm"></p>
+            <p class="mt-4 border-t border-gray-200 pt-3 text-sm text-muted-fg dark:border-gray-600">
+                <span id="sim-meetings" class="font-bold"></span> {% trans "unique pairs across four markets" %}
+            </p>
+        </aside>
+    </div>
+    </div>
+</div>
+{{ simulation|json_script:"sim-data" }}

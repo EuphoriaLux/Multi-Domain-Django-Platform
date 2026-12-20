@@ -1,0 +1,20 @@
+{% extends "crush_lu/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Coach simulation" %} · Crush Cache{% endblock %}
+{% block mobile_page_title %}{% trans "Coach simulation" %}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'crush_lu/css/cache-rotations.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "crush_lu/cache/_simulation.html" %}
+    <div class="mx-auto max-w-5xl px-3 pb-6">
+        <a class="btn-crush-outline btn-sm" href="{% url 'crush_lu:coach_dashboard' %}">{% trans "Back to Coach Dashboard" %}</a>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-simulation.js' %}" defer></script>
+{% endblock %}

@@ -3,7 +3,7 @@
  *
  * Renders the Leaflet map with stations + live team markers, and follows
  * hunt events over the native WebSocket API (positions, leaderboard,
- * status) with a 30s polling fallback when the socket is down.
+ * status). Rotations also refresh via HTTP every four seconds.
  */
 document.addEventListener("DOMContentLoaded", function () {
     var root = document.getElementById("cache-coach-root");
@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Keep the map preview without a live socket or player polling.
-    if (root.dataset.readOnly === "true") return;
+    if (root.dataset.readOnly === "true" || root.dataset.status === "finished") return;
 
     // --- Progress feed ---
     var feed = document.getElementById("progress-feed");
@@ -97,17 +97,48 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- WebSocket ---
     var ws = null;
-    var wsRetry = 0;
+    var wsRetry = 1000;
+    var retryTimer, wakeTimer, pollTimer, deadlineTimer;
     var wsHealthy = false;
 
-    function connect() {
-        var protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-        ws = new WebSocket(protocol + "//" + window.location.host + "/ws/cache/" + huntId + "/");
+    function disconnect() {
+        clearTimeout(retryTimer);
+        wsHealthy = false;
+        if (ws) {
+            var old = ws;
+            ws = null;
+            old.close();
+        }
+    }
 
-        ws.onopen = function () { wsHealthy = true; wsRetry = 0; };
+    function retry() {
+        retryTimer = setTimeout(connect, wsRetry + Math.random() * 500);
+        wsRetry = Math.min(30000, wsRetry * 2);
+    }
+
+    function connect() {
+        if (ws || document.hidden || !window.WebSocket) return;
+        clearTimeout(retryTimer);
+        var protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        try {
+            ws = new WebSocket(protocol + "//" + window.location.host + "/ws/cache/" + huntId + "/");
+        } catch (e) {
+            retry();
+            return;
+        }
+        var current = ws;
+        var opened;
+        ws.onopen = function () {
+            if (ws !== current) return;
+            wsHealthy = true;
+            opened = performance.now();
+            if (wsRetry > 1000) requestRefresh();
+        };
         ws.onmessage = function (event) {
+            if (ws !== current) return;
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
+            if (!msg) return;
             var data = msg.data || {};
             if (msg.type === "position" && data.team_id) {
                 upsertTeamMarker(data.team_id, data.team_name, data.team_color, data.lat, data.lng);
@@ -116,29 +147,29 @@ document.addEventListener("DOMContentLoaded", function () {
                     data.is_finished ? msgs.finished : msgs.completed,
                     { team: data.team_name, order: data.station_order, points: data.points }
                 ));
-            } else if (msg.type === "leaderboard" || msg.type === "status") {
-                // Leaderboard/status are server-rendered — refresh to stay simple
-                // and correct. Positions keep flowing over the socket meanwhile.
-                if (msg.type === "status") window.location.reload();
-                else refreshState();
+            } else if (msg.type === "leaderboard" || msg.type === "status" ||
+                       (rotations && msg.type === "rotation") ||
+                       (msg.type === "state" && data.status && data.status !== root.dataset.status)) {
+                // Only the coach HTTP snapshot supplies pairings and timers.
+                requestRefresh();
             }
         };
         ws.onclose = function () {
+            if (ws !== current) return;
+            ws = null;
             wsHealthy = false;
-            if (wsRetry < 8) {
-                wsRetry += 1;
-                setTimeout(connect, 2000 * wsRetry);
-            }
+            if (opened !== undefined && performance.now() - opened > 10000) wsRetry = 1000;
+            retry();
         };
     }
-    connect();
 
     // --- Polling fallback + leaderboard refresh ---
     var rotation = document.getElementById("coach-rotation");
     var count = document.getElementById("rehearsal-count");
     var arrival = document.getElementById("rehearsal-arrive");
     var timer;
-    var refreshing = false;
+    var refreshing = null;
+    var queued = false;
     function renderRotation(data, elapsed) {
         var title = document.getElementById("coach-rotation-title");
         var pairs = document.getElementById("coach-rotation-pairs");
@@ -149,6 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("rehearsal-station-id").value = data.station_id || "";
         }
         clearInterval(timer);
+        clearTimeout(deadlineTimer);
         clock.textContent = "";
         pairs.textContent = "";
         if (data.round) {
@@ -165,7 +197,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
                 if (!left) {
                     clearInterval(timer);
-                    setTimeout(refreshState, 250);
+                    deadlineTimer = setTimeout(refreshState, 250);
                 }
             }
             timer = setInterval(tick, 250);
@@ -177,11 +209,22 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     var attendance = document.getElementById("checked-in-count");
+    function requestRefresh() {
+        if (!wakeTimer && !document.hidden) wakeTimer = setTimeout(refreshState, 80);
+    }
+
     function refreshState() {
-        if (refreshing) return;
-        refreshing = true;
+        clearTimeout(wakeTimer);
+        wakeTimer = null;
+        if (document.hidden) return;
+        if (refreshing) {
+            queued = true;
+            return;
+        }
+        queued = false;
         var started = performance.now();
         var controller = new AbortController();
+        refreshing = controller;
         var timeout = setTimeout(function () { controller.abort(); }, 10000);
         fetch(stateUrl, {
             cache: "no-store", signal: controller.signal,
@@ -189,8 +232,9 @@ document.addEventListener("DOMContentLoaded", function () {
         })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
-                if (!data || !data.ok) return;
-                if (rotations && data.status && data.status !== root.dataset.status) {
+                if (controller.signal.aborted || !data || !data.ok) return;
+                if (data.status && data.status !== root.dataset.status) {
+                    suspend();
                     window.location.reload();
                     return;
                 }
@@ -198,6 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 // Never update a hidden start form without showing the new teams.
                 if (attendance && Number.isInteger(data.checked_in_count) &&
                         Number(attendance.textContent) !== data.checked_in_count) {
+                    suspend();
                     window.location.reload();
                     return;
                 }
@@ -210,7 +255,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 renderLeaderboard(data.leaderboard || []);
             })
             .catch(function () {})
-            .finally(function () { clearTimeout(timeout); refreshing = false; });
+            .finally(function () {
+                clearTimeout(timeout);
+                if (refreshing !== controller) return;
+                refreshing = null;
+                if (queued) requestRefresh();
+            });
     }
 
     function renderLeaderboard(entries) {
@@ -262,8 +312,34 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    if (rotation) refreshState();
-    setInterval(function () {
-        if (!wsHealthy || rotations) refreshState();
-    }, rotation || count ? 4000 : (attendance ? 10000 : 30000));
+    function suspend() {
+        disconnect();
+        clearInterval(timer);
+        clearInterval(pollTimer);
+        clearTimeout(deadlineTimer);
+        clearTimeout(wakeTimer);
+        pollTimer = wakeTimer = null;
+        if (refreshing) refreshing.abort();
+        refreshing = null;
+        queued = false;
+    }
+    function resume() {
+        if (document.hidden) return;
+        connect();
+        if (!pollTimer) {
+            pollTimer = setInterval(function () {
+                if (!refreshing && !wakeTimer && (!wsHealthy || rotations)) refreshState();
+            }, rotation || count ? 4000 : (attendance ? 10000 : 30000));
+        }
+        requestRefresh();
+    }
+    window.addEventListener("pagehide", suspend);
+    window.addEventListener("pageshow", function (event) { if (event.persisted) resume(); });
+    window.addEventListener("offline", disconnect);
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) suspend();
+        else resume();
+    });
+    resume();
 });

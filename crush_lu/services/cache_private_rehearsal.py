@@ -162,12 +162,16 @@ def simulate_arrival(hunt, user, station_id):
     ):
         return
     arrived = timezone.now()
+    changed = False
     for p in progress:
-        attempt, _ = CacheStationAttempt.objects.get_or_create(
+        attempt, created = CacheStationAttempt.objects.get_or_create(
             team_id=p.team_id,
             station_id=p.current_station_id,
             defaults={"arrived_at": arrived},
         )
+        changed |= created
         if attempt.arrived_at is None:
             attempt.arrived_at = arrived
             attempt.save(update_fields=["arrived_at"])
+            changed = True
+    return changed

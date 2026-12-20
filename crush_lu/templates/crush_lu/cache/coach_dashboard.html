@@ -38,6 +38,7 @@
         </div>
 
         {% if private_rehearsal and hunt.status == 'draft' %}
+        <a href="{% url 'crush_lu:cache_rehearsal_simulation' %}" class="btn-crush-outline btn-sm mb-4">{% trans "Simulate 6–8 players on one screen" %}</a>
         <section class="mb-6 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-6" aria-labelledby="rehearsal-title">
             <h2 id="rehearsal-title" class="card-title">{% trans "Private Christmas rehearsal · 8 players" %}</h2>
             <p class="mt-2 text-sm text-gray-700 dark:text-gray-200">

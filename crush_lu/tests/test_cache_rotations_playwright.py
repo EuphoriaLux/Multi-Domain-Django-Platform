@@ -71,12 +71,7 @@ def db_guard(monkeypatch):
     return guard
 
 
-@pytest.fixture
-def walk(request, client, settings, monkeypatch, live_server, new_context, db_guard):
-    cache.clear()
-    count = getattr(request, "param", 8)
-    settings.CRUSH_CACHE_ENABLED = True
-    settings.CHANNEL_LAYERS = {}
+def _build_walk(count):
     coach = _make_coach("market-coach")
     event = MeetupEvent.objects.create(
         title="Four markets",
@@ -112,7 +107,17 @@ def walk(request, client, settings, monkeypatch, live_server, new_context, db_gu
             CacheTeamMember.objects.create(
                 hunt=hunt, team=team, registration=registration
             )
+    return hunt, players, coach
 
+
+@pytest.fixture
+def walk(request, client, settings, monkeypatch, live_server, new_context, db_guard):
+    cache.clear()
+    count = getattr(request, "param", 8)
+    settings.CRUSH_CACHE_ENABLED = True
+    settings.CHANNEL_LAYERS = {}
+    hunt, players, coach = _build_walk(count)
+    event = hunt.event
     if count == 8:
         client.force_login(coach)
         response = client.post(f"/en/events/{event.pk}/cache/coach/start/")

@@ -54399,3 +54399,92 @@ msgstr "Prüfe vor dem Start, wer aktuell eingecheckt ist."
 
 msgid "This game is no longer available to you. Please check with your coach."
 msgstr "Dieses Spiel ist für dich nicht mehr verfügbar. Wende dich bitte an deinen Coach."
+
+msgid "Solo"
+msgstr "Solo"
+
+msgid "Play at 30×"
+msgstr "Abspielen (30×)"
+
+msgid "Change partners"
+msgstr "Partnerwechsel"
+
+msgid "Simulated arrivals"
+msgstr "Simulierte Ankünfte"
+
+msgid "Final clue"
+msgstr "Letzter Hinweis"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Coach simulation"
+msgstr "Simulation für Coaches"
+
+msgid "Four Christmas markets"
+msgstr "Vier Weihnachtsmärkte"
+
+msgid "Practise with fictional players in this tab. No phones, GPS or real registrations are needed."
+msgstr "Übe in diesem Tab mit fiktiven Personen. Dafür brauchst du keine Handys, kein GPS und keine echten Anmeldungen."
+
+msgid "Market"
+msgstr "Markt"
+
+msgid "Jump to a round"
+msgstr "Zu einer Runde springen"
+
+msgctxt "cache rotations"
+msgid "Next round"
+msgstr "Nächste Runde"
+
+msgid "Mark each team as present to start the round, or press play to simulate both arrivals."
+msgstr "Bestätige für jedes Team die Ankunft, um die Runde zu starten. Mit „Abspielen (30×)“ simulierst du beide Ankünfte."
+
+msgid "Reveal the answer"
+msgstr "Lösung anzeigen"
+
+msgid "A smile"
+msgstr "Ein Lächeln"
+
+msgid "Number of players"
+msgstr "Anzahl der Mitspielenden"
+
+msgid "Uncheck up to two names to try a no-show. Each change restarts the rehearsal."
+msgstr "Entferne die Häkchen bei bis zu zwei Namen, um Ausfälle zu simulieren. Jede Änderung startet die Simulation neu."
+
+msgid "unique pairs across four markets"
+msgstr "verschiedene Paare auf den vier Märkten"
+
+msgid "Simulate 6–8 players on one screen"
+msgstr "6 bis 8 Personen auf einem Bildschirm simulieren"
+
+msgctxt "cache rotations"
+msgid "Checked in"
+msgstr "Anwesend"
+
+msgid "Simulation"
+msgstr "Simulation"
+
+msgid "Player view"
+msgstr "Spieleransicht"
+
+msgid "Coach view"
+msgstr "Coach-Ansicht"
+
+msgid "Play as"
+msgstr "Spielen als"
+
+msgid "Use the coach view to change who is present."
+msgstr "In der Coach-Ansicht kannst du die Anwesenheit ändern."
+
+msgid "The compass and distance are simulated. Your location stays private."
+msgstr "Kompass und Entfernung sind simuliert. Dein Standort bleibt privat."
+
+msgid "Simulate my team’s arrival"
+msgstr "Ankunft meines Teams simulieren"
+
+msgid "Simulate the other team’s arrival"
+msgstr "Ankunft des anderen Teams simulieren"
+
+msgid "Read the other team’s clue"
+msgstr "Hinweis des anderen Teams lesen"
