@@ -34,6 +34,7 @@ from .forms import CrushSignupForm
 from .decorators import crush_login_required, ratelimit
 from .rate_limit_utils import add_rate_limited_error, humanize_wait_seconds
 from .services import event_intent
+from .views_language import remember_auth_language
 from .referrals import (
     capture_referral,
     capture_referral_from_request,
@@ -2089,7 +2090,9 @@ def set_password(request):
 
             messages.success(
                 request,
-                "Password set successfully! You can now log in with your email and password.",
+                _(
+                    "Password set successfully! You can now log in with your email and password."
+                ),
             )
             return redirect(account_settings_url("settings"))
     else:
@@ -2134,8 +2137,11 @@ def disconnect_social_account(request, social_account_id):
     if not has_password and other_social_accounts == 0:
         messages.error(
             request,
-            f"Cannot disconnect {social_account.provider.title()} - you need at least one login method. "
-            "Set a password first or connect another social account.",
+            _(
+                "Cannot disconnect %(provider)s - you need at least one login method. "
+                "Set a password first or connect another social account."
+            )
+            % {"provider": social_account.provider.title()},
         )
         return redirect(account_settings_url("settings"))
 
@@ -2800,6 +2806,7 @@ def signup(request):
         "signup_intent": event_intent.current(request),
     }
     response = render(request, "crush_lu/auth.html", context, status=status_code)
+    remember_auth_language(request, response)
     if status_code == 429:
         response["Retry-After"] = str(getattr(request, "limited_retry_after", 3600))
     return response

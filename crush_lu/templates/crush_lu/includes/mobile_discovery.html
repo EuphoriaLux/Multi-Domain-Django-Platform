@@ -11,7 +11,7 @@
         <div class="discovery-body">
             {% if event %}
             <small>{% if home_state == "full" %}{% trans "Full" %}{% else %}{% trans "Next event" %}{% endif %}</small>
-            <div class="discovery-name"><h2>{{ event.title }}</h2><strong>{% if event.registration_fee %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</strong></div>
+            <div class="discovery-name"><h2>{{ event.title }}</h2><strong>{% if event.registration_fee %}{{ event.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}</strong></div>
             <p>{% include "shared/icons/map-pin.html" with class="w-4 h-4" %} {{ event.canton|default:"Luxembourg" }}</p>
             <p>{{ event.date_time|date:"D j M Y · H:i" }}{% for lang in event.get_languages_display %}{% if forloop.first %} · {% else %} / {% endif %}{{ lang.code|upper }}{% endfor %}</p>
             {% url 'crush_lu:event_detail' event.pk as destination %}

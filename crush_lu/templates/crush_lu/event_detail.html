@@ -17,7 +17,7 @@
 {% block twitter_image %}{% if event.image %}{{ event.image.url }}{% else %}{{ social_preview_image_url }}{% endif %}{% endblock %}
 
 {% block meta_description %}{{ seo_description }}{% endblock %}
-{% block meta_keywords %}{{ event.title }}, {{ event.get_event_type_display|lower }}, dating event luxembourg, {{ event.canton|default:"luxembourg"|lower }}, singles event{% endblock %}
+{% block meta_keywords %}{{ event.title }}, {% trans event.get_event_type_display as type_label %}{{ type_label|lower }}, dating event luxembourg, {{ event.canton|default:"luxembourg"|lower }}, singles event{% endblock %}
 
 {% block structured_data %}
 {{ block.super }}
@@ -111,7 +111,7 @@
                 </div>
                 <div class="relative z-10">
                     <span class="inline-block px-2.5 py-0.5 text-xs sm:text-sm font-semibold bg-white/20 text-white rounded-full mb-2 backdrop-blur-sm">
-                        {{ event.get_event_type_display }}
+                        {% trans event.get_event_type_display %}
                     </span>
                     <h1 class="text-white font-bold text-xl sm:text-2xl md:text-3xl leading-tight">{{ event.title }}</h1>
                     <p class="text-white/80 text-sm mt-1.5">
@@ -130,7 +130,7 @@
                             {{ event.title }}
                         </h1>
                         <span class="inline-flex items-center self-start sm:self-center px-3 py-1 text-xs sm:text-sm font-medium bg-gradient-to-r from-crush-purple to-crush-pink text-white rounded-full flex-shrink-0">
-                            {{ event.get_event_type_display }}
+                            {% trans event.get_event_type_display %}
                         </span>
                     </div>
                 </div>
@@ -154,7 +154,7 @@
                     </span>
                     {% if not is_past and not event_menu_showcase.count %}
                     <span class="inline-flex items-center gap-1.5 font-semibold">
-                        {% if event.registration_fee > 0 %}€{{ event.registration_fee }}{% else %}<span class="text-green-600 dark:text-green-300">{% trans "Free" %}</span>{% endif %}
+                        {% if event.registration_fee > 0 %}€{{ event.registration_fee }}{% else %}<span class="text-green-600 dark:text-green-300">{% trans "Free" context "price" %}</span>{% endif %}
                     </span>
                     {% endif %}
                     {# 18-99 is the unfilled model default: no age limit, so nothing to state (same rule as the event card). #}
@@ -196,7 +196,7 @@
                 <div data-event-price-summary class="mb-6 rounded-xl border border-purple-200 bg-purple-50 p-4 text-gray-900 dark:border-purple-800 dark:bg-purple-900/20 dark:text-white">
                     <p class="mb-2 flex flex-wrap items-baseline gap-x-2">
                         <span class="font-semibold">{% trans "Registration" %}</span>
-                        <strong class="text-xl">{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</strong>
+                        <strong class="text-xl">{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}</strong>
                     </p>
                     <p class="mb-1 text-sm">
                         <span class="font-medium">{% trans "Tasting formulas" %}</span>
@@ -374,7 +374,7 @@
                             {% if event.registration_fee > 0 %}
                                 <strong class="text-xl sm:text-2xl text-gray-900 dark:text-white">€{{ event.registration_fee }}</strong>
                             {% else %}
-                                <strong class="text-xl sm:text-2xl text-green-600 dark:text-green-300">{% trans "Free" %}</strong>
+                                <strong class="text-xl sm:text-2xl text-green-600 dark:text-green-300">{% trans "Free" context "price" %}</strong>
                             {% endif %}
                         </p>
                     </div>
@@ -1107,7 +1107,7 @@ respects the home-bar safe area.
      x-data="eventStickyCta"
      x-show="visible"
      x-cloak
-     data-price-label="{% if not is_past %}{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}{% endif %}"
+     data-price-label="{% if not is_past %}{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}{% endif %}"
      data-facts-text="{{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }} &middot; {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}"
      class="md:hidden fixed inset-x-0 {% if user.is_authenticated %}bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))]{% else %}bottom-[env(safe-area-inset-bottom,0px)]{% endif %} z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-crush-lg px-4 pt-3 pb-3 flex items-center gap-3">
     <div class="flex-1 min-w-0">
@@ -1131,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const shareUrl = (shareBtn && shareBtn.dataset.shareUrl) || window.location.href;
     const shareData = {
         title: '{{ event.title|escapejs }}',
-        text: '{{ event.description|truncatewords:20|escapejs }} - {{ event.get_event_type_display|escapejs }}',
+        text: '{{ event.description|truncatewords:20|escapejs }} - {% trans event.get_event_type_display as type_label %}{{ type_label|escapejs }}',
         url: shareUrl
     };
 

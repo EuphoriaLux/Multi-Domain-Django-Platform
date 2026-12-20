@@ -38,7 +38,7 @@
         </div>
         <span class="relative z-10 inline-flex items-center gap-2 {% if compact_list %}max-sm:contents{% endif %}">
             <span class="inline-block px-2 py-0.5 text-xs font-semibold bg-white/20 text-white rounded-full backdrop-blur-sm {% if compact_list %}max-sm:hidden{% endif %}">
-                {{ event.get_event_type_display }}
+                {% trans event.get_event_type_display %}
             </span>
             {% if event.is_live and not is_past %}
             <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold bg-red-600 text-white rounded-full backdrop-blur-sm {% if compact_list %}max-sm:self-start max-sm:mt-4 max-sm:mx-4{% endif %}">
@@ -57,7 +57,7 @@
         {# Simplified past event card body #}
         <div class="flex justify-between items-start mb-3 {% if compact_list %}max-sm:flex-wrap max-sm:gap-2{% endif %}">
             <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
-            <span class="badge-crush-soft">{{ event.get_event_type_display }}</span>
+            <span class="badge-crush-soft">{% trans event.get_event_type_display %}</span>
         </div>
 
         <p class="text-gray-500 dark:text-gray-400 mb-3 text-sm inline-flex items-center gap-1">
@@ -87,7 +87,7 @@
         </p>
         <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
             <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
-            <span class="badge-crush-soft shrink-0">{{ event.get_event_type_display }}</span>
+            <span class="badge-crush-soft shrink-0">{% trans event.get_event_type_display %}</span>
         </div>
 
         {% if reg_status_chip or is_eligible == False or entry_filter and event.profile_requirement == "completed" %}
@@ -165,7 +165,7 @@
                     {% if event.registration_fee > 0 %}
                         <strong class="dark:text-white">{{ event.registration_fee|price }}</strong>
                     {% else %}
-                        <strong class="text-green-600 dark:text-green-300">{% trans "Free" %}</strong>
+                        <strong class="text-green-600 dark:text-green-300">{% trans "Free" context "price" %}</strong>
                     {% endif %}
                     {% if event.has_tasting_options %}
                         <span class="text-sm text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</span>

@@ -2662,10 +2662,10 @@ def api_submission_status(request):
     try:
         profile = CrushProfile.objects.get(user=request.user)
     except CrushProfile.DoesNotExist:
-        return JsonResponse({"error": "No submission found"}, status=404)
+        return JsonResponse({"error": _("No submission found")}, status=404)
     submission = ProfileSubmission.latest_for_profile(profile)
     if submission is None:
-        return JsonResponse({"error": "No submission found"}, status=404)
+        return JsonResponse({"error": _("No submission found")}, status=404)
 
     now = timezone.now()
     hours_waiting = (now - submission.submitted_at).total_seconds() / 3600
@@ -2707,32 +2707,32 @@ def api_submission_note(request):
     try:
         profile = CrushProfile.objects.get(user=request.user)
     except CrushProfile.DoesNotExist:
-        return JsonResponse({"error": "No submission found"}, status=404)
+        return JsonResponse({"error": _("No submission found")}, status=404)
     submission = ProfileSubmission.latest_for_profile(profile)
     if submission is None:
-        return JsonResponse({"error": "No submission found"}, status=404)
+        return JsonResponse({"error": _("No submission found")}, status=404)
 
     if submission.status != "pending":
         return JsonResponse(
-            {"error": "Notes can only be sent while your profile is under review"},
+            {"error": _("Notes can only be sent while your profile is under review")},
             status=400,
         )
 
     if submission.candidate_note:
         return JsonResponse(
-            {"error": "You have already sent a note to your coach"},
+            {"error": _("You have already sent a note to your coach")},
             status=400,
         )
 
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid request"}, status=400)
+        return JsonResponse({"error": _("Invalid request")}, status=400)
 
     note = data.get("note", "").strip()
     if len(note) < 10 or len(note) > 500:
         return JsonResponse(
-            {"error": "Note must be between 10 and 500 characters"},
+            {"error": _("Note must be between 10 and 500 characters")},
             status=400,
         )
 

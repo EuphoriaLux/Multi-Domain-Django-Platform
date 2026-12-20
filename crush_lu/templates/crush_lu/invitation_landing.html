@@ -44,7 +44,7 @@
                     </div>
                     <div class="relative py-4 pl-16 min-h-20 flex flex-col justify-center">
                         <dt class="font-semibold text-gray-900 dark:text-white"><span class="absolute left-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center" aria-hidden="true">{% include "shared/icons/users.html" with class="w-5 h-5" %}</span>{% trans "Event Type" %}</dt>
-                        <dd class="mb-0 text-muted-fg">{{ event.get_event_type_display }} - {% trans "Private Invitation Only" %}</dd>
+                        <dd class="mb-0 text-muted-fg">{% trans event.get_event_type_display %} - {% trans "Private Invitation Only" %}</dd>
                     </div>
                     {% if event.registration_fee > 0 %}
                     <div class="relative py-4 pl-16 min-h-20 flex flex-col justify-center">
