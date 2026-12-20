@@ -76,10 +76,15 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           workload_identity_provider: projects/297130634516/locations/global/workloadIdentityPools/crush-android-staging/providers/github-actions
+          # App Distribution rejected the direct federated token with HTTP 401.
+          # Exchange it for short-lived OAuth credentials on the release identity.
+          service_account: crush-staging-apk@project-2dcadfa2-93e4-4d72-8a8.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
           create_credentials_file: false
           export_environment_variables: false
 
       - name: Distribute only to the private Firebase staging group
         env:
-          FIREBASE_TOKEN: ${{ steps.google.outputs.auth_token }}
+          FIREBASE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python3 distribute_staging.py app/build/outputs/apk/release/app-release.apk --version-code "$VERSION_CODE"

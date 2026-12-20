@@ -45,6 +45,9 @@ class StagingDistributionTests(unittest.TestCase):
             "STAGING_SIGNING_STORE_BASE64",
             "STAGING_GOOGLE_SERVICES_JSON",
             "workload_identity_provider:",
+            "service_account: crush-staging-apk@",
+            "token_format: access_token",
+            "steps.google.outputs.access_token",
         ):
             self.assertIn(required, signed)
         self.assertLess(
@@ -58,6 +61,8 @@ class StagingDistributionTests(unittest.TestCase):
             "ANDROID_SERVICE_ACCOUNT",
             "upload-google-play",
             "gh release",
+            "steps.google.outputs.auth_token",
+            "credentials_json:",
         ):
             self.assertNotIn(forbidden, signed)
 
