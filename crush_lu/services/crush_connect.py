@@ -22,6 +22,7 @@ import random
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, List, Tuple
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q, QuerySet
@@ -47,6 +48,52 @@ MATCHSCORE_NEUTRAL = 0.5  # fallback used by Connect Week compatibility highligh
 # "Read-the-Photo" question catalogue.
 GATE_QUESTION_COUNT = 3  # each member picks exactly 3 gate questions
 WEEKLY_CATALOGUE_SIZE = 12  # active questions surfaced in a week's set
+
+
+def require_crush_activity():
+    """Rehearse on staging. Leave closed production slots on the existing rule."""
+    return (
+        getattr(settings, "DJANGO_ENV", None) == "staging"
+        or settings.MAXLOOKING_PRODUCTION_ENABLED
+        or settings.POWERUP_ID_DASHBOARD_ENABLED
+    )
+
+
+def recent_connect_activity(cutoff):
+    """A shared login alone must not bring a dormant dating profile back."""
+    recent_login = Q(last_login__gte=cutoff)
+    if not require_crush_activity():
+        return recent_login
+    # Connect onboarding is itself a Crush action. Only use it when the
+    # member has no activity record, never to overrule a stale record.
+    recent_visit = Q(activity__last_seen__gte=cutoff) | Q(
+        activity__isnull=True, crush_connect_membership__onboarded_at__gte=cutoff
+    )
+    if getattr(settings, "DJANGO_ENV", None) == "staging":
+        from crush_lu.models import PlaygroundAccount
+
+        # The synthetic cast has no browser visits. refresh_cast_activity
+        # deliberately advances only last_login.
+        recent_visit |= Q(playground_account__kind=PlaygroundAccount.KIND_CAST)
+    return recent_login & recent_visit
+
+
+def _recent_connect_member(user, membership, cutoff):
+    """Object equivalent of recent_connect_activity for member and inbox checks."""
+    if user.last_login is None or user.last_login < cutoff:
+        return False
+    if not require_crush_activity():
+        return True
+    activity = getattr(user, "activity", None)
+    seen = activity.last_seen if activity else membership.onboarded_at
+    if seen is not None and seen >= cutoff:
+        return True
+    if getattr(settings, "DJANGO_ENV", None) == "staging":
+        from crush_lu.models import PlaygroundAccount
+
+        account = getattr(user, "playground_account", None)
+        return account is not None and account.kind == PlaygroundAccount.KIND_CAST
+    return False
 
 
 def annotate_connect_identity_arms(qs: QuerySet) -> QuerySet:
@@ -354,6 +401,7 @@ def get_eligible_pool(user, candidate_pk=None) -> "QuerySet[User]":
 
     qs = (
         User.objects.filter(
+            recent_connect_activity(inactivity_cutoff),
             is_active=True,
             crushprofile__verification_status="verified",
             crushprofile__is_active=True,
@@ -363,7 +411,6 @@ def get_eligible_pool(user, candidate_pk=None) -> "QuerySet[User]":
             # "Read-the-Photo": the clear photo is only ever shown to the curated
             # few, and only for members who consented to that model.
             crush_connect_membership__photo_share_consent=True,
-            last_login__gte=inactivity_cutoff,
         )
         # "Read-the-Photo" needs a photo: photo_1 is optional for event
         # verification, so a member can be verified yet photoless — or clear
@@ -551,14 +598,14 @@ def active_week_questions(today: date | None = None):
 def filter_catalogue_eligible(qs, *, require_recent_login=True):
     """Queryset equivalent of is_catalogue_eligible for stored-card read paths.
 
-    ``require_recent_login=False`` drops only the 30-day ``last_login``
-    window. The real-person check uses it so a member who has not logged in
-    lately keeps their place in the coach queue.
+    ``require_recent_login=False`` skips the 30-day activity check so a
+    member who has not visited lately keeps their place in the coach queue.
     """
     if require_recent_login:
         qs = qs.filter(
-            last_login__gte=timezone.now()
-            - timedelta(days=CONNECT_INACTIVITY_WINDOW_DAYS),
+            recent_connect_activity(
+                timezone.now() - timedelta(days=CONNECT_INACTIVITY_WINDOW_DAYS)
+            )
         )
     return filter_primary_photo_review_approved(
         filter_connect_identity_verified(
@@ -606,8 +653,7 @@ def is_catalogue_eligible(user) -> bool:
         and user.is_active
         and membership.is_participating
         and membership.photo_share_consent
-        and user.last_login is not None
-        and user.last_login >= inactivity_cutoff
+        and _recent_connect_member(user, membership, inactivity_cutoff)
     )
 
 
