@@ -2586,7 +2586,7 @@ document.addEventListener("alpine:init", function () {
                             window.location.reload();
                         } else {
                             self.errorMessage =
-                                result.error || "Failed to disable notifications";
+                                result.error || gettext("Failed to disable notifications");
                         }
                     })
                     .catch(function (err) {
@@ -2621,7 +2621,7 @@ document.addEventListener("alpine:init", function () {
                             window.location.reload();
                         } else {
                             self.errorMessage =
-                                data.error || "Failed to disable notifications";
+                                data.error || gettext("Failed to disable notifications");
                         }
                     })
                     .catch(function (err) {
@@ -2775,7 +2775,7 @@ document.addEventListener("alpine:init", function () {
             refreshSubscription: function (subscriptionId) {
                 var self = this;
                 var confirmed = confirm(
-                    "Refresh this push notification subscription? You may need to grant permission again.",
+                    gettext("Refresh this push notification subscription? You may need to grant permission again."),
                 );
                 if (!confirmed) return;
 
@@ -2809,7 +2809,7 @@ document.addEventListener("alpine:init", function () {
             deleteSubscription: function (subscriptionId) {
                 var self = this;
                 var confirmed = confirm(
-                    "Remove this subscription? You will stop receiving notifications on this device.",
+                    gettext("Remove this subscription? You will stop receiving notifications on this device."),
                 );
                 if (!confirmed) return;
 
@@ -2837,7 +2837,15 @@ document.addEventListener("alpine:init", function () {
             getAgeText: function (subscriptionId) {
                 var health = this.subscriptionHealth[subscriptionId];
                 var ageDays = health && health.age_days ? health.age_days : 0;
-                return "Subscription is " + ageDays + " days old";
+                return interpolate(
+                    ngettext(
+                        "Subscription is %(days)s day old",
+                        "Subscription is %(days)s days old",
+                        ageDays,
+                    ),
+                    { days: ageDays },
+                    true,
+                );
             },
 
             // CSP-safe helper: Check if subscription has high failure count
@@ -2913,11 +2921,7 @@ document.addEventListener("alpine:init", function () {
 
             get ageText() {
                 var parent = this.parentComponent;
-                var health = parent.subscriptionHealth
-                    ? parent.subscriptionHealth[this.subscriptionId]
-                    : null;
-                var ageDays = health && health.age_days ? health.age_days : 0;
-                return "Subscription is " + ageDays + " days old";
+                return parent.getAgeText ? parent.getAgeText(this.subscriptionId) : "";
             },
 
             get failureStatus() {
@@ -2950,7 +2954,7 @@ document.addEventListener("alpine:init", function () {
 
             get disableButtonText() {
                 var parent = this.parentComponent;
-                return parent.disableButtonText || "Disable Notifications";
+                return parent.disableButtonText || gettext("Disable Notifications");
             },
 
             // CSP-safe methods
@@ -3362,19 +3366,19 @@ document.addEventListener("alpine:init", function () {
                                         window.location.reload();
                                     } else {
                                         self.errorMessage =
-                                            data.error || "Failed to enable";
+                                            data.error || gettext("Failed to enable notifications");
                                     }
                                 })
                                 .catch(function (err) {
                                     self.isEnabling = false;
-                                    self.errorMessage = "Error occurred";
+                                    self.errorMessage = gettext("An error occurred. Please try again.");
                                     console.error("[CoachPush]", err);
                                 });
                         });
                     })
                     .catch(function () {
                         self.isEnabling = false;
-                        self.errorMessage = "Permission denied";
+                        self.errorMessage = gettext("Permission denied");
                     });
             },
 
@@ -3429,7 +3433,7 @@ document.addEventListener("alpine:init", function () {
                     })
                     .catch(function (err) {
                         self.isDisabling = false;
-                        self.errorMessage = "Failed";
+                        self.errorMessage = gettext("Failed to disable notifications");
                         console.error("[CoachPush]", err);
                     });
             },
@@ -3459,7 +3463,7 @@ document.addEventListener("alpine:init", function () {
                             window.location.reload();
                         } else {
                             self.errorMessage =
-                                data.error || "Failed to disable notifications";
+                                data.error || gettext("Failed to disable notifications");
                         }
                     })
                     .catch(function (err) {
@@ -3836,6 +3840,7 @@ document.addEventListener("alpine:init", function () {
                         return fetch("/api/profile/draft/upload-photo/", {
                             method: "POST",
                             headers: {
+                                "Accept-Language": document.documentElement.lang,
                                 "X-CSRFToken": csrfToken ? csrfToken.value : "",
                             },
                             body: formData,
@@ -3918,6 +3923,7 @@ document.addEventListener("alpine:init", function () {
                     return fetch("/api/profile/draft/delete-photo/", {
                         method: "POST",
                         headers: {
+                            "Accept-Language": document.documentElement.lang,
                             "X-CSRFToken": csrfToken ? csrfToken.value : "",
                         },
                         body: formData,
@@ -4880,6 +4886,7 @@ document.addEventListener("alpine:init", function () {
                 return fetch("/api/profile/save-step1/", {
                     method: "POST",
                     headers: {
+                        "Accept-Language": document.documentElement.lang,
                         "Content-Type": "application/json",
                         "X-CSRFToken": self.getCsrfToken(),
                     },
@@ -4932,6 +4939,7 @@ document.addEventListener("alpine:init", function () {
                 return fetch("/api/profile/save-step2/", {
                     method: "POST",
                     headers: {
+                        "Accept-Language": document.documentElement.lang,
                         "Content-Type": "application/json",
                         "X-CSRFToken": self.getCsrfToken(),
                     },
@@ -4993,6 +5001,7 @@ document.addEventListener("alpine:init", function () {
                 return fetch("/api/profile/save-step3/", {
                     method: "POST",
                     headers: {
+                        "Accept-Language": document.documentElement.lang,
                         "X-CSRFToken": self.getCsrfToken(),
                     },
                     body: formData,
@@ -6812,7 +6821,7 @@ document.addEventListener("alpine:init", function () {
                         if (!data.available) {
                             trackPhone("blocked", "sms", "phone_already_in_use");
                             self.errorMessage =
-                                data.error || "This phone number is already in use";
+                                data.error || gettext("This phone number is already in use");
                             return;
                         }
                         // Phone is available - open modal and send SMS
@@ -6892,43 +6901,12 @@ document.addEventListener("alpine:init", function () {
 
     // Auto-submit language select on change (mobile version)
     // Uses event delegation for CSP compliance
-    // Also updates the 'next' URL to use the correct language prefix
-    (function () {
-        document.addEventListener("change", function (event) {
-            if (event.target.classList.contains("lang-select-auto-submit")) {
-                var form = event.target.closest("form");
-                if (form) {
-                    // Update the 'next' hidden input with the correct localized URL
-                    var nextInput = form.querySelector('input[name="next"]');
-                    var currentPath =
-                        form.dataset.currentPath || window.location.pathname;
-                    var selectedLang = event.target.value;
-
-                    if (nextInput && currentPath) {
-                        // Replace language prefix in path (e.g., /en/about/ -> /de/about/)
-                        // Pattern matches /xx/ at the start where xx is a 2-letter language code
-                        var newPath = currentPath.replace(
-                            /^\/[a-z]{2}\//,
-                            "/" + selectedLang + "/",
-                        );
-                        // If path didn't have a language prefix, add one
-                        if (
-                            newPath === currentPath &&
-                            !currentPath.match(/^\/[a-z]{2}\//)
-                        ) {
-                            newPath = "/" + selectedLang + currentPath;
-                        }
-                        // Preserve query string (e.g., ?section=account)
-                        if (window.location.search) {
-                            newPath = newPath + window.location.search;
-                        }
-                        nextInput.value = newPath;
-                    }
-                    form.submit();
-                }
-            }
-        });
-    })();
+    // Send the original full path once. Django localizes only routed URLs.
+    document.addEventListener("change", function (event) {
+        if (event.target.classList.contains("lang-select-auto-submit")) {
+            event.target.form?.submit();
+        }
+    });
 
     // Phone verification modal component
     // Used in profile creation for SMS verification with Firebase
@@ -9032,6 +9010,7 @@ document.addEventListener("alpine:init", function () {
                     method: "POST",
                     credentials: "same-origin",
                     headers: {
+                        "Accept-Language": document.documentElement.lang,
                         "Content-Type": "application/json",
                         "X-CSRFToken": csrfToken,
                     },
@@ -9049,7 +9028,7 @@ document.addEventListener("alpine:init", function () {
                             self.showNoteForm = false;
                         } else {
                             self.noteError =
-                                result.data.error || "Something went wrong";
+                                result.data.error || gettext("Something went wrong. Please try again.");
                         }
                     })
                     .catch(function () {
@@ -9222,6 +9201,7 @@ document.addEventListener("alpine:init", function () {
                 fetch(importUrl, {
                     method: "POST",
                     headers: {
+                        "Accept-Language": document.documentElement.lang,
                         "Content-Type": "application/json",
                         "X-CSRFToken": csrfToken,
                     },
@@ -9290,6 +9270,11 @@ document.addEventListener("alpine:init", function () {
     // Notification bell — fetches recent notifications, shows unread count,
     // marks rows read on click. Polls lazily (on open) — no background poll.
     Alpine.data("notificationBell", function () {
+        // Use the page language, which can differ from the browser's locale.
+        const lang = document.documentElement.lang || "en";
+        const relative = Intl.RelativeTimeFormat
+            ? new Intl.RelativeTimeFormat(lang, { style: "short" })
+            : null;
         return {
             isOpen: false,
             unreadCount: 0,
@@ -9495,14 +9480,16 @@ document.addEventListener("alpine:init", function () {
                 if (!iso) return "";
                 var then = new Date(iso);
                 var diffMs = Date.now() - then.getTime();
+                if (!Number.isFinite(diffMs)) return "";
                 var diffMin = Math.floor(diffMs / 60000);
-                if (diffMin < 1) return "just now";
-                if (diffMin < 60) return diffMin + "m ago";
+                if (diffMin < 1) return gettext("Just now");
+                if (!relative) return then.toLocaleDateString(lang);
+                if (diffMin < 60) return relative.format(-diffMin, "minute");
                 var diffHr = Math.floor(diffMin / 60);
-                if (diffHr < 24) return diffHr + "h ago";
+                if (diffHr < 24) return relative.format(-diffHr, "hour");
                 var diffDay = Math.floor(diffHr / 24);
-                if (diffDay < 7) return diffDay + "d ago";
-                return then.toLocaleDateString();
+                if (diffDay < 7) return relative.format(-diffDay, "day");
+                return then.toLocaleDateString(lang);
             },
 
             getCsrfToken: function () {

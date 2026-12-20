@@ -9,6 +9,7 @@ from . import views
 from . import views_static
 from . import views_event_alerts
 from . import views_events
+from .views_language import remember_auth_language
 from . import views_women_1y
 from . import views_pre_screening
 from . import views_crush_connect
@@ -189,6 +190,7 @@ class UnifiedAuthView(LoginView):
         # can give that is not that template. robots.txt lets crawlers fetch
         # /login/ so that they can read this (see views_seo.robots_txt).
         response["X-Robots-Tag"] = "noindex, nofollow"
+        remember_auth_language(request, response)
         return response
 
 

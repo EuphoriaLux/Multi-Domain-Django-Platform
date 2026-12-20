@@ -282,7 +282,7 @@
                 <div class="discovery-nav">
                     {% get_current_language as current_lang %}
                     {% get_available_languages as choices %}
-                    <form action="{% url 'set_language' %}" method="post" data-current-path="{{ request.get_full_path }}">
+                    <form action="{% url 'set_language' %}" method="post">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         <select name="language" aria-label="{% trans 'Language' %}" class="lang-select-auto-submit">
