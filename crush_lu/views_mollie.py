@@ -661,9 +661,25 @@ def open_mollie_event_checkout(request, registration_id):
         )
         return _event_json_error(unavailable, 502)
 
-    tx.mollie_payment_id = payment_id
-    tx.raw_response = payment
-    tx.save(update_fields=["mollie_payment_id", "raw_response", "updated_at"])
+    # A slow provider response may outlive the no-id grace period. A sweep
+    # or retry can then retire the row and staff may already have taken cash.
+    # Retain the id for webhooks, but never hand out that retired link.
+    with transaction.atomic():
+        current = PaymentTransaction.objects.select_for_update().get(pk=tx.pk)
+        retired = current.status != PaymentTransaction.Status.PENDING
+        current.mollie_payment_id = payment_id
+        current.raw_response = payment
+        current.save(update_fields=["mollie_payment_id", "raw_response", "updated_at"])
+    if retired:
+        try:
+            client.cancel_payment(payment_id)
+        except mollie.MollieError:
+            logger.warning(
+                "Could not cancel late Mollie checkout for transaction %s. "
+                "Link withheld, check payment status.",
+                tx.pk,
+            )
+        return _event_json_error(unavailable, 409)
     return JsonResponse(
         {
             "success": True,
@@ -1346,9 +1362,31 @@ def _settle_paid(tx, payment):
         is_event = locked.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION
         is_premium = locked.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP
         is_founder = locked.purpose == PaymentTransaction.Purpose.FOUNDER_CONTRIBUTION
+        # Manual payment and the webhook both lock this transaction before
+        # the event. A late capture can even refer to a locally retired link.
+        # Only a receipt recorded after this checkout supersedes it: a reused
+        # seat may have older cash receipts from previous bookings.
+        manual_receipt = None
+        if (
+            is_event
+            and locked.event_registration_id
+            and locked.status != PaymentTransaction.Status.PAID
+        ):
+            manual_receipt = (
+                PaymentTransaction.objects.filter(
+                    event_registration_id=locked.event_registration_id,
+                    purpose=PaymentTransaction.Purpose.EVENT_REGISTRATION,
+                    provider=PaymentTransaction.Provider.MANUAL,
+                    status=PaymentTransaction.Status.PAID,
+                    created_at__gte=locked.created_at,
+                )
+                .order_by("-pk")
+                .values_list("transaction_reference", flat=True)
+                .first()
+            )
         if (
             (is_event or is_premium or is_founder)
-            and locked.status == PaymentTransaction.Status.PENDING
+            and (locked.status == PaymentTransaction.Status.PENDING or manual_receipt)
             and returned >= locked.amount
         ):
             # All of it went back before we ever settled the payment. Applying
@@ -1372,13 +1410,21 @@ def _settle_paid(tx, payment):
                 locked.transaction_reference,
             )
             return
-        duplicate_of = (
-            _already_paid_by(locked)
-            if is_event and locked.status == PaymentTransaction.Status.PENDING
-            else None
-        )
-        _apply_paid_checkout(locked, payment)
-        locked.refresh_from_db()
+        if manual_receipt:
+            # Preserve the charge for refund and audit without confirming the
+            # same seat, issuing credit or sending a second confirmation.
+            duplicate_of = manual_receipt
+            locked.status = PaymentTransaction.Status.PAID
+            locked.raw_response = payment
+            locked.save()
+        else:
+            duplicate_of = (
+                _already_paid_by(locked)
+                if is_event and locked.status == PaymentTransaction.Status.PENDING
+                else None
+            )
+            _apply_paid_checkout(locked, payment)
+            locked.refresh_from_db()
         if duplicate_of:
             # The member paid twice (two open checkouts, or card after credit).
             # The seat is already settled, so this money has no purchase: keep
