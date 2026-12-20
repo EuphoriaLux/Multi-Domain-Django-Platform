@@ -38,6 +38,6 @@
     {% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="wrap">Power-Up ID &nbsp; / &nbsp; {% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg</footer>
+  <footer class="wrap"><span>Power-Up ID · {% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg</span> <a href="{% url 'privacy' %}">Privacy &amp; help</a></footer>
 </body>
 </html>

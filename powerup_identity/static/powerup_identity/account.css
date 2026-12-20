@@ -503,6 +503,9 @@ button:hover {
 .auth button {
     width: 100%;
 }
+.auth h1 + h2 {
+    margin-top: 20px;
+}
 .auth .eyebrow {
     font-size: 13px;
     letter-spacing: 1px;

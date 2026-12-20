@@ -6,6 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
 from maxlooking import social, views
+from maxlooking.models import POLICY_VERSION
 
 from . import facebook_deletion
 from .urls_shared import csp_report, health_check
@@ -45,6 +46,14 @@ urlpatterns = [
     path("healthz/", health_check, name="health_check"),
     path("csp-report/", csp_report, name="csp_report"),
     path("", views.home, name="home"),
+    path(
+        "privacy/",
+        TemplateView.as_view(
+            template_name="maxlooking/privacy.html",
+            extra_context={"version": POLICY_VERSION},
+        ),
+        name="privacy",
+    ),
     path(
         "demo/", TemplateView.as_view(template_name="maxlooking/demo.html"), name="demo"
     ),
