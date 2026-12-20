@@ -5,7 +5,9 @@ import json
 import logging
 import time
 from collections import deque
+from threading import Lock
 
+from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from django.core.cache import cache
 
@@ -19,6 +21,7 @@ logger = logging.getLogger(__name__)
 STATE_TTL_SECONDS = 30 * 60
 MAX_UPDATES_PER_SECOND = 12
 MAX_MESSAGE_CHARS = 1024
+_local_lock = Lock()
 _STATE_FIELDS = {"ids", "index", "phase", "seconds", "playing", "arrived", "solved"}
 _SECONDS = {
     "round": cache_rotations.ROUND_SECONDS,
@@ -81,6 +84,46 @@ def _valid_state(state, *, stamped=False):
     return True
 
 
+@sync_to_async(thread_sensitive=False)
+def _store_state(key, update):
+    """Serialize a coach's actions across workers, including simultaneous arrivals."""
+    # Staging uses django-redis. Local development may use a process-local cache.
+    lock = (
+        cache.lock(f"{key}:lock", timeout=5, blocking_timeout=1, sleep=0.02)
+        if hasattr(cache, "lock")
+        else _local_lock
+    )
+    with lock:
+        previous = cache.get(key)
+        if not _valid_state(previous, stamped=True):
+            previous = None
+        stamp = max(_now_ms(), previous["updated_ms"] + 1 if previous else 0)
+        state = {**update, "updated_ms": stamp}
+        corrected = False
+        if (
+            previous
+            and state["phase"] == "travel"
+            and sum(state["arrived"]) == 1
+            and previous["ids"] == state["ids"]
+            and previous["index"] == state["index"]
+        ):
+            if previous["phase"] == "round":
+                # Another player already completed this leg. An explicit
+                # restart is distinct because it sends zero arrivals.
+                return previous, True
+            if previous["phase"] == "travel" and all(
+                a or b for a, b in zip(previous["arrived"], state["arrived"])
+            ):
+                state.update(
+                    phase="round",
+                    seconds=cache_rotations.ROUND_SECONDS,
+                    arrived=[False, False],
+                )
+                corrected = True
+        cache.set(key, state, timeout=STATE_TTL_SECONDS)
+        return state, corrected
+
+
 class CacheSimulationConsumer(BaseCrushWebsocketConsumer):
     @database_sync_to_async
     def _allowed(self):
@@ -124,11 +167,14 @@ class CacheSimulationConsumer(BaseCrushWebsocketConsumer):
             logger.warning("Simulation resume failed: %s", type(exc).__name__)
             await self.close(code=1011)
             return
+        if not _valid_state(state, stamped=True):
+            state = None
+        self.last_update = state["updated_ms"] if state else 0
         await self.accept()
         await self.send_json(
             {
                 "type": "ready",
-                "state": state if _valid_state(state, stamped=True) else None,
+                "state": state,
                 "server_ms": _now_ms(),
             }
         )
@@ -162,10 +208,10 @@ class CacheSimulationConsumer(BaseCrushWebsocketConsumer):
         self.recent_updates.append(now)
         if not await self._authorize():
             return
-        state = {**content["state"], "updated_ms": _now_ms()}
         try:
             async with asyncio.timeout(self.GROUP_OP_TIMEOUT_SECONDS):
-                await cache.aset(self.cache_key, state, timeout=STATE_TTL_SECONDS)
+                state, corrected = await _store_state(self.cache_key, content["state"])
+                self.last_update = state["updated_ms"]
                 await self.channel_layer.group_send(
                     self.simulation_group,
                     {
@@ -174,15 +220,25 @@ class CacheSimulationConsumer(BaseCrushWebsocketConsumer):
                         "state": state,
                     },
                 )
+                if corrected:
+                    await self._send_state(state)
         except Exception as exc:
             logger.warning("Simulation update failed: %s", type(exc).__name__)
             await self.close(code=1011)
+
+    async def _send_state(self, state):
+        await self.send_json({"type": "state", "state": state, "server_ms": _now_ms()})
 
     async def simulation_state(self, event):
         if event.get("sender") == self.channel_name:
             return
         state = event.get("state")
-        if _valid_state(state, stamped=True) and await self._authorize():
-            await self.send_json(
-                {"type": "state", "state": state, "server_ms": _now_ms()}
-            )
+        # Redis can deliver two workers' broadcasts in either order. Never let
+        # a late single arrival replace a round that has already started.
+        if (
+            _valid_state(state, stamped=True)
+            and state["updated_ms"] > self.last_update
+            and await self._authorize()
+        ):
+            self.last_update = state["updated_ms"]
+            await self._send_state(state)

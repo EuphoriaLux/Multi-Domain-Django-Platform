@@ -1,5 +1,6 @@
 """Exercise the shared rehearsal over the application's routed ASGI socket."""
 
+import asyncio
 import json
 import time
 from contextlib import asynccontextmanager
@@ -98,9 +99,11 @@ def test_two_tabs_exchange_updates_and_resume_without_crossing_coaches(coach):
     other = _make_coach("other-simulation-host")
 
     async def run():
-        async with _tab(coach) as first, _tab(coach) as second, _tab(
-            other
-        ) as unrelated:
+        async with (
+            _tab(coach) as first,
+            _tab(coach) as second,
+            _tab(other) as unrelated,
+        ):
             await _send(first, ROUND)
             shared = await _receive(second, "state")
             assert abs(shared["updated_ms"] - time.time() * 1000) < 10_000
@@ -118,6 +121,52 @@ def test_two_tabs_exchange_updates_and_resume_without_crossing_coaches(coach):
 
         # All tabs closed. Only this coach should recover the most recent state.
         async with _tab(coach, expected=latest), _tab(other):
+            pass
+
+    async_to_sync(run)()
+
+
+def test_simultaneous_team_arrivals_start_one_shared_round(coach):
+    travel = {**ROUND, "phase": "travel", "seconds": 120}
+
+    async def until_round(tab, previous_ms):
+        # The first arrival may be relayed before the server merges the two.
+        # The player who sent it doesn't need an echo of that unchanged state.
+        state = await _receive(tab, "state")
+        if state["phase"] == "travel":
+            assert state["arrived"] in ([True, False], [False, True])
+            assert state["updated_ms"] > previous_ms
+            previous_ms = state["updated_ms"]
+            state = await _receive(tab, "state")
+        assert state == {**ROUND, "updated_ms": state["updated_ms"]}
+        assert state["updated_ms"] > previous_ms
+        return state
+
+    async def run():
+        async with (
+            _tab(coach) as dashboard,
+            _tab(coach) as sapin,
+            _tab(coach) as etoile,
+        ):
+            await _send(dashboard, travel)
+            reset, other = await asyncio.gather(
+                _receive(sapin, "state"), _receive(etoile, "state")
+            )
+            assert reset == other == {**travel, "updated_ms": reset["updated_ms"]}
+
+            # Both players act on the same reset before seeing the other arrival.
+            await asyncio.gather(
+                _send(sapin, {**travel, "arrived": [True, False]}),
+                _send(etoile, {**travel, "arrived": [False, True]}),
+            )
+            latest, first, second = await asyncio.gather(
+                until_round(dashboard, reset["updated_ms"]),
+                until_round(sapin, reset["updated_ms"]),
+                until_round(etoile, reset["updated_ms"]),
+            )
+            assert latest == first == second
+
+        async with _tab(coach, expected=latest):
             pass
 
     async_to_sync(run)()

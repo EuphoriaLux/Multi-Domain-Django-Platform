@@ -6,9 +6,11 @@ Opt in with CRUSH_CACHE_TEST_REDIS_PORT and run pytest -m playwright -n 0.
 import json
 
 import pytest
+from django_redis.cache import RedisCache
 from playwright.sync_api import expect
 from redis import Redis
 
+from crush_lu import consumers_cache_simulation
 from crush_lu.tests.cache_redis_server import redis_server  # noqa: F401
 from crush_lu.tests.test_cache_rehearsal import _make_coach
 from crush_lu.tests.test_cache_rotations_playwright import PAIRS, SIX_PAIRS
@@ -53,6 +55,12 @@ def test_shared_rehearsal_in_nine_tabs(
 ):
     monkeypatch.setenv("DJANGO_ENV", "staging")
     settings.CRUSH_CACHE_ENABLED = True
+    # Give the rehearsal its own temporary Redis keys, separate from sessions
+    # and from pytest's regular Django cache, just like the channel group.
+    rehearsal_cache = RedisCache(
+        redis_server.redis_url, {"KEY_PREFIX": redis_server.prefix}
+    )
+    monkeypatch.setattr(consumers_cache_simulation, "cache", rehearsal_cache)
     context = new_context()
     context.route("https://**", lambda route: route.abort())
     coach = context.new_page()
@@ -107,6 +115,15 @@ def test_shared_rehearsal_in_nine_tabs(
         "data-phase", "navigate"
     )
     player.locator("#sim-other-arrival").click()
+    expect(coach.locator("#cache-sim")).to_have_attribute("data-phase", "round")
+    _check_round(phones, 1)
+
+    # Two teams tap before either receives the other team's update.
+    coach.locator("#sim-reset").click()
+    for seat in "AE":
+        expect(phones[seat].locator("#rotation-start")).to_be_visible()
+    for seat in "AE":
+        phones[seat].locator("#rotation-start").click()
     expect(coach.locator("#cache-sim")).to_have_attribute("data-phase", "round")
     _check_round(phones, 1)
 
