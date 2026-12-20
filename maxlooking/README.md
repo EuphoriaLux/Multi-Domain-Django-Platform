@@ -119,6 +119,12 @@ Do not enable additional apps until historical links have been audited.
   site middleware provisions Django Sites and production redirects www.
 - Authorize the Graph sender MAXLOOKING_DEFAULT_FROM_EMAIL (defaults to
   noreply@maxlooking.lu). Confirm sender permissions and domain authentication.
+  If the shared mailbox has a different user principal name, set the optional
+  MAXLOOKING_GRAPH_MAILBOX_ID on the intended slot to its verified Entra
+  user object UUID. Confirm the configured address belongs to this mailbox.
+  This changes only the Graph sendMail target for that MaxLooking address.
+  The visible From address stays unchanged. An unset or empty value keeps
+  address lookup. Invalid IDs block sending for this sender.
 - Smoke-test /healthz/, signup, verification, reset, login, withdrawal and
   rejoining on staging. Staging mode logs email instead of delivering it.
   Verify real delivery with a controlled mailbox before opening registration.
