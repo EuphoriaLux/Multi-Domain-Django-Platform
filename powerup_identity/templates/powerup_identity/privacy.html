@@ -1,0 +1,15 @@
+{% extends "powerup_identity/base.html" %}
+{% block content %}
+  <article class="panel auth">
+    <p class="eyebrow">Power-Up ID</p>
+    <h1>Privacy and account help</h1>
+    <h2>Your shared sign-in</h2>
+    <p>We use your verified email address, name and linked sign-in methods to identify your account and show the services you have joined. Signing in here does not enroll you in a service.</p>
+    <p>Your password and connected sign-in methods apply across your services. Changing your password signs you out of other browser sessions. Each service manages its own profile, permissions and membership.</p>
+    <h2>Sessions and recovery</h2>
+    <p>This dashboard uses a session cookie and requires you to sign in again after 15 minutes. A password reset link goes to your verified primary email address.</p>
+    <h2>Managing your data</h2>
+    <p>To change a membership, follow its link in your dashboard. For questions about your data or to request deletion of the entire shared account, email <a href="mailto:hello@power-up.lu">hello@power-up.lu</a>. Keep passwords and reset links out of your email.</p>
+    <a href="{% url 'dashboard' %}">Back to Power-Up ID</a>
+  </article>
+{% endblock %}
