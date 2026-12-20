@@ -3781,17 +3781,17 @@ def coach_event_detail(request, event_id):
     has_quiz = hasattr(event, "quiz")
     is_quiz_night = event.uses_table_rotation
 
+    from .services.cache_access import can_manage
     from .services.cache_christmas import can_host_christmas_walk
-    from .views_crush_cache import _cache_enabled, _can_manage_hunt
+    from .views_crush_cache import _cache_enabled
 
-    cache_enabled = _cache_enabled(request)
     can_manage_cache_hunt = (
-        cache_enabled
-        and hasattr(event, "cache_hunt")
-        and _can_manage_hunt(request.user, event.cache_hunt)
+        hasattr(event, "cache_hunt")
+        and _cache_enabled(request, event.cache_hunt, allow_draft=True)
+        and can_manage(request.user, event.cache_hunt)
     )
     can_setup_christmas_walk = (
-        cache_enabled
+        _cache_enabled(request)
         and can_host_christmas_walk(event)
         and not hasattr(event, "cache_hunt")
         and event.coaches.filter(

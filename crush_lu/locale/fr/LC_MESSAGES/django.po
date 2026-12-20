@@ -53071,3 +53071,30 @@ msgstr "Rejoindre la répétition"
 
 msgid "Open the lobby"
 msgstr "Accéder au salon"
+
+msgid "Unpublished beta · registration closed"
+msgstr "Bêta non publiée · inscriptions fermées"
+
+msgid "Only the assigned coach can preview this hunt. Publish the event separately to open registration and enable the game controls."
+msgstr "Seul le coach affecté peut prévisualiser ce parcours. La publication de l’événement ouvrira les inscriptions et activera les commandes du jeu."
+
+msgid "Start in Luxembourg (YYYY-MM-DD HH:MM)"
+msgstr "Début à Luxembourg (AAAA-MM-JJ HH:MM)"
+
+msgid "Christmas markets · single beta"
+msgstr "Marchés de Noël · bêta unique"
+
+msgid "Free for eight verified members. Four markets, 90 minutes. Registration stays closed until publication."
+msgstr "Gratuit pour huit membres vérifiés. Quatre marchés en 90 minutes. Les inscriptions restent fermées jusqu’à la publication."
+
+msgid "Create unpublished beta"
+msgstr "Créer la bêta en brouillon"
+
+msgid "Could not save the beta. Review existing hunts."
+msgstr "Impossible d’enregistrer la bêta. Vérifiez les parcours existants."
+
+msgid "Choose a future start time."
+msgstr "Choisissez une date de début à venir."
+
+msgid "A Crush Cache event already exists at that time."
+msgstr "Un événement Crush Cache existe déjà à cette heure."

@@ -82,6 +82,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // Keep the map preview without a live socket or player polling.
+    if (root.dataset.readOnly === "true") return;
+
     // --- Progress feed ---
     var feed = document.getElementById("progress-feed");
     function addFeedLine(text) {

@@ -13,6 +13,7 @@
     <div class="mx-auto max-w-3xl px-4"
          id="cache-coach-root"
          data-status="{{ hunt.status }}"
+         data-read-only="{{ cache_read_only|yesno:'true,false' }}"
          data-rotations="{{ hunt.rotation_mode|yesno:'true,false' }}"
          data-hunt-id="{{ hunt.id }}"
          data-state-url="{% url 'crush_lu:cache_coach_state_api' event.id %}"
@@ -68,6 +69,13 @@
         {% endif %}
 
         {# --- Controls --- #}
+        {% if cache_read_only %}
+        <section class="mb-5 rounded-xl bg-purple-50 p-4 text-purple-900 dark:bg-purple-950 dark:text-purple-100">
+            <h2 class="font-bold">{% trans "Unpublished beta · registration closed" %}</h2>
+            <p class="mt-1">{{ event.date_time|date:"j F Y" }} · {{ event.date_time|time:"H:i" }}–{{ event.end_time|time:"H:i" }} · {{ event.location }}</p>
+            <p class="mt-2 text-sm">{% trans "Only the assigned coach can preview this hunt. Publish the event separately to open registration and enable the game controls." %}</p>
+        </section>
+        {% endif %}
         {% if hunt.rotation_mode %}
         <p class="mb-4 text-sm">{% trans "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners." %}</p>
         {% if hunt.is_live %}
@@ -86,6 +94,7 @@
         {% endif %}
         {% endif %}
         <div class="mb-6 flex flex-wrap gap-3">
+            {% if not cache_read_only %}
             {% if hunt.status == 'draft' %}
             <form method="post" action="{% url 'crush_lu:cache_coach_start' event.id %}">
                 {% csrf_token %}
@@ -126,6 +135,7 @@
             <a href="{% url 'crush_lu:cache_coach_qr_sheet' event.id %}" class="btn-crush-outline px-6 py-2">
                 🖨 {% trans "QR sheet (PDF)" %}
             </a>
+            {% endif %}
             {% endif %}
             {# coach_event_detail is @coach_required; a non-coach hunt   #}
             {# creator can manage this dashboard but would only bounce.  #}

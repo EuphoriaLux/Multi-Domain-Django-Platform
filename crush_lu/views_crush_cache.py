@@ -44,7 +44,7 @@ from .models.crush_cache import (
 )
 
 from .models.events import SEAT_HOLDING_STATUSES
-from .services import cache_private_rehearsal, cache_rotations
+from .services import cache_access, cache_private_rehearsal, cache_rotations
 
 logger = logging.getLogger(__name__)
 
@@ -62,20 +62,39 @@ ACCURACY_TOLERANCE_CAP_M = 50
 # =============================================================================
 
 
-def _cache_enabled(request=None):
-    if not getattr(settings, "CRUSH_CACHE_ENABLED", False):
-        return False
+def _cache_enabled(request=None, hunt=None, *, allow_draft=False):
     if request is not None and ios_cache_suppressed(request):
         return False
-    return True
+    return cache_access.enabled(hunt, allow_draft=allow_draft)
 
 
-def _get_hunt_or_404(event_id, request=None):
-    if not _cache_enabled(request):
-        raise Http404
-    return get_object_or_404(
+def _load_hunt(event_id, request, *, allow_draft=False):
+    hunt = get_object_or_404(
         CacheHunt.objects.select_related("event"), event_id=event_id
     )
+    if not _cache_enabled(request, hunt, allow_draft=allow_draft):
+        raise Http404
+    return hunt
+
+
+def _get_hunt_or_404(event_id, request):
+    hunt = _load_hunt(event_id, request)
+    if (
+        cache_access.production_scope()
+        and not cache_access.eligible_registrations(hunt, request.user).exists()
+    ):
+        raise Http404
+    return hunt
+
+
+def _coach_hunt(event_id, request):
+    """Keep local coach redirects, hide even the existence of the production draft."""
+    hunt = _load_hunt(event_id, request, allow_draft=request.method in ("GET", "HEAD"))
+    if cache_access.can_manage(request.user, hunt):
+        return hunt
+    if cache_access.production_scope():
+        raise Http404
+    return None
 
 
 def _get_registration(hunt, user):
@@ -104,23 +123,6 @@ def _get_membership(hunt, user):
         .select_related("team", "registration")
         .first()
     )
-
-
-def _can_manage_hunt(user, hunt):
-    """Mirror of the quiz host check (QuizConsumer.is_host): the hunt's
-    creator or a coach assigned to its event — NOT any active coach, since
-    coach pages expose live team GPS and start/finish controls."""
-    if hunt.created_by_id == user.id:
-        return True
-    from .models import CrushCoach
-    from .services.cache_rehearsal import is_rehearsal_cache_host
-
-    if is_rehearsal_cache_host(hunt, user):
-        return True
-
-    return CrushCoach.objects.filter(
-        user=user, is_active=True, assigned_events=hunt.event_id
-    ).exists()
 
 
 def _first_station(hunt):
@@ -1053,8 +1055,8 @@ def cache_state_api(request, event_id):
 @never_cache
 def cache_coach_dashboard(request, event_id):
     """Live control room: readiness, start/finish, leaderboard, team map."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1095,7 +1097,7 @@ def cache_coach_dashboard(request, event_id):
     }
 
     # The "View attendees" link targets coach_event_detail, which is
-    # @coach_required — but _can_manage_hunt also admits the hunt's
+    # @coach_required — but local and staging hunts also admit the hunt's
     # creator even when they aren't an active coach, and for them that
     # link would only bounce back with a coach-access error.
     from .models import CrushCoach
@@ -1136,6 +1138,8 @@ def cache_coach_dashboard(request, event_id):
         "crush_lu/cache/coach_dashboard.html",
         {
             **practice,
+            "cache_read_only": cache_access.production_scope()
+            and not hunt.event.is_published,
             "hunt": hunt,
             "event": hunt.event,
             "teams": teams,
@@ -1158,8 +1162,8 @@ def cache_coach_dashboard(request, event_id):
 @transaction.atomic
 def cache_coach_start(request, event_id):
     """Start the hunt: draft → live, initialize every team's progress."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1220,8 +1224,8 @@ def cache_coach_start(request, event_id):
 @transaction.atomic
 def cache_coach_finish(request, event_id):
     """Finish the hunt: live → finished. Standings freeze as they are."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1257,8 +1261,8 @@ def cache_coach_finish(request, event_id):
 @require_POST
 def cache_coach_auto_teams(request, event_id):
     """Split checked-in attendees without a team into teams of ≤ max size."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1326,8 +1330,8 @@ def cache_coach_auto_teams(request, event_id):
 @never_cache
 def cache_coach_state_api(request, event_id):
     """Polling fallback for the coach dashboard (leaderboard + positions)."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         return JsonResponse({"ok": False, "error": "not_event_coach"}, status=403)
     positions = [
         {
@@ -1362,8 +1366,8 @@ def cache_coach_qr_sheet(request, event_id):
     the ones sticking codes to lampposts on event day)."""
     from .qr_utils import HAS_REPORTLAB, generate_cache_station_sheet
 
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1481,7 +1485,7 @@ def _cache_rehearsal_view(view_func):
 
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        if not cache_rehearsal_enabled():
+        if cache_access.production_scope() or not cache_rehearsal_enabled():
             raise Http404
         return _login_gated(request, *args, **kwargs)
 

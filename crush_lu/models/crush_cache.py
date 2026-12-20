@@ -98,6 +98,11 @@ class CacheHunt(models.Model):
     )
     # Freeze assignments once, never recalculate everyone's partner on a no-show.
     rotation_roster = models.JSONField(null=True, editable=False)
+    # Only the dedicated admin action grants access. Ordinary hunts and
+    # copies made with "save as new" must remain dark in production.
+    production_beta = models.BooleanField(
+        default=False, db_default=False, editable=False
+    )
     allow_self_join = models.BooleanField(
         default=True,
         help_text=_(
@@ -119,6 +124,13 @@ class CacheHunt(models.Model):
         ordering = ["-created_at"]
         verbose_name = _("Cache Hunt")
         verbose_name_plural = _("🗺️ 1. Cache Hunts")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["production_beta"],
+                condition=models.Q(production_beta=True),
+                name="one_cache_production_beta",
+            ),
+        ]
 
     def __str__(self):
         return f"Cache Hunt for {self.event}"
