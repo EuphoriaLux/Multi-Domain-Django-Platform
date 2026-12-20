@@ -1,0 +1,20 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+{% block content %}
+{% if pilot_form %}
+<section class="module">
+    <h2>{% trans "Christmas markets · single beta" %}</h2>
+    <form method="post" action="{% url 'crush_admin:crush_lu_cachehunt_beta' %}">
+        {% csrf_token %}
+        <p>{% trans "Free for eight verified members. Four markets, 90 minutes. Registration stays closed until publication." %}</p>
+        <p>{{ pilot_form.starts_at.label_tag }} {{ pilot_form.starts_at }}
+            <button type="submit" class="button">{% trans "Create unpublished beta" %}</button>
+        </p>
+    </form>
+</section>
+{% elif pilot %}
+<p><a href="{% url 'crush_admin:crush_lu_meetupevent_change' pilot.event_id %}">{% trans "Christmas markets · single beta" %}</a>
+ · <a href="{% url 'crush_lu:cache_coach_dashboard' pilot.event_id %}">{% trans "Crush Cache Control" %}</a></p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

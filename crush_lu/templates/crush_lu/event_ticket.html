@@ -43,6 +43,14 @@
         </div>
         {% endif %}
 
+        {% if crush_cache_enabled and event.cache_join_available and event.cache_hunt.rotation_mode and not event.is_cancelled %}
+        {% if registration.status == 'confirmed' or registration.status == 'attended' %}
+        <a href="{% url 'crush_lu:cache_lobby' event.id %}" class="btn-crush-solid w-full mb-4">
+            {% trans "Join the Hunt" %}
+        </a>
+        {% endif %}
+        {% endif %}
+
         {# Ticket Card #}
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg dark:shadow-gray-900/30 overflow-hidden">
             {# Purple header with event info #}

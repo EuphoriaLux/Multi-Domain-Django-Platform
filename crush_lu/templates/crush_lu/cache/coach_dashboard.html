@@ -12,6 +12,9 @@
 <div class="min-h-screen pt-4 pb-16">
     <div class="mx-auto max-w-3xl px-4"
          id="cache-coach-root"
+         data-status="{{ hunt.status }}"
+         data-read-only="{{ cache_read_only|yesno:'true,false' }}"
+         data-rotations="{{ hunt.rotation_mode|yesno:'true,false' }}"
          data-hunt-id="{{ hunt.id }}"
          data-state-url="{% url 'crush_lu:cache_coach_state_api' event.id %}"
          data-msg-finished="{% trans '{team} finished the hunt! 🏁' %}"
@@ -34,14 +37,80 @@
             </span>
         </div>
 
+        {% if private_rehearsal and hunt.status == 'draft' %}
+        <section class="mb-6 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-6" aria-labelledby="rehearsal-title">
+            <h2 id="rehearsal-title" class="card-title">{% trans "Private Christmas rehearsal · 8 players" %}</h2>
+            <p class="mt-2 text-sm text-gray-700 dark:text-gray-200">
+                {% trans "Share this link and code privately. Each player signs in with their own staging account and enters the code. No invitations are sent." %}
+            </p>
+            <div class="my-4 flex flex-col gap-4 rounded-xl bg-purple-50 p-4 dark:bg-purple-950 sm:flex-row sm:items-center">
+            {% if rehearsal_qr %}
+            <img class="mx-auto rounded-lg" width="172" height="172" src="{{ rehearsal_qr }}" alt="{% trans 'Player link' %}">
+            {% endif %}
+            <dl class="min-w-0 flex-1 space-y-3">
+                <div>
+                    <dt class="text-sm font-semibold">{% trans "Player link" %}</dt>
+                    <dd><a href="{{ rehearsal_url }}" class="break-all text-crush-purple-dark underline dark:text-purple-200">{{ rehearsal_url }}</a></dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-semibold">{% trans "Rehearsal code" %}</dt>
+                    <dd class="select-all font-mono text-lg font-bold tracking-widest" dir="ltr">{{ event.invitation_code }}</dd>
+                </div>
+            </dl>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p role="status" class="text-sm font-semibold">
+                    {% trans "Registered players" %}
+                    <span class="badge-crush-soft tabular-nums"><span id="rehearsal-count">{{ rehearsal_count }}</span>&nbsp;/ 8</span>
+                </p>
+                <a class="btn-crush-outline btn-sm" href="{% url 'crush_lu:cache_coach_dashboard' event.id %}">{% trans "Refresh" %}</a>
+            </div>
+        </section>
+        {% endif %}
+
         {# --- Controls --- #}
+        {% if hunt.production_beta and event.cache_balanced_teams %}
+        <p class="mb-3 text-sm font-semibold">{% trans "Teams form automatically when four women and four men are confirmed." %} {% trans "Women and men have separate waitlists." %}</p>
+        {% endif %}
+        {% if cache_read_only %}
+        <section class="mb-5 rounded-xl bg-purple-50 p-4 text-purple-900 dark:bg-purple-950 dark:text-purple-100">
+            <h2 class="font-bold">{% trans "Unpublished beta · registration closed" %}</h2>
+            <p class="mt-1">{{ event.date_time|date:"j F Y" }} · {{ event.date_time|time:"H:i" }}–{{ event.end_time|time:"H:i" }} · {{ event.location }}</p>
+            <p class="mt-2 text-sm">{% trans "Only the assigned coach can preview this hunt. Publish the event separately to open registration and enable the game controls." %}</p>
+        </section>
+        {% endif %}
+        {% if hunt.rotation_mode %}
+        <p class="mb-4 text-sm">{% trans "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners." %}</p>
+        {% if hunt.is_live %}
+        <div id="coach-rotation" class="mb-4 rounded-xl bg-purple-50 p-4 dark:bg-purple-950"
+             data-round="{% trans 'Round' context 'cache rotations' %}"
+             data-change="{% trans 'Starts in' %}"
+             data-arrivals="{% trans 'Teams here' %}"
+             data-blocked="{% trans 'The group has changed' %}"
+             data-finale="{% trans 'One last riddle for all eight of you' %}">
+            <p id="coach-rotation-title" class="font-semibold" role="status"></p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="coach-rotation-pairs" class="font-bold"></span>
+                <span id="coach-rotation-timer" role="timer" class="text-xl tabular-nums"></span>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
         <div class="mb-6 flex flex-wrap gap-3">
+            {% if not cache_read_only %}
             {% if hunt.status == 'draft' %}
             <form method="post" action="{% url 'crush_lu:cache_coach_start' event.id %}">
                 {% csrf_token %}
                 <button type="submit" class="btn-crush-primary px-6 py-2">▶ {% trans "Start Hunt" %}</button>
             </form>
             {% elif hunt.status == 'live' %}
+            {% if private_rehearsal and viewer_is_coach %}
+            <form id="rehearsal-arrive" hidden method="post" action="{% url 'crush_lu:cache_rehearsal_arrive' event.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="station_id" id="rehearsal-station-id" value="">
+                <button type="submit" class="btn-crush-solid">{% trans "Simulate both teams arriving" %}</button>
+            </form>
+            {% endif %}
             {% trans "Finish the hunt for all teams?" as finish_question %}
             <form method="post" action="{% url 'crush_lu:cache_coach_finish' event.id %}"
                   data-confirm="{{ finish_question }}" data-confirm-label="{% trans 'Finish Hunt' %}">
@@ -49,7 +118,14 @@
                 <button type="submit" class="btn-danger px-6 py-2">■ {% trans "Finish Hunt" %}</button>
             </form>
             {% endif %}
-            {% if hunt.status != 'finished' %}
+            {% if hunt.production_beta and event.cache_balanced_teams %}
+            {# Registration and cancellation changes handle seating for this beta. #}
+            {% elif hunt.rotation_mode and hunt.status == 'draft' %}
+            <form method="post" action="{% url 'crush_lu:cache_coach_auto_teams' event.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-crush-outline">{% trans "Assign the eight players" %}</button>
+            </form>
+            {% elif not hunt.rotation_mode and hunt.status != 'finished' %}
             {% trans "Place all unassigned attendees into new teams?" as auto_teams_question %}
             <form method="post" action="{% url 'crush_lu:cache_coach_auto_teams' event.id %}"
                   data-confirm="{{ auto_teams_question }}" data-confirm-style="neutral" data-confirm-label="{% trans 'Auto-form teams' %}">
@@ -60,9 +136,12 @@
                 </button>
             </form>
             {% endif %}
+            {% if not hunt.rotation_mode %}
             <a href="{% url 'crush_lu:cache_coach_qr_sheet' event.id %}" class="btn-crush-outline px-6 py-2">
                 🖨 {% trans "QR sheet (PDF)" %}
             </a>
+            {% endif %}
+            {% endif %}
             {# coach_event_detail is @coach_required; a non-coach hunt   #}
             {# creator can manage this dashboard but would only bounce.  #}
             {% if viewer_is_coach %}
@@ -117,11 +196,12 @@
                                 <span class="inline-block h-3 w-3 rounded-full" style="background: {{ team.color }}"></span>
                                 <span class="font-medium">{{ team.name }}</span>
                             </div>
-                            <span class="font-mono text-sm tracking-widest text-gray-400">{{ team.join_code }}</span>
+                            {% if not hunt.rotation_mode %}<span class="font-mono text-sm tracking-widest text-gray-400">{{ team.join_code }}</span>{% endif %}
                         </div>
                         <div class="mt-1 flex flex-wrap gap-1">
                             {% for member in team.members.all %}
                             <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs">
+                                {% if member.rotation_seat %}<strong>{{ member.rotation_seat }}</strong> · {% endif %}
                                 {{ member.registration.user.crushprofile.display_name|default:_("Attendee") }}
                             </span>
                             {% endfor %}

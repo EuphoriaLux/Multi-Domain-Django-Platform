@@ -39,7 +39,7 @@
             <p class="text-amber-800 dark:text-amber-200">
                 {% trans "You need to be registered for this event to play." %}
             </p>
-            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-primary mt-4 inline-block px-6 py-2">
+            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-solid mt-4 inline-block px-6 py-2">
                 {% trans "View event" %}
             </a>
         </div>
@@ -48,6 +48,10 @@
         {% if membership %}
         <div class="rounded-2xl border-2 p-6 text-center shadow-crush-sm" style="border-color: {{ membership.team.color }}">
             <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Your team" %}</p>
+            {% if hunt.rotation_mode %}
+            <p class="text-5xl" aria-hidden="true">{% if membership.team.name == "Sapin" %}🎄{% else %}⭐{% endif %}</p>
+            <h2 class="card-title">{{ membership.team.name }}</h2>
+            {% else %}
             <h2 class="text-xl font-bold" style="color: {{ membership.team.color }}">{{ membership.team.name }}</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
                 {% trans "Join code:" %} <span class="font-mono text-lg font-bold tracking-widest">{{ membership.team.join_code }}</span>
@@ -66,11 +70,14 @@
                 {% endfor %}
             </div>
 
+            {% endif %}
             {% if hunt.status == 'live' %}
-            <a href="{% url 'crush_lu:cache_play' event.id %}" class="btn-crush-primary mt-5 inline-block w-full py-4">
+            {% if not hunt.rotation_mode %}
+            <a href="{% url 'crush_lu:cache_play' event.id %}" class="btn-crush-solid mt-5 inline-block w-full py-4">
                 {% trans "Start playing" %}
             </a>
-            {% if cache_rehearsal_can_leave %}
+            {% endif %}
+            {% if cache_rehearsal_can_leave and not hunt.rotation_mode %}
             <form method="post" action="{% url 'crush_lu:cache_leave_team' event.id %}" class="mt-3">
                 {% csrf_token %}
                 <button type="submit" class="btn-link text-sm text-red-600 dark:text-red-400">{% trans "Leave team" %}</button>
@@ -81,16 +88,19 @@
                 <span class="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-amber-400 motion-reduce:animate-none" aria-hidden="true"></span>
                 {% trans "Waiting for the coach to start the hunt…" %}
             </p>
+            {% if not hunt.rotation_mode %}
             <form method="post" action="{% url 'crush_lu:cache_leave_team' event.id %}" class="mt-3">
                 {% csrf_token %}
                 <button type="submit" class="btn-link text-sm text-red-600 dark:text-red-400">{% trans "Leave team" %}</button>
             </form>
+            {% endif %}
             {% endif %}
         </div>
         {% else %}
 
         <div class="rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-crush-sm">
             <h2 class="mb-4 text-lg font-semibold">{% trans "Join a team" %}</h2>
+            {% if not hunt.rotation_mode %}
             <form method="post" action="{% url 'crush_lu:cache_join_team' event.id %}" class="flex gap-2">
                 {% csrf_token %}
                 <label class="sr-only" for="join-code-input">{% trans "Team code" %}</label>
@@ -98,8 +108,9 @@
                        autocapitalize="characters" autocorrect="off" spellcheck="false"
                        placeholder="{% trans 'Team code' %}"
                        class="input-crush flex-1 font-mono uppercase tracking-widest">
-                <button type="submit" class="btn-crush-primary px-5 py-2">{% trans "Join" %}</button>
+                <button type="submit" class="btn-crush-solid px-5 py-2">{% trans "Join" %}</button>
             </form>
+            {% endif %}
 
             {% if hunt.allow_self_join %}
             <div class="my-4 text-center text-sm text-gray-500 dark:text-gray-400">{% trans "or" %}</div>
@@ -113,13 +124,19 @@
             </form>
             {% else %}
             <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                {% if hunt.production_beta and event.cache_balanced_teams %}
+                {% trans "Teams form automatically when four women and four men are confirmed." %}
+                {% else %}
                 {% trans "Your coach will assign you to a team." %}
+                {% endif %}
             </p>
             {% endif %}
         </div>
         {% endif %}
 
-        {% if hunt.status == 'draft' %}
+        {% if hunt.rotation_mode %}
+        <p class="mt-4 text-center text-sm">{% trans "Keep this page open. Your partner changes automatically every round." %}</p>
+        {% elif hunt.status == 'draft' %}
         {# How it works — first-timers read this while teams form #}
         <div class="mt-6 grid grid-cols-3 gap-2 text-center">
             <div class="rounded-2xl border border-gray-200 dark:border-gray-700 p-3">
@@ -165,7 +182,7 @@
     </div>
 </div>
 
-{% if membership %}
+{% if membership and not hunt.rotation_mode %}
 <script nonce="{{ csp_nonce }}">
     (function () {
         var btn = document.getElementById("copy-join-code");
@@ -182,7 +199,37 @@
 </script>
 {% endif %}
 
-{% if membership and hunt.status == 'draft' %}
+{% if hunt.rotation_mode and registration and hunt.status == 'draft' %}
+<script nonce="{{ csp_nonce }}">
+    // Players can open the lobby before the coach has assigned the eight seats.
+    (function () {
+        const assigned = {{ membership|yesno:"true,false" }};
+        async function waitForStart() {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 6500);
+            try {
+                const response = await fetch("{% url 'crush_lu:cache_state_api' event.id %}", {
+                    cache: "no-store", signal: controller.signal,
+                });
+                if (response.ok) {
+                    const state = await response.json();
+                    if (state.assigned && state.status !== "draft") {
+                        location.replace("{% url 'crush_lu:cache_play' event.id %}");
+                        return;
+                    }
+                    if (state.status !== "draft" || state.assigned !== assigned) {
+                        location.replace("{% url 'crush_lu:cache_lobby' event.id %}");
+                        return;
+                    }
+                }
+            } catch (_) { /* retry on the next poll */ }
+            finally { clearTimeout(timeout); }
+            setTimeout(waitForStart, 4000);
+        }
+        setTimeout(waitForStart, 2000);
+    })();
+</script>
+{% elif membership and hunt.status == 'draft' %}
 <script nonce="{{ csp_nonce }}">
     (function() {
         var huntId = "{{ hunt.id }}";

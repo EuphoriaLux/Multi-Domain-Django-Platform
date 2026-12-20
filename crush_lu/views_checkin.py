@@ -1718,9 +1718,9 @@ def coach_promote_from_waitlist(request, event_id, registration_id):
     receives ``confirmed`` and ``attended`` rows, so the coach had to leave the
     scanner, promote the person on the event management page, and come back.
 
-    Deliberately does NOT re-check capacity or gender limits. A coach standing
-    at the door with the person in front of them is overriding those on
-    purpose; the page shows the live counts so the decision is informed.
+    A coach can ordinarily override capacity at the door. The balanced
+    Christmas walk has a fixed roster, so a walk-up needs an open place
+    within the corresponding pool.
 
     Everything else matches an ordinary scan, because a promotion IS a check-in
     and must not diverge from one: the same check-in window, the promoting
@@ -1763,7 +1763,16 @@ def coach_promote_from_waitlist(request, event_id, registration_id):
             )
         seated_at_door = True
 
+    from .models import MeetupEvent
+
     with transaction.atomic():
+        # Serialize a Cache walk-up with signups and cancellations. Take
+        # the event lock before the registration lock, just as they do.
+        cache_event = (
+            MeetupEvent.objects.select_for_update()
+            .filter(pk=event_id, event_type="crush_cache")
+            .first()
+        )
         registration = (
             EventRegistration.objects.select_for_update(of=("self",))
             .select_related("user", "event")
@@ -1800,6 +1809,32 @@ def coach_promote_from_waitlist(request, event_id, registration_id):
         refusal = _blocked_account_refusal(registration.user)
         if refusal is not None:
             return refusal
+
+        if registration.event.cache_balanced_teams:
+            profile = getattr(registration.user, "crushprofile", None)
+            gender = getattr(profile, "gender", None)
+            if (
+                cache_event is None
+                or not cache_event.is_published
+                or gender not in ("M", "F")
+                or (
+                    cache_event.profile_requirement == "approved"
+                    and profile.verification_status != "verified"
+                )
+                or cache_event.is_full
+                or cache_event.is_gender_pool_full(gender)
+            ):
+                return JsonResponse(
+                    {
+                        "success": False,
+                        "error": str(
+                            _(
+                                "This member cannot take a place in the current Crush Cache group."
+                            )
+                        ),
+                    },
+                    status=409,
+                )
 
         registration._checkin_coach = _vouching_coach(request, registration)
         # Records `waitlist` as the prior status, which is the whole reason an

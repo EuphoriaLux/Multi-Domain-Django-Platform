@@ -10,7 +10,11 @@
 
 <p>{% blocktrans with title=event.title %}Thanks for your interest in <strong>{{ title }}</strong>!{% endblocktrans %}</p>
 
+{% if event.cache_balanced_teams %}
+<p>{% trans "Places are offered in order on your group’s waitlist." %}</p>
+{% else %}
 <p>{% trans "The event is currently full, but we've added you to the waitlist. If a spot opens up, you'll be notified immediately." %}</p>
+{% endif %}
 
 <div class="info-box">
     <strong>{% trans "Event Details:" %}</strong>
@@ -49,7 +53,7 @@
     {% else %}
     <li>{% blocktrans with fee=event.registration_fee|floatformat:2 %}If someone cancels, we hold the spot for you and email you straight away. You then complete the payment ({{ fee }} EUR) to confirm it.{% endblocktrans %}</li>
     {% endif %}
-    {% else %}
+    {% elif not event.cache_balanced_teams %}
     <li>{% trans "If someone cancels, you'll be automatically moved to confirmed" %}</li>
     {% endif %}
     <li>{% trans "You'll receive an email if your status changes" %}</li>

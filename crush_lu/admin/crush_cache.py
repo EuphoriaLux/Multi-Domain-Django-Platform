@@ -2,8 +2,14 @@
 
 import uuid
 
+from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.http import HttpResponse
+from django.shortcuts import redirect
+from django.urls import path
+from django.views.decorators.http import require_POST
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 from modeltranslation.admin import (
@@ -148,7 +154,71 @@ regenerate_cache_qr_tokens.short_description = _(
 )
 
 
+class CacheBetaForm(forms.Form):
+    starts_at = forms.DateTimeField(
+        label=_("Start in Luxembourg (YYYY-MM-DD HH:MM)"),
+        input_formats=["%Y-%m-%d %H:%M"],
+    )
+
+
 class CacheHuntAdmin(AutoTranslateMixin, TranslationAdmin):
+    change_list_template = "admin/crush_lu/cachehunt/change_list.html"
+
+    def get_urls(self):
+        return [
+            path(
+                "christmas-beta/",
+                self.admin_site.admin_view(require_POST(self.create_christmas_beta)),
+                name="crush_lu_cachehunt_beta",
+            ),
+        ] + super().get_urls()
+
+    def changelist_view(self, request, extra_context=None):
+        from crush_lu.services.cache_access import production_scope
+        from crush_lu.models import CrushCoach
+
+        context = dict(extra_context or {})
+        if (
+            request.user.is_superuser
+            and production_scope()
+            and CrushCoach.objects.filter(user=request.user, is_active=True).exists()
+        ):
+            context["pilot"] = self.model.objects.filter(production_beta=True).first()
+            if not context["pilot"]:
+                context["pilot_form"] = CacheBetaForm()
+        return super().changelist_view(request, context)
+
+    def create_christmas_beta(self, request):
+        from crush_lu.services.cache_beta import prepare_beta
+
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        form = CacheBetaForm(request.POST)
+        if form.is_valid():
+            try:
+                hunt, created = prepare_beta(
+                    request.user, form.cleaned_data["starts_at"]
+                )
+            except ValidationError as exc:
+                self.message_user(request, " ".join(exc.messages), messages.ERROR)
+            except IntegrityError:
+                self.message_user(
+                    request,
+                    _("Could not save the beta. Review existing hunts."),
+                    messages.ERROR,
+                )
+            else:
+                if created:
+                    self.log_addition(
+                        request, hunt, "Created an unpublished Christmas beta."
+                    )
+                return redirect(
+                    "crush_admin:crush_lu_meetupevent_change", hunt.event_id
+                )
+        else:
+            self.message_user(request, form.errors.as_text(), messages.ERROR)
+        return redirect("crush_admin:crush_lu_cachehunt_changelist")
+
     list_display = (
         "title",
         "event",
@@ -160,10 +230,21 @@ class CacheHuntAdmin(AutoTranslateMixin, TranslationAdmin):
         "created_at",
     )
     list_select_related = ["event", "created_by"]
-    list_filter = ("status", "navigation_mode")
+    list_filter = ("status", "navigation_mode", "rotation_mode")
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        # A rotation is created by the preset. Only the coach start action
+        # can freeze the roster and initialize both teams in one transaction.
+        if obj and obj.rotation_mode:
+            fields = (*fields, "status", "team_size_max", "allow_self_join", "event")
+        return fields
+
     inlines = [CacheStationInline]
     raw_id_fields = ("event", "created_by")
     readonly_fields = (
+        "rotation_mode",
+        "production_beta",
         "started_at",
         "finished_at",
         "created_at",

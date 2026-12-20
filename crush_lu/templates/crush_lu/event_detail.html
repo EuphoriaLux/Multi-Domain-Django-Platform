@@ -319,6 +319,12 @@
                         <p class="text-gray-600 dark:text-gray-300 text-sm sm:text-base ml-7">
                             {% blocktrans with max=event.max_participants %}Max participants: {{ max }}{% endblocktrans %}
                         </p>
+                        {% if event.cache_balanced_teams %}
+                        <p class="ml-7 mt-1 text-sm text-gray-600 dark:text-gray-300">
+                            {% trans "This walk has four places for women and four for men." %}
+                            {% trans "Women and men have separate waitlists." %}
+                        </p>
+                        {% endif %}
                         {% if gender_pool_availability %}
                             {% comment %}
                             Gender-capped event: seats are allocated per pool, so the
@@ -582,7 +588,11 @@
                                     {% endif %}
                                     {% elif reg_tone == 'waitlist' %}
                                     <p class="font-semibold text-sm sm:text-base mb-1">{% trans "You're on the waitlist" %}</p>
+                                    {% if event.cache_balanced_teams %}
+                                    <p class="text-xs sm:text-sm">#{{ user_registration.get_waitlist_position }} · {% trans "Places are offered in order on your group’s waitlist." %}</p>
+                                    {% else %}
                                     <p class="text-xs sm:text-sm">{% trans "We'll email you if a spot opens up. No payment is needed until then." %}</p>
+                                    {% endif %}
                                     {% elif reg_tone == 'payment_unavailable' %}
                                     <p class="font-semibold text-sm sm:text-base mb-1">{% trans "This registration cannot be paid for in its current state." %}</p>
                                     {% elif reg_tone == 'confirmed' %}
@@ -705,7 +715,9 @@
                         </div>
                         {% endif %}
 
-                        {% if event.profile_requirement == "approved" %}
+                        {% if cache_queue_unavailable %}
+                            <p class="text-sm">{% trans "This walk has four places for women and four for men." %}</p>
+                        {% elif event.profile_requirement == "approved" %}
                             {# Strict event: Need approved profile #}
                             {% if not user_profile %}
                                 <div class="bg-amber-50 dark:bg-yellow-900/30 border border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300 rounded-lg p-3 sm:p-4">

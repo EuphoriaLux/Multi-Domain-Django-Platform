@@ -123,6 +123,7 @@ def confirm_registrations(queryset, *, messages=None):
     if messages is None:
         messages = ConfirmationMessages()
     eligible_ids = []
+    cache_event_ids = set()
     skipped = 0
     invalid_parallel_entries = []
     for reg in queryset.select_related("event", "user__crushprofile"):
@@ -141,6 +142,8 @@ def confirm_registrations(queryset, *, messages=None):
                 skipped += 1
                 continue
         eligible_ids.append(reg.pk)
+        if event.event_type == "crush_cache":
+            cache_event_ids.add(event.pk)
     if invalid_parallel_entries:
         messages.error(
             _(
@@ -281,7 +284,8 @@ def confirm_registrations(queryset, *, messages=None):
         ).values_list("pk", flat=True)
     )
     prelock_event_ids = sorted(
-        set(
+        cache_event_ids
+        | set(
             EventRegistration.objects.filter(
                 pk__in=prelock_application_ids,
                 status="applied",
@@ -314,6 +318,26 @@ def confirm_registrations(queryset, *, messages=None):
             .filter(pk__in=prelock_event_ids)
             .order_by("pk")
         }
+        # Bulk updates skip the registration save hooks. The eight-seat
+        # walk fills vacancies from its own queues, never by bulk restore.
+        balanced_ids = [
+            event.pk for event in locked_events.values() if event.cache_balanced_teams
+        ]
+        if balanced_ids:
+            statuses = (
+                EventRegistration.objects.select_for_update()
+                .filter(pk__in=eligible_ids, event_id__in=balanced_ids)
+                .order_by("pk")
+                .values_list("status", flat=True)
+            )
+            if any(status not in SEAT_HOLDING_STATUSES for status in statuses):
+                messages.error(
+                    _(
+                        "Crush Cache fills open places from separate waitlists. "
+                        "Bulk confirmation cannot add players. Nothing was changed."
+                    )
+                )
+                return messages
         # Re-read the selected applications under the lock, not just the
         # event. Locking the event alone left the rows themselves stale:
         # two admins selecting the same paid application both materialise

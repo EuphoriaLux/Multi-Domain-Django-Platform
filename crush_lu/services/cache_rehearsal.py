@@ -77,8 +77,10 @@ def exclude_rehearsal_cache_events(queryset):
 
 
 def is_rehearsal_cache_host(hunt, user):
-    """True on staging/DEBUG for any active CrushCoach (never True on production)."""
+    """Rehearsal access never extends to the live eight-person walk."""
     if not cache_rehearsal_enabled() or not getattr(user, "is_authenticated", False):
+        return False
+    if hunt.rotation_mode:
         return False
     from crush_lu.models import CrushCoach
 
@@ -317,6 +319,7 @@ def list_existing_staging_hunts(exclude_event_ids):
     return list(
         CacheHunt.objects.select_related("event")
         .prefetch_related("stations")
+        .filter(rotation_mode=False)
         .exclude(event_id__in=list(exclude_event_ids))
         .order_by("-created_at")
     )

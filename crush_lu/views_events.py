@@ -38,6 +38,7 @@ from .forms import (
 )
 from .decorators import crush_login_required, ratelimit
 from .services.attendance_check import awaits_attendance_answer
+from .services.cache_access import show_entry as show_cache_entry
 from .services.event_payments import online_payments_paused
 from .services.event_seo import (
     event_search_description,
@@ -301,7 +302,7 @@ def _promote_from_waitlist(event, cancelled_user=None, resale_source_registratio
     waitlisted = (
         EventRegistration.objects.select_for_update()
         .filter(event=event, status="waitlist")
-        .order_by("registered_at")
+        .order_by("registered_at", "pk")
     )
 
     if not waitlisted.exists():
@@ -371,6 +372,23 @@ def _promote_from_waitlist(event, cancelled_user=None, resale_source_registratio
         cancelled_profile = getattr(cancelled_user, "crushprofile", None)
         if cancelled_profile:
             cancelled_gender = cancelled_profile.gender
+
+    # A cancellation on this walk opens a place in just one queue.
+    if event.cache_balanced_teams:
+        if cancelled_user is not None and cancelled_gender not in ("F", "M"):
+            return None
+        for candidate in waitlisted_list:
+            gender = _get_gender(candidate)
+            if gender not in ("F", "M") or (
+                cancelled_gender and gender != cancelled_gender
+            ):
+                continue
+            if event.is_gender_pool_full(gender) or event.is_full_for(
+                is_premium=_is_premium(candidate)
+            ):
+                continue
+            return _promote(candidate)
+        return None
 
     # 1. Try same-pool candidates first
     if cancelled_gender:
@@ -1586,6 +1604,13 @@ def event_detail(request, event_id):
         registration_waitlist_reason,
         viewer_spots_remaining,
     ) = _registration_outlook(event, user_profile)
+    cache_queue_unavailable = bool(
+        event.cache_balanced_teams
+        and user_profile
+        and user_profile.gender not in ("F", "M")
+    )
+    if cache_queue_unavailable:
+        user_gender_pool = None
 
     # A reserved seat is available to this premium member specifically when the
     # event is publicly full but not yet at total capacity. A full gender pool
@@ -1643,6 +1668,8 @@ def event_detail(request, event_id):
 
     context = {
         "event": event,
+        "crush_cache_enabled": show_cache_entry(request, event, registration),
+        "cache_queue_unavailable": cache_queue_unavailable,
         "is_past": is_past,
         "can_cancel": can_cancel,
         "user_registration": registration,
@@ -2086,6 +2113,15 @@ def event_register(request, event_id):
     requires_age_confirmation = profile is None and not event_has_age_restriction
 
     # Gender selection needed when event uses per-gender caps and user has no gender
+    if event.cache_balanced_teams and getattr(profile, "gender", None) not in (
+        "F",
+        "M",
+    ):
+        messages.info(
+            request, _("This walk has four places for women and four for men.")
+        )
+        return redirect("crush_lu:event_detail", event_id=event_id)
+
     requires_gender_selection = event.gender_limits_active and (
         profile is None or not profile.gender
     )
@@ -2190,6 +2226,14 @@ def event_register(request, event_id):
                 # after winning the registration insert. A duplicate loser
                 # must not update (or create) the member's profile.
                 submitted_gender = form.cleaned_data.get("gender")
+                if locked_event.cache_balanced_teams and getattr(
+                    profile, "gender", None
+                ) not in ("F", "M"):
+                    messages.info(
+                        request,
+                        _("This walk has four places for women and four for men."),
+                    )
+                    return redirect("crush_lu:event_detail", event_id=event_id)
                 if requires_gender_selection and submitted_gender:
                     if profile is None:
                         profile = CrushProfile(user=request.user)
@@ -2405,16 +2449,7 @@ def event_register(request, event_id):
                 logger.error(f"Failed to send event registration email: {e}")
 
             if request.headers.get("HX-Request"):
-                waitlist_position = None
-                if registration.status == "waitlist":
-                    waitlist_position = (
-                        EventRegistration.objects.filter(
-                            event=event,
-                            status="waitlist",
-                            registered_at__lt=registration.registered_at,
-                        ).count()
-                        + 1
-                    )
+                waitlist_position = registration.get_waitlist_position()
                 return render(
                     request,
                     "crush_lu/_event_registration_success.html",

@@ -426,6 +426,27 @@ class EventRegistrationAdminForm(forms.ModelForm):
                 .values_list("status", flat=True)
                 .first()
             )
+        if event.cache_balanced_teams and status in (
+            *SEAT_HOLDING_STATUSES,
+            "waitlist",
+        ):
+            # Inline and list edits can submit several rows at once. Only the
+            # serialized signup and promotion paths may grant new places.
+            if (
+                self.instance.event_id != event.pk
+                or self.instance.user_id != user.pk
+                or (
+                    status in SEAT_HOLDING_STATUSES
+                    and previous_status not in SEAT_HOLDING_STATUSES
+                )
+                or getattr(getattr(user, "crushprofile", None), "gender", None)
+                not in ("F", "M")
+            ):
+                raise forms.ValidationError(
+                    _(
+                        "This member cannot take a place in the current Crush Cache group."
+                    )
+                )
         transition_message = self.instance.group_transition_status_message(
             event=event,
             previous_status=previous_status,
@@ -3570,7 +3591,7 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                     .values_list("event_id", flat=True)
                 )
             )
-            list(
+            locked_events = list(
                 MeetupEvent.objects.select_for_update()
                 .filter(pk__in=event_ids)
                 .order_by("pk")
@@ -3638,6 +3659,14 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                 attendance_check_sent_at=None,
                 attendance_confirmed_at=None,
             )
+
+            from ..services.cache_rotations import reconcile_balanced_teams
+
+            for event in locked_events:
+                if event.cache_balanced_teams and event.pk in waitlisted_event_ids:
+                    transaction.on_commit(
+                        lambda pk=event.pk: reconcile_balanced_teams(pk), robust=True
+                    )
 
         # Seat-holding -> waitlist frees a seat, and .update() emits no signals,
         # so the indexing receiver has to be driven by hand here too.
