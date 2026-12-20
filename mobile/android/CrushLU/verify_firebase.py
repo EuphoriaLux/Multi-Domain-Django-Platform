@@ -16,7 +16,7 @@ class InvalidConfig(Exception):
     """Only fixed, non-sensitive messages may be printed by the release job."""
 
 
-def firebase_values(path, expected_project):
+def firebase_values(path, expected_project, package=PACKAGE):
     config = json.loads(path.read_text(encoding="utf-8-sig"))
     info = config["project_info"]
     project = info["project_id"]
@@ -31,10 +31,10 @@ def firebase_values(path, expected_project):
     clients = [
         client
         for client in config["client"]
-        if client["client_info"]["android_client_info"]["package_name"] == PACKAGE
+        if client["client_info"]["android_client_info"]["package_name"] == package
     ]
     if len(clients) != 1:
-        raise InvalidConfig("Expected exactly one production Android client.")
+        raise InvalidConfig("Expected exactly one matching Android client.")
     app_id = clients[0]["client_info"]["mobilesdk_app_id"]
     key = clients[0]["api_key"][0]["current_key"]
     if not re.fullmatch(rf"1:{sender}:android:[a-f0-9]{{16,64}}", app_id):

@@ -9,6 +9,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from . import android_staging
 from .decorators import ratelimit
 from .mobile_auth import clear_mobile_handoff, stash_mobile_handoff
 from .native_auth import ANDROID_DEVICE_SESSION_KEY, complete_native_auth
@@ -112,6 +113,8 @@ def android_auth_handoff(request):
         return redirect_to_login(request.get_full_path())
 
     clear_mobile_handoff(request)
+    if android_staging.enabled() and not android_staging.is_tester(request.user):
+        return android_staging.denied(request)
     code = IOSNativeAuthCode.issue(request.user, redirect_uri, request=request)
     # The redirect_uri rides along so the failure page can restart the handoff
     # on the flavor that started it: the local and staging builds call back on
@@ -176,8 +179,14 @@ def list_android_devices(request):
 @require_http_methods(["POST"])
 def register_android_device(request):
     data = _json_body(request)
-    if data is None:
+    if not isinstance(data, dict):
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+
+    if android_staging.enabled() and (
+        data.get("packageName") != settings.ANDROID_APP_PACKAGE
+        or not android_staging.is_tester(request.user)
+    ):
+        return android_staging.denied(request)
 
     registration_token = str(data.get("registrationToken", "")).strip()
     if (
