@@ -126,6 +126,7 @@ class CallClaimTests(CoachUnverifiedBase):
 @override_settings(**CRUSH_LU_URL_SETTINGS)
 class VerifyingCoachBecomesTheCoachTests(CoachUnverifiedBase):
     def _verify(self, profile, user):
+        self._approve_main(profile)
         self.client.force_login(user)
         with patch("crush_lu.views_coach._run_post_verification_side_effects"):
             return self.client.post(

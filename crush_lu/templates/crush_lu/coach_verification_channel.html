@@ -57,7 +57,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     {% if item.kind == 'submission' %}
-                    <a href="{% url 'crush_lu:coach_verify_workspace' item.profile.pk %}" class="btn-crush-solid btn-sm no-underline" data-workspace-link>{% trans "Open workspace" %}</a>
+                    {% include "crush_lu/partials/_coach_verification_link.html" with profile=item.profile action=item.action invite=item.invite source="channel" only %}
                     {% else %}
                     <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm no-underline">{% trans "Continue" %}</a>
                     {% endif %}

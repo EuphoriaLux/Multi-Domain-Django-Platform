@@ -70,6 +70,7 @@
              data-error-text="{% trans 'Could not save the framing. Please try again.' %}"
              aria-labelledby="framing-title-{{ slot.field }}"
              data-photo-studio-slot="{{ slot.field }}">
+        <input type="hidden" form="studio-approve-all" name="{{ slot.field }}_key" value="{{ slot.photo_key }}" :value="photoKey">
 
         {# Slot Header + Review Status + Quick Approve #}
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
@@ -227,6 +228,7 @@
                 <form method="post"
                       action="{% if slot.can_become_main %}{% url 'crush_lu:coach_member_photo_swap' member.id %}{% else %}{% url 'crush_lu:coach_member_photo_approve' member.id %}{% endif %}"
                       :action="promoteActionUrl"
+                      x-show="canPromoteSlot" x-cloak
                       @submit.prevent="submitPhotoAction"
                       class="m-0">
                     {% csrf_token %}
@@ -263,7 +265,7 @@
                 {% else %}
                     {% trans "The member is told about every change to the order of their photos." %}
                 {% endif %}
-                <span x-show="cannotBecomeMain" {% if slot.can_become_main %}x-cloak{% endif %}> {% trans "Approve this photo first, or use the button above to approve and promote it in one step." %}</span>
+                <span x-show="canApproveSlot" x-cloak> {% trans "Approve this photo first, or use the button above to approve and promote it in one step." %}</span>
                 {% if main_is_verified %}<span x-show="canBecomeMain" {% if not slot.can_become_main %}x-cloak{% endif %}> {% trans "The current main photo was verified in person: the new main photo has no verified-photo badge until a coach verifies it at an event." %}</span>{% endif %}
             </p>
         </div>
@@ -281,7 +283,7 @@
     {% endif %}
     <div class="flex flex-col sm:flex-row sm:flex-wrap sm:justify-end items-stretch gap-1 sm:gap-3">
         {% if slots %}
-        <form method="post"
+        <form method="post" id="studio-approve-all"
               action="{% url 'crush_lu:coach_member_photo_approve' member.id %}"
               @submit.prevent="submitPhotoAction"
               x-show="hasPendingSlots"

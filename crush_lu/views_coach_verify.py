@@ -11,7 +11,6 @@ one workspace at ``/coach/verify/<profile_id>/`` that works for ANY unverified
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings as django_settings
@@ -36,23 +35,32 @@ from .models import (
     UserDataConsent,
 )
 from .notification_service import notify_profile_rejected, notify_profile_revision
+from .photo_review_reasons import PHOTO_REVISION_REASONS
 from .services import coach_presentation as presentation_svc
-from .services.call_invites import HORIZON, current_invite
+from .services.call_invites import (
+    HORIZON,
+    current_invite,
+    guided_invite_needs_review,
+    suggested_call_times,
+)
 from .services.call_whatsapp import invite_options, welcome_receipt
 from .services.profile_verification import (
     UNDERAGE_REFUSAL,
     claim_profile_verification,
     is_underage,
+    lock_approved_main_photo,
     release_booked_screening_slots,
     transition_unverified_profile,
 )
 from .services.public_verification import verification_details
+from .services.verification_channel import completed_call, verification_step
 from .services.verification_claim import (
     ClaimError,
     claim_member,
     claim_state,
     grant_verifying_coach,
 )
+from .views_call_invites import workspace_invite_context
 from .views_checkin import _run_post_verification_side_effects
 from .views_coach import (
     REJECTION_LIFT_REFUSAL,
@@ -206,6 +214,8 @@ def _verify_block_reason(coach, profile, member, claim):
     photo_key = getattr(profile.photo_1, "name", "") or ""
     if not photo_key:
         return _("This member has no photo yet, so it cannot be checked here.")
+    if not profile.is_photo_review_approved:
+        return _("Approve the current main photo before verifying this member.")
     return None
 
 
@@ -254,7 +264,7 @@ def coach_verify_workspace(request, profile_id):
             real_person_check__isnull=True,
         )
         .select_related("coach__user")
-        .order_by("-attempt_date")[:5]
+        .order_by("-attempt_date", "-pk")[:5]
     )
 
     # Outreach & call-invite scheduling
@@ -279,6 +289,7 @@ def coach_verify_workspace(request, profile_id):
             earliest=now,
             latest=now + HORIZON,
         )
+        outreach.update(workspace_invite_context(request, profile.pk, invite))
 
     # Live presentation ("Who they could meet")
     filters = _filters(request, profile)
@@ -315,15 +326,16 @@ def coach_verify_workspace(request, profile_id):
     has_photo = bool(photo_key)
     verify_block_reason = _verify_block_reason(coach, profile, member, claim)
 
-    verify_via_call = (
-        request.GET.get("via") == "call"
-        or CallAttempt.objects.filter(
-            Q(profile=profile) | Q(submission__profile=profile),
-            real_person_check__isnull=True,
-            result="success",
-            attempt_date__gte=timezone.now() - timedelta(days=14),
-        ).exists()
-    )
+    last_contact = last_calls[0] if last_calls else None
+    reached = completed_call(last_contact, submission, invite)
+    verify_via_call = request.GET.get("via") == "call" or reached
+    step = verification_step(profile, invite, reached, last_contact=last_contact)
+    if not claim.mine:
+        step = "photos"
+    pending_count = sum(slot["is_pending"] for slot in workspace_photos)
+    needs_review = guided_invite_needs_review(profile, invite)
+    if can_invite and not needs_review and (not invite or invite.state != "booked"):
+        outreach["suggested_times"] = suggested_call_times(coach)
 
     event_registrations = (
         EventRegistration.objects.filter(user=member)
@@ -343,6 +355,14 @@ def coach_verify_workspace(request, profile_id):
         "verification_rows": verification_rows,
         "verification_overview": verification_rows,
         "last_calls": last_calls,
+        "guided_verification": True,
+        "verification_step": step,
+        "photo_reasons": PHOTO_REVISION_REASONS,
+        "can_review_photos": claim.mine
+        and profile.photo_review_status != "flagged_fake"
+        and profile.verification_status in ("incomplete", "pending")
+        and member.pk != coach.user_id,
+        "needs_photo_review": needs_review,
         "can_invite": can_invite,
         "invite": invite,
         "call_invite": invite,
@@ -361,9 +381,8 @@ def coach_verify_workspace(request, profile_id):
         "photo_key": photo_key,
         "workspace_photos": workspace_photos,
         "main_slot": workspace_photos[0] if workspace_photos else None,
-        "pending_photo_count": sum(1 for s in workspace_photos if s["is_pending"]),
-        "all_photos_approved": bool(workspace_photos)
-        and all(s["is_approved"] for s in workspace_photos),
+        "pending_photo_count": pending_count,
+        "reviewed_photo_count": len(workspace_photos) - pending_count,
         "can_verify": verify_block_reason is None,
         "verify_block_reason": verify_block_reason,
         "verify_via_call": verify_via_call,
@@ -400,8 +419,7 @@ def coach_verify_workspace_claim(request, profile_id):
     else:
         messages.success(
             request,
-            _("%(name)s is yours. Reach out and arrange the call.")
-            % {"name": profile.display_name},
+            _("%(name)s is now in your hands.") % {"name": profile.display_name},
         )
     return redirect("crush_lu:coach_verify_workspace", profile_id=profile.pk)
 
@@ -479,10 +497,28 @@ def _handle_verify_action(request, coach, profile, member, claim, now):
     reason = (
         request.POST.get("reason") or request.POST.get("coach_notes") or ""
     ).strip()[:500]
-    method = "coach_call" if request.POST.get("how") == "call" else "admin"
+    how = request.POST.get("how")
+    if how not in ("call", "other"):
+        messages.error(request, _("How did you verify them?"))
+        return redirect(
+            reverse(
+                "crush_lu:coach_verify_workspace",
+                args=[profile.pk],
+                fragment="outcome-box",
+            )
+        )
+    method = "coach_call" if how == "call" else "admin"
 
     # LOCK ORDER: CrushProfile -> ProfileSubmission -> ScreeningSlot
     with transaction.atomic():
+        # A concurrent upload or moderation decision can invalidate the file
+        # after the form was opened. Pin the check to the row we will verify.
+        if not lock_approved_main_photo(profile, current_photo_key):
+            messages.error(
+                request,
+                _("Approve the current main photo before verifying this member."),
+            )
+            return workspace_redirect
         claimed = claim_profile_verification(
             profile,
             method=method,
@@ -509,18 +545,8 @@ def _handle_verify_action(request, coach, profile, member, claim, now):
         method,
     )
 
-    if request.POST.get("approve_photos", "yes") == "yes":
-        try:
-            from .services.photo_polish import approve_all_unflagged_photos
-
-            profile.refresh_from_db()
-            approve_all_unflagged_photos(coach, profile, request=request)
-        except Exception:
-            logger.exception(
-                "Could not auto-approve unflagged photos during workspace verify for profile %s",
-                profile.pk,
-            )
-
+    # Identity verification must never publish an upload, even for an old
+    # form posting approve_photos. Only exact-file review decisions can do so.
     try:
         from .signals import sync_profile_to_outlook
 

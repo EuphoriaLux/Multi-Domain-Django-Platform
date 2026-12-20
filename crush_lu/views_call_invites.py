@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -16,15 +17,30 @@ from crush_lu.services.call_invites import (
     update_invite,
 )
 
+_DRAFT_KEY = "coach_call_invite_draft"
+
+
+def workspace_invite_context(request, profile_id, invite):
+    """Restore a failed form once, never across profiles or invite revisions."""
+    draft = request.session.get(_DRAFT_KEY)
+    if not draft or draft["profile_id"] != profile_id:
+        return {}
+    del request.session[_DRAFT_KEY]
+    context = {"invite_error": draft["error"]}
+    revision = str(invite.revision) if invite else ""
+    if draft["revision"] == revision and draft["starts"]:
+        context.update(invite_draft=draft, invite_starts=draft["starts"])
+    return context
+
 
 def _submit(request, coach, profile_id, *, by_coach):
     try:
         invite = update_invite(request, coach, profile_id, by_coach=by_coach)
     except ValidationError as exc:
-        messages.error(request, exc.messages[0])
+        error = exc
     except IntegrityError:
-        messages.error(
-            request, _("This time is no longer available. Please choose another.")
+        error = ValidationError(
+            _("This time is no longer available. Please choose another.")
         )
     else:
         messages.success(
@@ -36,14 +52,45 @@ def _submit(request, coach, profile_id, *, by_coach):
                 "cancelled": _("Verification call cancelled"),
             }[invite.status],
         )
+        return None
+    messages.error(request, error.messages[0])
+    return error
 
 
 @coach_required
 @require_POST
 @ratelimit(key="user", rate="60/h", method="POST")
 def coach_invite(request, profile_id):
-    _submit(request, request.coach, profile_id, by_coach=True)
-    return redirect("crush_lu:coach_call", profile_id=profile_id)
+    error = _submit(request, request.coach, profile_id, by_coach=True)
+    data = request.POST
+    if (
+        not error
+        and request.session.get(_DRAFT_KEY, {}).get("profile_id") == profile_id
+    ):
+        del request.session[_DRAFT_KEY]
+    needs_review = getattr(error, "code", None) == "photo_review_required"
+    if not needs_review and data.get("guided_verification") != "1":
+        return redirect("crush_lu:coach_call", profile_id=profile_id)
+
+    anchor = "photos" if needs_review else "appointment"
+    if error:
+        # Keep dates and delivery choices out of URLs and access logs. Bound the
+        # session entry to one form and keep the original revision for retries.
+        request.session[_DRAFT_KEY] = {
+            "profile_id": profile_id,
+            "revision": data.get("revision", "")[:36],
+            "error": error.messages[0] if anchor == "appointment" else "",
+            "starts": (
+                [data.get(f"start_{n}", "")[:16] for n in (1, 2, 3)]
+                if data.get("action") == "offer"
+                else []
+            ),
+            "send_whatsapp": data.get("send_whatsapp") == "1",
+            "language": data.get("whatsapp_language", "")[:2],
+        }
+    return redirect(
+        reverse("crush_lu:coach_verify_workspace", args=[profile_id], fragment=anchor)
+    )
 
 
 @crush_login_required

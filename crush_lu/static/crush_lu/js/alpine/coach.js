@@ -8,8 +8,10 @@
  */
 
 import { makeConfirm, makeModal, mixin } from "./shared.js";
+import { registerCoachVerification } from "./coach-verification.js";
 
 document.addEventListener("alpine:init", function () {
+    registerCoachVerification(Alpine);
     Alpine.data("photoSwipeDeck", function () {
         return mixin(makeModal(false), {
             rootElement: null,
@@ -620,17 +622,6 @@ document.addEventListener("alpine:init", function () {
     // The only path the coach door scanner may POST a scanned QR to — see
     // coachCheckin._checkinPathFromScan. Group 1 is the registration id.
     var CHECKIN_API_PATH_RE = /^\/api\/events\/checkin\/(\d+)\/[^\/]+\/$/;
-
-    // Coach member-overview verification disclosure.
-    //
-    // Composed through `mixin`, not Object.assign/spread: `makeModal` exposes
-    // `isModalOpen` / `isModalClosed` as getters, and a spread copies their
-    // evaluated value once instead of the accessor, silently freezing the
-    // panel shut. The template binds the getters rather than `!open` because
-    // the CSP build evaluates only bare property and method names.
-    Alpine.data("verifyMemberPanel", function () {
-        return mixin({}, makeModal(false));
-    });
 
     // Connect Showcase: a guest swipes Crush Connect cards on the coach's
     // phone. The cards are server-rendered and shown one at a time by
@@ -4884,6 +4875,21 @@ document.addEventListener("alpine:init", function () {
             isSaving: false,
             isDragging: false,
             showGuides: true,
+            editingCrop: false,
+            get viewingCrop() { return !this.editingCrop; },
+            editCrop() { this.editingCrop = true; },
+            cancelCrop() {
+                this.focusX = this.savedX;
+                this.focusY = this.savedY;
+                this.errorMessage = "";
+                this.editingCrop = false;
+            },
+            async useCrop() {
+                if (!this.isDirty || await this._post({focus_x: this.focusX, focus_y: this.focusY})) {
+                    this.editingCrop = false;
+                    this.statusMessage = this.$root.dataset.savedText;
+                }
+            },
             statusMessage: "",
             errorMessage: "",
             _onPhotosSynced: null,
@@ -4959,13 +4965,10 @@ document.addEventListener("alpine:init", function () {
                 );
             },
             get canApproveSlot() {
-                return (
-                    this.reviewStatus !== "approved" &&
-                    this.reviewStatus !== "flagged_fake"
-                );
+                return this.reviewStatus === "pending";
             },
-            get cannotBecomeMain() {
-                return !this.canBecomeMain;
+            get canPromoteSlot() {
+                return this.canBecomeMain || this.canApproveSlot;
             },
             get promoteActionUrl() {
                 return this.canBecomeMain ? this.swapUrl : this.approveUrl;
@@ -5051,7 +5054,7 @@ document.addEventListener("alpine:init", function () {
                         // Ignore release errors.
                     }
                 }
-                if (this.isDirty) {
+                if (this.isDirty && !this.editingCrop) {
                     await this.save();
                 }
             },
@@ -5144,90 +5147,6 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
-    // Compact reactive Step 1 photo card inside /coach/verify/<profile_id>/.
-    Alpine.data("workspacePhotoSlot", function () {
-        return {
-            field: "",
-            photoKey: "",
-            imageUrl: "",
-            focusStyle: "",
-            reviewStatus: "pending",
-            canBecomeMain: false,
-            mainKey: "",
-            swapUrl: "",
-            approveUrl: "",
-            makeMainText: "★ Make main",
-            approveAndMainText: "★ Approve & Main",
-            _onPhotosSynced: null,
-            init() {
-                const data = this.$el.dataset;
-                this.field = data.field || "";
-                this.photoKey = data.photoKey || "";
-                this.imageUrl = data.imageUrl || "";
-                this.focusStyle = data.focusStyle || "";
-                this.reviewStatus = data.reviewStatus || "pending";
-                this.canBecomeMain = data.canBecomeMain === "true";
-                this.mainKey = data.mainKey || "";
-                this.swapUrl = data.swapUrl || "";
-                this.approveUrl = data.approveUrl || "";
-                if (data.makeMainText) this.makeMainText = data.makeMainText;
-                if (data.approveAndMainText) {
-                    this.approveAndMainText = data.approveAndMainText;
-                }
-                this._onPhotosSynced = (event) => {
-                    const detail = event.detail || {};
-                    const slot =
-                        detail.slots_by_field && detail.slots_by_field[this.field];
-                    if (!slot) return;
-                    this.photoKey = slot.photo_key || "";
-                    this.imageUrl = slot.url || "";
-                    this.focusStyle = slot.focus_style || "";
-                    this.reviewStatus = slot.review_status || "pending";
-                    this.canBecomeMain = Boolean(slot.can_become_main);
-                    this.mainKey = detail.main_key || "";
-                };
-                window.addEventListener("crush:photos-synced", this._onPhotosSynced);
-            },
-            destroy() {
-                if (this._onPhotosSynced) {
-                    window.removeEventListener(
-                        "crush:photos-synced",
-                        this._onPhotosSynced,
-                    );
-                }
-            },
-            get isStatusApproved() {
-                return this.reviewStatus === "approved";
-            },
-            get isStatusNeedsRevision() {
-                return this.reviewStatus === "needs_revision";
-            },
-            get isStatusPending() {
-                return (
-                    this.reviewStatus !== "approved" &&
-                    this.reviewStatus !== "needs_revision"
-                );
-            },
-            get canApproveSlot() {
-                return (
-                    this.reviewStatus !== "approved" &&
-                    this.reviewStatus !== "flagged_fake"
-                );
-            },
-            get promoteActionUrl() {
-                return this.canBecomeMain ? this.swapUrl : this.approveUrl;
-            },
-            get promoteLabel() {
-                return this.canBecomeMain
-                    ? this.makeMainText
-                    : this.approveAndMainText;
-            },
-        };
-    });
-
-    // =========================================================================
-    // Unified Coach Verification Workspace — 4-mode Outcome box & Schedule toggle
-    // =========================================================================
     Alpine.data("verifyOutcomeTabs", function () {
         var VALID_TABS = ["verify", "log", "revision", "reject"];
         return {
@@ -5294,30 +5213,5 @@ document.addEventListener("alpine:init", function () {
                 }
             },
         };
-    });
-
-    Alpine.data("verifyScheduleToggle", function () {
-        return mixin(makeModal(false), {
-            init() {
-                if (this.$el.dataset.initialOpen === "true") {
-                    this.showModal();
-                }
-            },
-            get isOpen() {
-                return this.isModalOpen;
-            },
-            get isClosed() {
-                return this.isModalClosed;
-            },
-            open() {
-                this.showModal();
-            },
-            close() {
-                this.hideModal();
-            },
-            toggle() {
-                this.toggleModal();
-            },
-        });
     });
 });

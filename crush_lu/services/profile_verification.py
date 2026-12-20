@@ -254,6 +254,12 @@ def _clear_door_photo_attestations(
     granted.update(checkin_granted_coach=None, checkin_granted_coach_at=None)
 
 
+def lock_approved_main_photo(profile: CrushProfile, photo_key: str) -> bool:
+    """Pin a coach's identity check to an approved file inside the claim transaction."""
+    profile.refresh_from_db(from_queryset=CrushProfile.objects.select_for_update())
+    return profile.photo_1.name == photo_key and profile.is_photo_review_approved
+
+
 def claim_profile_verification(
     profile: CrushProfile,
     *,

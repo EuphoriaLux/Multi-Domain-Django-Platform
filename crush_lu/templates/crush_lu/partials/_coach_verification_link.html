@@ -1,0 +1,6 @@
+{% load i18n %}
+<a href="{% url 'crush_lu:coach_verify_workspace' profile.pk %}{% if source %}?from={{ source }}{% endif %}{% if action.step %}#{{ action.step }}{% endif %}"
+   class="{% if not action or action.step == 'schedule' and invite and invite.state == 'offered' %}btn-crush-outline{% else %}btn-crush-solid{% endif %} btn-sm no-underline text-center"
+   {% if queue %}data-call-queue-open{% else %}data-workspace-link{% endif %}>
+    {% if action %}{{ action.label }}{% else %}{% trans "Open workspace" %}{% endif %}
+</a>

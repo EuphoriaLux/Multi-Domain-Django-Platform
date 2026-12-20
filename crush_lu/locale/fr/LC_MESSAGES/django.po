@@ -6503,7 +6503,7 @@ msgstr "Enregistrements d'appareils PassKit"
 
 #: models/phone_otp.py:27
 msgid "SMS"
-msgstr ""
+msgstr "SMS"
 
 #: models/phone_otp.py:44
 msgid "Set once the code is successfully verified (single-use)."
@@ -9896,10 +9896,8 @@ msgid "Emails sent"
 msgstr "Inscription par e-mail"
 
 #: templates/admin/crush_lu/campaign_dashboard.html:64
-#, fuzzy
-#| msgid "WhatsApp Sent"
 msgid "WhatsApp sent"
-msgstr "WhatsApp envoyé"
+msgstr "Message WhatsApp envoyé"
 
 #: templates/admin/crush_lu/campaign_dashboard.html:71
 #, fuzzy
@@ -19632,10 +19630,8 @@ msgid "Looking for %(lo)s–%(hi)s"
 msgstr "Cherche %(lo)s–%(hi)s"
 
 #: templates/crush_lu/coach_verification_channel.html:145
-#, fuzzy
-#| msgid "Your Event Identity"
 msgid "No event identity yet"
-msgstr "Votre identité événement"
+msgstr "Aucune identité événementielle pour le moment"
 
 #: templates/crush_lu/coach_verification_channel.html:155
 #: templates/crush_lu/coach_verification_channel.html:160
@@ -52434,3 +52430,409 @@ msgstr "Ton coach t’accueille et t’aide à trouver une équipe. Pas besoin d
 
 msgid "Your seat isn’t reserved yet."
 msgstr "Ta place n’est pas encore réservée."
+
+msgid "%(name)s is now in your hands."
+msgstr "Tu t’occupes maintenant de %(name)s."
+
+msgid "A verified phone number is required to send a call invitation."
+msgstr "Le numéro de téléphone doit être vérifié pour envoyer une invitation à un appel."
+
+msgid "About & Event Identity"
+msgstr "Profil et identité en événement"
+
+msgid "Account & Privacy"
+msgstr "Compte et confidentialité"
+
+msgid "Add a clear photo"
+msgstr "Ajouter une photo nette"
+
+msgid "Add more times (optional)"
+msgstr "Ajouter des créneaux (facultatif)"
+
+msgid "Age & Gender"
+msgstr "Âge et genre"
+
+msgid "All pending photos approved (no email sent to member)."
+msgstr "Toutes les photos en attente ont été approuvées. Aucun e-mail n’a été envoyé au membre."
+
+msgid "All unflagged photos are already approved."
+msgstr "Toutes les photos sans signalement ont déjà été approuvées."
+
+msgid "Another way"
+msgstr "Autrement"
+
+msgid "Approve photo"
+msgstr "Approuver la photo"
+
+msgid "Breadcrumb"
+msgstr "Fil d’Ariane"
+
+msgid "CRM profile"
+msgstr "Fiche CRM"
+
+msgid "Call logging is disabled while another coach owns this member."
+msgstr "Tu ne peux pas consigner d’appel tant qu’un autre coach s’occupe de ce membre."
+
+msgid "Call note (optional)"
+msgstr "Note sur l’appel (facultatif)"
+
+msgid "Call or message directly"
+msgstr "Appeler ou écrire directement"
+
+msgid "Check if a clear main photo or bio is missing and offer to stay on while they finish it."
+msgstr "S’il manque une photo principale nette ou une présentation, propose de rester en ligne pendant que le membre complète son profil."
+
+msgid "Check your choices before anything is sent."
+msgstr "Vérifie tes choix avant l’envoi."
+
+msgid "Choose a decision for each photo and a reason for each replacement."
+msgstr "Choisis une action pour chaque photo et indique un motif pour chaque remplacement."
+
+msgid "Choose an approved main photo or wait for a replacement."
+msgstr "Choisis une photo approuvée comme photo principale ou attends son remplacement."
+
+msgid "Community guidelines or policy breach"
+msgstr "Non-respect des règles de la communauté ou des conditions d’utilisation"
+
+msgid "Complete bio"
+msgstr "Compléter la présentation"
+
+msgid "Confirm location"
+msgstr "Confirmer le lieu de résidence"
+
+msgid "Crop"
+msgstr "Recadrer"
+
+msgid "Exact age"
+msgstr "Âge exact"
+
+msgid "Explain clearly what the member needs to update so we can verify their profile..."
+msgstr "Explique ce que le membre doit modifier pour que nous puissions vérifier son profil…"
+
+msgid "Explain the decision clearly and respectfully..."
+msgstr "Explique la décision avec clarté et respect…"
+
+msgid "Facebook"
+msgstr "Facebook"
+
+msgid "Fake or spam account"
+msgstr "Faux compte ou spam"
+
+msgid "Fast swipe deck for members with new or changed photos waiting for approval. Full profile checks open in the unified verification workspace."
+msgstr "Fais défiler les photos ajoutées ou modifiées en attente d’approbation. Pour vérifier le profil complet, ouvre la fiche de vérification."
+
+msgid "Feedback to member"
+msgstr "Message au membre"
+
+msgid "Flag photo"
+msgstr "Signaler la photo"
+
+msgid "Flagged uploads stay hidden. The member gets one replacement request."
+msgstr "Les photos signalées restent masquées. Le membre reçoit une seule demande de remplacement."
+
+msgid "Frame & Crop Studio"
+msgstr "Atelier de recadrage"
+
+msgid "Full name"
+msgstr "Nom complet"
+
+msgid "Greeting & 15-min check"
+msgstr "Accueil et disponibilité pour 15 minutes"
+
+msgid "Help finish profile"
+msgstr "Aider à compléter le profil"
+
+msgid "How did you verify them?"
+msgstr "Comment as-tu vérifié ce membre ?"
+
+msgid "I checked this member's identity and photo"
+msgstr "J’ai vérifié l’identité et la photo de ce membre"
+
+msgid "I confirm I want to reject this profile and notify the member"
+msgstr "Je confirme que je souhaite refuser ce profil et prévenir le membre"
+
+msgid "Internal coach note (optional)"
+msgstr "Note interne du coach (facultatif)"
+
+msgid "Internal note (optional)"
+msgstr "Note interne (facultatif)"
+
+msgid "Invalid review queue."
+msgstr "File de vérification non valide."
+
+msgid "Jump to member"
+msgstr "Accéder à un membre"
+
+msgid "Jump to member (name or email)…"
+msgstr "Nom ou e-mail du membre…"
+
+msgid "Languages & residence"
+msgstr "Langues et lieu de résidence"
+
+msgid "Lighting and contrast enhanced."
+msgstr "Éclairage et contraste améliorés."
+
+msgid "LinkedIn"
+msgstr "LinkedIn"
+
+msgid "Log call"
+msgstr "Noter l’appel"
+
+msgid "Log call outcome"
+msgstr "Noter le résultat de l’appel"
+
+msgid "Main photo updated (no email sent while verification is in progress)."
+msgstr "Photo principale mise à jour. Aucun e-mail n’est envoyé pendant la vérification."
+
+msgid "Member overview"
+msgstr "Fiche du membre"
+
+msgid "Members who asked for a coach call or Connect Week video check. Claiming a request opens the unified verification workspace directly."
+msgstr "Membres ayant demandé un appel avec un coach ou une vérification vidéo pour la Connect Week. Prends en charge une demande pour ouvrir la fiche de vérification."
+
+msgid "Message to member (required if no reason selected)"
+msgstr "Message au membre (obligatoire si aucun motif n’est sélectionné)"
+
+msgid "Microsoft"
+msgstr "Microsoft"
+
+msgid "Needed"
+msgstr "Nécessaire"
+
+msgid "No upcoming event right now. Open past or future events for door check-in, or verify members in the unified verification workspace."
+msgstr "Aucun événement à venir pour le moment. Ouvre un événement passé ou à venir pour enregistrer les arrivées ou passe par la fiche de vérification pour vérifier les membres."
+
+msgid "On a call"
+msgstr "Lors d’un appel"
+
+msgid "Open call queue"
+msgstr "Ouvrir la liste des appels"
+
+msgid "Open workspace"
+msgstr "Ouvrir la fiche"
+
+msgid "Optional note for the coach team..."
+msgstr "Note facultative pour l’équipe de coachs…"
+
+msgid "Outreach tools are only available to the coach handling this member."
+msgstr "Seul le coach qui s’occupe de ce membre peut le contacter."
+
+msgid "Outside Luxembourg / Greater Region"
+msgstr "Hors du Luxembourg et de la Grande Région"
+
+msgid "Photo approved (no email sent)."
+msgstr "Photo approuvée. Aucun e-mail envoyé."
+
+msgid "Photo approved and set as main photo (no email sent)."
+msgstr "Photo approuvée et définie comme photo principale. Aucun e-mail envoyé."
+
+msgid "Photo order updated (no email sent while verification is in progress)."
+msgstr "Ordre des photos mis à jour. Aucun e-mail n’est envoyé pendant la vérification."
+
+msgid "Photo review saved."
+msgstr "Vérification des photos enregistrée."
+
+msgid "Photo rotated left."
+msgstr "Photo tournée vers la gauche."
+
+msgid "Photo rotated right."
+msgstr "Photo tournée vers la droite."
+
+msgid "Photo updated."
+msgstr "Photo mise à jour."
+
+msgid "Please add a short bio telling other members a bit about yourself and what you enjoy."
+msgstr "Ajoutez une courte présentation pour parler un peu de vous et de vos centres d’intérêt aux autres membres."
+
+msgid "Please provide a rejection reason or feedback before rejecting."
+msgstr "Choisis un motif ou rédige un message avant de refuser le profil."
+
+msgid "Please provide feedback explaining what the member needs to update."
+msgstr "Explique au membre ce qu’il doit modifier."
+
+msgid "Please update your location in your profile so we know you are in Luxembourg or the Greater Region."
+msgstr "Mettez à jour votre lieu de résidence sur votre profil pour confirmer que vous habitez au Luxembourg ou dans la Grande Région."
+
+msgid "Please upload a clear, recent photo where your face is clearly visible so we can verify your profile."
+msgstr "Pour que nous puissions vérifier votre profil, ajoutez une photo récente et nette où votre visage est bien visible."
+
+msgid "Please verify your phone number in your profile settings so a coach can reach you for a quick welcome call."
+msgstr "Vérifiez votre numéro de téléphone dans les paramètres de votre profil pour qu’un coach puisse vous appeler brièvement pour vous souhaiter la bienvenue."
+
+msgid "Premium members choose their own coach, so only their coach contacts and verifies them. This workspace is read-only for you."
+msgstr "Les membres Premium choisissent leur coach. Seul ce coach peut les contacter et les vérifier. Tu peux uniquement consulter cette fiche."
+
+msgid "Previous feedback sent to this member:"
+msgstr "Dernier message envoyé à ce membre"
+
+msgid "Quick feedback templates"
+msgstr "Modèles de message"
+
+msgid "Reached (follow-up needed)"
+msgstr "Contact établi (à relancer)"
+
+msgid "Recent contact attempts"
+msgstr "Dernières tentatives de contact"
+
+msgid "Records coach verification, assigns you as their coach, and sends the welcome notification."
+msgstr "Enregistre la vérification, te désigne comme coach et envoie le message de bienvenue."
+
+msgid "Reject profile"
+msgstr "Refuser le profil"
+
+msgid "Rejecting is disabled while another coach owns this member."
+msgstr "Tu ne peux pas refuser ce profil tant qu’un autre coach s’occupe du membre."
+
+msgid "Rejection reason"
+msgstr "Motif du refus"
+
+msgid "Request changes"
+msgstr "Demander des modifications"
+
+msgid "Request changes & notify member"
+msgstr "Demander des modifications et prévenir le membre"
+
+msgid "Requesting changes is disabled while another coach owns this member."
+msgstr "Tu ne peux pas demander de modifications tant qu’un autre coach s’occupe du membre."
+
+msgid "Review all photos and approve the main photo before suggesting call times."
+msgstr "Vérifie toutes les photos et approuve la photo principale avant de proposer des créneaux."
+
+msgid "Review photos, arrange a call, then record the outcome."
+msgstr "Vérifie les photos, planifie un appel, puis note le résultat."
+
+msgid "Review your choices"
+msgstr "Vérifier mes choix"
+
+msgid "Revision requested and member notified."
+msgstr "Modifications demandées et membre prévenu."
+
+msgid "Save & suggest call times"
+msgstr "Enregistrer et proposer des créneaux"
+
+msgid "Scheduling is unavailable for this review."
+msgstr "La prise de rendez-vous est indisponible pour cette vérification."
+
+msgid "Select a reason..."
+msgstr "Choisir un motif…"
+
+msgid "Send from Crush WhatsApp"
+msgstr "Envoyer via le WhatsApp de Crush"
+
+msgid "Send replacement request"
+msgstr "Demander un remplacement"
+
+msgid "Send request & choose call times"
+msgstr "Envoyer la demande et choisir des créneaux"
+
+msgid "Signup"
+msgstr "Inscription"
+
+msgid "Suggest call times"
+msgstr "Proposer des créneaux"
+
+msgid "Take & review"
+msgstr "Prendre en charge et vérifier"
+
+msgid "Take this member before reviewing photos."
+msgstr "Prends en charge ce membre avant de vérifier ses photos."
+
+msgid "Take this member in the header above to unlock Call, SMS, WhatsApp, and call-time scheduling."
+msgstr "Prends en charge ce membre en haut de la page pour l’appeler, lui envoyer un SMS ou un WhatsApp et proposer des créneaux."
+
+msgid "Tap or drag to keep the face in the crop."
+msgstr "Touche le visage ou déplace le repère dessus pour le garder dans le cadre."
+
+msgid "This member has no photo yet — ask them to upload one during the call (or use Request changes)."
+msgstr "Ce membre n’a pas encore de photo. Demande-lui d’en ajouter une pendant l’appel ou utilise « Demander des modifications »."
+
+msgid "This member has not uploaded a profile photo yet. A main photo is required before you can verify them."
+msgstr "Ce membre n’a pas encore ajouté de photo. Une photo principale est nécessaire pour vérifier son profil."
+
+msgid "This member was already verified by another path. No changes were made."
+msgstr "Ce membre a déjà été vérifié autrement. Aucune modification effectuée."
+
+msgid "This member was already verified by another path. The rejection was not applied."
+msgstr "Ce membre a déjà été vérifié autrement. Le refus n’a pas été appliqué."
+
+msgid "This workspace is read-only while another coach is handling this member. You can take over after a week without contact or three weeks after they claimed."
+msgstr "Cette fiche reste en lecture seule tant qu’un autre coach s’occupe de ce membre. Tu peux prendre le relais après une semaine sans contact ou trois semaines après la prise en charge."
+
+msgid "Underage (under 18)"
+msgstr "Mineur (moins de 18 ans)"
+
+msgid "Unverified members"
+msgstr "Membres non vérifiés"
+
+msgid "Unverified members booked on %(title)s (%(date)s). Scan at the door for instant check-in, or use the unified verification workspace beforehand."
+msgstr "Membres non vérifiés inscrits à %(title)s (%(date)s). Scanne leur code à l’entrée pour les enregistrer ou ouvre leur fiche de vérification à l’avance."
+
+msgid "Verification Workspace"
+msgstr "Fiche de vérification"
+
+msgid "Verification outcome"
+msgstr "Résultat de la vérification"
+
+msgid "Verified Crush Connect members no coach has met in person yet. Opens the optional video badge queue."
+msgstr "Membres vérifiés de Crush Connect qu’aucun coach n’a encore rencontrés en personne. Ouvre la liste pour le badge vidéo facultatif."
+
+msgid "Verify phone number"
+msgstr "Vérifier le numéro de téléphone"
+
+msgid "Verify the member, log a call attempt, request profile changes, or reject from one place."
+msgstr "Tu peux vérifier le membre, noter une tentative d’appel, demander des modifications ou refuser le profil."
+
+msgid "Verifying identity leaves photo decisions unchanged."
+msgstr "La vérification de l’identité ne modifie pas les décisions prises pour les photos."
+
+msgid "Visible to coaches only..."
+msgstr "Visible uniquement par les coachs…"
+
+msgid "What a crush means to them & next event"
+msgstr "Ce que signifie un crush et prochain événement"
+
+msgid "Which languages are they comfortable with at events? Profile says %(place)s — confirm Luxembourg or Greater Region."
+msgstr "Dans quelles langues la personne est-elle à l’aise en événement ? Le profil indique %(place)s. Vérifie qu’elle habite au Luxembourg ou dans la Grande Région."
+
+msgid "Why does this photo need replacing?"
+msgstr "Pourquoi faut-il remplacer cette photo ?"
+
+msgid "You cannot reject your own profile."
+msgstr "Tu ne peux pas refuser ton propre profil."
+
+msgid "You cannot review your own profile."
+msgstr "Tu ne peux pas vérifier ton propre profil."
+
+msgid "e.g. Left voicemail, asked to call back after 18:00..."
+msgstr "P. ex. message vocal laissé, rappel demandé après 18 h…"
+
+msgid "reviewed"
+msgstr "vérifiées"
+
+msgid "“Hi %(name)s, it's %(coach_name)s from Crush.lu. Do you have fifteen minutes?”"
+msgstr "« Bonjour %(name)s, c’est %(coach_name)s de Crush.lu. Avez-vous un quart d’heure ? »"
+
+msgid "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event."
+msgstr "« Que signifie un crush pour vous ? » Écoute la réponse, explique le fonctionnement de Crush.lu et propose de venir à un prochain événement."
+
+msgid "Claim & open workspace"
+msgstr "Prendre en charge et ouvrir"
+
+msgid "Claim a waiting member request to open the unified verification workspace, or handle Connect Week video checks and optional badges."
+msgstr "Prends en charge une demande en attente pour ouvrir la fiche de vérification ou traite les vérifications vidéo de la Connect Week et les badges facultatifs."
+
+msgctxt "coach call step"
+msgid "Schedule"
+msgstr "Créneaux"
+
+msgid "Approve the current main photo before verifying this member."
+msgstr "Approuve la photo principale actuelle avant de vérifier ce membre."
+
+msgid "Back to verification queue"
+msgstr "Retour aux vérifications"
+
+msgid "This photo could not be loaded."
+msgstr "Impossible de charger cette photo."
+
+msgid "Confirm gender and age range — update the filters in the live preview."
+msgstr "Confirme le genre et la tranche d’âge, puis ajuste les filtres dans l’aperçu en direct."

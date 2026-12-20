@@ -1,22 +1,102 @@
 """Typed presentation adapter for the existing coach Verification Channel."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from crush_lu.models import ConnectRealPersonCheck, ProfileSubmission
+from crush_lu.models import CallAttempt, ConnectRealPersonCheck, ProfileSubmission
 from crush_lu.real_person_check_rules import MAX_OPEN_CLAIMS_PER_COACH
+from crush_lu.services.call_invites import current_invite, guided_invite_needs_review
 from crush_lu.services.real_person_check import (
     open_checks_for_coach,
     real_person_check_enabled,
     real_person_check_queue,
 )
 from crush_lu.services.verification_funnel import video_channel_requests
-from crush_lu.services.call_invites import current_invite
 
 QUEUE_PAGE_SIZE = 20
+
+
+def latest_contacts(profile_ids):
+    """Same contact history as the workspace, fetched once per queue."""
+    contacts = {}
+    for attempt in (
+        CallAttempt.objects.filter(
+            Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids),
+            real_person_check__isnull=True,
+        )
+        .select_related("coach__user", "submission")
+        .order_by("-attempt_date", "-pk")
+    ):
+        key = attempt.profile_id or attempt.submission.profile_id
+        contacts.setdefault(key, attempt)
+    return contacts
+
+
+def completed_call(last_contact, submission, invite):
+    """A recent reached call, unless a newer invitation needs attention."""
+    if submission and submission.review_call_completed:
+        return True
+    return bool(
+        last_contact
+        and last_contact.result == "success"
+        and last_contact.attempt_date >= timezone.now() - timedelta(days=14)
+        and (not invite or last_contact.attempt_date >= invite.updated_at)
+    )
+
+
+def verification_step(
+    profile, invite=None, has_completed_call=False, *, last_contact=None
+):
+    """The next workspace section, shared by the queues and the member page.
+
+    This is guidance, never authorization. A member with no photos can still
+    get help by phone. A refused extra stays hidden without holding up a call.
+    """
+    if guided_invite_needs_review(profile, invite):
+        return "photos"
+    if has_completed_call:
+        return "outcome-box"
+    if invite and invite.state == "past":
+        # A missed appointment already logged needs new times, not another log.
+        if not last_contact or last_contact.attempt_date < invite.slot.start_at:
+            return "outcome-box"
+    return "schedule"
+
+
+@dataclass(frozen=True)
+class WorkspaceAction:
+    step: str
+    label: str
+
+
+def workspace_action(profile, submission, invite, last_contact):
+    if profile.verification_status not in ("pending", "incomplete"):
+        return WorkspaceAction("", _("Open workspace"))
+    reached = completed_call(last_contact, submission, invite)
+    step = verification_step(profile, invite, reached, last_contact=last_contact)
+    if step == "photos":
+        return WorkspaceAction(step, _("Review photos"))
+    if step == "outcome-box":
+        return WorkspaceAction(
+            step, _("Verification outcome") if reached else _("Log call outcome")
+        )
+    if not (
+        profile.phone_verified
+        and profile.phone_number
+        and submission.is_self_booking_open()
+    ):
+        return WorkspaceAction("", _("Open workspace"))
+    if invite and invite.state == "offered":
+        return WorkspaceAction(step, _("View invitation"))
+    if invite and invite.state == "booked":
+        return WorkspaceAction(step, _("View call details"))
+    return WorkspaceAction(step, _("Suggest call times"))
 
 
 @dataclass
@@ -37,6 +117,7 @@ class AssignedChannelItem:
     assigned_at: object
     lease_expires_at: object = None
     invite: object = None
+    action: WorkspaceAction | None = None
 
 
 def assignment_count(coach):
@@ -48,18 +129,32 @@ def assignment_count(coach):
 
 def assigned_channel_items(coach):
     """Every live assignment, independently of the waiting-list filters."""
-    items = [
-        AssignedChannelItem(
-            profile=submission.profile,
-            kind="submission",
-            continue_url=reverse("crush_lu:coach_review_profile", args=[submission.pk]),
-            assigned_at=submission.submitted_at,
-            invite=current_invite(submission),
+    submissions = (
+        ProfileSubmission.objects.filter(coach=coach, status="pending")
+        .select_related("profile__user", "call_invite__slot")
+        .prefetch_related("profile__photo_review_states")
+    )
+    contacts = latest_contacts([s.profile_id for s in submissions])
+    items = []
+    for submission in submissions:
+        invite = current_invite(submission)
+        items.append(
+            AssignedChannelItem(
+                profile=submission.profile,
+                kind="submission",
+                continue_url=reverse(
+                    "crush_lu:coach_review_profile", args=[submission.pk]
+                ),
+                assigned_at=submission.submitted_at,
+                invite=invite,
+                action=workspace_action(
+                    submission.profile,
+                    submission,
+                    invite,
+                    contacts.get(submission.profile_id),
+                ),
+            )
         )
-        for submission in ProfileSubmission.objects.filter(
-            coach=coach, status="pending"
-        ).select_related("profile__user", "call_invite__slot")
-    ]
     if real_person_check_enabled():
         items.extend(
             AssignedChannelItem(

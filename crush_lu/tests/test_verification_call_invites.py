@@ -8,7 +8,12 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from crush_lu.models import ProfileSubmission, ScreeningSlot, VerificationCallInvite
+from crush_lu.models import (
+    ProfilePhotoReviewState,
+    ProfileSubmission,
+    ScreeningSlot,
+    VerificationCallInvite,
+)
 from crush_lu.tests.test_coach_unverified_profiles import (
     CRUSH_LU_URL_SETTINGS,
     CoachUnverifiedBase,
@@ -21,6 +26,13 @@ class VerificationCallInviteTests(CoachUnverifiedBase):
         super().setUp()
         self.member = self._profile(
             "member@example.com", phone_verified=True, phone_number="+352621111111"
+        )
+        self.main_decision = ProfilePhotoReviewState.objects.create(
+            profile=self.member,
+            photo_field="photo_1",
+            photo_key=self.member.photo_1.name,
+            status="approved",
+            reviewed_by=self.coach,
         )
         self.claim_url = reverse("crush_lu:coach_call_claim", args=[self.member.pk])
         self.coach_url = reverse("crush_lu:coach_call_invite", args=[self.member.pk])
@@ -36,7 +48,7 @@ class VerificationCallInviteTests(CoachUnverifiedBase):
         data = {"action": "offer", "revision": str(revision)}
         for i, start in enumerate(starts or [self.start], 1):
             data[f"start_{i}"] = start.strftime("%Y-%m-%dT%H:%M")
-        self.client.post(self.coach_url, data)
+        return self.client.post(self.coach_url, data)
 
     def _invite(self):
         return VerificationCallInvite.objects.get(submission=self.submission)
@@ -46,6 +58,102 @@ class VerificationCallInviteTests(CoachUnverifiedBase):
             self.member_url,
             {"action": action, "revision": str(revision), "choice": choice},
         )
+
+    def _guided_offer(self, **overrides):
+        return self.client.post(
+            self.coach_url,
+            {
+                "guided_verification": "1",
+                "action": "offer",
+                "start_1": self.start.strftime("%Y-%m-%dT%H:%M"),
+                **overrides,
+            },
+        )
+
+    def test_legacy_offer_without_workspace_flag_still_requires_photo_review(self):
+        call = reverse("crush_lu:coach_call", args=[self.member.pk])
+        photos = (
+            reverse("crush_lu:coach_verify_workspace", args=[self.member.pk])
+            + "#photos"
+        )
+        self.assertContains(self.client.get(call), 'name="start_1"')
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(
+            photo_1="uploads/replacement.jpg"
+        )
+        page = self.client.get(call)
+        self.assertContains(page, f'href="{photos}"')
+        self.assertNotContains(page, 'name="start_1"')
+        self.assertEqual(self._offer().url, photos)
+        self.assertFalse(VerificationCallInvite.objects.exists())
+        self.main_decision.photo_key = "uploads/replacement.jpg"
+        self.main_decision.save(update_fields=["photo_key"])
+        self.assertEqual(self._offer().url, call)
+        self.assertEqual(self._invite().status, "offered")
+
+    def test_workspace_rechecks_current_uploads_and_allows_flagged_secondary(self):
+        workspace = reverse("crush_lu:coach_verify_workspace", args=[self.member.pk])
+        self.main_decision.delete()
+        self.assertEqual(self._guided_offer().url, workspace + "#photos")
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(
+            photo_review_status="approved",
+            photo_review_key=self.member.photo_1.name,
+            photo_2="uploads/new.jpg",
+        )
+        decision = ProfilePhotoReviewState.objects.create(
+            profile=self.member,
+            photo_field="photo_2",
+            photo_key="uploads/replaced.jpg",
+            status="approved",
+        )
+        self.assertEqual(self._guided_offer().url, workspace + "#photos")
+        self.assertFalse(VerificationCallInvite.objects.exists())
+        decision.photo_key = "uploads/new.jpg"
+        decision.status = "needs_revision"
+        decision.save()
+        self.assertEqual(self._guided_offer().url, workspace + "#appointment")
+        self.assertEqual(self._invite().status, "offered")
+
+    def test_workspace_retry_keeps_times_once_and_stays_with_this_member(self):
+        workspace = reverse("crush_lu:coach_verify_workspace", args=[self.member.pk])
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(photo_1="")
+        first = self.start.strftime("%Y-%m-%dT%H:%M")
+        second = (self.start + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M")
+        error = self._guided_offer(start_2=second)
+        self.assertEqual(error.url, workspace + "#appointment")
+        self.assertFalse(VerificationCallInvite.objects.exists())
+        page = self.client.get(workspace)
+        self.assertContains(page, 'name="guided_verification" value="1"')
+        self.assertContains(page, "data-invite-error")
+        self.assertContains(page, f'value="{first}"')
+        self.assertContains(page, f'value="{second}"')
+        self.assertFalse(page.context["invite_draft"]["send_whatsapp"])
+        self.assertNotContains(self.client.get(workspace), f'value="{second}"')
+        self.assertEqual(self._guided_offer().url, workspace + "#appointment")
+        self.assertEqual(self._invite().status, "offered")
+
+    def test_workspace_preserves_existing_invite_controls_after_photo_change(self):
+        workspace = reverse("crush_lu:coach_verify_workspace", args=[self.member.pk])
+        self._offer()
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(
+            photo_1="uploads/new.jpg"
+        )
+        old_revision = str(self._invite().revision)
+        response = self._guided_offer(revision=old_revision)
+        self.assertEqual(response.url, workspace + "#appointment")
+        invite = self._invite()
+        self.assertNotEqual(str(invite.revision), old_revision)
+        response = self.client.post(
+            self.coach_url,
+            {
+                "guided_verification": "1",
+                "action": "cancel",
+                "revision": str(invite.revision),
+            },
+        )
+        self.assertEqual(response.url, workspace + "#appointment")
+        self.assertEqual(self._invite().status, "cancelled")
+        response = self._guided_offer(revision=str(self._invite().revision))
+        self.assertEqual(response.url, workspace + "#photos")
 
     def test_member_selects_a_date_with_the_same_coach_without_being_verified(self):
         later = self.start + timedelta(hours=1)
