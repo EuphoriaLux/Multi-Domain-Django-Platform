@@ -1,5 +1,6 @@
 from allauth.account import views as account
 from django.urls import path, re_path
+from django.views.generic import TemplateView
 
 from . import social, views
 from .views import portal
@@ -15,6 +16,11 @@ def screen(view, title):
 
 urlpatterns = [
     path("", portal(views.dashboard)),
+    path(
+        "privacy/",
+        portal(TemplateView.as_view(template_name="powerup_identity/privacy.html")),
+        name="privacy",
+    ),
     path("account/", portal(views.dashboard), name="dashboard"),
     path("account/name/", portal(views.update), {"action": "name"}, name="edit_name"),
     path(

@@ -228,6 +228,90 @@ def test_bulk_catalogue_filter_matches_member_eligibility(state):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("host", ["maxlooking.lu", "id.power-up.lu"])
+def test_shared_login_cannot_reactivate_dormant_connect_member(settings, host):
+    from allauth.account.models import EmailAddress
+    from django.core.cache import cache
+    from django.test import Client
+    from crush_lu.models import UserActivity
+    from crush_lu.services.crush_connect import (
+        filter_catalogue_eligible,
+        get_eligible_pool,
+        is_catalogue_eligible,
+    )
+
+    settings.DJANGO_ENV = "production"
+    settings.MAXLOOKING_PRODUCTION_ENABLED = host == "maxlooking.lu"
+    settings.POWERUP_ID_DASHBOARD_ENABLED = host == "id.power-up.lu"
+    viewer = _make_cycle_user("shared_viewer", premium=True)
+    target = _make_cycle_user("shared_target", gender="F", last_login_days_ago=45)
+    _set_gate_questions(target)
+    EmailAddress.objects.create(
+        user=target, email=target.email, primary=True, verified=True
+    )
+    UserActivity.objects.create(user=target, last_seen=target.last_login)
+    members = type(target).objects.filter(pk=target.pk)
+
+    def check_visibility(expected):
+        assert is_catalogue_eligible(members.get()) is expected
+        assert filter_catalogue_eligible(members).exists() is expected
+        assert get_eligible_pool(viewer).filter(pk=target.pk).exists() is expected
+        assert get_cycle_eligible_pool(viewer).filter(pk=target.pk).exists() is expected
+
+    response = Client(HTTP_HOST=host).post(
+        "/accounts/login/",
+        {"login": target.email, "password": "testpass123"},
+        secure=True,
+    )
+    assert response.status_code == 302
+    assert members.get().last_login > target.last_login
+    check_visibility(False)
+    assert filter_catalogue_eligible(members, require_recent_login=False).exists()
+
+    # A real visit through the Crush web or native WebView landing page counts.
+    cache.delete(f"user_activity:last_seen:{target.pk}")
+    crush = Client(HTTP_HOST="crush.lu")
+    crush.force_login(target)
+    crush.get("/en/dashboard/", secure=True)
+    check_visibility(True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "environment,enabled,cast,onboarding_days,expected",
+    [
+        ("production", False, False, 60, True),
+        ("production", True, False, 60, False),
+        ("production", True, False, 1, True),
+        ("production", True, True, 60, False),
+        ("staging", False, False, 60, False),
+        ("staging", False, True, 60, True),
+    ],
+)
+def test_connect_missing_visits(
+    settings, environment, enabled, cast, onboarding_days, expected
+):
+    from crush_lu.models import PlaygroundAccount
+    from crush_lu.services.crush_connect import (
+        filter_catalogue_eligible,
+        is_catalogue_eligible,
+    )
+
+    settings.DJANGO_ENV = environment
+    settings.MAXLOOKING_PRODUCTION_ENABLED = False
+    settings.POWERUP_ID_DASHBOARD_ENABLED = enabled
+    user = _make_cycle_user("legacy_activity")
+    membership = user.crush_connect_membership
+    membership.onboarded_at = timezone.now() - timedelta(days=onboarding_days)
+    membership.save(update_fields=["onboarded_at"])
+    if cast:
+        PlaygroundAccount.objects.create(user=user, kind=PlaygroundAccount.KIND_CAST)
+    users = type(user).objects.filter(pk=user.pk)
+    assert is_catalogue_eligible(users.get()) is expected
+    assert filter_catalogue_eligible(users).exists() is expected
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("lost", ["photo", "consent"])
 def test_unavailable_requester_gets_recovery_guidance_without_spending_request(
     client, settings, lost

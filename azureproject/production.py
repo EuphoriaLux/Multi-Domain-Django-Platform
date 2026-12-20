@@ -23,6 +23,18 @@ from maxlooking.config import photo_storage
 from .settings import BASE_DIR, _env_bool, channel_layer_hosts, redis_cache_options
 from .host_validation import is_azure_internal_host  # noqa: E402
 
+# Firebase App Distribution delivers the signed staging APK directly. Bind
+# App Links to its signing certificate, independently of Play App Signing.
+if DJANGO_ENV == "staging":
+    ANDROID_APP_NAME = "Crush (Staging)"
+    ANDROID_APP_PACKAGE = "lu.crush.app.staging"
+    ANDROID_APP_SHA256_CERT_FINGERPRINTS = [
+        "86:BA:49:D8:E7:65:BE:E4:BC:6F:78:CC:85:10:73:3B:"
+        "13:9D:F3:75:D5:26:DA:D4:B8:F4:D1:15:73:04:DE:9E"
+    ]
+    ANDROID_AUTH_REDIRECT_URIS = ["crushlustaging://auth"]
+    ANDROID_PLAY_STORE_URL = ""
+
 # settings.py substitutes a committed placeholder key under pytest or DEBUG.
 # Production must never boot on one, whatever settings.py guessed about the
 # process: re-check the real environment variable here.
