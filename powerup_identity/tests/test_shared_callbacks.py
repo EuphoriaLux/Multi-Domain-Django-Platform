@@ -164,12 +164,26 @@ def complete(browser, provider, host, scenario):
     browser.cookies[APPLE_SESSION_COOKIE_NAME] = post.cookies[
         APPLE_SESSION_COOKIE_NAME
     ].value
-    return browser.get(response.url, secure=True)
+    finish = browser.get(response.url, secure=True)
+    if scenario not in {"denied", "exchange_error"}:
+        store = finish.wsgi_request.apple_login_session
+        assert not store.exists(post.cookies[APPLE_SESSION_COOKIE_NAME].value)
+    return finish
 
 
 @pytest.mark.parametrize(
     "scenario",
-    ["linked", "new", "email_collision", "denied", "exchange_error", "unverified"],
+    [
+        "linked",
+        "new",
+        "email_collision",
+        "denied",
+        "exchange_error",
+        "unverified",
+        "inactive",
+        "staff",
+        "unverified_staff",
+    ],
 )
 def test_shared_callback(
     browser, host, provider, scenario, app, exchanges, django_user_model, mailoutbox
@@ -177,14 +191,21 @@ def test_shared_callback(
     account = None
     if scenario != "new":
         user = django_user_model.objects.create_user(
-            "member", EMAIL, "fixture-password"
+            "member",
+            EMAIL,
+            "fixture-password",
+            is_active=scenario != "inactive",
+            is_staff=scenario in {"staff", "unverified_staff"},
         )
         EmailAddress.objects.create(
-            user=user, email=EMAIL, verified=scenario != "unverified", primary=True
+            user=user,
+            email=EMAIL,
+            verified=scenario not in {"unverified", "unverified_staff"},
+            primary=True,
         )
         if scenario != "email_collision":
             account = SocialAccount.objects.create(
-                user=user, provider=provider, uid=UID
+                user=user, provider=provider, uid=UID, extra_data={"original": True}
             )
             SocialToken.objects.create(app=app, account=account, token="initial")
 
@@ -205,14 +226,29 @@ def test_shared_callback(
     assert not CrushProfile.objects.exists()
     if signup:
         user = SocialAccount.objects.get(provider=provider, uid=UID).user
-    if scenario == "linked" or signup:
+    # Verified staff can use an existing provider for MaxLooking moderation.
+    # Power-Up ID intentionally excludes staff.
+    linked = scenario == "linked" or (
+        scenario == "staff" and host == STAGING.maxlooking
+    )
+    if account:
+        original_login = account.last_login
+        account.refresh_from_db()
+        token = SocialToken.objects.get(account=account)
+        if linked and host == STAGING.maxlooking:
+            assert token.token == "fixture-token"
+            assert account.extra_data.get("sub" if provider == "apple" else "id") == UID
+        else:
+            assert token.token == "initial"
+            assert account.extra_data == {"original": True}
+            assert account.last_login == original_login
+    if linked or signup:
         assert int(browser.session["_auth_user_id"]) == user.pk
         assert not user.data_consent.crushlu_consent_given
         if host == STAGING.host:
             assert response.url == "/account/"
             assert browser.get(response.url, secure=True).status_code == 200
             assert browser.session.get_expiry_age() == 900
-            assert SocialToken.objects.get(account=account).token == "initial"
         else:
             assert response.url == "/profile/"
             assert browser.get(response.url, secure=True).url == "/consent/"
@@ -226,10 +262,10 @@ def test_shared_callback(
             assert mailoutbox[0].to == [EMAIL]
             assert "An account already exists" in mailoutbox[0].body
             assert f"https://{host}/accounts/password/reset/" in mailoutbox[0].body
+        elif scenario == "inactive" and host == STAGING.maxlooking:
+            assert response.url == "/accounts/inactive/"
         else:
             assert response.url == LOGIN
         if scenario == "email_collision":
             user.refresh_from_db()
             assert user.check_password("fixture-password")
-        if account and scenario in {"denied", "exchange_error"}:
-            assert SocialToken.objects.get(account=account).token == "initial"
