@@ -290,10 +290,13 @@ def assetlinks_view(request):
     from django.conf import settings
     from django.http import JsonResponse
 
+    from . import android_staging
+
+    site = "https://test.crush.lu" if android_staging.enabled() else "https://crush.lu"
     assetlinks = [
         {
             "relation": ["delegate_permission/common.handle_all_urls"],
-            "target": {"namespace": "web", "site": "https://crush.lu"},
+            "target": {"namespace": "web", "site": site},
         }
     ]
     if settings.ANDROID_APP_SHA256_CERT_FINGERPRINTS:

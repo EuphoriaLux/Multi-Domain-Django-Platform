@@ -37,9 +37,9 @@ def is_ios_tracking_suppressed(request):
     return request.session[MOBILE_HANDOFF_SESSION_KEY].get("platform") == "ios"
 
 
-def is_android_native_request(request):
+def is_android_native_request(request, *, include_source=True):
     """Return True when a request is coming from the native Android shell."""
-    if request.GET.get("source") == "android_app":
+    if include_source and request.GET.get("source") == "android_app":
         return True
     if request.META.get("HTTP_X_CRUSH_CLIENT", "").lower() == "android-app":
         return True
