@@ -1232,8 +1232,12 @@ def cache_coach_start(request, event_id):
         return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
     checked_in = cache_attendance.applies(hunt)
-    if checked_in and not cache_attendance.prepare_start(
-        hunt, request.POST.get("attendance_token")
+    # A coach may still have the check-in preview open after an admin
+    # changes the event limits. Never start the full roster from that form.
+    preview_submitted = "attendance_token" in request.POST
+    if checked_in != preview_submitted or (
+        checked_in
+        and not cache_attendance.prepare_start(hunt, request.POST["attendance_token"])
     ):
         messages.error(request, _("Review the current check-ins before starting."))
         return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)

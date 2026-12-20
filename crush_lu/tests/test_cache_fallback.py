@@ -218,7 +218,9 @@ def test_too_few_checked_in_cannot_start(beta, client, count):
     assert not CacheTeamProgress.objects.filter(team__hunt=beta).exists()
 
 
-@pytest.mark.parametrize("reason", ["missing", "extra_check_in", "swap", "unpublished"])
+@pytest.mark.parametrize(
+    "reason", ["missing", "extra_check_in", "swap", "unpublished", "mode_changed"]
+)
 def test_start_requires_the_current_attendance_preview(beta, client, reason):
     ids = _check_in(beta, 7)
     plan = _preview(client, beta)
@@ -231,6 +233,10 @@ def test_start_requires_the_current_attendance_preview(beta, client, reason):
         data.clear()
     elif reason == "unpublished":
         MeetupEvent.objects.filter(pk=beta.event_id).update(is_published=False)
+    elif reason == "mode_changed":
+        MeetupEvent.objects.filter(pk=beta.event_id).update(
+            max_participants_f=None, max_participants_m=None, max_participants_nb=None
+        )
     else:
         EventRegistration.objects.filter(pk=ids[7]).update(status="attended")
         if reason == "swap":
