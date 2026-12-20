@@ -36,7 +36,7 @@
                 {% with picked=signup_intent.event %}
                 <aside class="signup-summary">
                     <strong>{{ picked.title }}</strong>
-                    <p>{{ picked.date_time|date:"D j M Y · H:i" }} · {% if picked.registration_fee %}{{ picked.registration_fee|price }}{% else %}{% trans "Free" %}{% endif %}</p>
+                    <p>{{ picked.date_time|date:"D j M Y · H:i" }} · {% if picked.registration_fee %}{{ picked.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}</p>
                     <p>{% trans "Your seat isn’t reserved yet." %}</p>
                 </aside>
                 {% endwith %}

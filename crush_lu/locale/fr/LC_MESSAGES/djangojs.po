@@ -391,3 +391,196 @@ msgstr "La vérification est indisponible pour cet indicatif. Vérifiez le numé
 
 msgid "We couldn't send the SMS. Check your connection and try again."
 msgstr "Impossible d’envoyer le SMS. Vérifiez votre connexion et réessayez."
+
+#: static/crush_lu/js/event-voting.js
+msgid "Voting Starts Soon"
+msgstr "Le vote va bientôt commencer"
+
+#: static/crush_lu/js/event-voting.js
+msgid "Voting Open"
+msgstr "Vote ouvert"
+
+#: static/crush_lu/js/event-voting.js
+msgid "Voting Closed"
+msgstr "Vote fermé"
+
+#: static/crush_lu/js/phone-verification.js
+msgid "Security check failed. Please refresh the page and try again."
+msgstr ""
+"Le contrôle de sécurité a échoué. Veuillez actualiser la page et réessayer."
+
+#: static/crush_lu/js/phone-verification.js
+msgid ""
+"SMS service temporarily unavailable. Please try again in a few minutes. If "
+"the problem persists, contact us via WhatsApp."
+msgstr ""
+"Le service SMS est temporairement indisponible. Veuillez réessayer dans "
+"quelques minutes. Si le problème persiste, contactez-nous via WhatsApp."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Too many attempts. Please wait a few minutes before trying again."
+msgstr ""
+"Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "This phone number is already in use"
+msgstr "Ce numéro de téléphone est déjà utilisé."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Verification failed. Please try again."
+msgstr "La vérification a échoué. Veuillez réessayer."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Could not send the WhatsApp code. Please try again."
+msgstr "Impossible d’envoyer le code WhatsApp. Veuillez réessayer."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Incorrect code. Please try again."
+msgstr "Code incorrect. Veuillez réessayer."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Submit Vote"
+msgstr "Voter"
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Submitting..."
+msgstr "Envoi en cours..."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Vote Submitted"
+msgstr "Vote enregistré"
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Failed to submit vote"
+msgstr "Échec de l’envoi du vote"
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Too many attempts. Take a breath and try again in a minute."
+msgstr "Trop de tentatives. Faites une pause et réessayez dans une minute."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Thanks, your vote is in!"
+msgstr "Merci, votre vote est bien enregistré !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Copied!"
+msgstr "Copié !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Copy Link"
+msgstr "Copier le lien"
+
+#. Personal message from a gift sender to their recipient.
+#: static/crush_lu/js/alpine/journey.js
+msgid ""
+"I created a magical Wonderland journey just for you! Scan the QR code or "
+"click here to begin: %(url)s"
+msgstr ""
+"J’ai créé un voyage magique au pays des merveilles rien que pour toi ! "
+"Scanne le code QR ou clique ici pour commencer : %(url)s"
+
+#. Personal message from a gift sender to their recipient.
+#: static/crush_lu/js/alpine/journey.js
+msgid "A Magical Journey Awaits You!"
+msgstr "Un voyage magique t’attend !"
+
+#. Personal message from a gift sender to their recipient.
+#: static/crush_lu/js/alpine/journey.js
+msgid ""
+"Hi %(name)s,\n"
+"\n"
+"I created a special \"Wonderland of You\" journey just for you!\n"
+"\n"
+"Click here to begin your adventure:\n"
+"%(url)s\n"
+"\n"
+"Or use gift code: %(code)s"
+msgstr ""
+"Bonjour %(name)s,\n"
+"\n"
+"J’ai créé un voyage « Wonderland of You » rien que pour toi !\n"
+"\n"
+"Clique ici pour commencer ton aventure :\n"
+"%(url)s\n"
+"\n"
+"Ou utilise le code cadeau : %(code)s"
+
+#. Personal message from a gift sender to their recipient.
+#: static/crush_lu/js/alpine/journey.js
+msgid "A Magical Journey Awaits!"
+msgstr "Un voyage magique en perspective !"
+
+#. Personal message from a gift sender to their recipient.
+#: static/crush_lu/js/alpine/journey.js
+msgid "I created a special Wonderland journey for %(name)s!"
+msgstr "J’ai créé un voyage unique au pays des merveilles pour %(name)s !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Correct!"
+msgstr "Correct !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Points Earned:"
+msgstr "Points gagnés :"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Continue"
+msgstr "Continuer"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Not quite right. Try again!"
+msgstr "Pas tout à fait. Réessayez !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Thank you for sharing!"
+msgstr "Merci pour votre réponse !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Not quite right! Try a different answer."
+msgstr "Pas tout à fait ! Essayez une autre réponse."
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Perfect!"
+msgstr "Parfait !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Not quite right. Try rearranging the events!"
+msgstr "Pas tout à fait. Essayez de réorganiser les événements !"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid ""
+"Drag and drop the events, or use the up and down buttons, to arrange them in"
+" chronological order"
+msgstr ""
+"Faites glisser les événements ou utilisez les boutons haut et bas pour les "
+"classer par ordre chronologique."
+
+#: static/crush_lu/js/alpine/journey.js
+msgid ""
+"Touch and drag the events, or use the up and down buttons, to arrange them "
+"in chronological order"
+msgstr ""
+"Faites glisser les événements avec le doigt ou utilisez les boutons haut et "
+"bas pour les classer par ordre chronologique."
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "{item} moved to position {position} of {total}"
+msgstr "{item} est maintenant en position {position} sur {total}"
+
+#: static/crush_lu/js/alpine/journey.js
+msgid "Great choice!"
+msgstr "Excellent choix !"
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Refresh this push notification subscription? You may need to grant permission again."
+msgstr "Renouveler l’abonnement aux notifications push ? Vous devrez peut-être les autoriser à nouveau."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Remove this subscription? You will stop receiving notifications on this device."
+msgstr "Supprimer cet abonnement ? Vous ne recevrez plus de notifications sur cet appareil."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Subscription is %(days)s day old"
+msgid_plural "Subscription is %(days)s days old"
+msgstr[0] "Notifications activées depuis %(days)s jour"
+msgstr[1] "Notifications activées depuis %(days)s jours"

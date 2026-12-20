@@ -90,29 +90,22 @@ document.addEventListener("alpine:init", function () {
             },
 
             shareWhatsApp: function () {
-                var text =
-                    "I created a magical Wonderland journey just for you! " +
-                    "Scan the QR code or click here to begin: " +
-                    this.giftUrl;
+                var text = interpolate(
+                    gettext("I created a magical Wonderland journey just for you! Scan the QR code or click here to begin: %(url)s"),
+                    { url: this.giftUrl },
+                    true,
+                );
                 var url = "https://wa.me/?text=" + encodeURIComponent(text);
                 window.open(url, "_blank");
             },
 
             shareEmail: function () {
                 var subject = gettext("A Magical Journey Awaits You!");
-                var body =
-                    "Hi " +
-                    this.recipientName +
-                    ",\n\n" +
-                    gettext(
-                        'I created a special "Wonderland of You" journey just for you!',
-                    ) +
-                    "\n\n" +
-                    "Click here to begin your adventure:\n" +
-                    this.giftUrl +
-                    "\n\n" +
-                    "Or use gift code: " +
-                    this.giftCode;
+                var body = interpolate(
+                    gettext('Hi %(name)s,\n\nI created a special "Wonderland of You" journey just for you!\n\nClick here to begin your adventure:\n%(url)s\n\nOr use gift code: %(code)s'),
+                    { name: this.recipientName, url: this.giftUrl, code: this.giftCode },
+                    true,
+                );
                 var mailto =
                     "mailto:?subject=" +
                     encodeURIComponent(subject) +
@@ -127,11 +120,11 @@ document.addEventListener("alpine:init", function () {
                     navigator
                         .share({
                             title: gettext("A Magical Journey Awaits!"),
-                            text:
-                                gettext("I created a special Wonderland journey for") +
-                                " " +
-                                self.recipientName +
-                                "!",
+                            text: interpolate(
+                                gettext("I created a special Wonderland journey for %(name)s!"),
+                                { name: self.recipientName },
+                                true,
+                            ),
                             url: self.giftUrl,
                         })
                         .catch(function () {

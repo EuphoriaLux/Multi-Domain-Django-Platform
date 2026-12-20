@@ -75,8 +75,10 @@ def hreflang_tags(context):
     if not request:
         return ""
 
-    # Get path without language prefix
+    # Neutral routes have no language-specific URLs to advertise.
     base_path = get_path_without_language(request)
+    if base_path == request.path:
+        return ""
 
     # Build hreflang tags for each language
     tags = []
@@ -138,13 +140,12 @@ def localized_url(context, lang_code):
     if not request:
         return f"/{lang_code}/"
 
-    # Get path without current language prefix
-    base_path = get_path_without_language(request)
-
-    # Preserve query string (e.g., ?section=account&sub=notifications)
-    query_string = request.META.get("QUERY_STRING", "")
-    if query_string:
-        return f"/{lang_code}{base_path}?{query_string}"
+    # Only replace an existing language segment. Allauth's /accounts/ URLs
+    # use the language cookie and have no prefixed counterpart.
+    path = request.get_full_path()
+    base_path = strip_language_prefix(path)
+    if path == base_path:
+        return path
     return f"/{lang_code}{base_path}"
 
 

@@ -23,7 +23,7 @@
                     {% include "shared/icons/map-pin.html" with class="w-4 h-4" %}
                     {{ event.location }}
                 </span>
-                <span class="inline-flex items-center px-2 py-0.5 bg-crush-purple/10 dark:bg-crush-purple/20 text-crush-purple text-xs font-medium rounded-full">{{ event.get_event_type_display }}</span>
+                <span class="inline-flex items-center px-2 py-0.5 bg-crush-purple/10 dark:bg-crush-purple/20 text-crush-purple text-xs font-medium rounded-full">{% trans event.get_event_type_display %}</span>
                 {% if event.is_private_invitation %}
                     <span class="inline-flex items-center px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-medium rounded-full">{% trans "Private" %}</span>
                 {% endif %}

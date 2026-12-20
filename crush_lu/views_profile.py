@@ -234,7 +234,9 @@ def save_profile_step1(request):
         # does not send the key; then step 3 keeps validating them as before.
         event_languages = None
         if "event_languages" in data:
-            valid_languages = {code for code, _label in CrushProfile.EVENT_LANGUAGE_CHOICES}
+            valid_languages = {
+                code for code, _label in CrushProfile.EVENT_LANGUAGE_CHOICES
+            }
             raw_languages = data.get("event_languages") or []
             if not isinstance(raw_languages, list):
                 raw_languages = []
@@ -349,7 +351,9 @@ def save_profile_step1(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": "An error occurred while saving your profile. Please try again.",
+                "error": _(
+                    "An error occurred while saving your profile. Please try again."
+                ),
             },
             status=500,
         )
@@ -383,7 +387,9 @@ def save_profile_step2(request):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Phone verification required. Please verify your phone number before continuing.",
+                    "error": _(
+                        "Phone verification required. Please verify your phone number before continuing."
+                    ),
                     "phone_verification_required": True,
                 },
                 status=403,
@@ -414,7 +420,7 @@ def save_profile_step2(request):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Please correct the highlighted fields and try again.",
+                    "error": _("Please correct the highlighted fields and try again."),
                     "errors": {
                         field: [str(e) for e in errors]
                         for field, errors in form.errors.items()
@@ -450,14 +456,16 @@ def save_profile_step2(request):
 
     except CrushProfile.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Please complete Step 1 first"}, status=400
+            {"success": False, "error": _("Please complete Step 1 first")}, status=400
         )
     except Exception as e:
         logger.error("Error saving profile step 2: %s", type(e).__name__)
         return JsonResponse(
             {
                 "success": False,
-                "error": "An error occurred while saving your profile. Please try again.",
+                "error": _(
+                    "An error occurred while saving your profile. Please try again."
+                ),
             },
             status=500,
         )
@@ -484,17 +492,17 @@ def save_profile_preferences(request):
             age_max = int(data.get("preferred_age_max") or 99)
         except (TypeError, ValueError):
             return JsonResponse(
-                {"success": False, "error": "Age range must be numbers."},
+                {"success": False, "error": _("Age range must be numbers.")},
                 status=400,
             )
         if age_min < 18 or age_max > 99 or age_min > age_max:
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Age range must be between 18 and 99, with min ≤ max.",
+                    "error": _("Age range must be between 18 and 99, with min ≤ max."),
                     "errors": {
-                        "preferred_age_min": "Invalid age range",
-                        "preferred_age_max": "Invalid age range",
+                        "preferred_age_min": _("Invalid age range"),
+                        "preferred_age_max": _("Invalid age range"),
                     },
                 },
                 status=400,
@@ -528,7 +536,7 @@ def save_profile_preferences(request):
 
     except CrushProfile.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Please complete earlier steps first"},
+            {"success": False, "error": _("Please complete earlier steps first")},
             status=400,
         )
     except Exception as e:
@@ -536,7 +544,7 @@ def save_profile_preferences(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": "An error occurred while saving your preferences.",
+                "error": _("An error occurred while saving your preferences."),
             },
             status=500,
         )
@@ -561,7 +569,7 @@ def upload_photo_draft(request):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Invalid photo_number. Must be 1, 2, or 3.",
+                    "error": _("Invalid photo_number. Must be 1, 2, or 3."),
                 },
                 status=400,
             )
@@ -569,7 +577,7 @@ def upload_photo_draft(request):
         photo_file = request.FILES.get("photo")
         if not photo_file:
             return JsonResponse(
-                {"success": False, "error": "No photo file provided"}, status=400
+                {"success": False, "error": _("No photo file provided")}, status=400
             )
 
         # Get or create profile
@@ -623,13 +631,16 @@ def upload_photo_draft(request):
 
     except CrushProfile.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Profile not found"}, status=404
+            {"success": False, "error": _("Profile not found")}, status=404
         )
     except Exception as e:
         logger.error(f"Error saving profile step: {e}")
         logger.error(traceback.format_exc())
         return JsonResponse(
-            {"success": False, "error": "An error occurred while saving your profile"},
+            {
+                "success": False,
+                "error": _("An error occurred while saving your profile"),
+            },
             status=500,
         )
 
@@ -650,7 +661,7 @@ def delete_photo_draft(request):
     photo_number = request.POST.get("photo_number")
     if photo_number not in ("1", "2", "3"):
         return JsonResponse(
-            {"success": False, "error": "Invalid photo_number. Must be 1, 2, or 3."},
+            {"success": False, "error": _("Invalid photo_number. Must be 1, 2, or 3.")},
             status=400,
         )
 
@@ -658,7 +669,7 @@ def delete_photo_draft(request):
         profile = CrushProfile.objects.get(user=request.user)
     except CrushProfile.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Profile not found"}, status=404
+            {"success": False, "error": _("Profile not found")}, status=404
         )
 
     try:
@@ -679,7 +690,10 @@ def delete_photo_draft(request):
         logger.error(f"Error deleting wizard photo: {e}")
         logger.error(traceback.format_exc())
         return JsonResponse(
-            {"success": False, "error": "An error occurred while removing the photo"},
+            {
+                "success": False,
+                "error": _("An error occurred while removing the photo"),
+            },
             status=500,
         )
 
@@ -719,7 +733,9 @@ def save_profile_step3(request):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": "Invalid photo. Please upload a JPEG, PNG, WebP, or HEIC image under 10MB.",
+                        "error": _(
+                            "Invalid photo. Please upload a JPEG, PNG, WebP, or HEIC image under 10MB."
+                        ),
                     },
                     status=400,
                 )
@@ -779,14 +795,16 @@ def save_profile_step3(request):
 
     except CrushProfile.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Please complete Step 1 first"}, status=400
+            {"success": False, "error": _("Please complete Step 1 first")}, status=400
         )
     except Exception as e:
         logger.error("Error saving profile step 3: %s", type(e).__name__)
         return JsonResponse(
             {
                 "success": False,
-                "error": "An error occurred while saving your profile. Please try again.",
+                "error": _(
+                    "An error occurred while saving your profile. Please try again."
+                ),
             },
             status=500,
         )
@@ -1071,7 +1089,7 @@ def get_social_photos_api(request):
         return JsonResponse({"photos": photos})
     except Exception as e:
         logger.error(f"Error fetching social photos: {str(e)}", exc_info=True)
-        return JsonResponse({"error": "Error fetching social photos"}, status=500)
+        return JsonResponse({"error": _("Error fetching social photos")}, status=500)
 
 
 @crush_login_required
@@ -1101,12 +1119,13 @@ def import_social_photo(request):
         # Validate input
         if not social_account_id:
             return JsonResponse(
-                {"success": False, "error": "Missing social_account_id"}, status=400
+                {"success": False, "error": _("Missing social_account_id")}, status=400
             )
 
         if photo_slot not in [1, 2, 3]:
             return JsonResponse(
-                {"success": False, "error": "photo_slot must be 1, 2, or 3"}, status=400
+                {"success": False, "error": _("photo_slot must be 1, 2, or 3")},
+                status=400,
             )
 
         # Get the social account and verify ownership
@@ -1116,7 +1135,7 @@ def import_social_photo(request):
             )
         except SocialAccount.DoesNotExist:
             return JsonResponse(
-                {"success": False, "error": "Social account not found"}, status=404
+                {"success": False, "error": _("Social account not found")}, status=404
             )
 
         from .services.photo_publication import photo_upload_refusal
@@ -1160,11 +1179,11 @@ def import_social_photo(request):
             return JsonResponse(result, status=400)
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": _("Invalid JSON")}, status=400)
     except Exception as e:
         logger.error(f"Error importing social photo: {str(e)}", exc_info=True)
         return JsonResponse(
-            {"success": False, "error": "Unexpected error. Please try again."},
+            {"success": False, "error": _("Unexpected error. Please try again.")},
             status=500,
         )
 
@@ -1193,7 +1212,7 @@ def upload_profile_photo(request, slot):
                 "slot": slot,
                 "photo": None,
                 "is_main": slot == 1,
-                "error": "Invalid photo slot",
+                "error": _("Invalid photo slot"),
                 "social_photos": social_photos,
             },
         )
@@ -1217,7 +1236,7 @@ def upload_profile_photo(request, slot):
                     "slot": slot,
                     "photo": getattr(profile, f"photo_{slot}"),
                     "is_main": slot == 1,
-                    "error": "No file provided",
+                    "error": _("No file provided"),
                     "social_photos": social_photos,
                 },
             )
@@ -1292,7 +1311,9 @@ def upload_profile_photo(request, slot):
                         "slot": slot,
                         "photo": getattr(profile, photo_field_name),
                         "is_main": slot == 1,
-                        "error": "Photo validation failed. Please try a different image.",
+                        "error": _(
+                            "Photo validation failed. Please try a different image."
+                        ),
                         "social_photos": social_photos,
                     },
                 )
@@ -1306,7 +1327,7 @@ def upload_profile_photo(request, slot):
                 "slot": slot,
                 "photo": getattr(profile, photo_field_name),
                 "is_main": slot == 1,
-                "error": "Unable to process photo upload. Please try again.",
+                "error": _("Unable to process photo upload. Please try again."),
                 "social_photos": social_photos,
             },
         )
@@ -1320,7 +1341,7 @@ def upload_profile_photo(request, slot):
                 "slot": slot,
                 "photo": None,
                 "is_main": slot == 1,
-                "error": "Upload failed. Please try again.",
+                "error": _("Upload failed. Please try again."),
                 "social_photos": social_photos,
             },
         )
@@ -1348,7 +1369,7 @@ def delete_profile_photo(request, slot):
                 "slot": slot,
                 "photo": None,
                 "is_main": slot == 1,
-                "error": "Invalid photo slot",
+                "error": _("Invalid photo slot"),
                 "social_photos": social_photos,
             },
         )
@@ -1397,7 +1418,7 @@ def delete_profile_photo(request, slot):
                 "slot": slot,
                 "photo": None,
                 "is_main": slot == 1,
-                "error": "Delete failed. Please try again.",
+                "error": _("Delete failed. Please try again."),
                 "social_photos": social_photos,
             },
         )
