@@ -13,7 +13,13 @@ from django.core.files.storage import FileSystemStorage
 from PIL import Image
 from playwright.sync_api import expect
 
-from crush_lu.models import CrushProfile, ProfilePhotoFraming, ProfileSubmission
+from crush_lu import context_processors
+from crush_lu.models import (
+    CrushProfile,
+    CrushSiteConfig,
+    ProfilePhotoFraming,
+    ProfileSubmission,
+)
 from crush_lu.tests.real_person_check_helpers import make_coach
 from crush_lu.tests.test_crush_connect import _grant_consent
 from crush_lu.tests.test_verification_funnel_playwright import login
@@ -32,6 +38,13 @@ def test_review_crop_flag_invite_then_verify(
     settings.SESSION_COOKIE_SECURE = settings.CSRF_COOKIE_SECURE = False
     settings.CSRF_TRUSTED_ORIGINS = [url]
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    config = CrushSiteConfig.get_config()
+    config.whatsapp_enabled = True
+    config.whatsapp_number = "352000000"
+    config.save()
+    monkeypatch.setattr(
+        context_processors, "_site_config_cache", {"config": None, "expires": 0}
+    )
     coach = make_coach("samplecoach")
     coach.hybrid_features_enabled = True
     coach.availability_windows = [
@@ -94,6 +107,7 @@ def test_review_crop_flag_invite_then_verify(
         page.route("**/photo_1**", lambda route: route.abort())
     assert page.goto(workspace).status == 200
     page.locator("#cookie-btn-decline").click()
+    expect(page.locator(".crush-whatsapp-btn")).to_have_count(0)
     photos = page.locator("#photos")
     expect(photos).to_be_visible()
     expect(page.locator("#schedule")).to_be_hidden()
@@ -112,6 +126,11 @@ def test_review_crop_flag_invite_then_verify(
         "Array.from(document.querySelectorAll('#photos img')).every(img => img.naturalWidth > 0)"
     )
     capture("start")
+    photos.locator("button[data-field=photo_3][aria-pressed]").tap()
+    expect(
+        photos.locator("[data-review-field=photo_3] [data-flag-photo]")
+    ).to_be_visible()
+    photos.locator("button[data-field=photo_1][aria-pressed]").tap()
     first.locator("[data-edit-crop]").tap()
     first.locator("[data-crop-target]").tap(position={"x": 50, "y": 88})
     capture("crop")
@@ -147,6 +166,21 @@ def test_review_crop_flag_invite_then_verify(
     assert profile.is_photo_review_approved
     assert profile.get_photo_field_review_status("photo_3") == "needs_revision"
     assert not profile.get_public_photo("photo_3")
+
+    # The pending member can reach the flagged upload from Crush ID without
+    # having to find the replacement notification again.
+    with page.context.browser.new_context(
+        has_touch=True, viewport={"width": width, "height": 780}
+    ) as member_context:
+        login(member_context, url, member)
+        member_page = member_context.new_page()
+        member_page.goto(f"{url}/{language}/id/")
+        member_page.locator("#cookie-btn-decline").tap()
+        expect(member_page.locator(".crush-whatsapp-btn")).to_have_count(1)
+        member_page.locator("[data-crush-id-profile]").tap()
+        expect(member_page).to_have_url(f"{url}/{language}/id/profile/?section=photos")
+        expect(member_page.locator("#photo-card-3 [role=status]")).to_be_visible()
+
     times = form.locator("[data-time]")
     expect(times).to_have_count(6)
     for i in range(3):

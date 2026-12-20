@@ -258,6 +258,41 @@ def _templates(resp):
     return {t.name for t in resp.templates}
 
 
+def _profile_card(client, lang):
+    hub = _hub(_body(client.get(f"/{lang}/id/")))
+    card = re.search(
+        r'<a href="([^"]+)"[^>]*data-crush-id-profile[^>]*>(.*?)</a>', hub, re.S
+    )
+    assert card
+    return card.groups()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("lang", "label"),
+    (("en", "Edit photos"), ("de", "Fotos bearbeiten"), ("fr", "Modifier les photos")),
+)
+def test_pending_profile_card_opens_photo_editor_directly(client, lang, label):
+    _pending_member(client)
+
+    url, card = _profile_card(client, lang)
+
+    assert label in card
+    assert url == f"/{lang}/id/profile/?section=photos"
+    assert 'id="editPhotosForm"' in _body(client.get(url))
+
+
+@pytest.mark.django_db
+def test_verified_profile_card_keeps_full_editor(client):
+    _approved_member(client)
+
+    url, card = _profile_card(client, "en")
+
+    assert "Photos, event identity, contact and region" in card
+    assert url == "/en/id/profile/"
+    assert "crush_lu/edit_profile.html" in _templates(client.get(url))
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("path", "partial"),

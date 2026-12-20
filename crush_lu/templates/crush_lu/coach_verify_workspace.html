@@ -4,6 +4,8 @@
 
 {% block title %}{{ profile.display_name }} - {% trans "Verification Workspace" %} - Crush.lu{% endblock %}
 {% block mobile_page_title %}{% trans "Verification Workspace" %}{% endblock %}
+{# Keep the third photo and date picker clear. Coach contact actions live in Schedule. #}
+{% block whatsapp_button %}{% endblock %}
 
 {% block content %}
 {% url 'crush_lu:coach_verify_hub' as verify_hub_url %}
