@@ -1,4 +1,4 @@
-"""Eight independent phones sharing one Christmas walk and a server clock.
+"""Six to eight independent phones sharing a Christmas walk and a server clock.
 
 Run with pytest -m playwright -n 0 crush_lu/tests/test_cache_rotations_playwright.py
 Add --browser chromium --browser-channel msedge to use a local Edge installation.
@@ -7,6 +7,7 @@ Add --browser chromium --browser-channel msedge to use a local Edge installation
 from contextlib import nullcontext
 from datetime import timedelta
 from threading import Lock
+from types import SimpleNamespace
 
 import pytest
 from django.core.cache import cache
@@ -16,10 +17,12 @@ from django.db import connection
 from django.utils import timezone
 from playwright.sync_api import expect
 
+from crush_lu import views_crush_cache
 from crush_lu.models import EventRegistration, MeetupEvent
-from crush_lu.models.crush_cache import CacheStationAttempt, CacheTeamMember
+from crush_lu.models.crush_cache import CacheTeamMember
 from crush_lu.services import cache_rotations
-from crush_lu.tests.test_cache_rehearsal import _make_coach, _make_user
+from crush_lu.tests.test_cache_gender_waitlists import _member
+from crush_lu.tests.test_cache_rehearsal import _make_coach
 from crush_lu.tests.test_connect_chat_block_confirm_playwright import _log_in
 
 pytestmark = [
@@ -40,6 +43,13 @@ PAIRS = (
     ("AF", "BG", "CH", "DE"),
     ("AG", "BH", "CE", "DF"),
     ("AH", "BE", "CF", "DG"),
+)
+SIX_PAIRS = (
+    ("AB", "CD", "EF"),
+    ("AC", "BE", "DF"),
+    ("AD", "BF", "CE"),
+    ("AE", "BD", "CF"),
+    ("AF", "BC", "DE"),
 )
 
 
@@ -62,9 +72,11 @@ def db_guard(monkeypatch):
 
 
 @pytest.fixture
-def walk(client, settings):
+def walk(request, client, settings, monkeypatch, live_server, new_context, db_guard):
     cache.clear()
+    count = getattr(request, "param", 8)
     settings.CRUSH_CACHE_ENABLED = True
+    settings.CHANNEL_LAYERS = {}
     coach = _make_coach("market-coach")
     event = MeetupEvent.objects.create(
         title="Four markets",
@@ -84,34 +96,64 @@ def walk(client, settings):
     hunt = event.cache_hunt
     teams = list(hunt.teams.order_by("pk"))
     players = {}
-    for team, seats in zip(teams, ("ABCD", "EFGH"), strict=True):
-        for seat in seats:
-            user = _make_user(f"market-{seat}")
-            players[seat] = user
+    # Fixed draft seats make every partner's first name independently verifiable.
+    groups = ("ABCH", "DEFG") if count == 6 else ("ABCD", "EFGH")
+    for team, seats in zip(teams, groups, strict=True):
+        for seat, gender in zip(seats, "FFMM", strict=True):
+            user = _member(f"market-{seat}", gender)
+            present = seat in "ABCDEFGH"[:count]
+            if present:
+                players[seat] = user
             user.first_name = f"Player {seat}"
             user.save(update_fields=["first_name"])
             registration = EventRegistration.objects.create(
-                event=event, user=user, status="attended"
+                event=event, user=user, status="attended" if present else "confirmed"
             )
             CacheTeamMember.objects.create(
                 hunt=hunt, team=team, registration=registration
             )
 
-    client.force_login(coach)
-    response = client.post(f"/en/events/{event.pk}/cache/coach/start/")
-    assert response.status_code == 302
-    hunt.refresh_from_db()
-    assert hunt.is_live and hunt.started_at
-    return hunt, teams, players
-
-
-def _arrive(team, station, when, db_guard):
-    # Simulate the GPS fix only. Let the server coordinate both teams and
-    # advance the stations through the same HTTP requests as a real phone.
-    with db_guard:
-        CacheStationAttempt.objects.update_or_create(
-            team=team, station=station, defaults={"arrived_at": when}
+    if count == 8:
+        client.force_login(coach)
+        response = client.post(f"/en/events/{event.pk}/cache/coach/start/")
+        assert response.status_code == 302
+    else:
+        monkeypatch.setenv("DJANGO_ENV", "production")
+        settings.CRUSH_CACHE_ENABLED = False
+        MeetupEvent.objects.filter(pk=event.pk).update(
+            max_participants_f=4, max_participants_m=4, max_participants_nb=0
         )
+        hunt.production_beta = True
+        hunt.save(update_fields=["production_beta"])
+        context = new_context()
+        context.route("https://**", lambda route: route.abort())
+        page = context.new_page()
+        _log_in(page, live_server.url, coach)
+        page.goto(f"{live_server.url}/en/events/{event.pk}/cache/coach/")
+        expect(page.locator("#checked-in-count")).to_have_text(str(count))
+        with page.expect_response("**/cache/coach/start/") as posted:
+            page.locator("button[aria-describedby='attendance-rule']").click()
+        assert posted.value.status == 302
+        context.close()
+    with db_guard:
+        hunt.refresh_from_db()
+    assert hunt.is_live and hunt.started_at
+    return hunt, players
+
+
+def _arrive(page, station):
+    # Simulate coordinates only. The phone must opt in and send its real GPS POST.
+    page.context.grant_permissions(["geolocation"])
+    page.context.set_geolocation(
+        {
+            "latitude": float(station.latitude),
+            "longitude": float(station.longitude),
+            "accuracy": 5,
+        }
+    )
+    with page.expect_response("**/cache/api/position/") as fix:
+        page.locator("#rotation-start").click()
+    assert fix.value.json()["arrived"]
 
 
 def _sync(page, phase):
@@ -132,28 +174,63 @@ def _check_round(phones, number, seconds_left):
         panel = page.locator("#cache-rotations")
         expect(panel).to_have_attribute("data-round", str(number))
         expect(panel).to_have_attribute("data-seat", seat)
+        expect(page.locator("#rotation-total")).to_have_text(
+            "5" if len(phones) == 6 else "7"
+        )
         timer = page.locator("#rotation-timer")
         expect(timer).to_be_visible()
         minutes, seconds = map(int, timer.inner_text().split(":"))
         # Allow for transit and rendering, but a reload must not reset the clock.
         assert seconds_left - 10 <= minutes * 60 + seconds <= seconds_left
-    for a, b in PAIRS[number - 1]:
+    _check_partners(phones, number)
+
+
+def _check_partners(phones, number, *, changing=False):
+    pairs = SIX_PAIRS if len(phones) == 6 else PAIRS
+    for a, b in pairs[number - 1]:
         for own, partner in ((a, b), (b, a)):
-            letter = phones[own].locator("#rotation-partner-seat")
+            if own not in phones:
+                continue
+            page = phones[own]
+            panel = page.locator("#cache-rotations")
+            letter = page.locator("#rotation-partner-seat")
+            name = page.locator("#rotation-partner-name")
+            solo = page.locator("[data-solo-only] strong")
+            if partner not in phones:
+                expect(panel).to_have_attribute("data-solo", "true")
+                expect(solo).to_be_visible()
+                expect(letter).to_be_hidden()
+                expect(name).to_have_text("")
+                if not changing:
+                    expect(page.locator("#rotation-card")).to_be_visible()
+                    expect(page.locator("#rotation-draw")).to_be_hidden()
+                continue
+            expect(solo).to_be_hidden()
             expect(letter).to_be_visible()
             expect(letter).to_have_text(partner)
-            name = phones[own].locator("#rotation-partner-name")
             expect(name).to_have_text(f"Player {partner}")
 
 
 def test_eight_phones_share_all_seven_rounds(
     walk, live_server, monkeypatch, db_guard, new_context, is_firefox
 ):
-    hunt, (first, second), players = walk
-    # Only the rotation calculation sees this clock. Sessions, CSRF, the
+    _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox)
+
+
+@pytest.mark.parametrize("walk", [6, 7], indirect=True)
+def test_checked_in_phones_share_the_shorter_roster(
+    walk, live_server, monkeypatch, db_guard, new_context, is_firefox
+):
+    _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox)
+
+
+def _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox):
+    hunt, players = walk
+    # Only GPS arrivals and rotations see this clock. Sessions, CSRF, the
     # live server and the real JS polling loop retain their normal clocks.
     now = hunt.started_at
     monkeypatch.setattr(cache_rotations, "now", lambda: now)
+    monkeypatch.setattr(views_crush_cache, "timezone", SimpleNamespace(now=lambda: now))
     stations = list(hunt.ordered_stations())
     phones = {}
     for seat, user in players.items():
@@ -168,19 +245,24 @@ def test_eight_phones_share_all_seven_rounds(
         assert page.goto(url).status == 200
         assert page.url == url
 
-    rounds = ((1, 2), (3, 4), (5, 6), (7,))
+    if len(phones) == 6:
+        rounds = ((1, 2), (3,), (4,), (5,))
+        first_team = "ABC"
+    else:
+        rounds = ((1, 2), (3, 4), (5, 6), (7,))
+        first_team = "ABCD"
     for station, numbers in zip(stations, rounds, strict=True):
         for page in phones.values():
             _sync(page, "navigate")
             expect(page.locator("#rotation-station")).to_have_text(str(station.order))
 
         now += timedelta(minutes=2)
-        _arrive(first, station, now, db_guard)
+        _arrive(phones["A"], station)
         # Even a full round later the first team must still be waiting.
         now += timedelta(seconds=301)
         for seat, page in phones.items():
-            _sync(page, "waiting" if seat in "ABCD" else "navigate")
-        _arrive(second, station, now, db_guard)
+            _sync(page, "waiting" if seat in first_team else "navigate")
+        _arrive(phones["E"], station)
 
         for number in numbers:
             elapsed = 90 if number == 4 else 0
@@ -190,7 +272,9 @@ def test_eight_phones_share_all_seven_rounds(
             if number != numbers[-1]:
                 for page in phones.values():
                     _sync(page, "change")
-                if number == 3:
+                if len(phones) == 7:
+                    _check_partners(phones, number + 1, changing=True)
+                if number == 3 and "H" in phones:
                     phones["H"].context.set_offline(True)
                 now += timedelta(seconds=60)
 
@@ -201,7 +285,7 @@ def test_eight_phones_share_all_seven_rounds(
     answer = phones["A"].locator("#rotation-answer")
     answer.fill("sourire")
     answer.press("Enter")
-    # No forced reconnect here. The other seven must finish via normal polling.
+    # No forced reconnect here. The other phones must finish via normal polling.
     for page in phones.values():
         expect(page.locator("#rotation-solved")).to_be_visible(timeout=12_000)
         expect(page.locator("#cache-rotations")).to_have_attribute(
