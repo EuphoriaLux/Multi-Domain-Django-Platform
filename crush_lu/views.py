@@ -1810,7 +1810,7 @@ def _edit_sub_account_notifications(request, profile):
     Email preferences are saved via the JSON API endpoint (api_update_email_preference).
     """
     import json
-    from .models import EmailPreference, PushSubscription
+    from .models import AndroidAppDevice, EmailPreference, PushSubscription
     from .services.coach_whatsapp import welcome_enabled
 
     def get_device_type(device_name):
@@ -1884,6 +1884,19 @@ def _edit_sub_account_notifications(request, profile):
         "section": "account",
         "email_prefs": email_prefs,
         "whatsapp_welcome_available": welcome_enabled(),
+        # A browser opened from a notification can belong to a member who
+        # receives pushes through the Play app. Keep the two channels separate.
+        "android_push_devices": AndroidAppDevice.objects.filter(
+            user=request.user, enabled=True
+        ).values(
+            "id",
+            "device_name",
+            "last_seen_at",
+            "notify_new_messages",
+            "notify_event_reminders",
+            "notify_new_connections",
+            "notify_profile_updates",
+        ),
         "push_subscriptions": push_subscriptions,
         "push_subscriptions_json": push_subscriptions_json,
         "is_coach": is_coach,

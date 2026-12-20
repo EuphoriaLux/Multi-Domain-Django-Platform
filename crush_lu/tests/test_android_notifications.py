@@ -142,6 +142,86 @@ def test_android_device_api_journey(client, user):
 
 
 @pytest.mark.django_db
+def test_settings_edit_only_the_selected_active_android_registration(client, user):
+    # Android IDs can be empty or shared by more than one FCM registration.
+    target = AndroidAppDevice.objects.create(user=user, registration_token="target")
+    other = AndroidAppDevice.objects.create(user=user, registration_token="other")
+    inactive = AndroidAppDevice.objects.create(
+        user=user, registration_token="inactive", enabled=False
+    )
+    foreign = AndroidAppDevice.objects.create(
+        user=User.objects.create_user(username="other"), registration_token="foreign"
+    )
+
+    def save(device, key="newMessages", value=False):
+        return client.post(
+            f"/api/mobile/android/devices/{device.pk}/preferences/",
+            data={"key": key, "value": value},
+            content_type="application/json",
+        )
+
+    assert save(inactive).status_code == 404
+    assert save(foreign).status_code == 404
+    assert save(target, key="enabled").status_code == 400
+    assert save(target, value="false").status_code == 400
+    assert save(target).json() == {"success": True}
+    target.refresh_from_db()
+    assert target.notify_new_messages is False
+    assert target.notify_event_reminders and target.enabled
+    for untouched in (other, inactive, foreign):
+        untouched.refresh_from_db()
+        assert untouched.notify_new_messages
+
+
+@pytest.mark.django_db
+def test_android_message_opt_out_survives_re_registration_and_skips_fcm(
+    client, user, android_device, fcm_send
+):
+    response = client.post(
+        f"/api/mobile/android/devices/{android_device.pk}/preferences/",
+        data={"key": "newMessages", "value": False},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    # Play builds may register the same token again on every page load.
+    registered = client.post(
+        "/api/mobile/android/devices/register/",
+        data={
+            "registrationToken": android_device.registration_token,
+            "deviceId": android_device.device_id,
+        },
+        content_type="application/json",
+    )
+    assert registered.status_code == 200
+    result = android_push.send_native_android_push_notification(
+        user, "Test", "Message", preference_key="new_messages"
+    )
+    assert result["total"] == 0
+    fcm_send.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_android_settings_in_browser_separate_app_and_web_push(client, user):
+    AndroidAppDevice.objects.create(
+        user=user, registration_token="private-app-token", device_name="Pixel 8"
+    )
+    AndroidAppDevice.objects.create(
+        user=user,
+        registration_token="stale-token",
+        device_name="Old phone",
+        enabled=False,
+    )
+    html = client.get(
+        "/fr/id/account/?sub=notifications", HTTP_USER_AGENT="Android Chrome/120"
+    ).content.decode()
+    assert "Notifications de l’application Android" in html
+    assert "Notifications du navigateur" in html
+    assert "Pixel 8" in html
+    assert "private-app-token" not in html and "Old phone" not in html
+    assert "data-os-settings-link" not in html
+
+
+@pytest.mark.django_db
 def test_notification_service_fans_out_to_android_push(user):
     AndroidAppDevice.objects.create(
         user=user,

@@ -368,6 +368,11 @@ urlpatterns = (
             api_android_app.update_android_device_preferences,
             name="api_android_device_preferences",
         ),
+        path(
+            "api/mobile/android/devices/<int:pk>/preferences/",
+            api_android_app.set_android_push_preference,
+            name="api_android_push_preference",
+        ),
         # Coach Push Notifications API (called from js/alpine/core.js)
         path(
             "api/coach/push/vapid-public-key/",

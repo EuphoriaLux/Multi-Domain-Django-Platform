@@ -280,3 +280,23 @@ def update_android_device_preferences(request):
 
     count = devices.update(**updates)
     return JsonResponse({"success": True, "updated": count})
+
+
+@login_required
+@ratelimit(key="user", rate="30/m", method="POST")
+@require_http_methods(["POST"])
+def set_android_push_preference(request, pk):
+    """Save one settings switch. The native API's deviceId can be blank or shared."""
+    data = _json_body(request)
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("key"), str)
+        or data["key"] not in PREFERENCE_MAP
+        or not isinstance(data.get("value"), bool)
+    ):
+        return JsonResponse({"success": False}, status=400)
+
+    updated = AndroidAppDevice.objects.filter(
+        pk=pk, user=request.user, enabled=True
+    ).update(**{PREFERENCE_MAP[data["key"]]: data["value"]})
+    return JsonResponse({"success": bool(updated)}, status=200 if updated else 404)

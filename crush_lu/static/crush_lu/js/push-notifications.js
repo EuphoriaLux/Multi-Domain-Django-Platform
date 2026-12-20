@@ -133,7 +133,10 @@
             if (permission !== "granted") {
                 return {
                     success: false,
-                    error: gettext("Permission denied"),
+                    permission,
+                    error: permission === "denied"
+                        ? gettext("Permission denied")
+                        : gettext("Notifications are still off. Try again and choose Allow in your browser."),
                 };
             }
 
@@ -329,9 +332,8 @@
             }
 
             // Re-subscribe using normal flow
-            await subscribeToPush();
-
-            return true;
+            const result = await subscribeToPush();
+            return result.success;
         } catch (error) {
             console.error("Error refreshing subscription:", error);
             return false;

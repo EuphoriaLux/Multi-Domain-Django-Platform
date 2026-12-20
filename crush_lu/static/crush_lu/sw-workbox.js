@@ -1,5 +1,6 @@
 // Crush.lu Service Worker with Workbox
 // Production-ready PWA implementation using local Workbox library
+// Version: v36 - Keep account settings and per-device push controls out of the page cache.
 // Version: v35 - Keep Crush Cache (/cache/) routes off the background-sync queue
 //                and page cache so poor-signal GPS fixes never replay stale locations.
 // Version: v34 - Leave multipart POSTs (file uploads) to the browser instead of
@@ -165,7 +166,7 @@ if (workbox) {
         modulePathPrefix: "/static/crush_lu/workbox/",
     });
 
-    const CACHE_VERSION = "crush-v35-cache-no-queue";
+    const CACHE_VERSION = "crush-v36-account-settings";
 
     // Set cache name prefix - AFTER setConfig()
     workbox.core.setCacheNameDetails({
@@ -407,6 +408,9 @@ if (workbox) {
             // rows as new ones is what trips the (event, user) unique index.
             "/crush-admin",
             "/accounts",
+            // The account shortcut bypasses /profile and /edit. Its push
+            // controls depend on both the member and the current app shell.
+            "/id/account/",
             "/coach",
             "/dashboard",
             "/login",

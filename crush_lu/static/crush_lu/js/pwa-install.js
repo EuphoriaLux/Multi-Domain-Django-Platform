@@ -31,12 +31,12 @@ class PWAInstaller {
         if (document.body.classList.contains("connect-wizard")) return true;
         var path = location.pathname;
         if (
-            /^\/([a-z]{2}\/)?profile\/edit\/$/.test(path) &&
+            /^\/([a-z]{2}\/)?(profile\/edit|id\/profile)\/$/.test(path) &&
             new URLSearchParams(location.search).get("section") === "account"
         ) {
             return true;
         }
-        return /^\/([a-z]{2}\/)?(account|payments)\//.test(path);
+        return /^\/([a-z]{2}\/)?(account|id\/account|id\/data|payments)\//.test(path);
     }
 
     // A page view within 30 min of the last one (a reload, an email link, an

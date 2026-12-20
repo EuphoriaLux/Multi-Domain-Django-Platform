@@ -52,6 +52,9 @@ msgstr "Échec de l'activation"
 msgid "Permission denied"
 msgstr "Permission refusée"
 
+msgid "Notifications are still off. Try again and choose Allow in your browser."
+msgstr "Les notifications restent désactivées. Réessayez et choisissez « Autoriser » dans votre navigateur."
+
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1712
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1755
 #: .\crush_lu\static\crush_lu\js\alpine-components.js:1801
