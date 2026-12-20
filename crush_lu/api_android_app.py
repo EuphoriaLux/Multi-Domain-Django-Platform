@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from .decorators import ratelimit
 from .mobile_auth import clear_mobile_handoff, stash_mobile_handoff
-from .native_auth import complete_native_auth
+from .native_auth import ANDROID_DEVICE_SESSION_KEY, complete_native_auth
 from .models import IOSNativeAuthCode, AndroidAppDevice
 
 logger = logging.getLogger(__name__)
@@ -210,6 +210,7 @@ def register_android_device(request):
             "failure_count": 0,
         },
     )
+    request.session[ANDROID_DEVICE_SESSION_KEY] = device.pk
 
     return JsonResponse(
         {

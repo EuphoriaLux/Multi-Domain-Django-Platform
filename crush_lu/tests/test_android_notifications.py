@@ -6,8 +6,10 @@ from unittest.mock import patch, MagicMock
 import google.auth.exceptions
 import pytest
 from django.contrib.auth.models import User
+from django.test import Client
 from crush_lu import android_push
-from crush_lu.models import AndroidAppDevice
+from crush_lu.models import AndroidAppDevice, IOSNativeAuthCode
+from crush_lu.native_auth import ANDROID_DEVICE_SESSION_KEY
 from crush_lu.android_push import _derive_project_id_from_email
 from crush_lu.notification_service import NotificationService, NotificationType
 
@@ -51,12 +53,11 @@ def test_derive_project_id_from_email(email, expected):
         assert result == expected
 
 
-@pytest.fixture
-def user(db):
+def _member(username):
     from crush_lu.models.profiles import UserDataConsent
 
     user = User.objects.create_user(
-        username="testuser", email="test@example.com", password="password"
+        username=username, email=f"{username}@example.com", password="password"
     )
     # Device list/register/preferences are behind the consent gate (#1217).
     UserDataConsent.objects.update_or_create(
@@ -66,9 +67,12 @@ def user(db):
 
 
 @pytest.fixture
-def client(user):
-    from django.test import Client
+def user(db):
+    return _member("testuser")
 
+
+@pytest.fixture
+def client(user):
     client = Client()
     client.force_login(user)
     return client
@@ -139,6 +143,73 @@ def test_android_device_api_journey(client, user):
     assert response.status_code == 200
     device.refresh_from_db()
     assert device.enabled is False
+
+
+def _register(client, token):
+    response = client.post(
+        "/api/mobile/android/devices/register/",
+        data={"registrationToken": token},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    assert client.session[ANDROID_DEVICE_SESSION_KEY] == response.json()["deviceId"]
+    return AndroidAppDevice.objects.get(registration_token=token)
+
+
+def test_logout_disables_only_the_current_android_registration(client, user):
+    phone = _register(client, "phone")
+    tablet_client = Client()
+    tablet_client.force_login(user)
+    tablet = _register(tablet_client, "tablet")
+
+    client.logout()
+    phone.refresh_from_db()
+    tablet.refresh_from_db()
+    assert not phone.enabled
+    assert tablet.enabled
+
+
+def test_old_session_logout_leaves_reassigned_token_enabled(client):
+    phone = _register(client, "phone")
+    other = _member("second")
+    new_client = Client()
+    new_client.force_login(other)
+    assert _register(new_client, "phone").pk == phone.pk
+
+    client.logout()
+    phone.refresh_from_db()
+    assert phone.user == other
+    assert phone.enabled
+
+
+def test_android_account_switch_retries_registration_only_for_new_session(client, user):
+    marker_reset = b"sessionStorage.removeItem('crush_fcm_token_registered')"
+
+    def resets_marker(agent="CrushLUAndroid/1.0.2"):
+        page = client.get("/en/id/account/?sub=notifications", HTTP_USER_AGENT=agent)
+        assert page.status_code == 200
+        return marker_reset in page.content
+
+    assert not resets_marker("Android Chrome/120")
+    assert not resets_marker("CrushLUApp/1.0.2")
+    assert resets_marker()
+    phone = _register(client, "phone")
+    assert not resets_marker()
+
+    for member in (user, _member("second")):
+        code = IOSNativeAuthCode.issue(member, "crushlu://auth")
+        response = client.get(f"/api/mobile/android/auth/complete/{code}/")
+        assert response.status_code == 302
+        assert client.session["_auth_user_id"] == str(member.pk)
+        phone.refresh_from_db()
+        assert phone.enabled == (member == user)
+        assert resets_marker() == (member != user)
+
+    assert _register(client, "phone").enabled
+    assert not resets_marker()
+    client.logout()
+    landing = client.get("/en/", HTTP_USER_AGENT="CrushLUAndroid/1.0.2")
+    assert marker_reset in landing.content
 
 
 @pytest.mark.django_db

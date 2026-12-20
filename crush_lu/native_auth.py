@@ -69,9 +69,12 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from .mobile_auth import handoff_url
+from .models.android_app import AndroidAppDevice
 from .models.ios_app import AUTH_CODE_REPLAYED, IOSNativeAuthCode
 
 logger = logging.getLogger(__name__)
+
+ANDROID_DEVICE_SESSION_KEY = "crush_android_device_pk"
 
 # The message is deliberately identical for every refusal. The reason is for
 # our logs, not for the caller: telling an attacker "already used" apart from
@@ -151,6 +154,16 @@ def _failure_response(request, platform, record):
     return JsonResponse({"success": False, "error": FAILURE_MESSAGE}, status=400)
 
 
+def disable_session_android_device(request, user):
+    """Revoke this session's registration before logout or an account switch."""
+    if user is None or not hasattr(request, "session"):
+        return
+    device_pk = request.session.get(ANDROID_DEVICE_SESSION_KEY)
+    if device_pk:
+        # A later registration may have moved this token to another account.
+        AndroidAppDevice.objects.filter(pk=device_pk, user=user).update(enabled=False)
+
+
 def complete_native_auth(request, platform, code):
     """Trade a one-time code for a session in the app's WebView."""
     config = _PLATFORMS[platform]
@@ -158,6 +171,14 @@ def complete_native_auth(request, platform, code):
     result = IOSNativeAuthCode.redeem(code)
 
     if result.user is not None:
+        # Django's login() flushes a different user's session without emitting
+        # user_logged_out. Only a successful handoff can replace that session.
+        if (
+            platform == "android"
+            and request.user.is_authenticated
+            and request.user.pk != result.user.pk
+        ):
+            disable_session_android_device(request, request.user)
         login(request, result.user, backend="django.contrib.auth.backends.ModelBackend")
         request.session[config["session_flag"]] = True
         logger.info(
