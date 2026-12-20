@@ -91,6 +91,18 @@ class CacheHunt(models.Model):
     team_size_max = models.PositiveIntegerField(
         default=4, help_text=_("Maximum members per team")
     )
+    rotation_mode = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Christmas markets: seven timed rounds for two teams of four.",
+    )
+    # Freeze assignments once, never recalculate everyone's partner on a no-show.
+    rotation_roster = models.JSONField(null=True, editable=False)
+    # Only the dedicated admin action grants access. Ordinary hunts and
+    # copies made with "save as new" must remain dark in production.
+    production_beta = models.BooleanField(
+        default=False, db_default=False, editable=False
+    )
     allow_self_join = models.BooleanField(
         default=True,
         help_text=_(
@@ -112,6 +124,13 @@ class CacheHunt(models.Model):
         ordering = ["-created_at"]
         verbose_name = _("Cache Hunt")
         verbose_name_plural = _("🗺️ 1. Cache Hunts")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["production_beta"],
+                condition=models.Q(production_beta=True),
+                name="one_cache_production_beta",
+            ),
+        ]
 
     def __str__(self):
         return f"Cache Hunt for {self.event}"
@@ -289,6 +308,10 @@ class CacheHunt(models.Model):
             }
         )
 
+        if self.rotation_mode:
+            from crush_lu.services.cache_rotations import readiness
+
+            checks.extend(readiness(self, stations))
         return checks
 
 

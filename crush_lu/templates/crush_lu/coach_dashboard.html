@@ -28,6 +28,12 @@
         <span class="text-sm">&mdash; {% trans "test any course outdoors in Safari with daily auto-reset (staging only)." %}</span>
     </p>
     {% endif %}
+    {% if crush_cache_enabled %}
+    <form method="post" action="{% url 'crush_lu:cache_rehearsal_christmas' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-crush-solid btn-sm">{% trans "Private Christmas rehearsal · 8 players" %}</button>
+    </form>
+    {% endif %}
 </div>
 {% endif %}
 

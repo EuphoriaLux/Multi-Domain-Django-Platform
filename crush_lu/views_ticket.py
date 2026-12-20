@@ -11,12 +11,14 @@ import logging
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from django.core.signing import Signer
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .decorators import crush_login_required
 from .models import EventRegistration, MeetupEvent
 from .models.events import SEAT_HOLDING_STATUSES
 from .qr_utils import generate_qr_code_svg
+from .services import cache_access
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,12 @@ def event_ticket(request, event_id):
     admits the seat; settling the money is a separate concern.
     """
     event = get_object_or_404(MeetupEvent, id=event_id)
+    if (
+        event.event_type == "crush_cache"
+        and not event.is_published
+        and cache_access.production_scope()
+    ):
+        raise Http404
 
     registration = EventRegistration.objects.filter(
         event=event,
@@ -60,8 +68,6 @@ def event_ticket(request, event_id):
     ).first()
 
     if not registration:
-        from django.http import Http404
-
         raise Http404("No confirmed registration found for this event.")
 
     # Generate signed check-in token
@@ -147,6 +153,7 @@ def event_ticket(request, event_id):
 
     context = {
         "event": event,
+        "crush_cache_enabled": cache_access.show_entry(request, event, registration),
         "registration": registration,
         "registration_payable": registration_is_payable(registration, event),
         "checkin_url": checkin_url,
