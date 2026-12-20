@@ -19,6 +19,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Crush.lu - Meet New People{% endblock %}</title>
 
+    {% if is_android_native_app %}
+        {% if not user.is_authenticated or not request.session.crush_android_device_pk %}
+            {# WebView storage can outlive a login. Let onPageFinished register this session. #}
+            <script nonce="{{ csp_nonce }}">
+                try { sessionStorage.removeItem('crush_fcm_token_registered'); } catch (e) {}
+            </script>
+        {% endif %}
+    {% endif %}
+
     <!-- Favicon: the neon logo (ghost + heart in the glowing ring), same artwork
          as the PWA / apple-touch icons. PNG preferred, .ico as fallback. -->
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'crush_lu/icons/ios/32.png' %}">

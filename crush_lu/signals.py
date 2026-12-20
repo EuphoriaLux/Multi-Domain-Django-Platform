@@ -1782,6 +1782,13 @@ def store_oauth_result_for_duplicate_handling(sender, request, user, **kwargs):
 
 
 @receiver(user_logged_out)
+def disable_android_push_on_logout(sender, request, user, **kwargs):
+    from .native_auth import disable_session_android_device
+
+    disable_session_android_device(request, user)
+
+
+@receiver(user_logged_out)
 def revoke_oauth_result_on_logout(sender, request, **kwargs):
     from .oauth_recovery import revoke_callback_recovery
 
