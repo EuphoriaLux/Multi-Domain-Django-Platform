@@ -96,12 +96,12 @@ def test_review_crop_flag_invite_then_verify(
     page.on("pageerror", lambda e: errors.append(str(e)))
     workspace = f"{url}/{language}/coach/verify/{profile.pk}/"
 
-    def capture(name):
+    def capture(name, target=page):
         output = Path("screenshots/guided-verification")
         output.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(output / f"{language}-{name}.png"))
+        target.screenshot(path=str(output / f"{language}-{name}.png"))
         assert not errors, errors
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert target.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     if language == "en":
         page.route("**/photo_1**", lambda route: route.abort())
@@ -170,16 +170,35 @@ def test_review_crop_flag_invite_then_verify(
     # The pending member can reach the flagged upload from Crush ID without
     # having to find the replacement notification again.
     with page.context.browser.new_context(
-        has_touch=True, viewport={"width": width, "height": 780}
+        has_touch=True,
+        reduced_motion="reduce",
+        viewport={"width": width, "height": 680 if width == 320 else 780},
     ) as member_context:
         login(member_context, url, member)
         member_page = member_context.new_page()
+        member_page.on("pageerror", lambda e: errors.append(str(e)))
+        # The member previews use direct media URLs outside the live server's root.
+        for preview in Path(storage.location).glob("*.png"):
+            member_page.route(
+                f"**/{preview.name}",
+                lambda route, request, path=preview: route.fulfill(path=path),
+            )
         member_page.goto(f"{url}/{language}/id/")
         member_page.locator("#cookie-btn-decline").tap()
         expect(member_page.locator(".crush-whatsapp-btn")).to_have_count(1)
         member_page.locator("[data-crush-id-profile]").tap()
         expect(member_page).to_have_url(f"{url}/{language}/id/profile/?section=photos")
-        expect(member_page.locator("#photo-card-3 [role=status]")).to_be_visible()
+        expect(member_page.locator(".crush-whatsapp-btn")).to_have_count(0)
+        third = member_page.locator("#photo-card-3")
+        third.locator(".photo-upload-btn").tap()
+        menu = third.get_by_role("menu")
+        expect(menu).to_be_visible()
+        expect(menu).to_have_css("opacity", "1")
+        third.evaluate(
+            "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
+        )
+        expect(third.get_by_role("status")).to_be_in_viewport(ratio=1)
+        capture("replace", member_page)
 
     times = form.locator("[data-time]")
     expect(times).to_have_count(6)
