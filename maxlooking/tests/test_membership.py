@@ -28,6 +28,32 @@ def member():
     return user
 
 
+def assert_private(response):
+    directives = {part.strip() for part in response.get("Cache-Control", "").split(",")}
+    assert {"private", "no-store"} <= directives
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/accounts/login/",
+        "/accounts/signup/",
+        "/accounts/logout/",
+        "/accounts/inactive/",
+        "/accounts/confirm-email/",
+        "/accounts/password/reset/",
+        "/accounts/password/reset/done/",
+        "/accounts/password/reset/key/done/",
+    ],
+)
+def test_account_pages_are_private(ml_client, member, path):
+    if path == "/accounts/logout/":
+        ml_client.force_login(member)
+    response = ml_client.get(path)
+    assert response.status_code == 200
+    assert_private(response)
+
+
 def test_signup_and_confirmation(ml_client, mailoutbox, monkeypatch):
     # A previous social auth attempt on this worker cannot grant dating consent.
     state = local()
@@ -47,7 +73,9 @@ def test_signup_and_confirmation(ml_client, mailoutbox, monkeypatch):
         r"https?://maxlooking.lu/accounts/confirm-email/\S+", message.body
     )[0]
     path = urlsplit(link).path
-    assert ml_client.get(path).status_code == 200
+    response = ml_client.get(path)
+    assert response.status_code == 200
+    assert_private(response)
     assert ml_client.post(path, follow=True).status_code == 200
     user = get_user_model().objects.get(email=email)
     assert user.emailaddress_set.get().verified
@@ -166,8 +194,13 @@ def test_password_reset(ml_client, member, mailoutbox):
     link = re.search(
         r"https?://maxlooking.lu/accounts/password/reset/key/\S+", mailoutbox[0].body
     )[0]
-    response = ml_client.get(urlsplit(link).path, follow=True)
+    # Guard the redirect from the emailed token URL as well as the password form.
+    redirect = ml_client.get(urlsplit(link).path)
+    assert redirect.status_code == 302
+    assert_private(redirect)
+    response = ml_client.get(redirect.url)
     assert response.status_code == 200
+    assert_private(response)
     password = "new-" + PASSWORD
     response = ml_client.post(
         response.request["PATH_INFO"],

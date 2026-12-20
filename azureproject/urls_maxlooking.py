@@ -2,6 +2,7 @@
 
 from allauth.account import views as account
 from django.urls import include, path, re_path
+from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
 from maxlooking import social, views
@@ -26,9 +27,10 @@ class SignupView(ProviderOptions, account.SignupView):
 
 
 def auth(view, title):
-    return view.as_view(
+    account_view = view.as_view(
         template_name="maxlooking/account.html", extra_context={"title": title}
     )
+    return never_cache(account_view)
 
 
 urlpatterns = [
