@@ -152,10 +152,12 @@ document.addEventListener("DOMContentLoaded", function () {
         clock.textContent = "";
         pairs.textContent = "";
         if (data.round) {
-            label = rotation.dataset.round + " " + data.round + " / 7 · " + data.title;
-            pairs.textContent = data.pairs.map(function (p) {
+            label = rotation.dataset.round + " " + data.round + " / " + data.total_rounds + " · " + data.title;
+            var groups = data.pairs.map(function (p) {
                 return p[0] + "–" + p[1];
-            }).join("  ·  ");
+            });
+            if (data.solo) groups.push(rotation.dataset.solo + " " + data.solo);
+            pairs.textContent = groups.join("  ·  ");
             var deadline = performance.now() + data.remaining_ms - elapsed / 2;
             function tick() {
                 var left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
@@ -174,6 +176,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (title.textContent !== label) title.textContent = label;
     }
 
+    var attendance = document.getElementById("checked-in-count");
     function refreshState() {
         if (refreshing) return;
         refreshing = true;
@@ -188,6 +191,13 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(function (data) {
                 if (!data || !data.ok) return;
                 if (rotations && data.status && data.status !== root.dataset.status) {
+                    window.location.reload();
+                    return;
+                }
+                // Refresh the entire preview, including its confirmation token.
+                // Never update a hidden start form without showing the new teams.
+                if (attendance && Number.isInteger(data.checked_in_count) &&
+                        Number(attendance.textContent) !== data.checked_in_count) {
                     window.location.reload();
                     return;
                 }
@@ -255,5 +265,5 @@ document.addEventListener("DOMContentLoaded", function () {
     if (rotation) refreshState();
     setInterval(function () {
         if (!wsHealthy || rotations) refreshState();
-    }, rotation || count ? 4000 : 30000);
+    }, rotation || count ? 4000 : (attendance ? 10000 : 30000));
 });

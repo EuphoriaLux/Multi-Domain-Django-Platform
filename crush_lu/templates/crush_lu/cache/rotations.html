@@ -12,7 +12,7 @@
      data-sync-url="{% url 'crush_lu:cache_rotation_sync' event.id %}"
      data-position-url="{% url 'crush_lu:cache_position_api' event.id %}"
      data-gps-accuracy="{% trans 'GPS accuracy: ±{n} m' %}"
-     data-phase="loading" data-round="" data-seat="" data-partner="">
+     data-phase="loading" data-round="" data-seat="" data-partner="" data-solo="false">
     <div class="mb-4 flex items-center justify-between gap-3">
         <h1 class="card-title">{{ hunt.title }}</h1>
         <a href="{% url 'crush_lu:cache_lobby' event.id %}?view=lobby" class="btn-crush-outline btn-sm shrink-0">{% trans "Lobby" context "cache rotations" %}</a>
@@ -62,14 +62,14 @@
                 <div data-show="navigate waiting round change finale" hidden>
                     <div class="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-purple-800 dark:text-purple-200">
                         <span>{% trans "Station" %} <span id="rotation-station"></span> / 4</span>
-                        <span data-show="round change" hidden>{% trans "Round" context "cache rotations" %} <span id="rotation-round"></span> / 7</span>
+                        <span data-show="round change" hidden>{% trans "Round" context "cache rotations" %} <span id="rotation-round"></span> / <span id="rotation-total"></span></span>
                     </div>
                     <div class="rotation-trail mt-2" aria-hidden="true">
                         <span></span><span></span><span></span><span></span>
                     </div>
                     <h2 class="mt-3 font-display" id="rotation-place"></h2>
                 </div>
-                <div data-show="round change" hidden class="mt-4 flex items-center gap-3 rounded-xl bg-purple-50 p-3 dark:bg-purple-950">
+                <div data-show="round change" data-paired hidden class="mt-4 flex items-center gap-3 rounded-xl bg-purple-50 p-3 dark:bg-purple-950">
                     <span id="rotation-partner-seat" class="rotation-letter bg-crush-purple-dark text-white"></span>
                     <div>
                         <p data-show="change" hidden class="text-sm">{% trans "Find your next partner" %}</p>
@@ -77,10 +77,14 @@
                         <strong class="text-xl" id="rotation-partner-name" dir="auto"></strong>
                     </div>
                 </div>
+                <div data-show="round change" data-solo-only hidden class="mt-4 rounded-xl bg-purple-50 p-3 dark:bg-purple-950">
+                    <strong class="text-xl">{% trans "Solo challenge" %}</strong>
+                    <p class="mt-1 text-sm">{% trans "Stay with your group. This round is yours to play on your own." %}</p>
+                </div>
                 <p data-show="waiting" hidden class="mt-4 font-bold text-emerald-800 dark:text-emerald-300">
                     {% trans "Your team has arrived!" %}
                 </p>
-                <h2 data-show="finale" hidden class="mt-4">{% trans "One last riddle for all eight of you" %}</h2>
+                <h2 data-show="finale" hidden class="mt-4">{% trans "One last riddle for everyone" %}</h2>
                 <h2 data-show="blocked" hidden>{% trans "The group has changed" %}</h2>
             </div>
 
@@ -122,8 +126,9 @@
                 <p class="badge-crush-soft mt-4">{% trans "Teams here" %}&nbsp;<span id="rotation-arrivals"></span>&nbsp;/ 2</p>
             </div>
             <div data-show="change" hidden class="mt-4">
-                <p id="rotation-merge" class="mb-3 font-semibold" hidden>{% trans "Both teams meet at Place de la Constitution. Stay together as a group of eight from now on." %}</p>
-                <p>{% trans "Show your letter and say hello. Your next challenge will appear when the timer ends." %}</p>
+                <p id="rotation-merge" class="mb-3 font-semibold" hidden>{% trans "Both teams meet at Place de la Constitution. Stay together from now on." %}</p>
+                <p data-show="change" data-paired hidden>{% trans "Show your letter and say hello. Your next challenge will appear when the timer ends." %}</p>
+                <p data-show="change" data-solo-only hidden>{% trans "Your solo challenge will appear when the timer ends." %}</p>
             </div>
             <div data-show="round" hidden class="mt-5">
                 <h3 id="rotation-title" class="card-title"></h3>
@@ -138,7 +143,7 @@
                         <span id="rotation-first" hidden>{% trans "Back to the first card" %}</span>
                     </button>
                 </div>
-                <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">{% trans "You can skip any question. Everyone switches partners together." %}</p>
+                <p data-show="round" data-paired hidden class="mt-4 text-sm text-gray-600 dark:text-gray-300">{% trans "You can skip any question. Everyone switches partners together." %}</p>
             </div>
 
             <div data-show="finale" hidden>
