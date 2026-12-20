@@ -89,7 +89,10 @@ Keep this key stable for in-place updates. Its certificate is pinned in
 
 The workflow verifies the signed APK and staging bootstrap URL, then
 authenticates through Google Workload Identity Federation bound to this
-repository, branch and workflow. Its custom role permits Firebase release
+repository, branch and workflow. The federated principal needs Workload
+Identity User on the dedicated `crush-staging-apk` service account only.
+It exchanges its credential for a 15-minute OAuth access token without a
+service account key. The account's custom role permits Firebase release
 listing and updates. Only Firebase distributes the APK. No APK is attached
 to the public GitHub run or uploaded to Play. Pull requests compile with
 the debug fixture and have no staging signing step.
