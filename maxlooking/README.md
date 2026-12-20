@@ -9,6 +9,11 @@ It opens the site to all visitors who can reach the host. For a closed beta,
 restrict access at the MaxLooking host before enabling it. After launch,
 keep deletion and withdrawal available when planning any rollback.
 
+Before the first approved launch, follow the
+[Crush Connect rollback steps](../powerup_identity/README.md#crush-connect-rollback).
+Keep `CRUSH_CONNECT_REQUIRE_ACTIVITY=true` on the production slot even if
+both products close again.
+
 Run the existing project's development setup with a local database, then run
 `python manage.py migrate` and `python manage.py runserver`. Visit
 http://maxlooking.localhost:8000/ with debug enabled. Debug mail is captured

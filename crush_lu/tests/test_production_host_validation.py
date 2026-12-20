@@ -40,7 +40,8 @@ _PROBE = textwrap.dedent("""
         "host": request.get_host(), "urlconf": request.urlconf,
     })
 
-    results = {"allowed_hosts": settings.ALLOWED_HOSTS, "responses": {}}
+    results = {"allowed_hosts": settings.ALLOWED_HOSTS, "responses": {},
+               "connect_activity": settings.CRUSH_CONNECT_REQUIRE_ACTIVITY}
     def request(name, host, path="/en/", forwarded=None, secure=True):
         headers = {"HTTP_HOST": host}
         if forwarded is not None:
@@ -247,6 +248,7 @@ def production_hosts():
             "DJANGO_SETTINGS_MODULE": "azureproject.production",
             "SECRET_KEY": "isolated-production-host-test",
             "DJANGO_ENV": "production",
+            "CRUSH_CONNECT_REQUIRE_ACTIVITY": "true",
             "POWERUP_ID_DASHBOARD_ENABLED": "false",
             "MAXLOOKING_PRODUCTION_ENABLED": "false",
             "WEBSITE_HOSTNAME": "a2-app.azurewebsites.net",
@@ -287,6 +289,8 @@ def test_unknown_host_headers_cannot_reach_routes_redirects_or_probes(production
 
 
 def test_configured_sites_and_staging_hosts_keep_their_routes(production_hosts):
+    # The independent production pin must not activate either shared product.
+    assert production_hosts["connect_activity"] is True
     responses = production_hosts["responses"]
     closed = {
         "configured:id.power-up.lu",
