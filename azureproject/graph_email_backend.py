@@ -7,12 +7,15 @@ Sends emails using Microsoft Graph instead of SMTP.
 import base64
 import functools
 import logging
+import os
 import threading
 from email.utils import parseaddr
 from urllib.parse import quote
+from uuid import UUID
 
 from django.core.mail.backends.base import BaseEmailBackend
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +52,27 @@ def _token_http_client():
         timeout=(GRAPH_TOKEN_CONNECT_TIMEOUT_SECONDS, GRAPH_TOKEN_READ_TIMEOUT_SECONDS),
     )
     return session
+
+
+def _graph_mailbox(mailbox):
+    """Resolve the MaxLooking shared mailbox without changing the MIME sender."""
+    # Unrelated sites must not depend on MaxLooking's sender configuration.
+    address = mailbox.casefold()
+    if not address.endswith("@maxlooking.lu"):
+        return mailbox
+    object_id = os.getenv("MAXLOOKING_GRAPH_MAILBOX_ID")
+    if not object_id:
+        return mailbox
+    sender = os.getenv("MAXLOOKING_DEFAULT_FROM_EMAIL", "noreply@maxlooking.lu")
+    if address != parseaddr(sender)[1].casefold():
+        return mailbox
+    try:
+        parsed = UUID(object_id)
+    except ValueError:
+        parsed = None
+    if not parsed or not parsed.int or str(parsed) != object_id.lower():
+        raise ImproperlyConfigured("MAXLOOKING_GRAPH_MAILBOX_ID must be a nonzero UUID")
+    return str(parsed)
 
 
 class GraphEmailBackend(BaseEmailBackend):
@@ -158,7 +182,7 @@ class GraphEmailBackend(BaseEmailBackend):
             )
 
         from_email = message.from_email or self.from_email
-        mailbox = parseaddr(from_email)[1] or from_email
+        mailbox = _graph_mailbox(parseaddr(from_email)[1] or from_email)
 
         mime_message = message.message()
         # Django intentionally omits Bcc from generated MIME because SMTP uses

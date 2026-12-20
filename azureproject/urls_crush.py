@@ -73,6 +73,7 @@ from crush_lu import (
     api_admin_campaigns,
     api_admin_changelog,
     api_admin_sumup,
+    api_admin_maxlooking,
     api_analytics,
     views_crush_spark,
     views_checkin,
@@ -923,6 +924,11 @@ urlpatterns = (
             "api/admin/sumup-reconciliation/",
             api_admin_sumup.sumup_reconciliation_endpoint,
             name="api_admin_sumup_reconciliation",
+        ),
+        path(
+            "api/admin/maxlooking-deletions/",
+            api_admin_maxlooking.retry_deletions,
+            name="api_admin_maxlooking_deletions",
         ),
         # Crush Data MCP: read-only, pseudonymized analytics for AI agents (GET,
         # Bearer ANALYTICS_API_KEY; 404 unless configured, i.e. production only).

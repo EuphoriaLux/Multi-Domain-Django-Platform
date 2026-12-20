@@ -119,6 +119,12 @@ Do not enable additional apps until historical links have been audited.
   site middleware provisions Django Sites and production redirects www.
 - Authorize the Graph sender MAXLOOKING_DEFAULT_FROM_EMAIL (defaults to
   noreply@maxlooking.lu). Confirm sender permissions and domain authentication.
+  If the shared mailbox has a different user principal name, set the optional
+  MAXLOOKING_GRAPH_MAILBOX_ID on the intended slot to its verified Entra
+  user object UUID. Confirm the configured address belongs to this mailbox.
+  This changes only the Graph sendMail target for that MaxLooking address.
+  The visible From address stays unchanged. An unset or empty value keeps
+  address lookup. Invalid IDs block sending for this sender.
 - Smoke-test /healthz/, signup, verification, reset, login, withdrawal and
   rejoining on staging. Staging mode logs email instead of delivering it.
   Verify real delivery with a controlled mailbox before opening registration.
@@ -166,7 +172,7 @@ Account deletion also schedules blob cleanup.
    It checks the container on every read and write. Missing or unrecognized
    locations block access. The check is read-only. Verify write/read/delete
    with a synthetic test image on staging before enabling real uploads.
-4. Schedule python manage.py retry_maxlooking_deletions every five minutes.
+4. Configure the five-minute retry timer only after the checks below.
    Monitor BlobRemoval rows past their due time. Failed deletes retry after
    five minutes. Interrupted uploads become eligible for removal after one
    hour. Azure retention may keep previous versions beyond application deletion.
@@ -174,6 +180,45 @@ Account deletion also schedules blob cleanup.
    region, proxy buffering, temporary request files, database and backups
    separately if processing must also stay in Luxembourg. Disable proxy/CDN
    caching of /photos/ and /moderation/. Set upstream upload size limits.
+
+## Deletion operations and launch checks
+
+The hybrid-maintenance Function invokes the same due-job loop as
+`python manage.py retry_maxlooking_deletions`. It runs every five minutes at
+second 30 with no startup invocation. The command remains available manually.
+Merging changes under `azure-functions/hybrid-maintenance/` publishes the
+shared Function App immediately. Separate that release from a staging-only
+Django deployment. No timer URL is provisioned automatically.
+
+- [ ] Confirm the target database, private container and managed identity.
+  Leave the sticky Django slot setting `MAXLOOKING_DELETION_RETRIES_ENABLED`
+  off until a synthetic deletion is authorized. It is independent of the
+  public launch switch so closing registration need not stop cleanup.
+- [ ] Use a dedicated staging Function App for rehearsal. Set
+  `DJANGO_MAXLOOKING_DELETIONS_URL` there to
+  `https://test.crush.lu/api/admin/maxlooking-deletions/` only after that route
+  exists. Use the existing staging admin bearer credential. Check the shared
+  `HYBRID_MAINTENANCE_ENABLED` switch and other timers before enabling anything.
+  Never point a production timer at the staging slot.
+- [ ] Confirm unauthorized POST returns 401, authorized POST while gated
+  returns skipped and enabling retries processes only due jobs. Inspect the
+  queue before enabling because this runs real private blob deletions.
+  Verify a synthetic failure reschedules and a subsequent run clears the row.
+  Check invocation logs and alert on missed runs, skipped responses, HTTP
+  failures and persistent overdue rows. A 503 signals rescheduled work.
+  Each pass starts at most 500 jobs and stops starting jobs after 75 seconds.
+  An in-flight storage call can exceed that budget. Pause by removing the
+  timer URL or disabling the slot switch. Preserve pending jobs and arrange
+  manual retries during interruptions.
+- [ ] Record the moderation owner, review frequency and escalation channel.
+  Test anonymous, unverified, ordinary, self-review and staff access. Verify
+  that only verified staff granted `maxlooking.moderate_photo` can see pending
+  photos from other eligible owners and that decisions revoke preview access.
+- [ ] Record privacy sign-off for policy version, age declaration, retention,
+  backup expiry, deletion response times and processor locations. Verify no
+  gallery sharing with Crush or the demo. Check that withdrawal and account
+  erasure block photo access immediately and that stored copies are removed
+  under the documented retention rules. Use synthetic fixtures only.
 
 ## Social design and comparison demo
 
