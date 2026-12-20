@@ -10,6 +10,7 @@ Literal paths on the crush.lu host (AGENTS.md).
 """
 
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -119,6 +120,44 @@ class TestPool:
 
 
 class TestCoachFlow:
+    def test_workspace_followup_returns_to_schedule_after_refusal_and_success(
+        self, caller, coach
+    ):
+        client = _client(coach.user)
+        path = f"/en/coach/call/{caller.crushprofile.pk}/"
+        schedule = f"/en/coach/verify/{caller.crushprofile.pk}/#schedule"
+        guided = {"guided_verification": "1"}
+        with patch("crush_lu.services.coach_whatsapp.send_followup") as send:
+            assert client.post(path + "whatsapp/").url == path
+            assert client.post(path + "whatsapp/", guided).url == schedule
+            send.assert_not_called()
+            client.post(path + "claim/")
+            send.return_value.status = "sent"
+            assert client.post(path + "whatsapp/", guided).url == schedule
+            send.assert_called_once()
+
+    def test_workspace_keeps_presentation_controls_with_the_member(self, caller, coach):
+        client = _client(coach.user)
+        candidate = _member("anna", born=_years_old(29))
+        prepare = f"/en/coach/call/{caller.crushprofile.pk}/prepare/"
+        workspace = f"/en/coach/verify/{caller.crushprofile.pk}/"
+        target = workspace + "#presentation"
+        guided = {"guided_verification": "1"}
+        assert client.post(prepare, guided).url == target
+        response = client.post(prepare, {**guided, "candidates": [candidate.pk]})
+        assert response.url == target
+        presentation = CoachPresentation.objects.get(member=caller)
+        action_url = f"/en/coach/presentations/{presentation.pk}/"
+        assert b'href="?change=1#presentation"' in client.get(workspace).content
+        for action in ("live", "next", "prev", "end"):
+            panel = client.get(workspace).content.decode().split(action_url, 1)[1]
+            assert (
+                'name="guided_verification" value="1"' in panel.split("</form>", 1)[0]
+            )
+            assert client.post(action_url, {**guided, "action": action}).url == target
+        presentation.refresh_from_db()
+        assert presentation.status == "ended"
+
     def test_call_page_lists_shortlist(self, caller, coach):
         anna = _member("anna", born=_years_old(29))
 
@@ -154,7 +193,8 @@ class TestCoachFlow:
         client = _client(coach.user)
         url = f"/en/coach/presentations/{presentation.pk}/"
 
-        client.post(url, {"action": "live"})
+        response = client.post(url, {"action": "live"})
+        assert response.url == f"/en/coach/call/{caller.crushprofile.pk}/"
         presentation.refresh_from_db()
         assert presentation.status == "live" and len(presentation.code) == 4
 

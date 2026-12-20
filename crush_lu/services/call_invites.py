@@ -15,8 +15,9 @@ from crush_lu.models import (
     ScreeningSlot,
     VerificationCallInvite,
 )
+from crush_lu.services.photo_publication import PHOTO_FIELDS
 from crush_lu.services.profile_verification import coach_visible_unverified_profiles
-from crush_lu.services.slot_generator import _is_coach_away
+from crush_lu.services.slot_generator import _is_coach_away, bookable_slots
 from crush_lu.services.verification_appointments import lock_calendar
 from crush_lu.services.verification_claim import claim_state
 
@@ -48,6 +49,19 @@ def current_invite(submission):
 def has_active_call_invite(submission):
     invite = current_invite(submission)
     return bool(invite and invite.state in ("offered", "booked"))
+
+
+def guided_invite_needs_review(profile, invite):
+    """Keep rescheduling open and allow help for signups with no photos."""
+    if invite and invite.state in ("offered", "booked", "requested"):
+        return False
+    if profile.photo_1 and not profile.is_photo_review_approved:
+        return True
+    return any(
+        getattr(profile, field)
+        and profile.get_photo_field_review_status(field) == "pending"
+        for field in PHOTO_FIELDS[1:]
+    )
 
 
 def close_obsolete_invite(submission):
@@ -110,6 +124,28 @@ def available_choices(invite):
     if invite.state != "offered":
         return []
     return [(i, t) for i, t in enumerate(invite.starts) if _available(invite.coach, t)]
+
+
+def suggested_call_times(coach):
+    """Offer shortcuts only for the coach's own availability, in local time.
+
+    An existing real slot must match the duration exactly. A virtual window
+    can accommodate a shorter call. Recheck availability on submit and booking.
+    """
+    times = []
+    with timezone.override("Europe/Luxembourg"):
+        for slot in bookable_slots(coach):
+            start = slot["start_at"]
+            if slot["id"] and slot["end_at"] - start != DURATION:
+                continue
+            local = timezone.localtime(start)
+            if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
+                continue
+            if start not in times:
+                times.append(start)
+            if len(times) == 6:
+                break
+    return times
 
 
 def _parse_times(data, coach):
@@ -241,6 +277,15 @@ def update_invite(request, coach, profile_id, *, by_coach):
         raise _unavailable()
     action = request.POST.get("action")
     if by_coach and action == "offer":
+        # A member may have replaced a photo since the coach opened the form.
+        # Recheck the latest files under the same profile lock as the offer.
+        if guided_invite_needs_review(submission.profile, current_invite(submission)):
+            raise ValidationError(
+                _(
+                    "Review all photos and approve the main photo before suggesting call times."
+                ),
+                code="photo_review_required",
+            )
         if invite is None:
             invite = VerificationCallInvite(submission=submission)
         invite.coach = submission.coach

@@ -111,12 +111,20 @@ def test_scoped_cleanup(fb, host, path):
         signed(issued_at=0),
         signed(issued_at=None),
         signed(app_id="other"),
-        signed(issued_at=int(time.time()) + 600),
     ],
 )
 def test_invalid_proof(fb, body):
     application("crush.lu")
     client = Client(HTTP_HOST="crush.lu")
+    assert client.post(PATH, body).status_code == 400
+    assert SocialAccount.objects.filter(pk=fb.pk).exists()
+
+
+def test_future_proof_is_rejected(fb):
+    application("crush.lu")
+    client = Client(HTTP_HOST="crush.lu")
+    # Collection may precede this request by more than ten minutes in CI.
+    body = signed(issued_at=int(time.time()) + 600)
     assert client.post(PATH, body).status_code == 400
     assert SocialAccount.objects.filter(pk=fb.pk).exists()
 

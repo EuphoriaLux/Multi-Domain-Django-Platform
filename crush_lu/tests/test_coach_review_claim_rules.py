@@ -350,6 +350,7 @@ class PremiumMemberOnTheCoachPanelTests(_CoachPagesBase):
     def setUp(self):
         super().setUp()
         self._make_premium(self.member, self.other_coach)
+        self._approve_main(self.member)
 
     def _verify(self):
         return self.client.post(

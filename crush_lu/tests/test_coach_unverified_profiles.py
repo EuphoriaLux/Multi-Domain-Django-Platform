@@ -99,6 +99,12 @@ class CoachUnverifiedBase(SiteTestMixin, TestCase):
             **extra,
         )
 
+    def _approve_main(self, profile):
+        profile.photo_review_key = profile.photo_1.name
+        profile.photo_review_status = "approved"
+        profile.save(update_fields=["photo_review_key", "photo_review_status"])
+        return profile
+
     def _list_url(self):
         # Resolved per call, not at import: every crush_lu route lives inside
         # `i18n_patterns`, so the real path carries a language prefix and only
@@ -505,6 +511,27 @@ class CoachUnverifiedProfilesListTests(CoachUnverifiedBase):
 
 @override_settings(**CRUSH_LU_URL_SETTINGS)
 class CoachVerifyMemberTests(CoachUnverifiedBase):
+    def _reviewed(self, email):
+        return self._approve_main(self._profile(email))
+
+    def test_overview_routes_review_to_workspace_and_old_form_cannot_skip_it(self):
+        profile = self._profile("not-reviewed@example.com")
+        self.client.force_login(self.coach_user)
+        workspace = reverse("crush_lu:coach_verify_workspace", args=[profile.pk])
+        overview = self.client.get(
+            reverse("crush_lu:coach_member_overview", args=[profile.user_id])
+        )
+        self.assertContains(overview, workspace + "?from=member")
+        self.assertNotContains(overview, self._url(profile))
+        for status in ("pending", "needs_revision", "flagged_fake"):
+            self.CrushProfile.objects.filter(pk=profile.pk).update(
+                photo_review_key=profile.photo_1.name, photo_review_status=status
+            )
+            response = self._post(profile)
+            self.assertEqual(response.url, workspace)
+            profile.refresh_from_db()
+            self.assertEqual(profile.verification_status, "pending")
+
     def _url(self, profile):
         return reverse(
             "crush_lu:coach_verify_member", kwargs={"user_id": profile.user_id}
@@ -523,7 +550,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
     def test_verifies_a_profile_with_no_submission_and_writes_an_audit_row(self):
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("nosub@example.com")
+        profile = self._reviewed("nosub@example.com")
         self.client.force_login(self.coach_user)
 
         with patch("crush_lu.views_coach._run_post_verification_side_effects") as side:
@@ -551,7 +578,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
     def test_approves_an_open_submission_in_place(self):
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("open@example.com")
+        profile = self._reviewed("open@example.com")
         submission = ProfileSubmission.objects.create(profile=profile, status="pending")
 
         self.client.force_login(self.coach_user)
@@ -570,7 +597,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         """The expired story stays closed; a fresh terminal row records this."""
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("expired@example.com")
+        profile = self._reviewed("expired@example.com")
         expired = ProfileSubmission.objects.create(profile=profile, status="expired")
 
         self.client.force_login(self.coach_user)
@@ -629,7 +656,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
     def test_premium_member_is_reserved_for_their_own_coach(self):
         from crush_lu.models import PremiumMembership
 
-        profile = self._profile("premium@example.com")
+        profile = self._reviewed("premium@example.com")
         profile.assigned_coach = self.other_coach
         profile.assigned_coach_at = timezone.now()
         profile.save(update_fields=["assigned_coach", "assigned_coach_at"])
@@ -699,7 +726,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         """
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("recontact@example.com")
+        profile = self._reviewed("recontact@example.com")
         submission = ProfileSubmission.objects.create(
             profile=profile, status="recontact_coach", coach=self.other_coach
         )
@@ -716,7 +743,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
     def test_outlook_contact_is_resynced_after_the_atomic_claim(self):
         """`claim_profile_verification` is a QuerySet.update() and skips
         post_save, so the contact would keep serving the old status."""
-        profile = self._profile("outlook@example.com")
+        profile = self._reviewed("outlook@example.com")
 
         self.client.force_login(self.coach_user)
         with (
@@ -792,7 +819,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         """
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("split@example.com")
+        profile = self._reviewed("split@example.com")
         reviewed_at = timezone.now() - timedelta(days=3)
         submission = ProfileSubmission.objects.create(
             profile=profile,
@@ -821,7 +848,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         coach a call for an already-verified member."""
         from crush_lu.models import ProfileSubmission, ScreeningSlot
 
-        profile = self._profile("slot@example.com")
+        profile = self._reviewed("slot@example.com")
         submission = ProfileSubmission.objects.create(
             profile=profile, status="pending", coach=self.other_coach
         )
@@ -873,6 +900,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         stale_key = profile.photo_1.name
         profile.photo_1 = "users/1/photos/replaced.jpg"
         profile.save(update_fields=["photo_1"])
+        self._approve_main(profile)
 
         self.client.force_login(self.coach_user)
         with patch("crush_lu.views_coach._run_post_verification_side_effects") as side:
@@ -892,11 +920,11 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         """
         from crush_lu.models import ProfileSubmission
 
-        open_sub_profile = self._profile("nocall@example.com")
+        open_sub_profile = self._reviewed("nocall@example.com")
         submission = ProfileSubmission.objects.create(
             profile=open_sub_profile, status="pending"
         )
-        no_sub_profile = self._profile("nocall2@example.com")
+        no_sub_profile = self._reviewed("nocall2@example.com")
 
         self.client.force_login(self.coach_user)
         with patch("crush_lu.views_coach._run_post_verification_side_effects"):
@@ -911,7 +939,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
     def test_a_real_completed_call_is_preserved(self):
         from crush_lu.models import ProfileSubmission
 
-        profile = self._profile("hadcall@example.com")
+        profile = self._reviewed("hadcall@example.com")
         submission = ProfileSubmission.objects.create(
             profile=profile, status="pending", review_call_completed=True
         )
@@ -928,7 +956,7 @@ class CoachVerifyMemberTests(CoachUnverifiedBase):
         is just as obsolete as on the closable one."""
         from crush_lu.models import ProfileSubmission, ScreeningSlot
 
-        profile = self._profile("splitslot@example.com")
+        profile = self._reviewed("splitslot@example.com")
         submission = ProfileSubmission.objects.create(
             profile=profile, status="approved", coach=self.other_coach
         )
@@ -1176,7 +1204,7 @@ class CoachUnverifiedHostRoutingTests(CoachUnverifiedBase):
         self.assertIn("HostRouted", self._names(resp))
 
     def test_verify_endpoint_resolves_on_the_crush_host(self):
-        profile = self._profile("hostverify@example.com")
+        profile = self._approve_main(self._profile("hostverify@example.com"))
 
         self.client.force_login(self.coach_user)
         with patch("crush_lu.views_coach._run_post_verification_side_effects"):

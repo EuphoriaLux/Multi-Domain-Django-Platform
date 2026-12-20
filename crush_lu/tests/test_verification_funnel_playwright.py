@@ -52,7 +52,11 @@ def test_coach_workspace_lists_all_assignments_and_unifies_navigation(
     _grant_consent(coach.user)
     legacy = make_member("legacy_browser_member")
     CrushProfile.objects.filter(user=legacy).update(
-        is_approved=False, verification_status="pending", verification_method=""
+        is_approved=False,
+        verification_status="pending",
+        verification_method="",
+        phone_verified=True,
+        phone_number="+352621000001",
     )
     submission = ProfileSubmission.objects.create(
         profile=profile_of(legacy), coach=coach, status="pending"
@@ -80,12 +84,14 @@ def test_coach_workspace_lists_all_assignments_and_unifies_navigation(
     output = Path("screenshots/verification-workspace")
     output.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(output / "coach-channel-mobile.png"), full_page=True)
-    assigned.locator('[data-assigned-kind="submission"]').get_by_role("link").click()
-    page.wait_for_url(f"{url}/en/coach/review/{submission.pk}/")
-    expect(page.locator("#verification-purpose-heading")).to_have_text("Profile review")
-    page.get_by_role("main").get_by_role(
-        "link", name="Verification Channel", exact=True
+    assigned.locator('[data-assigned-kind="submission"]').get_by_role(
+        "link", name="Suggest call times"
     ).click()
+    page.wait_for_url(
+        f"{url}/en/coach/verify/{submission.profile_id}/?from=channel#schedule"
+    )
+    expect(page.locator("#appointment")).to_be_visible()
+    page.go_back()
     assigned.locator('[data-assigned-kind="badge"]').get_by_role("link").click()
     page.wait_for_url(f"{url}/en/coach/real-person-checks/{badge.pk}/")
     expect(page.locator("#verification-purpose-heading")).to_have_text(

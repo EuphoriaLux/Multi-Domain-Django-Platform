@@ -73,6 +73,7 @@ def test_mobile_coach_offers_and_member_confirms_in_french(
         f'[data-call-queue-actions="{profile.pk}"] [data-call-queue-claim]'
     ).click()
     panel = page.locator("#appointment")
+    workspace = f"{url}/fr/coach/verify/{profile.pk}/#appointment"
     language = panel.locator("#invite-language")
     expect(language).to_have_value("fr")
     post.assert_not_called()
@@ -87,10 +88,28 @@ def test_mobile_coach_offers_and_member_confirms_in_french(
     expect(panel.locator("[data-whatsapp-preview=fr]")).to_be_visible()
     expect(panel.locator("[data-whatsapp-preview=de]")).to_be_hidden()
     start = (timezone.localtime() + timedelta(days=2)).replace(hour=18, minute=0)
-    for n in (1, 2):
-        panel.locator(f'[name="start_{n}"]').fill(
-            (start + timedelta(minutes=(n - 1) * 30)).strftime("%Y-%m-%dT%H:%M")
-        )
+    first = panel.locator('[name="start_1"]')
+    second = panel.locator('[name="start_2"]')
+    expect(second).to_be_hidden()
+    first.fill(start.strftime("%Y-%m-%dT%H:%M"))
+    panel.locator("[data-add-call-times] summary").click()
+    second.fill((start + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M"))
+    language.select_option("de")
+    panel.locator("#invite-whatsapp").uncheck()
+    panel.locator('[value="offer"]').click()
+    expect(page).to_have_url(workspace)
+    expect(panel.locator("[data-invite-error]")).to_be_visible()
+    expect(first).to_have_value(start.strftime("%Y-%m-%dT%H:%M"))
+    expect(second).to_be_visible()
+    expect(second).to_have_value(
+        (start + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M")
+    )
+    expect(panel.locator("#invite-whatsapp")).not_to_be_checked()
+    post.assert_not_called()
+    panel.locator("#invite-whatsapp").check()
+    expect(language).to_have_value("de")
+    language.select_option("fr")
+    second.fill((start + timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M"))
     panel.get_by_role("heading").click()
     panel.evaluate("el => el.scrollIntoView({block: 'center'})")
     send = panel.locator('[value="offer"]')
@@ -103,6 +122,7 @@ def test_mobile_coach_offers_and_member_confirms_in_french(
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
     send.click()
     expect(panel.locator('[data-call-invite-state="offered"]')).to_be_visible()
+    expect(page).to_have_url(workspace)
     expect(panel.locator("[data-welcome-receipt]")).to_contain_text("Français")
     post.assert_called_once()
     assert post.call_args.kwargs["json"]["template"]["language"]["code"] == "fr"

@@ -14,7 +14,6 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0 max-sm:sr-only">
             <h2 class="max-lg:sr-only text-2xl font-bold dark:text-white">{% trans "Verification" %}</h2>
-            <p class="text-gray-500 dark:text-gray-400">{% trans "Pick a queue below or jump straight to a member. Every verification opens in the unified verification workspace." %}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full min-w-0 sm:w-auto">
             <form method="get" action="{% url 'crush_lu:coach_unverified_profiles' %}" class="flex items-center gap-2 min-w-0 w-full sm:w-auto" role="search">
@@ -39,11 +38,13 @@
             <div class="min-w-0 wrap-anywhere">
                 <p class="font-semibold text-gray-900 dark:text-white">{{ item.profile.display_name }}</p>
                 {% if item.invite %}{% include "crush_lu/partials/_call_invite_status.html" with invite=item.invite %}{% endif %}
-                <p class="text-sm text-crush-purple">{% include "crush_lu/partials/_verification_task_label.html" with kind=item.kind %}{% if item.lease_expires_at %} · <span class="text-gray-500 dark:text-gray-400">{% blocktrans with d=item.lease_expires_at|timeuntil %}your claim ends in {{ d }}{% endblocktrans %}</span>{% endif %}</p>
+                {% if item.kind != 'submission' %}
+                <p class="text-sm text-crush-purple">{% include "crush_lu/partials/_verification_task_label.html" with kind=item.kind %}{% if item.lease_expires_at %} · <span class="text-muted-fg">{% blocktrans with d=item.lease_expires_at|timeuntil %}your claim ends in {{ d }}{% endblocktrans %}</span>{% endif %}</p>
+                {% endif %}
             </div>
             <div class="flex flex-wrap gap-2">
                 {% if item.kind == 'submission' %}
-                <a href="{% url 'crush_lu:coach_verify_workspace' item.profile.pk %}" class="btn-crush-solid btn-sm no-underline" data-workspace-link>{% trans "Open workspace" %}</a>
+                {% include "crush_lu/partials/_coach_verification_link.html" with profile=item.profile action=item.action invite=item.invite only %}
                 {% else %}
                 <a href="{{ item.continue_url }}" class="btn-crush-outline btn-sm no-underline">{% trans "Continue" %}</a>
                 {% endif %}
@@ -85,11 +86,7 @@
             </div>
             <span class="text-2xl font-bold text-crush-purple tabular-nums" data-verify-count>{{ call_count }}</span>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Phone-verified members no coach has called yet. Opens each member in the unified verification workspace — call guide, live matches, and decision on one screen." %}</p>
-        <div class="flex flex-wrap gap-1.5">
-            <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-300">{% trans "Can verify the profile" %}</span>
-            <span class="inline-flex items-center rounded-full bg-crush-purple/10 px-2 py-0.5 text-xs font-semibold text-purple-700 dark:text-purple-200">{% trans "Live match presentation" %}</span>
-        </div>
+        <p class="text-sm text-muted-fg">{% trans "Review photos, arrange a call, then record the outcome." %}</p>
         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
             <span class="text-xs text-gray-500 dark:text-gray-400">{% if oldest_call %}{% blocktrans with d=oldest_call|timesince %}Oldest waiting {{ d }}{% endblocktrans %}{% endif %}</span>
             <a href="{% url 'crush_lu:coach_unverified_profiles' %}?signal=not_called&amp;sort=call" class="btn-crush-solid btn-sm" data-call-queue-link>{% trans "Open call queue" %}</a>

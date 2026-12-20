@@ -120,6 +120,11 @@ def test_only_offer_sends_after_commit_once(
     setup, client, django_capture_on_commit_callbacks, source
 ):
     coach, profile, post = setup
+    CrushProfile.objects.filter(pk=profile.pk).update(
+        photo_1="uploads/approved.jpg",
+        photo_review_status="approved",
+        photo_review_key="uploads/approved.jpg",
+    )
     call_url = reverse("crush_lu:coach_call", args=[profile.pk])
     before_claim = client.get(call_url)
     assert before_claim.status_code == 200
@@ -177,6 +182,19 @@ def test_only_offer_sends_after_commit_once(
         _take(client, profile)
         _offer(client, profile)
     post.assert_called_once()
+
+
+def test_unreviewed_upload_blocks_legacy_offer_before_whatsapp(
+    setup, client, django_capture_on_commit_callbacks
+):
+    _, profile, post = setup
+    _take(client, profile)
+    CrushProfile.objects.filter(pk=profile.pk).update(photo_1="uploads/new.jpg")
+    with django_capture_on_commit_callbacks(execute=True):
+        response = _offer(client, profile)
+    assert response.url.endswith(f"/coach/verify/{profile.pk}/#photos")
+    assert not VerificationCallInvite.objects.exists()
+    post.assert_not_called()
 
 
 @pytest.mark.parametrize(

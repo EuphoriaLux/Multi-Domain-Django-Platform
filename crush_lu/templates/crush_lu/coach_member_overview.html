@@ -247,10 +247,6 @@
         <!-- ===================== -->
         <!-- VERIFY                -->
         <!-- ===================== -->
-        {% comment %}The only coach-panel path to verification that needs neither
-        a ProfileSubmission nor an event registration. Members who submitted
-        after the verification pivot have no submission row at all, so without
-        this a coach who finds them here can look but not act.{% endcomment %}
         {% if profile.verification_status != 'verified' %}
             <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 space-y-4">
                 <!-- Unified Verification Workspace Banner CTA -->
@@ -261,70 +257,14 @@
                             {% trans "Verification Workspace" %}
                         </h4>
                         <p class="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
-                            {% trans "Call, present matches, review photos, and verify, request changes, or reject from one screen." %}
+                            {% trans "Review photos, arrange a call, then record the outcome." %}
                         </p>
                     </div>
-                    <a href="{% url 'crush_lu:coach_verify_workspace' profile.pk %}"
+                    <a href="{% url 'crush_lu:coach_verify_workspace' profile.pk %}?from=member{% if request.GET.via == 'call' %}&amp;via=call{% endif %}"
                        class="btn-crush-primary btn-sm inline-flex items-center justify-center gap-1.5 flex-shrink-0 no-underline"
                        data-open-verify-workspace>
                         <span>{% trans "Open Verification Workspace" %} →</span>
                     </a>
-                </div>
-
-                <!-- Legacy inline quick-verify (collapsed secondary action) -->
-                <div x-data="verifyMemberPanel">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h4 class="text-xs font-medium text-gray-600 dark:text-gray-300">{% trans "Verify this member directly" %}</h4>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {% trans "Records a verification by a coach. It does not count as in-person attendance." %}
-                            </p>
-                        </div>
-                        {% comment %}Bare method and getter names only: the CSP
-                        Alpine build (alpinejs-csp-3.13.3) evaluates no
-                        expressions, so "open = !open" and "!open" are inert
-                        and the form could never be opened.{% endcomment %}
-                        <button type="button" @click="toggleModal" class="btn-crush-outline btn-sm">
-                            <span x-show="isModalClosed">{% trans "Verify…" %}</span>
-                            <span x-show="isModalOpen" x-cloak>{% trans "Cancel" %}</span>
-                        </button>
-                    </div>
-
-                    <form method="post" action="{% url 'crush_lu:coach_verify_member' member.id %}"
-                          x-show="isModalOpen" x-cloak class="mt-4 space-y-3">
-                        {% csrf_token %}
-                        {% comment %}The exact photo this page rendered. The
-                        endpoint refuses the attestation if the member has
-                        replaced it since, so the coach cannot vouch for an
-                        image that is no longer on the profile.{% endcomment %}
-                        <input type="hidden" name="photo_key" value="{{ profile.photo_1.name }}">
-                        <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
-                            <input type="checkbox" name="confirm" value="yes" required
-                                   class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
-                            <span>{% trans "I have checked this member's identity and their photo matches." %}</span>
-                        </label>
-                        <fieldset class="space-y-1">
-                            <legend class="block text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">{% trans "How did you check?" %}</legend>
-                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-                                <input type="radio" name="how" value="call" {% if verify_via_call %}checked{% endif %} required class="border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
-                                <span>{% trans "On a call (phone or video)" %}</span>
-                            </label>
-                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-                                <input type="radio" name="how" value="other" {% if not verify_via_call %}checked{% endif %} class="border-gray-300 dark:border-gray-600 text-crush-purple focus:ring-crush-purple">
-                                <span>{% trans "Another way (ID shown, known to the team)" %}</span>
-                            </label>
-                        </fieldset>
-                        <div>
-                            <label for="verify-reason" class="block text-xs uppercase tracking-wider text-gray-400 dark:text-gray-500 font-semibold mb-1">
-                                {% trans "Note (optional)" %}
-                            </label>
-                            <textarea name="reason" id="verify-reason" rows="2" maxlength="500"
-                                      placeholder="{% trans 'e.g. checked ID at the September meetup' %}"
-                                      class="w-full rounded-lg border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm"></textarea>
-                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">{% trans "Saved to the review record and visible in Verification History." %}</p>
-                        </div>
-                        <button type="submit" class="btn-crush-solid btn-sm">{% trans "Verify member" %}</button>
-                    </form>
                 </div>
             </div>
         {% endif %}

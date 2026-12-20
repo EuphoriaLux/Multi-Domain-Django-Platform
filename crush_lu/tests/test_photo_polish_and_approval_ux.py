@@ -181,12 +181,26 @@ def test_verified_member_swap_still_notifies():
     assert len(mail.outbox) == 1
 
 
-def test_workspace_verify_approves_photos_sends_emotional_email_and_shows_dashboard_reveal():
+@pytest.mark.parametrize("legacy_fields", [{}, {"approve_photos": "yes"}])
+def test_workspace_verify_leaves_photos_alone_and_sends_welcome(legacy_fields):
     coach = _make_coach("sophie_coach")
     coach.user.first_name = "Sophie"
     coach.user.save()
     profile = _unverified_member("happy_member")
     ProfileSubmission.objects.create(profile=profile, coach=coach, status="pending")
+    from crush_lu.services.photo_review import submit_member_review
+
+    submit_member_review(
+        coach,
+        profile.pk,
+        [
+            {
+                "photo_field": "photo_1",
+                "photo_key": profile.photo_1.name,
+                "decision": "approved",
+            }
+        ],
+    )
 
     client = Client()
     client.force_login(coach.user)
@@ -198,7 +212,7 @@ def test_workspace_verify_approves_photos_sends_emotional_email_and_shows_dashbo
                     "action": "verify",
                     "how": "call",
                     "confirm": "yes",
-                    "approve_photos": "yes",
+                    **legacy_fields,
                     "photo_key": profile.photo_1.name,
                     "reason": "Lovely intro chat!",
                 },
@@ -208,7 +222,8 @@ def test_workspace_verify_approves_photos_sends_emotional_email_and_shows_dashbo
     profile.refresh_from_db()
     assert profile.verification_status == "verified"
     assert profile.get_photo_field_review_status("photo_1") == "approved"
-    assert profile.get_photo_field_review_status("photo_2") == "approved"
+    assert profile.get_photo_field_review_status("photo_2") == "pending"
+    assert not profile.get_public_photo("photo_2")
     assert len(mail.outbox) == 1
     assert "Welcome to Crush.lu" in mail.outbox[0].subject
     html_body = mail.outbox[0].alternatives[0][0]
@@ -259,7 +274,7 @@ def test_photo_studio_json_mode_updates_in_place_without_session_messages():
     # 2. Approve all returns 200 JSON and flips pending_slot_count to 0
     r2 = client.post(
         f"/en/coach/member/{profile.user_id}/photos/approve/",
-        {"mode": "all"},
+        {"mode": "all", "photo_1_key": new_k1, "photo_2_key": profile.photo_2.name},
         **headers,
     )
     assert r2.status_code == 200

@@ -1,0 +1,7 @@
+{% load i18n %}
+<label class="block min-w-0 text-sm font-medium">
+    {% trans "Option" %} {{ n }}{% if n != 1 %} · {% trans "Optional" %}{% endif %}
+    <input type="datetime-local" name="start_{{ n }}" {% if n == 1 %}required{% endif %}
+           value="{{ start|default:'' }}" min="{{ earliest|date:'Y-m-d\TH:i' }}" max="{{ latest|date:'Y-m-d\TH:i' }}"
+           class="input-crush mt-1 block min-h-11 min-w-0 max-w-full text-base">
+</label>

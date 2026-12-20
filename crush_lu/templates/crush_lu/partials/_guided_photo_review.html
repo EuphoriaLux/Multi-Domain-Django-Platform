@@ -1,0 +1,167 @@
+{% load i18n %}
+<section id="photos" x-show="photosOpen" {% if verification_step != "photos" %}x-cloak{% endif %}
+         class="scroll-mt-96 max-w-lg mx-auto" data-workspace-photos>
+    {% if workspace_photos %}
+    <form method="post" action="{% url 'crush_lu:coach_verify_photos' profile.pk %}" x-data="guidedPhotos"
+          @submit="submitChoices" class="space-y-3 scroll-mt-24" autocomplete="off">
+        {% csrf_token %}
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="card-title mb-0">{% trans "Review photos" %}</h2>
+            <span class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
+                <span x-text="reviewed">{{ reviewed_photo_count }}</span> / {{ workspace_photos|length }} {% trans "reviewed" %}
+            </span>
+        </div>
+
+        {% for slot in workspace_photos %}
+        <div x-data="reviewSlot" data-field="{{ slot.field }}" data-review-field="{{ slot.field }}" data-status="{{ slot.review_status }}">
+            {% if can_review_photos and slot.is_pending %}
+            <input type="hidden" name="{{ slot.field }}_key" value="{{ slot.photo_key }}">
+            <input type="hidden" name="{{ slot.field }}_decision" :value="decision">
+            <input type="hidden" name="{{ slot.field }}_reason" :value="reasonCode">
+            {% endif %}
+            <article x-show="showSlot" x-cloak aria-label="{{ slot.label }}">
+                <div x-data="photoFraming" data-field="{{ slot.field }}" data-photo-key="{{ slot.photo_key }}"
+                     data-image-url="{{ slot.url }}" data-save-url="{% url 'crush_lu:coach_member_photo_focus' member.pk %}"
+                     data-focus-x="{{ slot.focus_x }}" data-focus-y="{{ slot.focus_y }}" data-has-focus="{{ slot.has_focus|yesno:'true,false' }}"
+                     data-position-text="{% trans 'Focus point: {x} across, {y} down' %}" data-saved-text="{% trans 'Framing saved.' %}"
+                     data-error-text="{% trans 'Could not save the framing. Please try again.' %}">
+                    <div class="relative rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900">
+                        <div x-show="viewingCrop">
+                            <img src="{{ slot.url }}" alt="{{ slot.label }}" class="block w-full h-[36svh] max-h-96 object-contain"
+                                 data-review-image @load="checkImage" @error="checkImage">
+                            <div x-show="imageFailed" x-cloak class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-100 dark:bg-gray-900" role="alert">
+                                <span class="text-sm">{% trans "This photo could not be loaded." %}</span>
+                                <button type="button" class="btn-crush-outline btn-sm" @click="retryImage" data-retry-photo>{% trans "Try Again" %}</button>
+                            </div>
+                            {% if can_review_photos %}
+                            <button type="button" class="btn-crush-solid btn-sm absolute right-3 bottom-3" @click="editCrop" :disabled="imagePending" data-edit-crop>
+                                {% trans "Crop" %}
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% if can_review_photos %}
+                        <div x-show="editingCrop" x-cloak>
+                            <div class="relative w-fit mx-auto max-w-full cursor-crosshair touch-none select-none"
+                                 tabindex="0" role="group" aria-label="{% trans 'Photo. Drag, click or tap to choose the focus point, or use the arrow keys.' %}"
+                                 @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag"
+                                 @pointercancel="endDrag" @keydown="nudgePoint" data-crop-target>
+                                <img src="{{ slot.url }}" alt="{{ slot.label }}" class="block max-w-full max-h-[34svh] w-auto h-auto pointer-events-none" draggable="false">
+                                <span class="absolute w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-2 ring-crush-pink shadow-md pointer-events-none" :style="markerStyle"></span>
+                            </div>
+                            <div class="flex items-center gap-3 p-3">
+                                <img src="{{ slot.url }}" alt="{% trans 'Avatar' %}" class="w-14 h-14 rounded-full object-cover" :style="previewStyle">
+                                <img src="{{ slot.url }}" alt="{% trans 'Connect card, phone' %}" class="w-16 h-20 rounded-lg object-cover" :style="previewStyle">
+                                <p class="text-xs mb-0">{% trans "Tap or drag to keep the face in the crop." %}<span class="block" x-text="positionText"></span></p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 p-3 pt-0">
+                                <button type="button" class="btn-crush-outline btn-sm" @click="cancelCrop" :disabled="isSaving">{% trans "Cancel" %}</button>
+                                <button type="button" class="btn-crush-solid btn-sm flex-1" @click="useCrop" :disabled="isSaving" data-use-crop>{% trans "Save framing" %}</button>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-green-700 dark:text-green-300 mb-0" role="status" x-show="statusMessage" x-text="statusMessage"></p>
+                    <p class="text-sm text-red-700 dark:text-red-300 mb-0" role="alert" x-show="errorMessage" x-text="errorMessage"></p>
+                    <div x-show="viewingCrop" class="mt-3">
+                        {% if can_review_photos and slot.is_pending %}
+                        <div class="grid grid-cols-2 gap-2" x-show="reviewing">
+                            <button type="button" class="btn-crush-outline btn-sm" @click="startFlag" :disabled="imagePending" data-flag-photo>{% trans "Flag photo" %}</button>
+                            <button type="button" class="btn-crush-solid btn-sm" @click="approvePhoto" :disabled="imagePending" data-approve-photo>{% trans "Approve photo" %}</button>
+                        </div>
+                        {% else %}
+                        <p class="text-sm font-semibold mb-0">{{ slot.label }} · {% if slot.is_approved %}{% trans "Approved" %}{% elif slot.review_status == 'needs_revision' %}{% trans "Needs replacement" %}{% elif slot.is_pending %}{% trans "Pending" %}{% else %}{% trans "Flagged" %}{% endif %}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+
+        <div x-show="flagging" x-cloak class="space-y-3">
+            <label for="replacement-reason" class="block font-semibold text-sm">{% trans "Why does this photo need replacing?" %}</label>
+            <select id="replacement-reason" class="form-select w-full min-w-0" x-ref="reasons" @change="setReason">
+                <option value="">{% trans "Select a reason..." %}</option>
+                {% for code, reason in photo_reasons.items %}
+                <option value="{{ code }}" data-feedback="{{ reason.1 }}">{{ reason.0 }}</option>
+                {% endfor %}
+            </select>
+            <div class="flex gap-2">
+                <button type="button" class="btn-crush-outline btn-sm" @click="cancelFlag">{% trans "Cancel" %}</button>
+                <button type="button" class="btn-crush-solid flex-1" @click="flagPhoto" :disabled="needsReason" data-confirm-flag>{% trans "Flag photo" %}</button>
+            </div>
+        </div>
+
+        <div x-show="reviewing" class="flex gap-2">
+            {% for slot in workspace_photos %}
+            <button type="button" x-data="reviewSlot" data-field="{{ slot.field }}" :aria-pressed="selectedSlot" @click="selectPhoto"
+                    class="flex-1 min-w-0 flex flex-col items-center gap-1 rounded-lg border-2 border-transparent bg-white dark:bg-gray-800 p-1.5 aria-pressed:border-crush-purple">
+                <img src="{{ slot.url }}" alt="" class="h-12 w-12 object-cover rounded-md">
+                <span class="text-xs font-semibold">{{ slot.label }}</span>
+                <span class="text-xs text-emerald-800 dark:text-emerald-200" x-show="isApproved">✓ {% trans "Approved" %}</span>
+                <span class="text-xs text-amber-800 dark:text-amber-200" x-show="isFlagged">{% trans "Flagged" %}</span>
+                <span class="text-xs text-gray-600 dark:text-gray-300" x-show="undecided">{% trans "Pending" %}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        {% if can_review_photos and pending_photo_count %}
+        <div x-show="reviewing" class="text-center">
+            <button x-show="complete" x-cloak type="button" class="btn-crush-solid w-full" @click="showSummary">{% trans "Review your choices" %}</button>
+            <p class="text-xs mb-0 text-gray-600 dark:text-gray-300">{% trans "Check your choices before anything is sent." %}</p>
+        </div>
+        <div x-show="summary" x-cloak class="space-y-3" data-photo-summary>
+            {% for slot in workspace_photos %}
+            <div class="flex items-start gap-3" x-data="reviewSlot" data-field="{{ slot.field }}">
+                <img src="{{ slot.url }}" alt="" class="w-12 h-14 object-cover rounded-md shrink-0">
+                <div class="flex-1 min-w-0 text-sm">
+                    <strong>{{ slot.label }}</strong>
+                    <span class="block text-emerald-800 dark:text-emerald-200" x-show="isApproved">✓ {% trans "Approved" %}</span>
+                    <span class="block text-amber-800 dark:text-amber-200" x-show="isFlagged">{% trans "Needs replacement" %}</span>
+                    <p class="mb-0 mt-1" x-show="feedback" x-text="feedback"></p>
+                </div>
+                {% if slot.is_pending %}
+                <button type="button" class="btn-crush-outline btn-sm" @click="selectPhoto" data-field="{{ slot.field }}">{% trans "Edit" %}</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <div x-show="requesting" class="space-y-3">
+                <p class="text-sm">{% trans "Flagged uploads stay hidden. The member gets one replacement request." %}</p>
+                {% if can_invite and not call_invite %}
+                <button x-show="mainApproved" type="submit" class="btn-crush-solid w-full" :disabled="saving">{% trans "Send request & choose call times" %}</button>
+                {% endif %}
+                <button {% if can_invite and not call_invite %}x-show="mainMissing"{% endif %} type="submit" class="btn-crush-solid w-full" :disabled="saving">{% trans "Send replacement request" %}</button>
+            </div>
+            <button x-show="noRequest" type="submit" class="btn-crush-solid w-full" :disabled="saving">{% if can_invite and not call_invite %}{% trans "Save & suggest call times" %}{% else %}{% trans "Save changes" %}{% endif %}</button>
+        </div>
+        {% endif %}
+    </form>
+    {% else %}
+    <p class="text-sm p-3 bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200 rounded-lg" data-no-photo-notice>
+        {% trans "This member has not uploaded a profile photo yet. A main photo is required before you can verify them." %}
+    </p>
+    {% endif %}
+
+    {% if can_review_photos and not pending_photo_count %}
+        {% if needs_photo_review %}
+        <p class="text-sm mt-4">{% trans "Choose an approved main photo or wait for a replacement." %}</p>
+        {% else %}
+        <a href="#schedule" @click.prevent="visit" class="btn-crush-solid btn-block mt-4 no-underline">{% if can_invite and not call_invite %}{% trans "Suggest call times" %}{% else %}{% trans "Continue" %}{% endif %}</a>
+        {% endif %}
+        {% for slot in workspace_photos %}
+        {% if not slot.is_main and slot.can_become_main %}
+        <form method="post" action="{% url 'crush_lu:coach_member_photo_swap' member.pk %}" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="photo_field" value="{{ slot.field }}">
+            <input type="hidden" name="photo_key" value="{{ slot.photo_key }}">
+            <input type="hidden" name="target_field" value="photo_1">
+            <input type="hidden" name="target_key" value="{{ photo_key }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn-crush-outline btn-sm">{{ slot.label }} · {% trans "Make main photo" %}</button>
+        </form>
+        {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% if workspace_photos and claim.mine %}
+    <a href="{% url 'crush_lu:coach_member_photos' member.pk %}?from=verify" class="block text-center text-sm py-3 text-purple-800 dark:text-purple-200" data-open-framing-studio>{% trans "Frame & Crop Studio" %} →</a>
+    {% endif %}
+</section>

@@ -102,9 +102,13 @@ class CallInviteNotificationTests(CoachUnverifiedBase):
         self.assertEqual(len(mail.outbox), 2)
         messages = {message.to[0]: message for message in mail.outbox}
         coach_message = messages[self.coach_user.email]
-        self.assertIn(
-            reverse("crush_lu:coach_call", args=[self.member.pk]), coach_message.body
+        workspace = reverse(
+            "crush_lu:coach_verify_workspace",
+            args=[self.member.pk],
+            fragment="appointment",
         )
+        self.assertIn(workspace, coach_message.body)
+        self.assertEqual(self.notices.get(user=self.coach_user).link_url, workspace)
         member_message = messages[self.member.user.email]
         self.assertIn("18:15", member_message.body)
         self.assertNotIn("19:15", member_message.body)

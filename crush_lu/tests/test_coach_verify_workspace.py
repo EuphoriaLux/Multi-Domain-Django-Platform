@@ -181,6 +181,9 @@ class CoachVerifyWorkspaceTests(TestCase):
         self, mock_outlook, mock_side_effects
     ):
         _, profile = self._make_member(email="verify-ok@example.com")
+        profile.photo_review_status = "approved"
+        profile.photo_review_key = profile.photo_1.name
+        profile.save(update_fields=["photo_review_status", "photo_review_key"])
         sub = ProfileSubmission.objects.create(
             profile=profile,
             status="pending",
@@ -212,8 +215,56 @@ class CoachVerifyWorkspaceTests(TestCase):
         mock_side_effects.assert_called_once()
         mock_outlook.assert_called_once()
 
+    def test_outcome_requires_a_verification_method(self):
+        _, profile = self._make_member()
+        CrushProfile.objects.filter(pk=profile.pk).update(
+            photo_review_key=profile.photo_1.name, photo_review_status="approved"
+        )
+        self.client.force_login(self.coach_user)
+        for how in ("", "unknown"):
+            response = self.client.post(
+                self._outcome_url(profile),
+                {
+                    "action": "verify",
+                    "confirm": "yes",
+                    "photo_key": profile.photo_1.name,
+                    "how": how,
+                },
+            )
+            self.assertEqual(
+                response.url, self._workspace_url(profile) + "#outcome-box"
+            )
+            profile.refresh_from_db()
+            self.assertEqual(profile.verification_status, "pending")
+
+    def test_unreviewed_or_flagged_main_cannot_be_verified(self):
+        _, profile = self._make_member()
+        self.client.force_login(self.coach_user)
+        for status in ("pending", "needs_revision", "flagged_fake"):
+            CrushProfile.objects.filter(pk=profile.pk).update(
+                photo_review_key=profile.photo_1.name, photo_review_status=status
+            )
+            response = self.client.post(
+                self._outcome_url(profile),
+                {
+                    "action": "verify",
+                    "confirm": "yes",
+                    "how": "call",
+                    "photo_key": profile.photo_1.name,
+                },
+            )
+            self.assertRedirects(
+                response, self._workspace_url(profile), fetch_redirect_response=False
+            )
+            profile.refresh_from_db()
+            self.assertEqual(profile.verification_status, "pending")
+            self.assertEqual(profile.photo_review_status, status)
+
     def test_outcome_verify_refuses_stale_photo_key(self):
         _, profile = self._make_member(email="stale-photo@example.com")
+        CrushProfile.objects.filter(pk=profile.pk).update(
+            photo_review_key=profile.photo_1.name, photo_review_status="approved"
+        )
         self.client.force_login(self.coach_user)
 
         resp = self.client.post(

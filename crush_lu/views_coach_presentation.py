@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -102,7 +103,11 @@ def coach_call(request, profile_id):
     )
     outreach = {}
     if claim.mine:
-        from crush_lu.services.call_invites import HORIZON, current_invite
+        from crush_lu.services.call_invites import (
+            HORIZON,
+            current_invite,
+            guided_invite_needs_review,
+        )
         from crush_lu.services.call_whatsapp import invite_options, welcome_receipt
         from crush_lu.views_coach import _screening_outreach_context
 
@@ -113,8 +118,10 @@ def coach_call(request, profile_id):
         ):
             now = timezone.now()
             invite = current_invite(claim.submission)
+            needs_review = guided_invite_needs_review(profile, invite)
             outreach.update(
-                can_invite=True,
+                needs_photo_review=needs_review,
+                can_invite=not needs_review,
                 call_invite=invite,
                 wa_invite=invite_options(request.coach, profile),
                 welcome_receipt=welcome_receipt(invite),
@@ -137,6 +144,7 @@ def coach_call(request, profile_id):
             "claim": claim,
             "submission": claim.submission if claim.mine else None,
             "booking_offer_enabled": claim.mine
+            and not outreach.get("needs_photo_review")
             and getattr(_settings, "HYBRID_COACH_SYSTEM_ENABLED", False),
             **outreach,
         },
@@ -163,6 +171,17 @@ def coach_call_claim(request, profile_id):
     return redirect("crush_lu:coach_call", profile_id=profile.pk)
 
 
+def _return_to_call(request, profile_id, fragment):
+    """Keep shared actions on the coach screen that submitted them."""
+    if request.POST.get("guided_verification") == "1":
+        return redirect(
+            reverse(
+                "crush_lu:coach_verify_workspace", args=[profile_id], fragment=fragment
+            )
+        )
+    return redirect("crush_lu:coach_call", profile_id=profile_id)
+
+
 @coach_required
 @require_POST
 def coach_call_whatsapp(request, profile_id):
@@ -175,7 +194,7 @@ def coach_call_whatsapp(request, profile_id):
     claim = claim_state(request.coach, profile)
     if not claim.mine:
         messages.error(request, _("Take this member first."))
-        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+        return _return_to_call(request, profile.pk, "schedule")
     try:
         message = coach_whatsapp.send_followup(request.coach, profile, request.user)
     except coach_whatsapp.CoachWhatsAppError as exc:
@@ -198,7 +217,7 @@ def coach_call_whatsapp(request, profile_id):
                     "WhatsApp inbox."
                 ),
             )
-    return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    return _return_to_call(request, profile.pk, "schedule")
 
 
 @coach_required
@@ -220,7 +239,7 @@ def coach_call_prepare(request, profile_id):
         refusal = _("This Premium member chose %(name)s as their coach.")
     if refusal:
         messages.error(request, refusal % {"name": claim.coach.user.first_name})
-        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+        return _return_to_call(request, profile.pk, "presentation")
     other_live = _open_presentation(member)
     if (
         other_live is not None
@@ -232,7 +251,7 @@ def coach_call_prepare(request, profile_id):
             _("%(name)s is presenting to this member right now.")
             % {"name": other_live.coach.user.first_name},
         )
-        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+        return _return_to_call(request, profile.pk, "presentation")
     filters = _filters(request, profile)
     allowed = {u.pk for u in svc.presentation_pool(member, request.user, **filters)}
     picked = [
@@ -242,7 +261,7 @@ def coach_call_prepare(request, profile_id):
     ]
     if not picked:
         messages.error(request, _("Pick at least one person to present."))
-        return redirect("crush_lu:coach_call", profile_id=profile.pk)
+        return _return_to_call(request, profile.pk, "presentation")
     svc.prepare(request.coach, member, picked)
     logger.info(
         "Coach presentation prepared: coach=%s member=%s count=%s",
@@ -250,7 +269,7 @@ def coach_call_prepare(request, profile_id):
         member.pk,
         len(picked[: CoachPresentation.MAX_CANDIDATES]),
     )
-    return redirect("crush_lu:coach_call", profile_id=profile.pk)
+    return _return_to_call(request, profile.pk, "presentation")
 
 
 @coach_required
@@ -281,9 +300,7 @@ def coach_presentation_action(request, presentation_id):
         presentation.save(update_fields=["status", "ended_at"])
     else:
         return HttpResponse(status=400)
-    return redirect(
-        "crush_lu:coach_call", profile_id=presentation.member.crushprofile.pk
-    )
+    return _return_to_call(request, presentation.member.crushprofile.pk, "presentation")
 
 
 @coach_required

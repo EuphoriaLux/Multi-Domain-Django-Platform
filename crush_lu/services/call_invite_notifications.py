@@ -64,9 +64,14 @@ def _notify_recipient(request, invite, event, user):
     is_coach = user == invite.coach.user
     coach_name = " ".join(invite.coach.user.first_name.split()) or _("Crush Coach")
     path = reverse(
-        "crush_lu:coach_call" if is_coach else "crush_lu:verification_call_invite",
+        (
+            "crush_lu:coach_verify_workspace"
+            if is_coach
+            else "crush_lu:verification_call_invite"
+        ),
         args=[invite.submission.profile_id] if is_coach else [],
         urlconf="azureproject.urls_crush",
+        fragment="appointment" if is_coach else None,
     )
     action = _("View call details")
     starts = []

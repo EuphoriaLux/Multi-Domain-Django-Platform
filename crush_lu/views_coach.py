@@ -81,10 +81,11 @@ from .services.profile_verification import (
     coach_verification_refusal,
     coach_visible_unverified_profiles,
     is_underage,
+    lock_approved_main_photo,
     release_booked_screening_slots,
     transition_unverified_profile,
 )
-from .services.call_invites import has_active_call_invite
+from .services.call_invites import current_invite, has_active_call_invite
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -1482,18 +1483,9 @@ def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
     ):
         latest_submissions.setdefault(submission.profile_id, submission)
 
-    profile_ids = [p.id for p in profiles]
-    last_contact = {}
-    for attempt in (
-        CallAttempt.objects.filter(
-            Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids),
-            real_person_check__isnull=True,
-        )
-        .select_related("coach__user", "submission")
-        .order_by("-attempt_date")
-    ):
-        key = attempt.profile_id or attempt.submission.profile_id
-        last_contact.setdefault(key, attempt)
+    from .services.verification_channel import latest_contacts
+
+    last_contact = latest_contacts([p.pk for p in profiles])
 
     for profile in profiles:
         profile.last_contact = last_contact.get(profile.id)
@@ -1525,11 +1517,8 @@ def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
 def coach_unverified_profiles(request):
     """Every profile still waiting for verification, across the whole team.
 
-    Discovery only: a row's action opens `coach_member_overview`, where the
-    coach sees the photo, date of birth and event history before deciding.
-    Verification itself is a POST from that page — this list never verifies
-    anyone, because approving somebody straight off a list is exactly the
-    unchecked decision the in-person flow exists to prevent.
+    Rows resume the next step in the workspace. A coach can take a member or
+    log contact here, but can never verify anyone straight from this list.
     """
     coach = request.coach
     now = timezone.now()
@@ -1614,12 +1603,20 @@ def coach_unverified_profiles(request):
     page_obj = paginator.get_page(request.GET.get("page"))
     page_profiles = list(page_obj.object_list)
     _annotate_unverified_page(page_profiles, now, live_or_future_event_ids)
+    from .services.verification_channel import workspace_action
     from .services.verification_claim import claim_states
 
-    for p, state in zip(
-        page_profiles, claim_states(coach, page_profiles, now).values()
-    ):
-        p.claim = state
+    claims = claim_states(coach, page_profiles, now)
+    prefetch_related_objects(
+        [p for p in page_profiles if claims[p.pk].mine], "photo_review_states"
+    )
+    for p in page_profiles:
+        p.claim = claims[p.pk]
+        if p.claim.mine and p.verification_status != "rejected":
+            p.invite = current_invite(p.claim.submission)
+            p.workspace_action = workspace_action(
+                p, p.claim.submission, p.invite, p.last_contact
+            )
 
     # Every filter except `page`, so the pager can carry the current view.
     querystring = request.GET.copy()
@@ -4994,18 +4991,6 @@ def coach_member_overview(request, user_id):
         "coach_sessions": coach_sessions,
         "user_activity": user_activity,
         "crush_sparks": crush_sparks,
-        # Preselects "On a call" in the verify form: the coach came from the
-        # call page, or someone on the team reached the member lately.
-        "verify_via_call": profile is not None
-        and (
-            request.GET.get("via") == "call"
-            or CallAttempt.objects.filter(
-                Q(profile=profile) | Q(submission__profile=profile),
-                real_person_check__isnull=True,
-                result="success",
-                attempt_date__gte=timezone.now() - timedelta(days=14),
-            ).exists()
-        ),
         # Behind the flag, and only for a member who has a profile.
         "real_person_card": (
             _real_person_overview_card(request.coach, member, profile)
@@ -5019,14 +5004,7 @@ def coach_member_overview(request, user_id):
 @coach_required
 @require_http_methods(["POST"])
 def coach_verify_member(request, user_id):
-    """Verify a member from their overview page, outside any event.
-
-    The gap this closes: `coach_review_profile` needs a `ProfileSubmission`
-    owned by the acting coach, and `coach_mark_verified` needs an
-    `EventRegistration` on the event being run. A member who submitted after
-    the verification pivot (no submission row at all) and is not booked on an
-    event could therefore not be verified by any coach through the coach
-    panel — only through Django admin.
+    """Handle older overview forms still open when the workspace replaced them.
 
     Records ``admin`` — "Verified by Crush.lu" — and deliberately NOT
     ``coach_event``: `CrushProfile.has_attended_event` and
@@ -5102,15 +5080,7 @@ def coach_verify_member(request, user_id):
         )
         return redirect("crush_lu:coach_member_overview", user_id=user_id)
 
-    # The coach signs for the photo they were looking at, and a member can
-    # replace `photo_1` between the page rendering and the form landing. The
-    # form carries the key it rendered; a mismatch means the attestation is
-    # about an image that is no longer there. Same reasoning as
-    # `CrushProfile.mark_current_photo_verified`, which pins the key inside its
-    # own UPDATE so "a photo replaced between the read and this write cannot
-    # accidentally inherit the badge". The residual gap here is the
-    # milliseconds between this check and the claim, not the minutes the coach
-    # spends on the page — which is the window that actually matters.
+    # Check the displayed key here and its approval again under lock.
     if (request.POST.get("photo_key") or "") != current_photo_key:
         messages.error(
             request,
@@ -5145,6 +5115,12 @@ def coach_verify_member(request, user_id):
     method = "coach_call" if request.POST.get("how") == "call" else "admin"
 
     with transaction.atomic():
+        if not lock_approved_main_photo(profile, current_photo_key):
+            messages.error(
+                request,
+                _("Approve the current main photo before verifying this member."),
+            )
+            return redirect("crush_lu:coach_verify_workspace", profile_id=profile.pk)
         claimed = claim_profile_verification(
             profile,
             method=method,

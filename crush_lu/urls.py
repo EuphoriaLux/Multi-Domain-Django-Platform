@@ -1430,6 +1430,11 @@ urlpatterns = [
         name="coach_verify_workspace",
     ),
     path(
+        "coach/verify/<int:profile_id>/photos/",
+        views_coach_photos.coach_verify_photos,
+        name="coach_verify_photos",
+    ),
+    path(
         "coach/verify/<int:profile_id>/outcome/",
         views_coach_verify.coach_verify_workspace_outcome,
         name="coach_verify_workspace_outcome",

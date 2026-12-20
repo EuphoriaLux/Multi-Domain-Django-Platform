@@ -7,6 +7,13 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from crush_lu.models import (
+    CallAttempt,
+    EventRegistration,
+    ProfileSubmission,
+    ScreeningSlot,
+    VerificationCallInvite,
+)
 from crush_lu.tests.test_coach_unverified_profiles import (
     CRUSH_LU_URL_SETTINGS,
     CoachUnverifiedBase,
@@ -20,8 +27,6 @@ class CoachVerifyHubTests(CoachUnverifiedBase):
         return self.client.get(reverse("crush_lu:coach_verify_hub"))
 
     def test_counts_each_channel(self):
-        from crush_lu.models import CallAttempt, EventRegistration, ProfileSubmission
-
         waiting = self._profile(
             "waiting@example.com", phone_verified=True, phone_number="+352621000001"
         )
@@ -90,8 +95,115 @@ class CoachVerifyHubTests(CoachUnverifiedBase):
 
 
 @override_settings(**CRUSH_LU_URL_SETTINGS)
+class CoachQueueStepTests(CoachUnverifiedBase):
+    """The hub and the call list should send a coach to the same step."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.coach_user)
+        self.member = self._profile(
+            "queue@example.com", phone_verified=True, phone_number="+352621000001"
+        )
+        self.submission = ProfileSubmission.objects.create(
+            profile=self.member, coach=self.coach, status="pending"
+        )
+        self.workspace = reverse(
+            "crush_lu:coach_verify_workspace", args=[self.member.pk]
+        )
+
+    def _check_step(self, step, label, invite_state=None):
+        for url in (reverse("crush_lu:coach_verify_hub"), self._list_url()):
+            with self.subTest(queue=url):
+                response = self.client.get(url)
+                self.assertContains(response, f'href="{self.workspace}#{step}"')
+                self.assertContains(response, label)
+                if invite_state:
+                    self.assertContains(
+                        response, f'data-call-invite-state="{invite_state}"'
+                    )
+
+    def _approve_main(self):
+        self.member.photo_review_states.create(
+            photo_field="photo_1",
+            photo_key=self.member.photo_1.name,
+            status="approved",
+            reviewed_by=self.coach,
+        )
+
+    def test_flagged_extra_is_settled_until_replaced(self):
+        self._check_step("photos", "Review photos")
+        self._approve_main()
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(photo_2="extra.jpg")
+        self._check_step("photos", "Review photos")
+        self.member.photo_review_states.create(
+            photo_field="photo_2",
+            photo_key="extra.jpg",
+            status="needs_revision",
+            reviewed_by=self.coach,
+        )
+        self._check_step("schedule", "Suggest call times")
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(
+            photo_2="replaced.jpg"
+        )
+        self._check_step("photos", "Review photos")
+
+    def test_no_upload_still_allows_early_outreach(self):
+        self.CrushProfile.objects.filter(pk=self.member.pk).update(photo_1="")
+        self._check_step("schedule", "Suggest call times")
+
+    def test_invite_and_call_result_update_both_queues(self):
+        self._approve_main()
+        start = timezone.now() + timedelta(days=1)
+        invite = VerificationCallInvite.objects.create(
+            coach=self.coach, submission=self.submission, status="offered", first=start
+        )
+        self._check_step("schedule", "View invitation", "offered")
+        invite.status = "requested"
+        invite.save()
+        self._check_step("schedule", "Suggest call times", "requested")
+        invite.status = "booked"
+        invite.slot = ScreeningSlot.objects.create(
+            coach=self.coach,
+            submission=self.submission,
+            status="booked",
+            start_at=start,
+            end_at=start + timedelta(minutes=15),
+        )
+        invite.save()
+        self._check_step("schedule", "View call details", "booked")
+        self.assertEqual(
+            self.client.get(reverse("crush_lu:coach_verify_hub")).context[
+                "new_signup_count"
+            ],
+            1,
+        )
+
+        past = timezone.now() - timedelta(hours=1)
+        ScreeningSlot.objects.filter(pk=invite.slot_id).update(
+            start_at=past, end_at=past + timedelta(minutes=15)
+        )
+        self._check_step("outcome-box", "Log call outcome", "past")
+        CallAttempt.objects.create(
+            submission=self.submission,
+            coach=self.coach,
+            result="failed",
+            failure_reason="no_answer",
+        )
+        self._check_step("schedule", "Suggest call times", "past")
+        CallAttempt.objects.create(
+            submission=self.submission, coach=self.coach, result="success"
+        )
+        self._check_step("outcome-box", "Verification outcome", "past")
+        invite.status = "offered"
+        invite.slot = None
+        invite.save()
+        self._check_step("schedule", "View invitation", "offered")
+
+
+@override_settings(**CRUSH_LU_URL_SETTINGS)
 class CoachCallMethodTests(CoachUnverifiedBase):
     def _post(self, profile, **extra):
+        self._approve_main(profile)
         data = {"confirm": "yes", "photo_key": profile.photo_1.name}
         data.update(extra)
         self.client.force_login(self.coach_user)
@@ -118,12 +230,8 @@ class CoachCallMethodTests(CoachUnverifiedBase):
         self.assertEqual(profile.verification_method, "admin")
 
     def test_form_preselects_call_after_a_recent_reached_call(self):
-        from crush_lu.models import CallAttempt
-
         profile = self._profile("reached@example.com")
-        overview = reverse(
-            "crush_lu:coach_member_overview", kwargs={"user_id": profile.user_id}
-        )
+        overview = reverse("crush_lu:coach_verify_workspace", args=[profile.pk])
         self.client.force_login(self.coach_user)
         self.assertFalse(self.client.get(overview).context["verify_via_call"])
         self.assertTrue(

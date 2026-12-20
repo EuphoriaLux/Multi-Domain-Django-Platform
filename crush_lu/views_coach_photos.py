@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 from django.contrib import messages
+from django.db import transaction
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,7 +20,11 @@ from django.views.decorators.http import require_GET, require_POST
 
 from crush_lu.decorators import coach_required
 from crush_lu.models import CrushProfile
-from crush_lu.photo_review_reasons import PHOTO_REVISION_REASON_CHOICES
+from crush_lu.photo_review_reasons import (
+    PHOTO_REVISION_REASON_CHOICES,
+    PHOTO_REVISION_REASONS,
+)
+from crush_lu.services.call_invites import current_invite, guided_invite_needs_review
 from crush_lu.services.photo_framing import (
     DEFAULT_FOCUS,
     PhotoFramingError,
@@ -46,6 +51,7 @@ from crush_lu.services.photo_review import (
     submit_member_review,
     undo_last_photo_review,
 )
+from crush_lu.services.verification_claim import claim_state
 
 logger = logging.getLogger(__name__)
 
@@ -386,6 +392,78 @@ def coach_member_photo_swap(request, user_id):
     return _photo_success_response(request, profile.pk, user_id, message)
 
 
+def _stale_photos():
+    return PhotoReviewError(
+        _("These photos changed since the page loaded. Reload and try again.")
+    )
+
+
+def _pending_decisions(profile, data):
+    """Require the complete set of pending files the coach actually saw."""
+    decisions = []
+    for field in PHOTO_FIELDS:
+        key = getattr(profile, field).name
+        pending = key and profile.get_photo_field_review_status(field) == "pending"
+        posted_key = data.get(f"{field}_key", "")
+        decision = data.get(f"{field}_decision", "")
+        if not pending and not posted_key and not decision:
+            continue
+        if not pending or posted_key != key:
+            raise _stale_photos()
+        reason = data.get(f"{field}_reason", "") if decision == "needs_revision" else ""
+        if decision not in ("approved", "needs_revision") or (
+            decision == "needs_revision" and reason not in PHOTO_REVISION_REASONS
+        ):
+            raise PhotoReviewError(
+                _(
+                    "Choose a decision for each photo and a reason for each replacement."
+                ),
+                400,
+            )
+        decisions.append(
+            {
+                "photo_field": field,
+                "photo_key": posted_key,
+                "decision": decision,
+                "reason": reason,
+            }
+        )
+    if not decisions:
+        raise _stale_photos()
+    return decisions
+
+
+@coach_required
+@require_POST
+def coach_verify_photos(request, profile_id):
+    """Save one review batch and send at most one replacement notice on commit."""
+    workspace = reverse("crush_lu:coach_verify_workspace", args=[profile_id])
+    try:
+        with transaction.atomic():
+            profile = get_object_or_404(
+                CrushProfile.objects.select_for_update(), pk=profile_id
+            )
+            if profile.verification_status not in ("pending", "incomplete"):
+                raise PhotoReviewError(_("Profile not available for review."), 403)
+            claim = claim_state(request.coach, profile)
+            if not claim.mine:
+                raise PhotoReviewError(
+                    _("Take this member before reviewing photos."), 403
+                )
+            decisions = _pending_decisions(profile, request.POST)
+            submit_member_review(request.coach, profile.pk, decisions, request=request)
+            profile.refresh_from_db()
+            needs_review = guided_invite_needs_review(
+                profile, current_invite(claim.submission)
+            )
+    except PhotoReviewError as exc:
+        messages.error(request, exc.message)
+        return redirect(f"{workspace}#photos")
+
+    messages.success(request, _("Photo review saved."))
+    return redirect(f"{workspace}#photos" if needs_review else f"{workspace}#schedule")
+
+
 @coach_required
 @require_POST
 def coach_member_photo_approve(request, user_id):
@@ -394,6 +472,11 @@ def coach_member_photo_approve(request, user_id):
     profile = get_object_or_404(CrushProfile, user_id=user_id)
     mode = (request.POST.get("mode") or "").strip().lower()
     if mode == "all":
+        if any(
+            request.POST.get(f"{field}_key", "") != (getattr(profile, field).name or "")
+            for field in PHOTO_FIELDS
+        ):
+            return _photo_error_response(request, user_id, _stale_photos())
         try:
             approved = approve_all_unflagged_photos(
                 request.coach, profile, request=request
