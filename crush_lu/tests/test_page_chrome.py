@@ -136,6 +136,20 @@ class DrawerPreferencesAndHelpTests(TestCase):
         self.assertEqual(wa[0]["rel"], "noopener noreferrer")
         self.assertIn("WhatsApp support", drawer)
 
+    def test_photo_editor_keeps_support_in_drawer_only(self):
+        config = CrushSiteConfig.get_config()
+        config.whatsapp_enabled = True
+        config.whatsapp_number = "352000000"
+        config.save()
+
+        overview = self._get("/de/id/profile/")
+        photos = self._get("/de/id/profile/?section=photos")
+
+        self.assertIn('class="crush-whatsapp-btn"', overview)
+        self.assertIn('id="editPhotosForm"', photos)
+        self.assertNotIn('class="crush-whatsapp-btn"', photos)
+        self.assertIn('href="https://wa.me/352000000"', _drawer(photos))
+
     def test_drawer_groups_are_translated(self):
         drawer = _drawer(self._get("/de/notifications/"))
         self.assertIn("Hilfe & Rechtliches", drawer)
