@@ -46041,6 +46041,9 @@ msgstr "Un paiement ne peut être enregistré que pour une personne ayant une pl
 msgid "This member still has an open card checkout that could not be closed. Recording cash now could charge them twice; ask staff to check it."
 msgstr "Ce membre a encore un paiement par carte ouvert qui n'a pas pu être fermé. Enregistrer les espèces maintenant pourrait le faire payer deux fois ; demandez à l'équipe de vérifier."
 
+msgid "The registration or card payment changed. Reload and check before taking cash."
+msgstr "L’inscription ou le paiement par carte a changé. Recharge la page et vérifie avant d’accepter les espèces."
+
 msgid "This curated seat no longer belongs to a complete group. Ask staff to repair the group first."
 msgstr "Cette place sélectionnée n'appartient plus à un groupe complet. Demandez d'abord à l'équipe de réparer le groupe."
 

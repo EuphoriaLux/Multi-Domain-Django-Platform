@@ -1327,6 +1327,39 @@ class MeetupEventAdminDuplicateRegistrationTests(TestCase):
     def _messages(self, request):
         return [str(m) for m in request._messages]
 
+    def test_event_inline_cannot_record_cash_or_overwrite_a_card_payment(self):
+        from crush_lu.models import EventRegistration, MeetupEvent
+
+        seat = EventRegistration.objects.create(
+            event=self.event, user=self.member, status="confirmed"
+        )
+        request = self._request()
+        inline = self.inline_cls(MeetupEvent, self.site)
+        formset_cls = inline.get_formset(request, self.event)
+        self.assertNotIn("payment_confirmed", formset_cls.form.base_fields)
+        prefix = formset_cls.get_default_prefix()
+        formset = formset_cls(
+            {
+                f"{prefix}-TOTAL_FORMS": "1",
+                f"{prefix}-INITIAL_FORMS": "1",
+                f"{prefix}-0-id": str(seat.pk),
+                f"{prefix}-0-user": str(self.member.pk),
+                f"{prefix}-0-status": "attended",
+            },
+            instance=self.event,
+        )
+        self.assertTrue(formset.is_valid(), formset.errors)
+        # Mollie settled between form validation and saving attendance.
+        paid_at = timezone.now()
+        EventRegistration.objects.filter(pk=seat.pk).update(
+            payment_confirmed=True, payment_date=paid_at
+        )
+        self.admin.save_formset(request, self._parent_form(), formset, change=True)
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, "attended")
+        self.assertTrue(seat.payment_confirmed)
+        self.assertEqual(seat.payment_date, paid_at)
+
     def test_row_written_by_a_twin_submission_is_skipped(self):
         from crush_lu.models import EventRegistration
 

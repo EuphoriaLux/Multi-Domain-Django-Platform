@@ -22,6 +22,7 @@ from crush_lu.services.event_payments import (
     online_payments_paused,
     sumup_payments_paused,
 )
+from crush_lu.services.manual_payments import CashPaymentRefused, record_cash_payment
 from crush_lu.tests.test_crush_credit import FEE, CreditFixture
 
 WEBHOOK = "/payments/mollie/webhook/"
@@ -91,6 +92,268 @@ class MollieEventCheckoutTests(CreditFixture):
             user=self.buyer,
             event_registration=self.seat,
         )
+
+    # -- Cash at the door and manual payment in the registration admin -------
+
+    def _record_cash(self):
+        return record_cash_payment(self.seat.pk, actor=self.buyer)
+
+    def _manual_receipts(self):
+        return self.seat.payment_transactions.filter(
+            provider=PaymentTransaction.Provider.MANUAL
+        )
+
+    def _assert_unpaid(self):
+        self.seat.refresh_from_db()
+        self.assertFalse(self.seat.payment_confirmed)
+        self.assertIsNone(self.seat.payment_date)
+        self.assertEqual(self.seat.status, "pending")
+        self.assertFalse(self._manual_receipts().exists())
+
+    def _admin_confirm(self):
+        from django.contrib.admin.sites import AdminSite
+
+        from crush_lu.admin.events import EventRegistrationAdmin
+        from crush_lu.tests.test_crush_credit import _admin_request
+
+        staff = self._user("cash-admin@crush.lu")
+        request = _admin_request(staff)
+        form = mock.Mock(
+            initial={"status": "pending", "payment_confirmed": False},
+            changed_data=["payment_confirmed"],
+        )
+        self.seat.payment_confirmed = True
+        EventRegistrationAdmin(type(self.seat), AdminSite()).save_model(
+            request, self.seat, form, change=True
+        )
+        return [str(message) for message in get_messages(request)]
+
+    @override_settings(**MOLLIE_ON)
+    def test_cash_closes_open_mollie_before_recording_the_receipt(self):
+        row = self._pending_row()
+
+        def provider(method, url, **kwargs):
+            self.assertFalse(self._manual_receipts().exists())
+            self.assertIn(PAYMENT_ID, url)
+            return _payment("open" if method == "GET" else "canceled")
+
+        with mock.patch(REQUEST, side_effect=provider) as http:
+            self._record_cash()
+        self.assertEqual([c.args[0] for c in http.call_args_list], ["GET", "DELETE"])
+        row.refresh_from_db()
+        self.assertEqual(row.status, PaymentTransaction.Status.CANCELLED)
+        self.assertEqual(
+            self._manual_receipts().get().status, PaymentTransaction.Status.PAID
+        )
+        self.seat.refresh_from_db()
+        self.assertTrue(self.seat.payment_confirmed)
+
+    @override_settings(**MOLLIE_ON)
+    def test_cash_refused_if_mollie_could_still_charge_or_is_already_paid(self):
+        row = self._pending_row()
+        for status in ("paid", "pending", "authorized", "unknown"):
+            with self.subTest(status=status):
+                with mock.patch(REQUEST, return_value=_payment(status)) as http:
+                    with self.assertRaises(CashPaymentRefused):
+                        self._record_cash()
+                self.assertEqual([c.args[0] for c in http.call_args_list], ["GET"])
+                self._assert_unpaid()
+                row.refresh_from_db()
+                self.assertEqual(row.status, PaymentTransaction.Status.PENDING)
+
+    @override_settings(**MOLLIE_ON)
+    def test_cash_needs_positive_proof_of_mollie_cancellation(self):
+        row = self._pending_row()
+        for response in (
+            _response(422, {"detail": "no longer cancelable"}),
+            _response(200, {}),
+            _payment("paid"),
+            _payment("canceled", payment_id="tr_AnotherSeat"),
+        ):
+            with self.subTest(response=response.json()):
+                with mock.patch(REQUEST, side_effect=[_payment("open"), response]):
+                    with self.assertRaises(CashPaymentRefused):
+                        self._record_cash()
+                self._assert_unpaid()
+                row.refresh_from_db()
+                self.assertEqual(row.status, PaymentTransaction.Status.PENDING)
+
+    @override_settings(MOLLIE_API_KEY="", MOLLIE_EVENT_PAYMENTS_ENABLED=False)
+    def test_turning_mollie_off_does_not_make_an_existing_checkout_safe(self):
+        self._pending_row()
+        with mock.patch(REQUEST) as http, self.assertRaises(CashPaymentRefused):
+            self._record_cash()
+        http.assert_not_called()
+        self._assert_unpaid()
+
+    @override_settings(**MOLLIE_ON)
+    def test_preparing_mollie_row_blocks_both_manual_paths(self):
+        self._pending_row(payment_id="")
+        with mock.patch(REQUEST) as http:
+            with self.assertRaises(CashPaymentRefused):
+                self._record_cash()
+            self.assertTrue(self._admin_confirm())
+        http.assert_not_called()
+        self._assert_unpaid()
+
+    @override_settings(**MOLLIE_ON)
+    def test_mollie_checkout_committed_while_waiting_for_event_blocks_cash(self):
+        from crush_lu.models import MeetupEvent
+
+        lock_event = MeetupEvent.objects.select_for_update
+
+        def competing_checkout(*args, **kwargs):
+            # The other creator committed after our payment-first lock query.
+            self._pending_row(payment_id="")
+            return lock_event(*args, **kwargs)
+
+        with mock.patch.object(
+            MeetupEvent.objects, "select_for_update", side_effect=competing_checkout
+        ) as lock:
+            with self.assertRaises(CashPaymentRefused):
+                self._record_cash()
+        lock.assert_called_once()
+        self._assert_unpaid()
+
+    @override_settings(**MOLLIE_ON)
+    def test_mollie_webhook_winning_during_cash_attempt_keeps_card_receipt(self):
+        from crush_lu.views_mollie import sync_mollie_payment
+
+        row = self._pending_row()
+
+        def provider(method, url, **kwargs):
+            if method == "GET":
+                return _payment("open")
+            with mock.patch(REQUEST, return_value=_payment("paid", checkout=False)):
+                sync_mollie_payment(row)
+            return _payment("canceled")
+
+        with mock.patch(REQUEST, side_effect=provider), self.assertRaises(
+            CashPaymentRefused
+        ):
+            self._record_cash()
+        self.seat.refresh_from_db()
+        row.refresh_from_db()
+        self.assertEqual(row.status, PaymentTransaction.Status.PAID)
+        self.assertTrue(self.seat.payment_confirmed)
+        self.assertFalse(self._manual_receipts().exists())
+
+    @override_settings(**MOLLIE_ON)
+    def test_admin_blocks_cash_on_provider_error_and_keeps_proven_closures(self):
+        first = self._pending_row()
+        second = self._pending_row("tr_AlreadyStarted", "CRUSH-EVT-SECOND")
+        with mock.patch(REQUEST, side_effect=[_payment("expired"), _response(503, {})]):
+            messages = self._admin_confirm()
+        self.assertIn("could not be closed", " ".join(messages))
+        self._assert_unpaid()
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.status, PaymentTransaction.Status.CANCELLED)
+        self.assertEqual(second.status, PaymentTransaction.Status.PENDING)
+
+    @override_settings(**MOLLIE_ON)
+    def test_admin_can_record_cash_after_mollie_expired(self):
+        row = self._pending_row()
+        with mock.patch(REQUEST, return_value=_payment("expired")) as http:
+            self._admin_confirm()
+        self.assertEqual([c.args[0] for c in http.call_args_list], ["GET"])
+        row.refresh_from_db()
+        self.assertEqual(row.status, PaymentTransaction.Status.CANCELLED)
+        self.assertEqual(self._manual_receipts().count(), 1)
+
+    @override_settings(**MOLLIE_ON)
+    def test_current_mollie_capture_blocks_cash_but_a_prior_booking_does_not(self):
+        row = self._pending_row()
+        row.status = PaymentTransaction.Status.PAID
+        row.save()
+        # Even if the mutable flag is missing, never ignore a real capture.
+        with self.assertRaises(CashPaymentRefused):
+            self._record_cash()
+        self._assert_unpaid()
+        self.seat.registered_at = timezone.now() + timedelta(seconds=1)
+        self.seat.save(update_fields=["registered_at"])
+        self._record_cash()
+        self.assertEqual(self._manual_receipts().count(), 1)
+
+    @override_settings(**MOLLIE_ON)
+    def test_a_retired_preparing_row_cannot_publish_a_link_after_cash(self):
+        def slow_provider(method, *args, **kwargs):
+            if method == "DELETE":
+                return _payment("canceled")
+            # A timed-out POST outlives the sweep's no-id grace period.
+            row = self._mollie_rows().get()
+            row.status = PaymentTransaction.Status.CANCELLED
+            row.save(update_fields=["status"])
+            self._record_cash()
+            return _payment("open")
+
+        with mock.patch(REQUEST, side_effect=slow_provider) as http:
+            response = self._post()
+        self.assertEqual([c.args[0] for c in http.call_args_list], ["POST", "DELETE"])
+        self.assertEqual(self._mollie_rows().get().mollie_payment_id, PAYMENT_ID)
+        self.assertEqual(response.status_code, 409)
+        self.assertNotIn("checkout_url", response.json())
+        self.assertNotIn("widget_url", response.json())
+        self.assertEqual(self._manual_receipts().count(), 1)
+
+    @override_settings(**MOLLIE_ON)
+    def test_late_capture_after_cash_is_flagged_once_without_reissuing_seat(self):
+        row = self._pending_row()
+        self.seat.status = "attended"
+        self.seat.save(update_fields=["status"])
+        with mock.patch(REQUEST, return_value=_payment("canceled")):
+            paid_seat = self._record_cash()
+        manual = self._manual_receipts().get()
+        with mock.patch(REQUEST, return_value=_payment("paid", checkout=False)):
+            with mock.patch("crush_lu.views_payments._generate_checkin_token") as token:
+                for _ in range(2):
+                    self.client.post(WEBHOOK, {"id": PAYMENT_ID})
+                token.assert_not_called()
+        self.seat.refresh_from_db()
+        row.refresh_from_db()
+        self.assertEqual(self.seat.status, "attended")
+        self.assertEqual(self.seat.payment_date, paid_seat.payment_date)
+        self.assertEqual(row.status, PaymentTransaction.Status.PAID)
+        self.assertIn("Duplicate payment", row.failure_reason)
+        self.assertIn(manual.transaction_reference, row.failure_reason)
+
+    @override_settings(**MOLLIE_ON)
+    def test_seat_reassigned_during_checkout_closure_refuses_cash(self):
+        row = self._pending_row()
+        replacement = self._user("replacement@crush.lu")
+
+        def reassigned(*args, **kwargs):
+            type(self.seat).objects.filter(pk=self.seat.pk).update(user=replacement)
+            return _payment("expired")
+
+        with mock.patch(REQUEST, side_effect=reassigned), self.assertRaises(
+            CashPaymentRefused
+        ):
+            self._record_cash()
+        self._assert_unpaid()
+        row.refresh_from_db()
+        self.assertEqual(row.status, PaymentTransaction.Status.CANCELLED)
+
+    def test_stale_registration_admin_edit_cannot_undo_a_payment(self):
+        from django.contrib.admin.sites import AdminSite
+
+        from crush_lu.admin.events import EventRegistrationAdmin
+        from crush_lu.tests.test_crush_credit import _admin_request
+
+        form = mock.Mock(
+            initial={"status": "pending", "payment_confirmed": False},
+            changed_data=["status"],
+        )
+        self.seat.status = "attended"
+        # A second staff member took cash after the form was validated.
+        paid = self._record_cash()
+        EventRegistrationAdmin(type(self.seat), AdminSite()).save_model(
+            _admin_request(self.buyer), self.seat, form, change=True
+        )
+        self.seat.refresh_from_db()
+        self.assertTrue(self.seat.payment_confirmed)
+        self.assertEqual(self.seat.payment_date, paid.payment_date)
+        self.assertEqual(self._manual_receipts().count(), 1)
 
     # -- the switch ---------------------------------------------------------
 
