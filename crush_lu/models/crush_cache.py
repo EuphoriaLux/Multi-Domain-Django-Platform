@@ -195,7 +195,7 @@ class CacheHunt(models.Model):
             for entry in self.get_leaderboard()
         ]
 
-    def readiness_check(self):
+    def readiness_check(self, *, checked_in_plan=None):
         """Return a list of checks with pass/fail status for hunt readiness.
 
         Each item: {"label": str, "ok": bool, "detail": str, "blocking": bool}.
@@ -275,6 +275,16 @@ class CacheHunt(models.Model):
                 ),
             }
         )
+
+        if self.rotation_mode and self.status == "draft":
+            from crush_lu.services import cache_attendance, cache_rotations
+
+            if cache_attendance.applies(self):
+                plan = checked_in_plan or cache_attendance.preview(self)
+                # The actual teams are prepared only after the coach confirms
+                # this group. Registration counts do not measure attendance.
+                checks.extend(cache_rotations.readiness(self, stations, plan))
+                return checks
 
         reg_count = EventRegistration.objects.filter(
             event=self.event, status__in=SEAT_HOLDING_STATUSES

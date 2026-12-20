@@ -53021,3 +53021,57 @@ msgstr "Die Teams werden automatisch gebildet, sobald vier Frauen und vier Männ
 
 msgid "Women and men have separate waitlists."
 msgstr "Für Frauen und Männer gibt es getrennte Wartelisten."
+
+msgid "Start with 6 to 8 checked-in players"
+msgstr "Mit 6 bis 8 eingecheckten Personen starten"
+
+msgid "With seven players, everyone gets one solo challenge."
+msgstr "Bei sieben Personen bekommt jeder einmal eine Soloaufgabe."
+
+msgid "Teams form automatically at the start. Only checked-in players can play. No one can join later."
+msgstr "Die Teams werden beim Start aus den eingecheckten Personen gebildet. Danach kann niemand mehr dazukommen."
+
+msgid "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds."
+msgstr "An jedem Markt geht es los, sobald beide Teams da sind. Plant fünf Minuten pro Runde und eine Minute für den Wechsel ein."
+
+msgid "Solo challenge"
+msgstr "Soloaufgabe"
+
+msgid "One last riddle for everyone"
+msgstr "Ein letztes Rätsel für alle"
+
+msgid "Start with available participants"
+msgstr "Mit den Anwesenden starten"
+
+msgid "Explore four Christmas markets and meet everyone in your group."
+msgstr "Erkunde vier Weihnachtsmärkte und lerne alle aus deiner Gruppe kennen."
+
+msgid "Check in with your coach by the tree on Place de Paris."
+msgstr "Melde dich bei deinem Coach am Weihnachtsbaum auf der Place de Paris."
+
+msgid "The hunt has started. No one can join now."
+msgstr "Die Suche läuft bereits. Ein Einstieg ist jetzt nicht mehr möglich."
+
+msgid "Keep this page open. Your team and challenges will appear automatically."
+msgstr "Lass diese Seite offen. Dein Team und deine Aufgaben erscheinen automatisch."
+
+msgid "Stay with your group. This round is yours to play on your own."
+msgstr "Bleib bei deiner Gruppe. In dieser Runde spielst du allein."
+
+msgid "Both teams meet at Place de la Constitution. Stay together from now on."
+msgstr "Beide Teams treffen sich auf der Place de la Constitution. Bleibt ab jetzt zusammen."
+
+msgid "Your solo challenge will appear when the timer ends."
+msgstr "Deine Soloaufgabe erscheint nach dem Countdown."
+
+msgid "%(count)d checked in. Start with 6, 7 or 8 players."
+msgstr "%(count)d eingecheckt. Start mit 6, 7 oder 8 Personen."
+
+msgid "Four GPS stops with five or seven rounds, depending on attendance."
+msgstr "Vier GPS-Stationen mit fünf oder sieben Runden, je nach Gruppengröße."
+
+msgid "Review the current check-ins before starting."
+msgstr "Prüfe vor dem Start, wer aktuell eingecheckt ist."
+
+msgid "This game is no longer available to you. Please check with your coach."
+msgstr "Dieses Spiel ist für dich nicht mehr verfügbar. Wende dich bitte an deinen Coach."

@@ -6,6 +6,7 @@ import pytest
 
 from crush_lu.models import CrushProfile, EventRegistration
 from crush_lu.models.moderation import UserBlock
+from crush_lu.services.cache_attendance import preview
 from crush_lu.services.cache_rotations import (
     assign_teams,
     reconcile_balanced_teams,
@@ -46,6 +47,13 @@ def _seats(hunt):
     return dict(hunt.memberships.values_list("registration_id", "team_id"))
 
 
+def _start_checked_in(hunt, client):
+    hunt.event.eventregistration_set.filter(status="confirmed").update(
+        status="attended"
+    )
+    client.post(url(hunt, "coach_start"), {"attendance_token": preview(hunt)["token"]})
+
+
 def test_auto_and_coach_placement_do_not_reshuffle(beta, client):
     assert reconcile_balanced_teams(beta.event_id)
     _check_balance(beta)
@@ -54,14 +62,14 @@ def test_auto_and_coach_placement_do_not_reshuffle(beta, client):
     assert reconcile_balanced_teams(beta.event_id)
     assert assign_teams(beta)
     assert roster(beta) == first
-    client.post(url(beta, "coach_start"))
+    _start_checked_in(beta, client)
     beta.refresh_from_db()
     assert beta.is_live and beta.rotation_roster == first
 
 
 def test_start_recovers_a_missed_assignment_without_waiting_for_a_signal(beta, client):
     assert not beta.memberships.exists()
-    client.post(url(beta, "coach_start"))
+    _start_checked_in(beta, client)
     beta.refresh_from_db()
     assert beta.is_live and beta.rotation_roster == roster(beta)
     _check_balance(beta)
@@ -73,7 +81,7 @@ def test_start_refuses_an_extra_confirmation_even_with_eight_valid_seats(beta, c
     extra = _make_user("ninth-confirmation")
     CrushProfile.objects.create(user=extra, gender="F")
     EventRegistration.objects.create(event=beta.event, user=extra, status="confirmed")
-    client.post(url(beta, "coach_start"))
+    _start_checked_in(beta, client)
     beta.refresh_from_db()
     assert beta.status == "draft" and beta.rotation_roster is None
     assert roster(beta) == before
@@ -162,14 +170,14 @@ def test_manual_seating_cannot_bypass_balance_at_start(beta, client):
     right.members.filter(pk=b.pk).update(team=left)
     assert not roster(beta)
     assert not reconcile_balanced_teams(beta.event_id)
-    client.post(url(beta, "coach_start"))
+    _start_checked_in(beta, client)
     beta.refresh_from_db()
     assert beta.status == "draft" and beta.rotation_roster is None
 
 
 def test_live_cancellation_preserves_frozen_membership_and_stops_play(beta, client):
     assert reconcile_balanced_teams(beta.event_id)
-    client.post(url(beta, "coach_start"))
+    _start_checked_in(beta, client)
     beta.refresh_from_db()
     assert beta.is_live
     original = _seats(beta)
