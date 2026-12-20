@@ -20,6 +20,30 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
+def remember_auth_language(request, response):
+    """Keep the login page's language when following neutral allauth links.
+
+    A direct visit to /fr/login/ can be a visitor's first page. Carry that
+    language through password recovery for this session without overwriting
+    a language they explicitly selected or changing their profile.
+    """
+    if (
+        request.method == "GET"
+        and response.status_code == 200
+        and request.user.is_anonymous
+        and settings.LANGUAGE_COOKIE_NAME not in request.COOKIES
+    ):
+        response.set_cookie(
+            settings.LANGUAGE_COOKIE_NAME,
+            request.LANGUAGE_CODE,
+            path=settings.LANGUAGE_COOKIE_PATH,
+            domain=settings.LANGUAGE_COOKIE_DOMAIN,
+            secure=settings.LANGUAGE_COOKIE_SECURE,
+            httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+            samesite=settings.LANGUAGE_COOKIE_SAMESITE,
+        )
+
+
 class LanguageScopedJavaScriptCatalog(JavaScriptCatalog):
     """Serve the JS catalog for the language named in the URL.
 
@@ -105,5 +129,11 @@ def set_language_with_profile(request):
                     f"Failed to update preferred_language for user {request.user.id}: {e}"
                 )
 
-    # Call Django's built-in set_language view to handle session/cookie
+    # The mobile form posts the displayed URL. Resolve it in its own language:
+    # this neutral POST may have a different cookie or Accept-Language. Django
+    # validates the redirect and preserves neutral paths such as /accounts/.
+    source = translation.get_language_from_path(request.POST.get("next", ""))
+    if source:
+        with translation.override(source):
+            return django_set_language(request)
     return django_set_language(request)

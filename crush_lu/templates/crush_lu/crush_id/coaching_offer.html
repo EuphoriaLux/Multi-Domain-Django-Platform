@@ -28,7 +28,7 @@
                     <span>{% blocktrans with minutes=offer.duration_minutes %}{{ minutes }} min{% endblocktrans %}</span>
                 </div>
             </div>
-            <span class="text-2xl font-bold text-crush-purple" data-coaching-offer-price>{% if offer.is_free %}{% trans "Free" %}{% else %}{{ offer.price|price }}{% endif %}</span>
+            <span class="text-2xl font-bold text-crush-purple" data-coaching-offer-price>{% if offer.is_free %}{% trans "Free" context "price" %}{% else %}{{ offer.price|price }}{% endif %}</span>
         </div>
         {% if offer.description %}
         <p class="mt-4 mb-0 text-gray-600 dark:text-gray-300">{{ offer.description|linebreaksbr }}</p>

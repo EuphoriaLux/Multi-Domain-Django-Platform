@@ -85,7 +85,7 @@
                         {% endif %}
 
                         <div class="flex items-center justify-between text-xs">
-                            <span class="inline-flex items-center px-2 py-0.5 bg-crush-purple/10 dark:bg-crush-purple/20 text-crush-purple rounded-full">{{ event.get_event_type_display }}</span>
+                            <span class="inline-flex items-center px-2 py-0.5 bg-crush-purple/10 dark:bg-crush-purple/20 text-crush-purple rounded-full">{% trans event.get_event_type_display %}</span>
                             <span class="text-gray-400 dark:text-gray-500">
                                 {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}
                             </span>
