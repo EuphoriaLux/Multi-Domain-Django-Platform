@@ -1,3 +1,2 @@
-• Open Android notification settings directly from Crush.lu.
-• Use your microphone during verification calls when you grant permission.
-• Keep your place when switching between light and dark mode.
+• Fixed an issue that prevented your phone from registering for push notifications.
+• Open Crush.lu after updating and allow notifications in Android settings.

@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CRUSH_ENV: production
+      FIREBASE_PROJECT_ID: project-2dcadfa2-93e4-4d72-8a8
     steps:
       - name: Require the main branch for Play uploads
         run: |
@@ -28,6 +29,15 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install and verify the production Firebase Android client
+        working-directory: mobile/android/CrushLU
+        env:
+          ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          mkdir -p app/src/release
+          printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON" > app/src/release/google-services.json
+          python3 verify_firebase.py app/src/release/google-services.json --project-id "$FIREBASE_PROJECT_ID"
 
       - name: Compute versionCode
         id: versioncode
@@ -71,6 +81,13 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew bundleRelease -PCRUSH_ENV=production -PCRUSH_VERSION_CODE=${{ steps.versioncode.outputs.value }}
+
+      - name: Verify Firebase resources in the signed bundle before any upload
+        working-directory: mobile/android/CrushLU
+        run: |
+          python3 verify_firebase.py app/src/release/google-services.json \
+            --project-id "$FIREBASE_PROJECT_ID" \
+            --bundle app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v4

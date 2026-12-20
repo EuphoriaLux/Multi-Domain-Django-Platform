@@ -282,6 +282,7 @@ mobile/android/**/local.properties
 mobile/android/**/gradle.properties
 mobile/android/**/app/keystores/
 mobile/android/**/app/build/
+mobile/android/CrushLU/app/src/release/google-services.json
 build-artifacts/
 *.jks
 project-*.json

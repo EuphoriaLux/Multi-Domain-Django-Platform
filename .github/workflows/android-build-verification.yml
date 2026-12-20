@@ -37,5 +37,8 @@ jobs:
         working-directory: mobile/android/CrushLU
         run: |
           echo "android.useAndroidX=true" > gradle.properties
+          # Only this unsigned compile check uses the debug fixture for release.
+          mkdir -p app/src/release
+          cp app/src/debug/google-services.json app/src/release/google-services.json
           chmod +x ./gradlew
           ./gradlew assembleDebug bundleRelease
