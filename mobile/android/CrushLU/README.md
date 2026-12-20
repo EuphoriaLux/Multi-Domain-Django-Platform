@@ -62,6 +62,38 @@ Releases run one at a time (concurrency group `android-release`,
 ship from `distribution/whatsnew/whatsnew-<locale>`. Update the en-US, fr-FR and
 de-DE files before each release.
 
+## Private staging APK
+
+Install **Crush (Staging)** from the Firebase App Distribution invitation
+using the invited Google account. The teal ghost has a yellow TEST badge.
+Android keeps the Play app and its data separate. The staging build uses
+`lu.crush.app.staging`, `https://test.crush.lu`, `crushlustaging://auth`
+and its own Firebase Android client in the existing FCM sender project.
+
+Access requires both of these approvals.
+
+1. Add the approved, verified **staging** Crush account to the Django group
+   `Crush Android staging testers`. Removing this membership blocks native
+   access and further staging pushes even for existing installations.
+2. Add the invited Google account to the private Firebase App Distribution
+   group `crush-android-staging`. Require the invitation email to match the
+   accepting account. Keep public invitation links disabled. Remove revoked
+   testers from distribution as well.
+
+`android-staging.yml` runs on Android code changes merged to `main` or
+manual dispatch on `main`. The branch-restricted `android-staging` environment
+holds `STAGING_GOOGLE_SERVICES_JSON`, `STAGING_SIGNING_STORE_BASE64` and
+`STAGING_SIGNING_PASSWORD`. Use the separate `crush-staging` signing alias.
+Keep this key stable for in-place updates. Its certificate is pinned in
+`verify_staging.py` and the staging App Links configuration.
+
+The workflow verifies the signed APK and staging bootstrap URL, then
+authenticates through Google Workload Identity Federation bound to this
+repository, branch and workflow. Its custom role permits Firebase release
+listing and updates. Only Firebase distributes the APK. No APK is attached
+to the public GitHub run or uploaded to Play. Pull requests compile with
+the debug fixture and have no staging signing step.
+
 ## Backend Environment
 
 Set these in production before submitting:
