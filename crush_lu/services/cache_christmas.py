@@ -58,17 +58,17 @@ _HINTS = {
     1: {
         "en": (
             "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the "
-            "tram tracks. Show your team symbol to find your three teammates."
+            "tram tracks. Show your team symbol to find your teammates."
         ),
         "fr": (
             "Retrouvez le grand sapin du Niklosmaart sur la place de Paris. Restez "
             "à l’écart des voies du tram. Montrez votre symbole pour retrouver les "
-            "trois autres membres de votre équipe."
+            "autres membres de votre équipe."
         ),
         "de": (
             "Trefft euch am großen Weihnachtsbaum des Niklosmaart auf der Place "
             "de Paris. Haltet Abstand zu den Tramgleisen. Zeigt euer Teamsymbol, "
-            "um die drei anderen aus eurem Team zu finden."
+            "um die anderen aus eurem Team zu finden."
         ),
     },
     2: {
@@ -107,18 +107,18 @@ _HINTS = {
     4: {
         "en": (
             "Look for the glowing heart on Avenue Amélie. Follow the lights "
-            "towards the Kinnekswiss stalls. Stay together as a group of eight "
+            "towards the Kinnekswiss stalls. Stay together "
             "until the final round and keep off the ice."
         ),
         "fr": (
             "Passez par l’avenue Amélie et repérez le cœur lumineux. Suivez les "
-            "illuminations vers les chalets de la Kinnekswiss. Restez tous les "
-            "huit ensemble jusqu’au dernier défi, hors de la glace."
+            "illuminations vers les chalets de la Kinnekswiss. Restez ensemble "
+            "jusqu’au dernier défi, hors de la glace."
         ),
         "de": (
             "Haltet auf der Avenue Amélie Ausschau nach dem leuchtenden Herz. "
             "Folgt den Lichtern zu den Ständen auf der Kinnekswiss. Bleibt bis "
-            "zur letzten Runde zu acht zusammen und geht nicht aufs Eis."
+            "zur letzten Runde zusammen und geht nicht aufs Eis."
         ),
     },
 }
@@ -354,7 +354,7 @@ _ROUNDS = {
             "A heart in three words",
             "Think of the glowing heart along the route. Each choose one word for "
             "tonight. Pick a third together, then make a Christmas wish using all "
-            "three. Share your wish with the other three pairs before the finale.",
+            "three. Share your wish with the group before the finale.",
             (
                 "For the coming year, we wish you…",
                 "If the heart could talk, it would say…",
@@ -365,8 +365,8 @@ _ROUNDS = {
             "Le cœur en trois mots",
             "Pensez au cœur lumineux aperçu en chemin. Chacun choisit un mot pour "
             "cette soirée. Trouvez un troisième mot ensemble, puis composez un "
-            "vœu de Noël qui contient les trois. Partagez votre vœu avec les "
-            "trois autres duos avant la finale.",
+            "vœu de Noël qui contient les trois. Partagez votre vœu avec le "
+            "groupe avant la finale.",
             (
                 "Pour l’année qui vient, on vous souhaite…",
                 "Si ce cœur pouvait parler, il dirait…",
@@ -378,7 +378,7 @@ _ROUNDS = {
             "Denkt an das leuchtende Herz auf dem Weg hierher. Wählt jeweils ein "
             "Wort für diesen Abend und gemeinsam ein drittes. Formuliert einen "
             "Weihnachtswunsch mit allen drei Wörtern und teilt ihn vor dem "
-            "Finale mit den drei anderen Duos.",
+            "Finale mit der Gruppe.",
             (
                 "Für das kommende Jahr wünschen wir euch…",
                 "Wenn dieses Herz sprechen könnte, würde es sagen…",
@@ -400,8 +400,71 @@ def round_content(number):
     return {"title": title, "instructions": instructions, "cards": list(cards)}
 
 
-def station_hint(number):
+_SOLO = {
+    "en": (
+        "A moment to yourself",
+        "Stay near your group. Try this on your own and keep your idea for the next conversation.",
+        (
+            "Spot a tree decoration and invent a holiday story about how it got there.",
+            "Pick a festive scent. What memory does it bring back?",
+            "Imagine seeing Luxembourg from the Ferris wheel. Which three places would you point out?",
+            "Plan a free winter date starting at the Gëlle Fra. Where would you go next?",
+            "Find a gift you could make yourself. Who would you make it for?",
+            "Spot a tiny detail on a chalet. Think of three clues to help someone find it.",
+            "Choose three words for the coming year. Turn them into a wish to share at the finale.",
+        ),
+    ),
+    "fr": (
+        "Un moment pour toi",
+        "Reste près du groupe. Relève ce défi en solo et garde ton idée pour la prochaine discussion.",
+        (
+            "Repère une décoration du sapin et invente une histoire de Noël sur son arrivée ici.",
+            "Choisis une odeur de fête. Quel souvenir te rappelle-t-elle ?",
+            "Imagine Luxembourg vu de la grande roue. Quels sont les trois endroits que tu montrerais ?",
+            "Imagine un rendez-vous d’hiver gratuit au départ de la Gëlle Fra. Où irais-tu ensuite ?",
+            "Trouve un cadeau que tu pourrais fabriquer. À qui l’offrirais-tu ?",
+            "Repère un petit détail sur un chalet. Imagine trois indices pour le faire deviner.",
+            "Choisis trois mots pour l’année à venir. Fais-en un vœu à partager à la finale.",
+        ),
+    ),
+    "de": (
+        "Ein Moment für dich",
+        "Bleib in der Nähe der Gruppe. Löse die Aufgabe allein und merk dir deine Idee fürs nächste Gespräch.",
+        (
+            "Such dir einen Baumschmuck aus. Erfinde eine Weihnachtsgeschichte darüber, wie er hierherkam.",
+            "Wähle einen weihnachtlichen Duft. Welche Erinnerung weckt er?",
+            "Stell dir den Blick vom Riesenrad auf Luxemburg vor. Welche drei Orte würdest du zeigen?",
+            "Plane ein kostenloses Winterdate ab der Gëlle Fra. Wohin würdest du als Nächstes gehen?",
+            "Finde ein Geschenk, das du selbst basteln könntest. Wem würdest du es schenken?",
+            "Entdecke ein kleines Detail an einer Hütte. Denk dir drei Hinweise aus, um es zu finden.",
+            "Wähle drei Wörter fürs kommende Jahr. Formuliere daraus einen Wunsch fürs Finale.",
+        ),
+    ),
+}
+
+
+def solo_content(number):
+    title, instructions, prompts = _SOLO[_language()]
+    return {
+        "title": title,
+        "instructions": instructions,
+        "cards": [prompts[number - 1]],
+    }
+
+
+def station_hint(number, size=8):
     """Return the pedestrian directions to one market (1–4)."""
+    if size == 6 and number in (1, 2):
+        language = _language()
+        together = {
+            "en": "Both teams stay together from the first round.",
+            "fr": "Les deux équipes restent ensemble dès le premier tour.",
+            "de": "Beide Teams bleiben ab der ersten Runde zusammen.",
+        }
+        directions = _HINTS[number][language]
+        if number == 2:
+            directions = directions.rsplit(". ", 1)[0] + "."
+        return f"{directions} {together[language]}"
     return _HINTS[number][_language()]
 
 

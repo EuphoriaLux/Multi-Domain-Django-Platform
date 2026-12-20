@@ -43,8 +43,13 @@ from .models.crush_cache import (
     CacheTeamProgress,
 )
 
-from .models.events import SEAT_HOLDING_STATUSES
-from .services import cache_access, cache_private_rehearsal, cache_rotations
+from .models.events import SEAT_HOLDING_STATUSES, MeetupEvent
+from .services import (
+    cache_access,
+    cache_attendance,
+    cache_private_rehearsal,
+    cache_rotations,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1115,6 +1120,26 @@ def cache_coach_dashboard(request, event_id):
             for member in team.members.all():
                 member.rotation_seat = letters.get(member.pk)
 
+    checked_in_plan = (
+        cache_attendance.preview(hunt)
+        if hunt.status == "draft" and cache_attendance.applies(hunt)
+        else None
+    )
+    if checked_in_plan:
+        # Show the proposed groups in place of tentative assignments made
+        # at sign-up. No names or registration IDs go into the start form.
+        assignments = checked_in_plan["assignments"]
+        players = (
+            EventRegistration.objects.filter(
+                event=hunt.event, pk__in=assignments, status="attended"
+            )
+            .select_related("user__crushprofile")
+            .order_by("pk")
+        )
+        for team in teams:
+            team.proposed_players = [
+                reg for reg in players if assignments[reg.pk] == team.pk
+            ]
     practice = {}
     if cache_private_rehearsal.is_host(hunt, request.user):
         practice["private_rehearsal"] = True
@@ -1144,7 +1169,9 @@ def cache_coach_dashboard(request, event_id):
             "event": hunt.event,
             "teams": teams,
             "stations": stations,
-            "readiness": hunt.readiness_check(),
+            "checked_in_plan": checked_in_plan,
+            "active_player_count": len(hunt.rotation_roster or []),
+            "readiness": hunt.readiness_check(checked_in_plan=checked_in_plan),
             "leaderboard": hunt.get_leaderboard(),
             "map_data_json": json.dumps(map_data),
             "viewer_is_coach": viewer_is_coach,
@@ -1168,13 +1195,15 @@ def cache_coach_start(request, event_id):
         return redirect("crush_lu:dashboard")
 
     if hunt.rotation_mode:
-        if hunt.production_beta and hunt.event.cache_balanced_teams:
-            # Retry a missed post-commit allocation before freezing the roster.
-            if not cache_rotations.reconcile_balanced_teams(hunt.event_id):
-                messages.error(request, _("Check the two teams before starting."))
-                return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+        # Serialize starts with registrations and coach promotions. Lock the
+        # event first and re-read the published state before mutating teams.
+        MeetupEvent.objects.select_for_update().get(pk=event_id)
         hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
-        if hunt.event.is_cancelled:
+        if (
+            hunt.event.is_cancelled
+            or not _cache_enabled(request, hunt)
+            or not cache_access.can_manage(request.user, hunt)
+        ):
             raise Http404
     if not hunt.can_transition_to("live"):
         messages.error(
@@ -1202,6 +1231,17 @@ def cache_coach_start(request, event_id):
         )
         return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
+    checked_in = cache_attendance.applies(hunt)
+    # A coach may still have the check-in preview open after an admin
+    # changes the event limits. Never start the full roster from that form.
+    preview_submitted = "attendance_token" in request.POST
+    if checked_in != preview_submitted or (
+        checked_in
+        and not cache_attendance.prepare_start(hunt, request.POST["attendance_token"])
+    ):
+        messages.error(request, _("Review the current check-ins before starting."))
+        return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+
     now = timezone.now()
     hunt.status = "live"
     hunt.started_at = now
@@ -1209,6 +1249,8 @@ def cache_coach_start(request, event_id):
     if hunt.rotation_mode:
         hunt.rotation_roster = cache_rotations.roster(hunt)
         if not hunt.rotation_roster:
+            if checked_in:
+                transaction.set_rollback(True)
             messages.error(request, _("Check the two teams before starting."))
             return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
         fields.append("rotation_roster")
@@ -1359,6 +1401,14 @@ def cache_coach_state_api(request, event_id):
     }
     if hunt.rotation_mode and hunt.is_live:
         state["rotation"] = cache_rotations.coach_snapshot(hunt)
+    if (
+        hunt.status == "draft"
+        and hunt.event.is_published
+        and cache_attendance.applies(hunt)
+    ):
+        state["checked_in_count"] = EventRegistration.objects.filter(
+            event=hunt.event, status="attended"
+        ).count()
     if hunt.status == "draft" and cache_private_rehearsal.is_host(hunt, request.user):
         state["rehearsal_count"] = cache_private_rehearsal.registrations(hunt).count()
     return JsonResponse(state)
