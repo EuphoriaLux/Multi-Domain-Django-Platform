@@ -124,7 +124,9 @@
                 <a href="#photos" @click.prevent="visit" class="btn-crush-solid btn-block no-underline">{% trans "Review photos" %}</a>
             </div>
             {% elif can_invite %}
-                {% include "crush_lu/partials/_coach_call_invite.html" %}
+                <div {% if suggested_times %}x-data="callTimePicker" @input="syncTimes"{% endif %}>
+                    {% include "crush_lu/partials/_coach_call_invite.html" %}
+                </div>
                 {% if call_invite.state == "offered" %}
                 <a href="{{ verify_hub_url }}" class="btn-crush-solid btn-block no-underline" data-return-to-queue>{% trans "Back to verification queue" %}</a>
                 {% endif %}
