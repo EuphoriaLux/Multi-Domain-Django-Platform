@@ -17,13 +17,19 @@
       <div class="orbit">
         <img class="power" src="{% static 'powerup_identity/power.webp' %}" alt="">
         <img class="ghost" src="{% static 'powerup_identity/ghost.webp' %}" alt="">
-        <img class="camera" src="{% static 'powerup_identity/camera.webp' %}" alt="">
+        {% if request.identity_portal.maxlooking_enabled %}
+          <img class="camera" src="{% static 'powerup_identity/camera.webp' %}" alt="">
+        {% endif %}
         <i></i><i></i><i></i>
       </div>
     </div>
     <div class="intro">
       <h2>One identity.<span>Your services.</span></h2>
-      <p>Manage your sign-in for Crush.lu and MaxLooking in one place. Your profiles and privacy settings stay separate.</p>
+      {% if request.identity_portal.maxlooking_enabled %}
+        <p>Manage your sign-in for Crush.lu and MaxLooking in one place. Your profiles and privacy settings stay separate.</p>
+      {% else %}
+        <p>Manage your sign-in for Crush.lu here. Your profile and privacy settings stay on Crush.lu.</p>
+      {% endif %}
     </div>
   </aside>
   <section>
@@ -67,7 +73,7 @@
         {% if form.remember %}<label class="remember">{{ form.remember }} {{ form.remember.label }}</label>{% endif %}
         <button class="submit" type="submit">Sign in {% include "powerup_identity/icon.html" with icon="arrow" %}</button>
       </form>
-      <div class="foot">{% include "powerup_identity/icon.html" with icon="shield" %}{% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg</div>
+      <div class="foot">{% include "powerup_identity/icon.html" with icon="shield" %}{% if request.identity_portal.staging %}Staging · {% endif %}Luxembourg · <a class="text" href="{% url 'privacy' %}">Privacy &amp; help</a></div>
     </div>
   </section>
 </main>

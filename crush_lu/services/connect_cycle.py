@@ -139,6 +139,7 @@ def get_cycle_eligible_pool(user):
         exclude_assigned_coach_pairs,
         filter_connect_identity_verified,
         filter_primary_photo_review_approved,
+        recent_connect_activity,
     )
 
     if not cycle_access_open(user):
@@ -208,6 +209,7 @@ def get_cycle_eligible_pool(user):
     qs = filter_primary_photo_review_approved(
         (
             User.objects.filter(
+                recent_connect_activity(inactivity_cutoff),
                 is_active=True,
                 crushprofile__verification_status="verified",
                 crushprofile__is_active=True,
@@ -215,7 +217,6 @@ def get_cycle_eligible_pool(user):
                 crush_connect_membership__excluded_by_coach=False,
                 crush_connect_membership__paused_at__isnull=True,
                 crush_connect_membership__photo_share_consent=True,
-                last_login__gte=inactivity_cutoff,
             )
             .exclude(
                 Q(crushprofile__photo_1="") | Q(crushprofile__photo_1__isnull=True)
@@ -963,6 +964,7 @@ def get_pending_inbox(user):
     from crush_lu.services.crush_connect import (
         exclude_assigned_coach_pairs,
         is_catalogue_eligible,
+        require_crush_activity,
     )
     from crush_lu.services.event_lobby import hidden_encounter_user_ids
 
@@ -992,6 +994,8 @@ def get_pending_inbox(user):
         )
         .order_by("-sent_at")
     )
+    if require_crush_activity():
+        candidates = candidates.select_related("requester__activity")
     fresh = [sync_request_state(r) for r in candidates]
     return [
         r

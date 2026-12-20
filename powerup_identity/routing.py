@@ -12,6 +12,10 @@ class Portal:
     maxlooking: str
     staging: bool
 
+    @property
+    def maxlooking_enabled(self):
+        return self.staging or settings.MAXLOOKING_PRODUCTION_ENABLED
+
 
 STAGING = Portal("test-id.power-up.lu", "test.crush.lu", "test.maxlooking.lu", True)
 PRODUCTION = Portal("id.power-up.lu", "crush.lu", "maxlooking.lu", False)

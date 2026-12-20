@@ -1,0 +1,12 @@
+{% extends "maxlooking/base.html" %}
+{% block title %}Beta terms and privacy{% endblock %}
+{% block content %}
+  <article class="card stack">
+    <small>MaxLooking · {{ version }}</small>
+    <h1>Beta terms and privacy</h1>
+    {% include "maxlooking/beta_terms.html" %}
+    <h2>Account help</h2>
+    <p>To leave MaxLooking, open Membership &amp; privacy in your profile and choose Withdraw from MaxLooking. To ask about your data or request deletion of your entire shared account, contact <a href="mailto:hello@power-up.lu">hello@power-up.lu</a>. Keep passwords, reset links and photos out of your email.</p>
+    <a class="secondary" href="{% url 'home' %}">Back to MaxLooking</a>
+  </article>
+{% endblock %}

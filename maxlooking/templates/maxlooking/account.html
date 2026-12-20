@@ -5,6 +5,7 @@
     {% with name=request.resolver_match.url_name %}
       {% if name == 'account_signup' %}
         <p>This creates a shared sign-in. Joining MaxLooking takes a separate step. You won’t join Crush.lu.</p>
+        <a href="{% url 'privacy' %}">Read the beta terms and privacy information</a>
       {% elif name == 'account_login' %}
         <p>Use your shared account. Your MaxLooking membership stays separate.</p>
       {% elif name == 'account_reset_password' %}

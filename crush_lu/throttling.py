@@ -116,8 +116,19 @@ class PasswordResetRateThrottle(ClientIPThrottleMixin, SimpleRateThrottle):
     scope = "password_reset"
 
     def get_cache_key(self, request, view):
+        # A member can recover the same account on either new host. Keep
+        # reset requests in the shared email budget. Submitting the new
+        # password does not send a reset email, so give those posts their
+        # own equally limited bucket shared by the two products. Other hosts
+        # (including Crush) retain their original key on every path.
+        scope = self.scope
+        if getattr(request, "urlconf", None) in {
+            "azureproject.urls_maxlooking",
+            "powerup_identity.urls",
+        } and request.path_info.startswith("/accounts/password/reset/key/"):
+            scope = "password_reset_completion"
         return self.cache_format % {
-            "scope": self.scope,
+            "scope": scope,
             "ident": self.get_ident(request),
         }
 

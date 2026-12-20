@@ -19,7 +19,7 @@
         <a href="{% url 'profile' %}#membership">{% include 'maxlooking/icon.html' with icon='user' %}Profile</a>
       </nav>
     {% elif not user.is_authenticated %}
-      <nav class="guestnav"><a href="{% url 'home' %}#steps">How it works</a><a href="{% url 'home' %}#privacy">Privacy</a></nav>
+      <nav class="guestnav"><a href="{% url 'home' %}#steps">How it works</a><a href="{% url 'privacy' %}">Privacy</a></nav>
     {% endif %}
     <div class="row">
       <button id="theme" class="round" aria-label="Dark mode" hidden>{% include 'maxlooking/icon.html' with icon='moon' %}{% include 'maxlooking/icon.html' with icon='sun' %}</button>
@@ -39,6 +39,6 @@
       </section>
     {% endblock %}
   </main>
-  <footer><span>MaxLooking · Luxembourg &amp; Greater Region · 18+</span><a href="{% url 'demo' %}">Explore the demo</a></footer>
+  <footer><span>MaxLooking · Luxembourg &amp; Greater Region · 18+</span><a href="{% url 'privacy' %}">Privacy &amp; help</a><a href="{% url 'demo' %}">Explore the demo</a></footer>
 </body>
 </html>

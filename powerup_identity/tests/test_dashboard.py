@@ -290,6 +290,22 @@ def test_production_closed_before_site_creation(browser, settings, env, flag):
     assert not Site.objects.filter(domain=PRODUCTION.host).exists()
 
 
+@pytest.mark.parametrize(
+    "portal,enabled,visible",
+    [(PRODUCTION, False, False), (PRODUCTION, True, True), (STAGING, False, True)],
+)
+def test_login_only_promotes_available_services(
+    browser, settings, portal, enabled, visible
+):
+    settings.DJANGO_ENV = "staging" if portal.staging else "production"
+    settings.MAXLOOKING_PRODUCTION_ENABLED = enabled
+    page = browser.get(LOGIN, secure=True, HTTP_HOST=portal.host)
+    assert page.status_code == 200
+    assert b"Crush.lu" in page.content
+    assert (b"MaxLooking" in page.content) is visible
+    assert (b"camera.webp" in page.content) is visible
+
+
 def test_production_dashboard_and_links(browser, member, rf, settings, mailoutbox):
     from powerup_identity.templatetags.powerup_id import identity_url
 
