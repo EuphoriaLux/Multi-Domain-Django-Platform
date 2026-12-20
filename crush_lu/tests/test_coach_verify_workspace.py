@@ -24,10 +24,12 @@ from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from crush_lu import context_processors
 from crush_lu.models import (
     CallAttempt,
     CrushCoach,
     CrushProfile,
+    CrushSiteConfig,
     PremiumMembership,
     ProfileSubmission,
     UserDataConsent,
@@ -158,6 +160,25 @@ class CoachVerifyWorkspaceTests(TestCase):
         body = resp.content.decode()
         self.assertIn("In your hands", body)
         self.assertNotIn('data-workspace-claim="free"', body)
+
+    def test_workspace_hides_floating_support_but_keeps_member_whatsapp(self):
+        _, profile = self._make_member()
+        ProfileSubmission.objects.create(
+            profile=profile, status="pending", coach=self.coach
+        )
+        self.client.force_login(self.coach_user)
+        config = CrushSiteConfig.get_config()
+        config.whatsapp_enabled = True
+        config.whatsapp_number = "352000000"
+        config.save()
+
+        with patch.dict(context_processors._site_config_cache, config=None):
+            self.assertContains(
+                self.client.get("/en/id/"), 'class="crush-whatsapp-btn"'
+            )
+            response = self.client.get(self._workspace_url(profile))
+            self.assertNotContains(response, 'class="crush-whatsapp-btn"')
+            self.assertContains(response, "https://wa.me/352621000111?")
 
     def test_claim_post_claims_unclaimed_profile_and_redirects_to_workspace(self):
         _, profile = self._make_member(email="toclaim@example.com")

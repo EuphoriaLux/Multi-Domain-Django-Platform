@@ -123,12 +123,16 @@
 
     {# Personal data sections, all under /id/ since step 4. #}
     <section class="sm:space-y-3" aria-label="{% trans 'Your data' %}">
-        <a href="{% url 'crush_lu:edit_profile' %}" class="mobile-row section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:edit_profile' %}{% if crush_profile.verification_status == 'pending' %}?section=photos{% endif %}"
+           class="mobile-row section-edit-card card-tappable" data-crush-id-profile>
             <div class="flex items-center gap-3">
                 <div class="section-edit-card-icon bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">{% include "shared/icons/user-circle.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "My profile" %}</div>
-                    <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Photos, event identity, contact and region" %}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">
+                        {% if crush_profile.verification_status == "pending" %}{% trans "Edit photos" %}
+                        {% else %}{% trans "Photos, event identity, contact and region" %}{% endif %}
+                    </div>
                 </div>
             </div>
             {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-gray-400 flex-shrink-0" %}
