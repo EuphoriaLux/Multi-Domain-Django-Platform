@@ -68,6 +68,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from . import android_staging
 from .mobile_auth import handoff_url
 from .models.android_app import AndroidAppDevice
 from .models.ios_app import AUTH_CODE_REPLAYED, IOSNativeAuthCode
@@ -169,6 +170,19 @@ def complete_native_auth(request, platform, code):
     config = _PLATFORMS[platform]
     landing = f"/en/dashboard/?source={config['source']}"
     result = IOSNativeAuthCode.redeem(code)
+
+    # iOS and Android share a code table. Check the issued callback, not the
+    # caller's query string, and recheck the account before changing any session.
+    if (
+        platform == "android"
+        and android_staging.enabled()
+        and (result.user is not None or _is_own_replay(request, result))
+        and (
+            result.record.redirect_uri not in _allowed_redirect_uris(platform)
+            or not android_staging.is_tester(result.record.user)
+        )
+    ):
+        return android_staging.denied(request)
 
     if result.user is not None:
         # Django's login() flushes a different user's session without emitting

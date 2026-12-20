@@ -1,0 +1,90 @@
+name: Android staging APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/android/CrushLU/app/**'
+      - 'mobile/android/CrushLU/*.gradle.kts'
+      - 'mobile/android/CrushLU/gradle/**'
+      - 'mobile/android/CrushLU/gradlew'
+      - 'mobile/android/CrushLU/*.py'
+      - '.github/workflows/android-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: android-staging
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    if: github.ref == 'refs/heads/main' && github.repository == 'EuphoriaLux/Multi-Domain-Django-Platform'
+    runs-on: ubuntu-latest
+    environment: android-staging
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile/android/CrushLU
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and verify the private staging APK
+        env:
+          STORE_BASE64: ${{ secrets.STAGING_SIGNING_STORE_BASE64 }}
+          FIREBASE_CONFIG: ${{ secrets.STAGING_GOOGLE_SERVICES_JSON }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_FILE: ${{ runner.temp }}/stage.jks
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_ALIAS: crush-staging
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_PASSWORD: ${{ secrets.STAGING_SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_PASSWORD: ${{ secrets.STAGING_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/stage.jks" app/src/release/google-services.json' EXIT
+          printf '%s' "${STORE_BASE64:?}" | base64 --decode > "$RUNNER_TEMP/stage.jks"
+          mkdir -p app/src/release
+          printf '%s' "${FIREBASE_CONFIG:?}" > app/src/release/google-services.json
+          VERSION_CODE=$(( $(date +%s) - 1704067200 ))
+          chmod +x ./gradlew
+          ./gradlew --no-daemon -Pandroid.useAndroidX=true -PCRUSH_ENV=staging -PCRUSH_VERSION_CODE="$VERSION_CODE" assembleRelease
+          python3 verify_staging.py app/build/outputs/apk/release/app-release.apk --version-code "$VERSION_CODE"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Wait for staging to advertise the private Android package
+        timeout-minutes: 15
+        run: |
+          for attempt in {1..45}; do
+            if curl -fsS --max-time 10 https://test.crush.lu/api/mobile/android/config/ |
+              jq -e '.success == true and .app.packageName == "lu.crush.app.staging" and .app.playStoreUrl == ""' >/dev/null; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+
+      - name: Authenticate the staging workflow with Google Cloud
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: projects/297130634516/locations/global/workloadIdentityPools/crush-android-staging/providers/github-actions
+          # App Distribution rejected the direct federated token with HTTP 401.
+          # Exchange it for short-lived OAuth credentials on the release identity.
+          service_account: crush-staging-apk@project-2dcadfa2-93e4-4d72-8a8.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Distribute only to the private Firebase staging group
+        env:
+          FIREBASE_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: python3 distribute_staging.py app/build/outputs/apk/release/app-release.apk --version-code "$VERSION_CODE"
