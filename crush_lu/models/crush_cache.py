@@ -91,6 +91,13 @@ class CacheHunt(models.Model):
     team_size_max = models.PositiveIntegerField(
         default=4, help_text=_("Maximum members per team")
     )
+    rotation_mode = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Christmas markets: seven timed rounds for two teams of four.",
+    )
+    # Freeze assignments once, never recalculate everyone's partner on a no-show.
+    rotation_roster = models.JSONField(null=True, editable=False)
     allow_self_join = models.BooleanField(
         default=True,
         help_text=_(
@@ -289,6 +296,10 @@ class CacheHunt(models.Model):
             }
         )
 
+        if self.rotation_mode:
+            from crush_lu.services.cache_rotations import readiness
+
+            checks.extend(readiness(self, stations))
         return checks
 
 

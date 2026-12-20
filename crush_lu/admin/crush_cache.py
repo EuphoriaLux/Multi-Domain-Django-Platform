@@ -160,10 +160,20 @@ class CacheHuntAdmin(AutoTranslateMixin, TranslationAdmin):
         "created_at",
     )
     list_select_related = ["event", "created_by"]
-    list_filter = ("status", "navigation_mode")
+    list_filter = ("status", "navigation_mode", "rotation_mode")
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        # A rotation is created by the preset. Only the coach start action
+        # can freeze the roster and initialize both teams in one transaction.
+        if obj and obj.rotation_mode:
+            fields = (*fields, "status", "team_size_max", "allow_self_join", "event")
+        return fields
+
     inlines = [CacheStationInline]
     raw_id_fields = ("event", "created_by")
     readonly_fields = (
+        "rotation_mode",
         "started_at",
         "finished_at",
         "created_at",

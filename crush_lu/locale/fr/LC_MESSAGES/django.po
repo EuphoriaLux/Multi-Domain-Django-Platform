@@ -223,10 +223,8 @@ msgid "Regenerate QR tokens (invalidates printed sheets)"
 msgstr "Régénérer les jetons (crée de nouveaux UUIDs)"
 
 #: admin/crush_cache.py:178 models/crush_cache.py:193
-#, fuzzy
-#| msgid "Status"
 msgid "Stations"
-msgstr "Statut"
+msgstr "Étapes"
 
 #: admin/crush_cache.py:182
 msgid "Will be checked after saving."
@@ -3953,17 +3951,15 @@ msgstr "Aucune question créée"
 
 #: models/crush_cache.py:208
 msgid "GPS coordinates"
-msgstr ""
+msgstr "Coordonnées GPS"
 
 #: models/crush_cache.py:212
-#, fuzzy
-#| msgid "All questions have a correct answer"
 msgid "All GPS stations have coordinates"
-msgstr "Toutes les questions ont une réponse correcte"
+msgstr "Les coordonnées GPS des étapes sont renseignées."
 
 #: models/crush_cache.py:227
 msgid "Every station has at least one challenge"
-msgstr ""
+msgstr "Chaque étape comporte au moins un défi."
 
 #: models/crush_cache.py:233
 #, fuzzy
@@ -3976,10 +3972,8 @@ msgid "Correct answers"
 msgstr "Réponses correctes"
 
 #: models/crush_cache.py:251
-#, fuzzy
-#| msgid "All questions have a correct answer"
 msgid "All multiple-choice challenges have a correct answer"
-msgstr "Toutes les questions ont une réponse correcte"
+msgstr "Chaque question à choix multiple a une bonne réponse."
 
 #: models/crush_cache.py:263 models/quiz.py:223
 msgid "Registrations"
@@ -4004,13 +3998,11 @@ msgstr "Équipes"
 #: models/crush_cache.py:282
 #, python-format
 msgid "%(teams)d teams, %(members)d members"
-msgstr ""
+msgstr "%(teams)d équipes, %(members)d participants"
 
 #: models/crush_cache.py:285
-#, fuzzy
-#| msgid "No teams yet."
 msgid "No teams formed yet"
-msgstr "Pas encore d'équipes."
+msgstr "Aucune équipe formée pour le moment"
 
 #: models/crush_cache.py:297
 msgid "None (challenges available immediately)"
@@ -15880,10 +15872,8 @@ msgstr "Indice 3"
 #: templates/crush_lu/cache/coach_dashboard.html:24
 #: templates/crush_lu/coach_event_detail.html:56
 #: templates/crush_lu/coach_event_detail.html:142
-#, fuzzy
-#| msgid "Cache Count"
 msgid "Crush Cache Control"
-msgstr "Nombre de caches"
+msgstr "Tableau de bord Crush Cache"
 
 #: templates/crush_lu/cache/coach_dashboard.html:17
 #, python-brace-format
@@ -15901,10 +15891,8 @@ msgid "station {order}"
 msgstr "station {order}"
 
 #: templates/crush_lu/cache/coach_dashboard.html:42
-#, fuzzy
-#| msgid "Start Quiz"
 msgid "Start Hunt"
-msgstr "Démarrer le Quiz"
+msgstr "Démarrer la chasse"
 
 #: templates/crush_lu/cache/coach_dashboard.html:46
 msgid "Finish the hunt for all teams?"
@@ -15927,20 +15915,16 @@ msgid "QR sheet (PDF)"
 msgstr ""
 
 #: templates/crush_lu/cache/coach_dashboard.html:68
-#, fuzzy
-#| msgid "View Event Attendees"
 msgid "View attendees"
 msgstr "Voir les participants"
 
 #: templates/crush_lu/cache/coach_dashboard.html:85
 msgid "blocks start"
-msgstr ""
+msgstr "empêche le démarrage"
 
 #: templates/crush_lu/cache/coach_dashboard.html:102
-#, fuzzy
-#| msgid "Reward Progress"
 msgid "Team progress feed"
-msgstr "Progression de récompense"
+msgstr "Suivi des équipes"
 
 #: templates/crush_lu/cache/coach_dashboard.html:123
 #: templates/crush_lu/cache/lobby.html:64 views_checkin.py:409
@@ -15996,20 +15980,16 @@ msgstr "Retour à l’événement"
 
 #: templates/crush_lu/cache/lobby.html:4
 #: templates/crush_lu/cache/lobby.html:14 templates/crush_lu/cache/play.html:4
-#, fuzzy
-#| msgid "Crush Coach"
 msgid "Crush Cache"
-msgstr "Crush Coach"
+msgstr "Crush Cache"
 
 #: templates/crush_lu/cache/lobby.html:24
 msgid "The hunt is live!"
 msgstr "La chasse est lancée !"
 
 #: templates/crush_lu/cache/lobby.html:27
-#, fuzzy
-#| msgid "Return to Home"
 msgid "Return to Hunt"
-msgstr "Retourner à la vue principale"
+msgstr "Reprendre la chasse"
 
 #: templates/crush_lu/cache/lobby.html:33
 msgid "This hunt has finished."
@@ -37649,11 +37629,11 @@ msgstr ""
 #: views_crush_cache.py:961
 #, python-format
 msgid "Cannot start — fix these first: %(issues)s"
-msgstr ""
+msgstr "Corrigez ces points avant de démarrer la chasse. %(issues)s"
 
 #: views_crush_cache.py:980
 msgid "The hunt is live — good luck to all teams!"
-msgstr ""
+msgstr "La chasse est lancée. Bonne chance à toutes les équipes !"
 
 #: views_crush_cache.py:996
 #, python-format
@@ -37661,10 +37641,8 @@ msgid "Cannot finish a hunt in status '%(status)s'."
 msgstr ""
 
 #: views_crush_cache.py:1011
-#, fuzzy
-#| msgid "This hunt has finished."
 msgid "The hunt is finished."
-msgstr "Cette chasse est terminée."
+msgstr "La chasse est terminée."
 
 #: views_crush_cache.py:1025
 #, fuzzy
@@ -52836,3 +52814,221 @@ msgstr "Impossible de charger cette photo."
 
 msgid "Confirm gender and age range — update the filters in the live preview."
 msgstr "Confirme le genre et la tranche d’âge, puis ajuste les filtres dans l’aperçu en direct."
+
+# Crush Cache - synchronized rounds
+msgctxt "cache rotations"
+msgid "Crush Cache"
+msgstr "Crush Cache"
+
+msgctxt "cache rotations"
+msgid "Lobby"
+msgstr "Accueil du jeu"
+
+msgid "Enable JavaScript to play Crush Cache."
+msgstr "Activez JavaScript pour jouer à Crush Cache."
+
+msgid "Reconnecting to your group… Wait for the next update."
+msgstr "Reconnexion à votre groupe… Attendez la prochaine mise à jour."
+
+msgid "Unable to join. Open the lobby to check your registration."
+msgstr ""
+"Impossible de rejoindre le groupe. Vérifiez votre inscription dans l’accueil"
+" du jeu."
+
+msgid "Your letter"
+msgstr "Votre lettre"
+
+msgid "Time left"
+msgstr "Temps restant"
+
+msgid "Starts in"
+msgstr "Début dans"
+
+msgid "Joining your group…"
+msgstr "Connexion à votre groupe…"
+
+msgid "Station"
+msgstr "Étape"
+
+msgctxt "cache rotations"
+msgid "Round"
+msgstr "Tour"
+
+msgid "Find your next partner"
+msgstr "Retrouvez votre prochain binôme"
+
+msgid "Your partner"
+msgstr "Votre binôme"
+
+msgid "Your team has arrived!"
+msgstr "Votre équipe est arrivée !"
+
+msgid "One last riddle for all eight of you"
+msgstr "Une dernière énigme à huit"
+
+msgid "The group has changed"
+msgstr "La composition du groupe a changé"
+
+msgctxt "cache rotations"
+msgid "N"
+msgstr "N"
+
+msgctxt "cache rotations"
+msgid "E"
+msgstr "E"
+
+msgctxt "cache rotations"
+msgid "S"
+msgstr "S"
+
+msgctxt "cache rotations"
+msgid "W"
+msgstr "O"
+
+msgid "North up. Hold your phone flat."
+msgstr "Le nord est en haut. Tenez votre téléphone à plat."
+
+msgid "GPS is unavailable. Try another phone in your team."
+msgstr "GPS indisponible. Essayez avec un autre téléphone de votre équipe."
+
+msgid "Move to open sky for a more accurate location."
+msgstr "Pour une position plus précise, placez-vous dans un endroit dégagé."
+
+msgid ""
+"The arrow points straight to the station. Follow pedestrian routes and stop "
+"to read the screen."
+msgstr ""
+"La flèche indique la direction à vol d’oiseau. Suivez les chemins piétons et"
+" arrêtez-vous pour lire l’écran."
+
+msgid ""
+"Only one phone per team needs GPS. Your coach can see your last shared "
+"position. Updates stop on arrival or when you stop sharing."
+msgstr ""
+"Un seul téléphone par équipe suffit pour le GPS. Votre coach peut voir votre"
+" dernière position partagée. Les mises à jour cessent à l’arrivée ou dès que"
+" vous arrêtez le partage."
+
+msgid "Enable GPS and compass"
+msgstr "Activer le GPS et la boussole"
+
+msgid "Stop sharing location"
+msgstr "Ne plus partager ma position"
+
+msgid "Stay together. Your round starts automatically when both teams arrive."
+msgstr ""
+"Restez ensemble. Le tour commence automatiquement dès que les deux équipes "
+"sont arrivées."
+
+msgid "Teams here"
+msgstr "Équipes arrivées"
+
+msgid ""
+"Both teams meet at Place de la Constitution. Stay together as a group of "
+"eight from now on."
+msgstr ""
+"Les deux équipes se retrouvent place de la Constitution. À partir de "
+"maintenant, restez tous les huit ensemble."
+
+msgid ""
+"Show your letter and say hello. Your next challenge will appear when the "
+"timer ends."
+msgstr ""
+"Montrez votre lettre et dites bonjour. Le prochain défi apparaîtra à la fin "
+"du compte à rebours."
+
+msgid "Card"
+msgstr "Carte"
+
+msgid "Next card"
+msgstr "Carte suivante"
+
+msgid "Back to the first card"
+msgstr "Revoir la première carte"
+
+msgid "You can skip any question. Everyone switches partners together."
+msgstr ""
+"Vous pouvez passer une question. Tous les duos changent en même temps."
+
+msgid ""
+"Read your clue aloud, listen to the other team and agree on a single word."
+msgstr ""
+"Lisez votre indice à voix haute, écoutez celui de l’autre équipe et "
+"choisissez un mot ensemble."
+
+msgctxt "cache rotations"
+msgid "Your answer"
+msgstr "Votre réponse"
+
+msgid "Try another word together."
+msgstr "Cherchez ensemble un autre mot."
+
+msgid "We could not confirm your answer. Please try again."
+msgstr "Nous n’avons pas pu confirmer votre réponse. Réessayez."
+
+msgid "Open the cache"
+msgstr "Ouvrir la cache"
+
+msgid "Please contact your coach before continuing."
+msgstr "Contactez votre coach avant de continuer."
+
+msgid "You opened the cache together!"
+msgstr "Vous avez ouvert la cache ensemble !"
+
+msgid "What did you learn about someone tonight that made you smile?"
+msgstr "Quelle découverte sur quelqu’un vous a fait sourire ce soir ?"
+
+msgid "Market route"
+msgstr "Parcours des marchés"
+
+msgid "Four GPS stops with 2, 2, 2 and 1 challenges."
+msgstr "Quatre étapes GPS avec 2, 2, 2 et 1 défis."
+
+msgid "Rotation teams"
+msgstr "Équipes des rotations"
+
+msgid "Two coach-assigned teams of four eligible players."
+msgstr ""
+"Le coach doit former deux équipes de quatre participants autorisés à jouer."
+
+msgid "Check the two teams before starting."
+msgstr "Vérifiez les deux équipes avant de démarrer."
+
+msgid "Eight players assigned."
+msgstr "Les huit participants ont été répartis."
+
+msgid "I travel from face to face without taking a single step."
+msgstr "Je passe d’un visage à l’autre sans faire un seul pas."
+
+msgid "People often say cheese to bring me out in a photo."
+msgstr "Pour me faire apparaître sur une photo, on dit souvent « cheese »."
+
+msgid "Keep this page open. Your partner changes automatically every round."
+msgstr ""
+"Gardez cette page ouverte. Vous changez automatiquement de partenaire à "
+"chaque tour."
+
+msgid ""
+"Eight players, seven rounds. Each market starts when both teams arrive. "
+"Allow five minutes per round and one minute to change partners."
+msgstr ""
+"Huit participants, sept tours. À chaque marché, le jeu démarre quand les "
+"deux équipes sont arrivées. Comptez cinq minutes par tour et une minute pour"
+" changer de partenaire."
+
+msgid "Assign the eight players"
+msgstr "Répartir les huit participants"
+
+msgid "Set up the Christmas market walk"
+msgstr "Préparer le parcours des marchés de Noël"
+
+msgid "Draft created. Check all four GPS locations before starting."
+msgstr ""
+"Brouillon créé. Vérifiez les quatre points GPS avant de lancer le jeu."
+
+msgid "This event already has a hunt. Nothing changed."
+msgstr ""
+"Une chasse existe déjà pour cet événement. Aucune modification effectuée."
+
+msgid "Team progress"
+msgstr "Progression des équipes"

@@ -1098,6 +1098,11 @@ urlpatterns = [
         name="cache_manual_code",
     ),
     path(
+        "events/<int:event_id>/cache/api/rotations/",
+        views_crush_cache.cache_rotation_sync,
+        name="cache_rotation_sync",
+    ),
+    path(
         "events/<int:event_id>/cache/api/position/",
         views_crush_cache.cache_position_api,
         name="cache_position_api",
@@ -1504,6 +1509,11 @@ urlpatterns = [
         "coach/events/<int:event_id>/",
         views.coach_event_detail,
         name="coach_event_detail",
+    ),
+    path(
+        "coach/events/<int:event_id>/cache/christmas/",
+        views_coach_module.coach_cache_christmas_setup,
+        name="coach_cache_christmas_setup",
     ),
     path(
         "coach/events/<int:event_id>/checkin/",
