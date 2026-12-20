@@ -28,6 +28,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from crush_lu import android_staging
 from crush_lu.decorators import ratelimit
 from crush_lu.services import playground_sso as sso
 
@@ -175,7 +176,7 @@ COACH_PAGE_RE = re.compile(r"^/(?:[a-z]{2}/)?coach/")
 
 
 def _safe_next(request, candidate):
-    """Where to land after "Sign in with crush.lu": a coach page, else the playground.
+    """Resume a pending staging app sign-in or return to a coach page.
 
     The sign-in is for coaches only and the playground is what it is for, so a
     member page such as the dashboard (which the login page passes on as
@@ -183,6 +184,8 @@ def _safe_next(request, candidate):
     to re-check a coach (the playground, the channel) are coach pages and are
     kept.
     """
+    if android_staging.is_pending_handoff(request, candidate):
+        return candidate
     if (
         isinstance(candidate, str)
         and candidate.startswith("/")

@@ -110,12 +110,19 @@ def android_auth_handoff(request):
         # Stash a session flag so any login completed inside the auth sheet
         # routes back here even if the ?next= chain gets lost on the way.
         stash_mobile_handoff(request, "android", redirect_uri)
+        if android_staging.enabled():
+            # Only the unified Crush login page offers staging coach SSO.
+            return redirect_to_login(
+                request.get_full_path(), login_url="crush_lu:login"
+            )
         return redirect_to_login(request.get_full_path())
 
     clear_mobile_handoff(request)
     if android_staging.enabled() and not android_staging.is_tester(request.user):
         return android_staging.denied(request)
     code = IOSNativeAuthCode.issue(request.user, redirect_uri, request=request)
+    if android_staging.enabled():
+        android_staging.remember_coach_sign_in(request, code)
     # The redirect_uri rides along so the failure page can restart the handoff
     # on the flavor that started it: the local and staging builds call back on
     # crushlulocal:// and crushlustaging://, and a code that no longer has a row
