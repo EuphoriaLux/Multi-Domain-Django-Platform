@@ -2,8 +2,10 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
+import time
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -13,8 +15,10 @@ from django.test import Client
 from django.urls import reverse
 
 from crush_lu.android_push import send_native_android_push_notification
-from crush_lu.models import AndroidAppDevice, IOSNativeAuthCode
+from crush_lu.mobile_auth import handoff_url
+from crush_lu.models import AndroidAppDevice, IOSNativeAuthCode, PlaygroundAccount
 from crush_lu.models.profiles import UserDataConsent
+from crush_lu.services import playground_sso as sso
 
 pytestmark = pytest.mark.django_db
 
@@ -46,6 +50,109 @@ def member(client):
 @pytest.fixture
 def testers():
     return Group.objects.create(name="Crush Android staging testers")
+
+
+@pytest.fixture
+def coach_browser(member, testers, settings, monkeypatch):
+    settings.COACH_PLAYGROUND_SSO_SECRET = "s" * 48
+    settings.COACH_PLAYGROUND_SSO_ISSUER = "https://crush.lu"
+    monkeypatch.setenv("DJANGO_ENV", "staging")
+    member.groups.add(testers)
+    PlaygroundAccount.objects.create(
+        user=member, kind="coach", production_account_id=4242
+    )
+    assert sso.freshness_applies(member)
+    browser = Client(HTTP_HOST="test.crush.lu")
+    browser.force_login(member)
+    session = browser.session
+    session[sso.SIGNED_IN_AT_SESSION_KEY] = int(time.time()) - 3600
+    session.save()
+    return browser
+
+
+def _issue_callback(browser):
+    response = browser.get(HANDOFF, {"redirect_uri": CALLBACK})
+    callback = urlparse(response["Location"])
+    assert callback.scheme == "crushlustaging"
+    return parse_qs(callback.query)["complete_url"][0]
+
+
+def test_linked_tester_keeps_original_coach_sign_in_for_registration(
+    coach_browser, member
+):
+    original = coach_browser.session[sso.SIGNED_IN_AT_SESSION_KEY]
+    app = Client(HTTP_HOST="test.crush.lu", HTTP_USER_AGENT=ANDROID)
+    callback = _issue_callback(coach_browser)
+    assert app.get(callback).status_code == 302
+    registered = app.post(
+        REGISTER,
+        {"registrationToken": "staging-token", "packageName": PACKAGE},
+        content_type="application/json",
+    )
+    assert registered.status_code == 200, registered.get("Location")
+    assert app.session[sso.SIGNED_IN_AT_SESSION_KEY] == original
+    assert AndroidAppDevice.objects.get().user == member
+    assert app.get(callback).status_code == 302
+    assert app.session[sso.SIGNED_IN_AT_SESSION_KEY] == original
+    assert Client().get(callback).status_code == 400
+
+
+def test_linked_tester_cannot_redeem_without_fresh_coach_proof(coach_browser, member):
+    app = Client(HTTP_HOST="test.crush.lu", HTTP_USER_AGENT=ANDROID)
+    code = IOSNativeAuthCode.issue(member, CALLBACK)
+    assert app.get(f"/api/mobile/android/auth/complete/{code}/").status_code == 400
+    callback = _issue_callback(coach_browser)
+    with patch.object(sso, "FRESHNESS_SECONDS", 300):
+        assert app.get(callback).status_code == 400
+    assert "_auth_user_id" not in app.session
+    assert sso.SIGNED_IN_AT_SESSION_KEY not in app.session
+
+
+def test_expired_coach_restarts_in_browser_instead_of_webview(coach_browser):
+    session = coach_browser.session
+    session["crush_android_app"] = True
+    session[sso.SIGNED_IN_AT_SESSION_KEY] = int(time.time()) - sso.FRESHNESS_SECONDS - 1
+    session.save()
+    response = coach_browser.get("/en/dashboard/")
+    assert response["Location"] == "/en/login/"
+    assert "_auth_user_id" not in coach_browser.session
+
+
+def test_staging_coach_sso_resumes_only_the_pending_android_handoff(coach_browser):
+    start = "/coach-playground/sso/start/"
+    browser = Client(HTTP_HOST="test.crush.lu")
+    target = handoff_url("android", CALLBACK)
+
+    def destination(url):
+        assert browser.get(start, {"next": url}).status_code == 302
+        return browser.session[sso.PENDING_SESSION_KEY]["next"]
+
+    fallback = "/en/coach/playground/"
+    assert destination(target) == fallback
+    response = browser.get(target)
+    page = browser.get(response["Location"])
+    assert page.status_code == 200
+    sign_in_link = re.search(
+        r'href="(/coach-playground/sso/start/[^"]*)"', page.content.decode()
+    )
+    assert sign_in_link
+    next_url = parse_qs(urlparse(sign_in_link[1]).query)["next"][0]
+    assert next_url == target
+    assert destination(target + "&extra=1") == fallback
+    assert destination(handoff_url("android", "crushlu://auth")) == fallback
+    assert destination(handoff_url("ios", CALLBACK)) == fallback
+    assert destination(next_url) == target
+
+
+def test_stale_browser_coach_can_resume_the_staging_handoff(coach_browser):
+    session = coach_browser.session
+    del session[sso.SIGNED_IN_AT_SESSION_KEY]
+    session.save()
+    target = handoff_url("android", CALLBACK)
+    response = coach_browser.get(target)
+    assert "_auth_user_id" not in coach_browser.session
+    assert coach_browser.get(response["Location"]).status_code == 302
+    assert coach_browser.session[sso.PENDING_SESSION_KEY]["next"] == target
 
 
 @pytest.mark.parametrize("slot", ["staging", "production"])
