@@ -16,5 +16,6 @@
 {% endblock %}
 
 {% block extra_js %}
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-simulation-live.js' %}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-simulation.js' %}" defer></script>
 {% endblock %}

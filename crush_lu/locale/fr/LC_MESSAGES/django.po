@@ -54656,3 +54656,15 @@ msgstr "Simuler l’arrivée de l’autre équipe"
 
 msgid "Read the other team’s clue"
 msgstr "Lire l’indice de l’autre équipe"
+
+msgid "Practise with fictional players. Your tabs share the same rehearsal."
+msgstr "Les joueurs sont fictifs. Tes onglets partagent la même partie."
+
+msgid "Views synced"
+msgstr "Vues synchronisées"
+
+msgid "Views disconnected"
+msgstr "Vues déconnectées"
+
+msgid "Open player view in a new tab"
+msgstr "Ouvrir la vue joueur dans un nouvel onglet"

@@ -1,5 +1,5 @@
-/* Offline coach rehearsal. All schedules come from the live rotation service.
- * This module deliberately has no event ID, GPS access, network or storage. */
+/* Fictional rehearsal using the live schedule. The optional WebSocket adapter
+ * shares control changes between a coach's tabs. Offline files omit it. */
 (function () {
     'use strict';
     const root = document.getElementById('cache-sim');
@@ -25,6 +25,44 @@
     const travelSeconds = 120; // Illustrative walk, with a separate arrival per team.
     let rounds, players, index, phase, seconds, lastTick, cardIndex;
     let playing = false;
+    let publish = () => {};
+    const requested = new URLSearchParams(location.search).get('player');
+
+    // Only explicit actions travel over the socket. Each view keeps its own
+    // player selection and cards. Ticking a clock never triggers a broadcast.
+    function shared(action) {
+        return (...args) => {
+            action(...args);
+            publish();
+        };
+    }
+
+    function snapshot() {
+        return {
+            ids: checks.filter(box => box.checked).map(box => box.value).join(''),
+            index, phase, playing, solved,
+            arrived: arrivals.map(button => phase === 'travel' && button.disabled),
+            seconds: phase === 'finale' ? 0 : Math.max(0, seconds),
+        };
+    }
+
+    function restore(state, ageMs) {
+        if (!data.plans[state.ids] || !data.schedules[state.ids.length]?.[state.index]) return;
+        if (state.ids !== snapshot().ids) {
+            checks.forEach(box => { box.checked = state.ids.includes(box.value); });
+            resetTeams();
+        }
+        enter(state.phase, state.index);
+        solved = state.solved;
+        seconds = state.seconds;
+        arrivals.forEach((button, i) => { button.disabled = state.arrived[i]; });
+        el('arrived').textContent = state.arrived.filter(Boolean).length;
+        setPlaying(state.playing);
+        if (playing) tick(ageMs);
+        showPlayer();
+        showTime();
+        el('solution').open = solved;
+    }
 
     function player(seat) {
         return names.get(players[seats.indexOf(seat)]);
@@ -114,7 +152,10 @@
         el('player').hidden = !asPlayer;
         el('player-view').setAttribute('aria-pressed', asPlayer);
         el('coach-view').setAttribute('aria-pressed', !asPlayer);
-        if (asPlayer && firstPreview) enter('travel', 0);
+        if (asPlayer && firstPreview) {
+            enter('travel', 0);
+            publish();
+        }
         else showPlayer();
     }
 
@@ -248,6 +289,8 @@
             new Option(seats[i] + ' · ' + names.get(id) + ' · ' + teamsByName[teams[0].includes(id) ? 0 : 1], id)
         ));
         if (players.includes(previous)) person.value = previous;
+        const open = el('open-player');
+        if (open) open.href = '?player=' + players[0];
         rounds = data.schedules[ids.length];
         setPlaying(false);
         checks.forEach(box => { box.disabled = ids.length === 6 && box.checked; });
@@ -264,10 +307,10 @@
             button.textContent = round.number;
             button.title = labels.round + ' ' + round.number + ' · ' + round.place + ' · ' + round.card.title;
             button.setAttribute('aria-label', button.title);
-            button.addEventListener('click', () => {
+            button.addEventListener('click', shared(() => {
                 setPlaying(false);
                 enter('round', i);
-            });
+            }));
             return button;
         }
         el('jumps').replaceChildren(...rounds.map(roundButton));
@@ -279,25 +322,26 @@
         enter('round', 0);
     }
 
-    checks.forEach(box => box.addEventListener('change', resetTeams));
-    presets.forEach(button => button.addEventListener('click', () => {
+    checks.forEach(box => box.addEventListener('change', shared(resetTeams)));
+    presets.forEach(button => button.addEventListener('click', shared(() => {
         checks.forEach((box, i) => { box.checked = i < Number(button.dataset.size); });
         resetTeams();
-    }));
-    arrivals.forEach(button => button.addEventListener('click', () => arrive(button)));
+    })));
+    arrivals.forEach(button => button.addEventListener('click', shared(() => arrive(button))));
     el('draw').addEventListener('click', () => {
         cardIndex = (cardIndex + 1) % rounds[index].card.cards.length;
         showPrompt();
     });
-    el('play').addEventListener('click', () => setPlaying(!playing));
-    el('next').addEventListener('click', () => {
+    el('play').addEventListener('click', shared(() => setPlaying(!playing)));
+    el('next').addEventListener('click', shared(() => {
         const next = index + (phase === 'round' ? 1 : 0);
         if (next === rounds.length) enter('finale', index);
         else enter('round', next);
-    });
+    }));
     function restart() {
         setPlaying(false);
         enter('travel', 0);
+        publish();
     }
     el('reset').addEventListener('click', restart);
     el('again').addEventListener('click', restart);
@@ -305,14 +349,14 @@
     el('player-view').addEventListener('click', () => showView(true));
     el('coach-view').addEventListener('click', () => showView(false));
     person.addEventListener('change', showPlayer);
-    el('fast').addEventListener('click', () => setPlaying(!playing));
-    el('step').addEventListener('click', () => {
+    el('fast').addEventListener('click', shared(() => setPlaying(!playing)));
+    el('step').addEventListener('click', shared(() => {
         setPlaying(false);
         if (phase === 'travel' && !arrivals[myTeam()].disabled) arrive(arrivals[myTeam()]);
         else advance();
-    });
-    screen('start').addEventListener('click', () => arrive(arrivals[myTeam()]));
-    el('other-arrival').addEventListener('click', () => arrive(arrivals[1 - myTeam()]));
+    }));
+    screen('start').addEventListener('click', shared(() => arrive(arrivals[myTeam()])));
+    el('other-arrival').addEventListener('click', shared(() => arrive(arrivals[1 - myTeam()])));
     screen('draw').addEventListener('click', () => {
         const n = draws.get(person.value) || 0;
         draws.set(person.value, (n + 1) % myCard().cards.length);
@@ -328,25 +372,39 @@
         }
         solved = true;
         showPlayer();
+        el('solution').open = true;
+        publish();
     });
 
     resetTeams();
-    firstPreview = true;
+    if (players.includes(requested)) {
+        person.value = requested;
+        showView(true);
+    }
+    firstPreview = !requested;
     el('seek').open = window.matchMedia('(min-width: 1024px)').matches;
     if (root.dataset.initialView === 'player') showView(true);
-    // Pause in background tabs so the coach never misses a round.
+    if (root.connectRehearsal) publish = root.connectRehearsal(restore, snapshot);
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) setPlaying(false);
+        if (!root.connectRehearsal && document.hidden) setPlaying(false);
+        if (root.connectRehearsal && !document.hidden && playing) tick(performance.now() - lastTick);
     });
-    window.setInterval(() => {
-        if (!playing) return;
-        const now = performance.now();
-        seconds -= (now - lastTick) * speed / 1000;
-        lastTick = now;
-        if (seconds <= 0) advance();
-        else if (phase === 'travel' && seconds <= travelSeconds / 2 && arrivals.every(b => !b.disabled)) {
+    function tick(elapsedMs) {
+        lastTick = performance.now();
+        seconds -= elapsedMs * speed / 1000;
+        // A tab may have slept through several rounds. The stored start time
+        // also lets a new viewer join while accelerated playback is running.
+        while (playing && seconds <= 0) {
+            const overrun = -seconds;
+            advance();
+            seconds -= overrun;
+        }
+        if (phase === 'travel' && seconds <= travelSeconds / 2 && arrivals.every(b => !b.disabled)) {
             arrive(arrivals[0]);
         }
         showTime();
+    }
+    window.setInterval(() => {
+        if (playing) tick(performance.now() - lastTick);
     }, 100);
 }());

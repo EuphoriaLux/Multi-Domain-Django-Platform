@@ -1505,13 +1505,13 @@ def _private_rehearsal_view(view):
 @require_GET
 @never_cache
 def cache_rehearsal_simulation(request):
-    """Run a self-contained practice walk without opening a hunt or a lobby."""
+    """Run a private practice walk without opening a hunt or a lobby."""
     from .services.cache_simulation import build_simulation
 
     return render(
         request,
         "crush_lu/cache/simulation.html",
-        {"simulation": build_simulation()},
+        {"simulation": build_simulation(), "shared_simulation": True},
     )
 
 

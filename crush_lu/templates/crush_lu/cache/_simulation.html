@@ -13,7 +13,15 @@
             </div>
         </div>
         <h1>{% trans "Four Christmas markets" %}</h1>
+        {% if shared_simulation %}
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-muted-fg" id="sim-intro">{% trans "Practise with fictional players. Your tabs share the same rehearsal." %}</p>
+            <span id="sim-connection" role="status" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950 data-[status=connected]:bg-emerald-100 data-[status=connected]:text-emerald-950"
+                  data-status="connecting" data-connected="{% trans 'Views synced' %}" data-offline="{% trans 'Views disconnected' %}">{% trans "Connecting…" %}</span>
+        </div>
+        {% else %}
         <p id="sim-intro" class="mt-1 text-sm text-muted-fg">{% trans "Practise with fictional players in this tab. No phones, GPS or real registrations are needed." %}</p>
+        {% endif %}
     </header>
     <div id="sim-player" hidden>
         <div class="mx-auto grid max-w-4xl items-start gap-4 lg:grid-cols-5">
@@ -101,6 +109,9 @@
         </section>
 
         <aside class="min-w-0 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-5">
+            {% if shared_simulation %}
+            <a id="sim-open-player" href="?player=A" target="_blank" rel="noopener" class="btn-crush-solid btn-block btn-sm mb-4">{% trans "Open player view in a new tab" %}</a>
+            {% endif %}
             <fieldset>
                 <legend class="card-title">{% trans "Checked in" context "cache rotations" %} · <span id="sim-count"></span> / 8</legend>
                 <div class="mt-3 flex gap-2" role="group" aria-label="{% trans 'Number of players' %}">
