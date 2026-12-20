@@ -52985,3 +52985,24 @@ msgstr "Wähle einen zukünftigen Startzeitpunkt."
 
 msgid "A Crush Cache event already exists at that time."
 msgstr "Zu diesem Zeitpunkt gibt es bereits ein Crush Cache-Event."
+
+msgid "Each team needs two women and two men."
+msgstr "Jedes Team braucht zwei Frauen und zwei Männer."
+
+msgid "This member cannot take a place in the current Crush Cache group."
+msgstr "Dieses Mitglied kann in der aktuellen Crush Cache-Gruppe keinen Platz belegen."
+
+msgid "Crush Cache fills open places from separate waitlists. Bulk confirmation cannot add players. Nothing was changed."
+msgstr "Crush Cache vergibt freie Plätze über getrennte Wartelisten. Eine Sammelbestätigung kann keine Personen hinzufügen. Es wurde nichts geändert."
+
+msgid "This walk has four places for women and four for men."
+msgstr "Bei diesem Spaziergang gibt es vier Plätze für Frauen und vier für Männer."
+
+msgid "Places are offered in order on your group’s waitlist."
+msgstr "Freie Plätze werden in der Reihenfolge der Warteliste deiner Gruppe vergeben."
+
+msgid "Teams form automatically when four women and four men are confirmed."
+msgstr "Die Teams werden automatisch gebildet, sobald vier Frauen und vier Männer bestätigt sind."
+
+msgid "Women and men have separate waitlists."
+msgstr "Für Frauen und Männer gibt es getrennte Wartelisten."

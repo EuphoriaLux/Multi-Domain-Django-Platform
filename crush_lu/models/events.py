@@ -648,6 +648,16 @@ class MeetupEvent(models.Model):
             ]
         )
 
+    @property
+    def cache_balanced_teams(self):
+        """One eight-person walk with two independent four-person queues."""
+        return (
+            self.event_type == "crush_cache"
+            and self.max_participants == 8
+            and self.max_participants_m == self.max_participants_f == 4
+            and self.max_participants_nb == 0
+        )
+
     def get_gender_pool(self, gender_code):
         """Return the pool key ('m', 'f', 'nb') for a gender code, or None."""
         return self.GENDER_POOL_MAP.get(gender_code)
@@ -2303,6 +2313,20 @@ class EventRegistration(models.Model):
             "application here would release the seat without telling anyone. "
             "Set the event to Curated first, or choose another status."
         ) % {"title": event.title}
+
+    def get_waitlist_position(self):
+        """Use the same queue and stable order as automatic promotion."""
+        if self.status != "waitlist" or not self.pk:
+            return None
+        waiting = type(self).objects.filter(event_id=self.event_id, status="waitlist")
+        earlier = models.Q(registered_at__lt=self.registered_at)
+        if self.event.cache_balanced_teams:
+            gender = getattr(getattr(self.user, "crushprofile", None), "gender", None)
+            if gender not in ("M", "F"):
+                return None
+            waiting = waiting.filter(user__crushprofile__gender=gender)
+            earlier |= models.Q(registered_at=self.registered_at, pk__lt=self.pk)
+        return waiting.filter(earlier).count() + 1
 
     def clean(self):
         """Backstop for the "applied" rule, for anything running full_clean().

@@ -31,7 +31,11 @@
         <p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mb-1">#{{ waitlist_position }}</p>
         {% endif %}
         <p class="text-gray-600 dark:text-gray-300 mb-6">
+            {% if event.cache_balanced_teams %}
+            {% trans "Places are offered in order on your group’s waitlist." %}
+            {% else %}
             {% trans "The event is currently full, but we'll notify you if a spot opens up." %}
+            {% endif %}
             {% if event.registration_fee > 0 and not registration.payment_confirmed %}{% trans "You pay nothing unless a place opens up for you." %}{% endif %}
         </p>
     {% elif registration.status == 'pending' %}

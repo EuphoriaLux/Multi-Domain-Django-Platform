@@ -69,6 +69,9 @@
         {% endif %}
 
         {# --- Controls --- #}
+        {% if hunt.production_beta and event.cache_balanced_teams %}
+        <p class="mb-3 text-sm font-semibold">{% trans "Teams form automatically when four women and four men are confirmed." %} {% trans "Women and men have separate waitlists." %}</p>
+        {% endif %}
         {% if cache_read_only %}
         <section class="mb-5 rounded-xl bg-purple-50 p-4 text-purple-900 dark:bg-purple-950 dark:text-purple-100">
             <h2 class="font-bold">{% trans "Unpublished beta · registration closed" %}</h2>
@@ -115,7 +118,9 @@
                 <button type="submit" class="btn-danger px-6 py-2">■ {% trans "Finish Hunt" %}</button>
             </form>
             {% endif %}
-            {% if hunt.rotation_mode and hunt.status == 'draft' %}
+            {% if hunt.production_beta and event.cache_balanced_teams %}
+            {# Registration and cancellation changes handle seating for this beta. #}
+            {% elif hunt.rotation_mode and hunt.status == 'draft' %}
             <form method="post" action="{% url 'crush_lu:cache_coach_auto_teams' event.id %}">
                 {% csrf_token %}
                 <button type="submit" class="btn-crush-outline">{% trans "Assign the eight players" %}</button>

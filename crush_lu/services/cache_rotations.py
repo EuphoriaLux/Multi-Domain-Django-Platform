@@ -1,5 +1,6 @@
 """One shared clock per market, independent of workers, sockets and phone clocks."""
 
+from collections import Counter
 from datetime import timedelta
 
 from django.db import transaction
@@ -30,6 +31,7 @@ ROUNDS = (
 )
 BY_MARKET = tuple(market[-1] for market in MARKETS)
 PLAYING = ("confirmed", "attended")
+TEAM_QUOTAS = {"F": 2, "M": 2}
 
 
 def partner_for(number, seat):
@@ -54,6 +56,10 @@ def roster(hunt):
     teams = list(hunt.teams.order_by("pk").values_list("pk", flat=True))
     if len(teams) != 2:
         return []
+    balanced = hunt.event.cache_balanced_teams
+    fields = ("team_id", "pk", "registration_id", "registration__user_id")
+    if balanced:
+        fields += ("registration__user__crushprofile__gender",)
     rows = list(
         hunt.memberships.filter(
             registration__event_id=hunt.event_id,
@@ -62,13 +68,19 @@ def roster(hunt):
         )
         .exclude(registration__user__groups__name="crushlu_banned")
         .order_by("team_id", "pk")
-        .values_list("team_id", "pk", "registration_id", "registration__user_id")
+        .values_list(*fields)
     )
     if [row[0] for row in rows] != [teams[0]] * 4 + [teams[1]] * 4:
         return []
+    if balanced and any(
+        Counter(row[4] for row in rows[start : start + 4]) != TEAM_QUOTAS
+        for start in (0, 4)
+    ):
+        return []
     if not _compatible([row[3] for row in rows]):
         return []
-    return [list(row) for row in rows]
+    # Gender is only used for validation. Never persist it in rotation_roster.
+    return [list(row[:4]) for row in rows]
 
 
 def readiness(hunt, stations):
@@ -85,7 +97,11 @@ def readiness(hunt, stations):
         },
         {
             "label": _("Rotation teams"),
-            "detail": _("Two coach-assigned teams of four eligible players."),
+            "detail": (
+                _("Each team needs two women and two men.")
+                if hunt.event.cache_balanced_teams
+                else _("Two coach-assigned teams of four eligible players.")
+            ),
             "ok": bool(roster(hunt)),
             "blocking": True,
         },
@@ -94,13 +110,30 @@ def readiness(hunt, stations):
 
 @transaction.atomic
 def assign_teams(hunt):
-    """Fill the two preset teams once. Never silently replace an existing seat."""
+    """Coach-triggered placement. Never reshuffle an existing eligible player."""
     hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
+    return _assign_locked(hunt)
+
+
+@transaction.atomic
+def reconcile_balanced_teams(event_id):
+    """Bring the published beta's draft teams up to date after a roster change."""
+    hunt = (
+        CacheHunt.objects.select_for_update()
+        .filter(event_id=event_id, production_beta=True, status="draft")
+        .first()
+    )
+    if not hunt or not hunt.event.is_published or not hunt.event.cache_balanced_teams:
+        return False
+    return _assign_locked(hunt)
+
+
+def _assign_locked(hunt):
     if (
         not hunt.rotation_mode
         or hunt.status != "draft"
         or hunt.event.is_cancelled
-        or hunt.memberships.exists()
+        or (hunt.production_beta and not hunt.event.is_published)
     ):
         return False
     teams = list(hunt.teams.order_by("pk"))
@@ -109,6 +142,10 @@ def assign_teams(hunt):
     eligible = EventRegistration.objects.filter(
         event_id=hunt.event_id, status__in=PLAYING, user__is_active=True
     ).exclude(user__groups__name="crushlu_banned")
+    if hunt.event.cache_balanced_teams:
+        return _fill_balanced_teams(hunt, teams, eligible)
+    if hunt.memberships.exists():
+        return False
     checked_in = eligible.filter(status="attended")
     pool = checked_in if checked_in.count() >= 8 else eligible
     players = list(pool.order_by("?")[:9])
@@ -120,6 +157,54 @@ def assign_teams(hunt):
             for i, player in enumerate(players)
         ]
     )
+    return True
+
+
+def _fill_balanced_teams(hunt, teams, eligible):
+    """Only add seats for a complete group. Preserve valid draft assignments."""
+    players = list(
+        eligible.order_by("?").values_list(
+            "pk", "user_id", "user__crushprofile__gender"
+        )[:9]
+    )
+    if len(players) > 8:
+        # A truncated query must never evict someone from an overbooked event.
+        return False
+    # Preserve the random draw order within each pool. The remaining players
+    # keep their team when someone cancels and a replacement takes that seat.
+    by_registration = {reg_id: gender for reg_id, _, gender in players}
+    seated = dict(hunt.memberships.values_list("registration_id", "team_id"))
+    stale = seated.keys() - by_registration.keys()
+    if stale:
+        hunt.memberships.filter(registration_id__in=stale).delete()
+    if not _compatible([user_id for _, user_id, _ in players]):
+        return False
+
+    slots = {
+        gender: [team.pk for team in teams for _ in range(count)]
+        for gender, count in TEAM_QUOTAS.items()
+    }
+    for reg_id, gender in by_registration.items():
+        if gender not in slots:
+            return False
+        if reg_id in seated:
+            if seated[reg_id] not in slots[gender]:
+                return False
+            slots[gender].remove(seated[reg_id])
+
+    additions = []
+    for reg_id, gender in by_registration.items():
+        if reg_id in seated:
+            continue
+        if not slots[gender]:
+            return False
+        additions.append(
+            CacheTeamMember(
+                hunt=hunt, team_id=slots[gender].pop(), registration_id=reg_id
+            )
+        )
+    if additions:
+        CacheTeamMember.objects.bulk_create(additions)
     return True
 
 

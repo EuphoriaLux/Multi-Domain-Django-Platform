@@ -1070,17 +1070,7 @@ def send_event_waitlist_notification(registration, request):
     # Get base footer URLs
     base_urls = get_email_base_urls(registration.user, request)
 
-    # Calculate actual waitlist position (queue order by registration time)
-    from crush_lu.models import EventRegistration
-
-    waitlist_position = (
-        EventRegistration.objects.filter(
-            event=registration.event,
-            status="waitlist",
-            registered_at__lt=registration.registered_at,
-        ).count()
-        + 1
-    )
+    waitlist_position = registration.get_waitlist_position()
 
     # Use display_name for privacy (Luxembourg community)
     profile = getattr(registration.user, "crushprofile", None)

@@ -3950,6 +3950,24 @@ def remember_previous_registration_status(sender, instance, **kwargs):
 
 
 @receiver(post_save, sender=EventRegistration)
+def refresh_cache_teams(sender, instance, created, raw=False, **kwargs):
+    """Reconcile only after the seat and any same-queue replacement commit."""
+    previous = getattr(instance, "_previous_status", None)
+    playing = ("confirmed", "attended")
+    if (
+        raw
+        or previous == instance.status
+        or (previous not in playing and instance.status not in playing)
+    ):
+        return
+    if instance.event.cache_balanced_teams and instance.event.is_published:
+        from .services.cache_rotations import reconcile_balanced_teams
+
+        event_id = instance.event_id
+        transaction.on_commit(lambda: reconcile_balanced_teams(event_id), robust=True)
+
+
+@receiver(post_save, sender=EventRegistration)
 def record_registration_funnel_transitions(sender, instance, created, **kwargs):
     """A17: the seat and attendance conversions, at the status transition.
 

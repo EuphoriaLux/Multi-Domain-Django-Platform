@@ -1168,6 +1168,11 @@ def cache_coach_start(request, event_id):
         return redirect("crush_lu:dashboard")
 
     if hunt.rotation_mode:
+        if hunt.production_beta and hunt.event.cache_balanced_teams:
+            # Retry a missed post-commit allocation before freezing the roster.
+            if not cache_rotations.reconcile_balanced_teams(hunt.event_id):
+                messages.error(request, _("Check the two teams before starting."))
+                return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
         hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
         if hunt.event.is_cancelled:
             raise Http404

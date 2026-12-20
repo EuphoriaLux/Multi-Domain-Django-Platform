@@ -3519,7 +3519,7 @@ def coach_event_detail(request, event_id):
         EventRegistration.objects.filter(event=event)
         .exclude(status="cancelled")
         .select_related("user__crushprofile", "preference")
-        .order_by("registered_at")
+        .order_by("registered_at", "pk")
     )
 
     from .services.event_conflicts import event_conflict_pairs
@@ -3591,6 +3591,8 @@ def coach_event_detail(request, event_id):
             if pool:
                 pool_counters[pool] = pool_counters.get(pool, 0) + 1
                 reg.waitlist_position_in_pool = pool_counters[pool]
+                if event.cache_balanced_teams:
+                    reg.waitlist_position = reg.waitlist_position_in_pool
             else:
                 reg.waitlist_position_in_pool = None
         else:
