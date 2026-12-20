@@ -312,9 +312,18 @@ def _promote_from_waitlist(event, cancelled_user=None, resale_source_registratio
     # the gender pools; the premium check reads its own set just below.
     waitlisted_list = list(waitlisted)
     user_ids = [reg.user_id for reg in waitlisted_list]
-    profiles_by_user = {
-        p.user_id: p for p in CrushProfile.objects.filter(user_id__in=user_ids)
-    }
+    profiles = CrushProfile.objects.filter(user_id__in=user_ids)
+    if event.cache_balanced_teams:
+        # A member can lose eligibility while waiting. Omit their profile so
+        # the queue below skips them without changing their place or other pools.
+        profiles = (
+            profiles.filter(user__is_active=True)
+            .exclude(user__data_consent__crushlu_banned=True)
+            .exclude(user__groups__name="crushlu_banned")
+        )
+        if event.profile_requirement == "approved":
+            profiles = profiles.filter(verification_status="verified")
+    profiles_by_user = {p.user_id: p for p in profiles}
     # Premium is an ACTIVE PremiumMembership -- the entitlement
     # `CrushProfile.has_active_premium` names -- and NOT `assigned_coach`, which
     # is also granted free on first attendance and by the 0150 backfill.

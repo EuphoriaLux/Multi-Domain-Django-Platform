@@ -3,10 +3,16 @@
 from datetime import date, timedelta
 
 import pytest
+from django.contrib.auth.models import Group
 from django.utils import timezone
 from django.utils.html import strip_tags
 
-from crush_lu.models import CrushProfile, EventRegistration, MeetupEvent
+from crush_lu.models import (
+    CrushProfile,
+    EventRegistration,
+    MeetupEvent,
+    UserDataConsent,
+)
 from crush_lu.services.cache_beta import prepare_beta
 from crush_lu.tests.test_cache_rehearsal import _make_user
 
@@ -145,6 +151,41 @@ def test_no_cross_queue_promotion_even_with_an_unrelated_vacancy(
     )
     woman.refresh_from_db()
     assert woman.status == "waitlist"
+
+
+@pytest.mark.parametrize("reason", ["inactive", "banned", "banned_group", "unverified"])
+def test_cache_promotion_rechecks_eligibility_before_offering_the_seat(
+    walk, client, django_capture_on_commit_callbacks, reason
+):
+    leaving = _member("leaving", "F")
+    EventRegistration.objects.create(event=walk.event, user=leaving, status="confirmed")
+    first, other_pool, next_in_line = [
+        EventRegistration.objects.create(
+            event=walk.event, user=_member(name, gender), status="waitlist"
+        )
+        for name, gender in [("first", "F"), ("other", "M"), ("next", "F")]
+    ]
+    if reason == "inactive":
+        first.user.is_active = False
+        first.user.save(update_fields=["is_active"])
+    elif reason == "banned":
+        UserDataConsent.objects.filter(user=first.user).update(crushlu_banned=True)
+    elif reason == "banned_group":
+        first.user.groups.add(Group.objects.get_or_create(name="crushlu_banned")[0])
+    else:
+        CrushProfile.objects.filter(user=first.user).update(
+            verification_status="pending"
+        )
+
+    client.force_login(leaving)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(f"/en/events/{walk.event_id}/cancel/")
+    assert response.status_code == 302
+    for row in (first, other_pool, next_in_line):
+        row.refresh_from_db()
+    assert first.status == other_pool.status == "waitlist"
+    assert first.waitlist_promoted_at is None
+    assert next_in_line.status == "confirmed"
 
 
 @pytest.mark.parametrize("gender", ["", "NB", "O", "P"])
