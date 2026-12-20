@@ -6,7 +6,7 @@ Native Android WebView shell for the Crush.lu Play Store submission.
 
 - App name: Crush.lu
 - Package name: `lu.crush.app`
-- Version: `1.0.5`
+- Version: `1.0.6`
 - Version code: computed at CI runtime via `-PCRUSH_VERSION_CODE` (`4` local fallback)
 - Category: Dating or Social
 - Start URL: `https://crush.lu/en/dashboard/?source=android_app`
@@ -16,7 +16,8 @@ Native Android WebView shell for the Crush.lu Play Store submission.
 1. Install Android Studio with Android SDK 36 or newer.
 2. Open `mobile/android/CrushLU`.
 3. Copy `gradle.properties.example` to `gradle.properties` and fill in the Play upload key values.
-4. Build the Play upload bundle from Android Studio: Build > Generate Signed App Bundle / APK > Android App Bundle.
+4. For a production release, download the Firebase Android configuration for `lu.crush.app` from the production sender project into `app/src/release/google-services.json`. Git ignores this file. Keep the fixture in `app/src/debug/` for debug builds and unsigned CI compilation only.
+5. Build the Play upload bundle from Android Studio: Build > Generate Signed App Bundle / APK > Android App Bundle.
 
 You can also run `./gradlew bundleRelease` from this directory. On Windows PowerShell, use `.\gradlew.bat bundleRelease`. The Play upload file will be created at `app/build/outputs/bundle/release/app-release.aab`.
 
@@ -37,6 +38,13 @@ The workflow expects these repository secrets:
 | `ANDROID_KEY_ALIAS` | Signing key alias (e.g. `crush-lu-upload`). |
 | `ANDROID_KEY_PASSWORD` | Signing key password. |
 | `ANDROID_SERVICE_ACCOUNT_JSON` | Google Play service account JSON (only required for the Play upload step). |
+| `ANDROID_GOOGLE_SERVICES_JSON` | Firebase Android client JSON for `lu.crush.app`. Keep service accounts and private keys out of this file. |
+
+CI checks the Firebase project, sender, app ID and client key before signing and again inside the signed bundle before uploading. To run the same check locally, use
+
+```sh
+python verify_firebase.py app/src/release/google-services.json --project-id project-2dcadfa2-93e4-4d72-8a8 --bundle app/build/outputs/bundle/release/app-release.aab
+```
 
 The build is driven by gradle properties passed on the command line, never read
 from a committed `gradle.properties`:
@@ -60,7 +68,7 @@ Set these in production before submitting:
 
 - `ANDROID_APP_PACKAGE=lu.crush.app`
 - `ANDROID_APP_NAME=Crush.lu`
-- `ANDROID_APP_VERSION=1.0.5`
+- `ANDROID_APP_VERSION=1.0.6`
 - `ANDROID_APP_BUILD=<version code of the published bundle>`
 - `ANDROID_NATIVE_COMMERCE_ENABLED=false`
 - `ANDROID_AUTH_REDIRECT_URIS=crushlu://auth`
@@ -74,6 +82,7 @@ Set these in production before submitting:
 - Open app cold.
 - Login with Google/LuxID through the browser handoff.
 - Confirm return to dashboard in the app.
+- Before public promotion, verify a real Firebase registration on the new build and receipt of a targeted test push on an authorised test device. A permission prompt or a simulated token alone cannot establish delivery.
 - Upload a profile photo.
 - Open privacy policy, terms, support, notification settings, report/block, and account deletion.
 - Confirm premium subscription CTAs are hidden while `ANDROID_NATIVE_COMMERCE_ENABLED=false`.

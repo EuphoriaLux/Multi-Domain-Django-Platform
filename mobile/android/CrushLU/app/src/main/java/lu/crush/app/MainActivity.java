@@ -51,7 +51,6 @@ import java.util.Set;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import android.content.SharedPreferences;
 import android.os.Build;
 
 public class MainActivity extends AppCompatActivity {
@@ -897,26 +896,21 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void registerFcmTokenIfAuthenticated() {
-        final SharedPreferences prefs = getSharedPreferences("CrushPreferences", MODE_PRIVATE);
-        final String token = prefs.getString("fcm_token", "");
-        if (token.isEmpty()) {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful() && task.getResult() != null) {
-                        String fcmToken = task.getResult();
-                        prefs.edit()
-                                .putString("fcm_token", fcmToken)
-                                .putBoolean("fcm_token_synced", false)
-                                .apply();
-                        injectTokenRegistrationScript(fcmToken, prefs);
-                    }
-                });
-        } else {
-            injectTokenRegistrationScript(token, prefs);
-        }
+        // Firebase caches per sender and refreshes rotated tokens. A separate
+        // app cache could keep a token from a previous Firebase project after an update.
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+            .addOnCompleteListener(task -> {
+                if (!task.isSuccessful() || task.getResult() == null) {
+                    android.util.Log.w("CrushFCM", "Token unavailable. Retrying on next page load.");
+                    return;
+                }
+                if (!isDestroyed() && !isFinishing() && internalUrlOrNull(webView.getUrl()) != null) {
+                    injectTokenRegistrationScript(task.getResult());
+                }
+            });
     }
 
-    private void injectTokenRegistrationScript(String token, SharedPreferences prefs) {
+    private void injectTokenRegistrationScript(String token) {
         String deviceId = android.provider.Settings.Secure.getString(
                 getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
 
@@ -942,6 +936,7 @@ public class MainActivity extends AppCompatActivity {
         // csrftoken from document.cookie, and register_android_device is
         // @csrf_exempt, so never short-circuit when csrfToken is empty.
         String js = "(function() { " +
+            "  if (window.location.origin !== " + JSONObject.quote(BASE_URL) + ") return; " +
             "  var data = JSON.parse(" + JSONObject.quote(payload.toString()) + "); " +
             "  var storageKey = 'crush_fcm_token_registered'; " +
             "  var path = window.location.pathname || ''; " +
