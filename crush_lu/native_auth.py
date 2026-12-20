@@ -185,6 +185,15 @@ def complete_native_auth(request, platform, code):
         return android_staging.denied(request)
 
     if result.user is not None:
+        coach_sign_in = None
+        if platform == "android" and android_staging.enabled():
+            from .services import playground_sso as sso
+
+            if sso.freshness_applies(result.user):
+                coach_sign_in = android_staging.take_coach_sign_in(result.user.pk, code)
+                if not sso.timestamp_fresh(coach_sign_in):
+                    return _failure_response(request, platform, result.record)
+
         # Django's login() flushes a different user's session without emitting
         # user_logged_out. Only a successful handoff can replace that session.
         if (
@@ -195,6 +204,8 @@ def complete_native_auth(request, platform, code):
             disable_session_android_device(request, request.user)
         login(request, result.user, backend="django.contrib.auth.backends.ModelBackend")
         request.session[config["session_flag"]] = True
+        if coach_sign_in is not None:
+            request.session[sso.SIGNED_IN_AT_SESSION_KEY] = coach_sign_in
         logger.info(
             "[NATIVE-AUTH] %s complete ok user=%s",
             platform,
