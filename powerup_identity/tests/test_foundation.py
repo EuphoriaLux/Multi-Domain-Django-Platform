@@ -119,9 +119,18 @@ def test_scope_and_method(pilot, ml_request):
 
 
 @pytest.mark.parametrize("provider", ["google", "facebook", "microsoft", "luxid"])
+@pytest.mark.parametrize(
+    "environment,pilot_enabled",
+    [("staging", True), ("staging", False), ("production", False)],
+)
 def test_stale_worker_flag_cannot_create_profile(
-    pilot, ml_request, provider, monkeypatch
+    settings, ml_request, provider, monkeypatch, environment, pilot_enabled
 ):
+    settings.DJANGO_ENV = environment
+    settings.POWERUP_IDENTITY_ENABLED = pilot_enabled
+    if environment == "production":
+        settings.MAXLOOKING_PRODUCTION_ENABLED = True
+        ml_request.META["HTTP_HOST"] = "maxlooking.lu"
     state = local()
     setattr(state, f"is_crush_{provider}_login", True)
     monkeypatch.setattr("crush_lu.signals._thread_local", state)

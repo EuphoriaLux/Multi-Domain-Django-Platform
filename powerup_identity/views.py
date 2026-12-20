@@ -11,7 +11,6 @@ from allauth.account.models import EmailAddress
 from allauth.core import ratelimit
 from allauth.socialaccount.models import SocialAccount
 from django import forms
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.forms import PasswordChangeForm
@@ -119,9 +118,9 @@ def dashboard(request):
         return redirect("account_login")
     user = request.user
     crush = has_membership(user, Platform.CRUSH)
-    looking = (
-        request.identity_portal.staging or settings.MAXLOOKING_PRODUCTION_ENABLED
-    ) and has_membership(user, Platform.MAXLOOKING)
+    looking = request.identity_portal.maxlooking_enabled and has_membership(
+        user, Platform.MAXLOOKING
+    )
     connections = [
         (
             pk,

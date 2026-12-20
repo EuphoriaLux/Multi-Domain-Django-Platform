@@ -985,6 +985,10 @@ class DomainURLRoutingMiddleware:
             if config["app"] == "maxlooking":
                 # Binding the new hostname must not launch the beta during a swap.
                 environment = getattr(settings, "DJANGO_ENV", None)
+                # Local settings omit DJANGO_ENV. A blank or misspelled slot
+                # value must never bypass both release gates.
+                if environment not in (None, "production", "staging"):
+                    return HttpResponse(status=404)
                 if environment == "production" and (
                     not settings.MAXLOOKING_PRODUCTION_ENABLED
                     or host not in {"maxlooking.lu", "www.maxlooking.lu"}

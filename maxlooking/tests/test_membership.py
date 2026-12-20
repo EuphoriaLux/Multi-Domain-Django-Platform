@@ -96,6 +96,9 @@ def test_domains(host):
         ("production", True, "test.maxlooking.lu", 404),
         ("staging", False, "test.maxlooking.lu", 200),
         ("staging", True, "maxlooking.lu", 404),
+        ("", False, "maxlooking.lu", 404),
+        ("prod", True, "maxlooking.lu", 404),
+        ("Staging", True, "test.maxlooking.lu", 404),
     ],
 )
 def test_beta_release_gate(settings, env, enabled, host, expected):
