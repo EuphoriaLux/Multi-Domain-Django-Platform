@@ -69,14 +69,18 @@ def test_read_more_expands_the_full_description(page, live_server, upcoming_even
     expect(description).not_to_have_class(re.compile(r"\bline-clamp-4\b"))
 
 
+@pytest.mark.parametrize(
+    ("lang", "confirmation"),
+    [("en", "Link copied"), ("de", "Link kopiert"), ("fr", "Lien copié")],
+)
 def test_share_button_falls_back_to_clipboard_copy_and_shows_toast(
-    page, live_server, upcoming_event
+    page, live_server, upcoming_event, lang, confirmation
 ):
     page.set_viewport_size(PHONE)
-    # Simulate a browser without the Web Share API (desktop Firefox/Chrome),
-    # and stub the clipboard so the test doesn't need OS clipboard access.
+    # Shadow Navigator.prototype.share, which remains available in Edge if
+    # only the instance property is deleted. Keep the OS clipboard untouched.
     page.add_init_script(
-        "delete window.navigator.share;"
+        "Object.defineProperty(navigator, 'share', {value: undefined, configurable: true});"
         "window.__copiedText = null;"
         "Object.defineProperty(window.navigator, 'clipboard', {"
         "  value: { writeText: (text) => { window.__copiedText = text; "
@@ -84,15 +88,34 @@ def test_share_button_falls_back_to_clipboard_copy_and_shows_toast(
         "  configurable: true"
         "});"
     )
-    page.goto(f"{live_server.url}/en/events/{upcoming_event.id}/")
+    page.goto(f"{live_server.url}/{lang}/events/{upcoming_event.id}/")
 
     share_btn = page.locator("#shareEventBtn")
     expect(share_btn).to_be_visible()
     share_btn.click()
 
-    expect(page.locator("#toast-container")).to_contain_text("Link copied")
+    expect(page.locator("#toast-container")).to_contain_text(confirmation)
     copied = page.evaluate("window.__copiedText")
     assert copied == page.url
+
+
+@pytest.mark.parametrize(
+    ("lang", "event_type"), [("de", "Mixer-Abend"), ("fr", "Rencontre conviviale")]
+)
+def test_web_share_uses_localized_event_type(
+    page, live_server, upcoming_event, lang, event_type
+):
+    page.set_viewport_size(PHONE)
+    page.add_init_script(
+        "Object.defineProperty(navigator, 'share', {"
+        "  value: async data => { window.__sharedEvent = data; }, configurable: true"
+        "});"
+    )
+    page.goto(f"{live_server.url}/{lang}/events/{upcoming_event.id}/")
+    page.locator("#shareEventBtn").click()
+    shared = page.evaluate("window.__sharedEvent")
+    assert shared["text"].endswith(f" - {event_type}")
+    assert shared["url"] == page.url
 
 
 def test_read_more_toggle_reports_aria_expanded_and_controls(
