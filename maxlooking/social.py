@@ -3,8 +3,12 @@
 import time
 from functools import wraps
 
+from allauth.account.adapter import get_adapter as get_account_adapter
 from allauth.account.internal.flows.login import get_authentication_records
+from allauth.account.internal.stagekit import clear_login
 from allauth.account.models import EmailAddress
+from allauth.account.utils import has_verified_email
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import get_adapter
 from allauth.socialaccount.internal.flows.signup import clear_pending_signup
 from allauth.socialaccount.models import SocialAccount
@@ -70,6 +74,25 @@ def retry(request, *, cancelled=False):
         ),
     )
     return redirect("profile" if request.user.is_authenticated else "account_login")
+
+
+def check_linked_user(request, user):
+    """Reject before allauth lookup can refresh a shared provider record."""
+    verified = has_verified_email(user)
+    if verified and user.is_active:
+        return
+    clear_pending_signup(request)
+    # An early exit skips the end of Apple's complete_login hook.
+    apple_session = getattr(request, "apple_login_session", None)
+    if apple_session is not None:
+        apple_session.delete()
+    if not verified:
+        raise ImmediateHttpResponse(retry(request))
+    # Match allauth's inactive-account response and session cleanup.
+    clear_login(request)
+    raise ImmediateHttpResponse(
+        get_account_adapter(request).respond_user_inactive(request, user)
+    )
 
 
 @require_safe
