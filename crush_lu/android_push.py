@@ -11,6 +11,8 @@ import google.auth
 import google.auth.exceptions
 import google.auth.transport.requests
 
+from . import android_staging
+
 logger = logging.getLogger(__name__)
 
 FCM_SCOPES = ["https://www.googleapis.com/auth/firebase.messaging"]
@@ -231,6 +233,13 @@ def send_native_android_push_notification(
     from .models import AndroidAppDevice
 
     devices = AndroidAppDevice.objects.filter(user=user, enabled=True)
+    if android_staging.enabled():
+        # An installation can remain registered after access is withdrawn.
+        devices = devices.filter(
+            package_name=settings.ANDROID_APP_PACKAGE,
+            user__is_active=True,
+            user__groups__name=android_staging.TESTER_GROUP,
+        )
     if preference_key:
         devices = devices.filter(**{f"notify_{preference_key}": True})
 

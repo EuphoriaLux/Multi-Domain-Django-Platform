@@ -425,6 +425,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "azureproject.middleware.CookieConsentFlagSyncMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "crush_lu.android_staging.AndroidStagingAccessMiddleware",
     # Slides a logged-in session's expiry at most once a day. Must come after
     # SessionMiddleware and AuthenticationMiddleware.
     "azureproject.middleware.SessionRenewalMiddleware",
