@@ -626,7 +626,10 @@ class EventRegistrationInline(admin.TabularInline):
     extra = 0
     autocomplete_fields = ["user"]
     fields = ("user", "status", "payment_confirmed", "registered_at")
-    readonly_fields = ("registered_at",)
+    # Saving an event inline bypasses EventRegistrationAdmin.save_model,
+    # including provider cancellation and the immutable manual receipt.
+    # Use the registration change link to record money.
+    readonly_fields = ("registered_at", "payment_confirmed")
     can_delete = False
     show_change_link = True
 
@@ -2699,8 +2702,13 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
             return
 
         instances = formset.save(commit=False)
+        inline_updates = {}
         for obj, changed_fields in formset.changed_objects:
             _forget_reassigned_promotion(obj, changed_fields)
+            fields = set(changed_fields) & {"user", "status"}
+            if "user" in fields:
+                fields.update(("waitlist_promoted_at", "promotion_notice"))
+            inline_updates[obj.pk] = fields
         for obj in formset.deleted_objects:
             obj.delete()
 
@@ -2718,7 +2726,11 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
                 # into it poisons it — Postgres rejects every later statement
                 # in an aborted transaction, including the lookup below.
                 with transaction.atomic():
-                    obj.save()
+                    if obj.pk is None:
+                        obj.save()
+                    else:
+                        # Keep a stale event form from undoing a card capture.
+                        obj.save(update_fields=inline_updates[obj.pk])
             except IntegrityError:
                 already_registered = EventRegistration.objects.filter(
                     event_id=obj.event_id, user_id=obj.user_id
@@ -2942,13 +2954,15 @@ class EventRegistrationAdmin(admin.ModelAdmin):
             persisted_initial.get("payment_confirmed", obj.payment_confirmed),
         )
         payment_changed = "payment_confirmed" in form.changed_data
-        if payment_changed and "status" in form.changed_data:
+        if payment_changed and (
+            "status" in form.changed_data
+            or (change and {"event", "user"}.intersection(form.changed_data))
+        ):
             self.message_user(
                 request,
                 _(
-                    "NOT saved: record payment separately from an attendance "
-                    "status change. Reload this registration first so a stale "
-                    "admin page cannot undo check-in or cancellation."
+                    "NOT saved: record payment separately from changes to the "
+                    "event, member or attendance status. Reload this registration first."
                 ),
                 level=django_messages.ERROR,
             )
@@ -2980,6 +2994,27 @@ class EventRegistrationAdmin(admin.ModelAdmin):
             return
         if change:
             _forget_reassigned_promotion(obj, form.changed_data)
+        recording_payment = (
+            payment_changed and obj.payment_confirmed and obj.pk is not None
+        )
+        if recording_payment:
+            from crush_lu.services.manual_payments import (
+                close_manual_payment_checkouts,
+                lock_manual_payment_rows,
+                manual_payment_blocked,
+            )
+
+            if not close_manual_payment_checkouts(obj.pk):
+                self.message_user(
+                    request,
+                    _(
+                        "NOT saved: a card checkout could not be closed. "
+                        "Check the payment transactions before recording money "
+                        "by hand to avoid charging this member twice."
+                    ),
+                    level=django_messages.ERROR,
+                )
+                return
         confirmed_payment_date = obj.payment_date
         if payment_changed:
             if obj.payment_confirmed:
@@ -3052,88 +3087,8 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                         update_fields=["status", "failure_reason", "updated_at"]
                     )
 
-            # Confirming by hand does not close the member's still-open SumUp
-            # widget, and refunds on this platform are manual-only: staff
-            # records the cash, the open checkout then captures, and
-            # _apply_paid_checkout's idempotency guard skips an
-            # already-confirmed seat silently — the member has paid twice with
-            # no log and no alert. So every PENDING checkout is deactivated at
-            # SumUp BEFORE the MANUAL capture exists, in the same
-            # PaymentTransaction-before-EventRegistration lock order as the
-            # supersede loop in create_sumup_event_checkout.
-            if payment_changed and obj.payment_confirmed and obj.pk:
-                open_checkouts = list(
-                    PaymentTransaction.objects.select_for_update()
-                    .filter(
-                        event_registration_id=obj.pk,
-                        purpose=PaymentTransaction.Purpose.EVENT_REGISTRATION,
-                        status=PaymentTransaction.Status.PENDING,
-                    )
-                    .exclude(sumup_checkout_id="")
-                )
-                all_closed = True
-                if open_checkouts:
-                    from crush_lu.services.sumup import SumUpClient
-
-                    client = SumUpClient()
-                    for open_tx in open_checkouts:
-                        if client.deactivate_checkout(open_tx.sumup_checkout_id):
-                            open_tx.status = PaymentTransaction.Status.CANCELLED
-                            # Deliberately not translated: this field is read
-                            # in the Coach Panel, which is forced to English.
-                            open_tx.failure_reason = (
-                                "Superseded by a manual payment confirmation — "
-                                "staff recorded the money out of band (cash or "
-                                "bank transfer), so this checkout was "
-                                "deactivated at SumUp before any card was "
-                                "charged."
-                            )
-                            open_tx.save(
-                                update_fields=[
-                                    "status",
-                                    "failure_reason",
-                                    "updated_at",
-                                ]
-                            )
-                            logger.info(
-                                "Deactivated SumUp checkout %s before manual "
-                                "payment confirmation of registration %s",
-                                open_tx.sumup_checkout_id,
-                                obj.pk,
-                            )
-                        else:
-                            # SumUp unreachable, or the checkout was just PAID
-                            # and can no longer be cancelled. Leave the row
-                            # PENDING — marking it terminal would hide a
-                            # captured card payment from the webhook and the
-                            # reconciliation sweep.
-                            all_closed = False
-                            logger.warning(
-                                "Could not deactivate SumUp checkout %s for "
-                                "registration %s — manual payment confirmation "
-                                "refused",
-                                open_tx.sumup_checkout_id,
-                                obj.pk,
-                            )
-                if not all_closed:
-                    # Refuse the whole save: a MANUAL capture beside a still
-                    # payable card checkout IS the double charge. Returning
-                    # before super().save_model() leaves the registration row
-                    # untouched; checkouts deactivated above stay CANCELLED,
-                    # which mirrors what is now true at SumUp.
-                    self.message_user(
-                        request,
-                        _(
-                            "NOT saved: this member still has an open SumUp "
-                            "card checkout that could not be closed (SumUp "
-                            "unreachable, or the card payment just went "
-                            "through). Confirming by hand now could charge "
-                            "them twice. Check the payment transactions for "
-                            "this registration and try again."
-                        ),
-                        level=django_messages.ERROR,
-                    )
-                    return
+            if recording_payment:
+                lock_manual_payment_rows(obj.pk)
 
                 # The form's certification check is advisory: a selected
                 # member can cancel while the admin page is open or while the
@@ -3218,6 +3173,27 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                         "NOT saved: this registration changed while the payment "
                         "was being recorded. Reload it and apply the payment to "
                         "the current attendance state."
+                    ),
+                    level=django_messages.ERROR,
+                )
+                return
+
+            if not payment_changed and locked_obj_snapshot is not None:
+                # A status-only edit can wait behind a payment webhook. A full
+                # model save must not undo the capture or reopen the checkout.
+                if (
+                    obj.payment_confirmed != locked_obj_snapshot.payment_confirmed
+                    or "payment_date" not in form.changed_data
+                ):
+                    obj.payment_date = locked_obj_snapshot.payment_date
+                obj.payment_confirmed = locked_obj_snapshot.payment_confirmed
+
+            if recording_payment and manual_payment_blocked(locked_obj_snapshot, obj):
+                self.message_user(
+                    request,
+                    _(
+                        "NOT saved: check the latest card payment or checkout "
+                        "for this registration before recording money by hand."
                     ),
                     level=django_messages.ERROR,
                 )

@@ -17,11 +17,14 @@ import uuid
 from functools import partial
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from crush_lu.models.events import EventRegistration, MeetupEvent
 from crush_lu.models.payments import EventCheckoutCreationClaim, PaymentTransaction
+from crush_lu.services import mollie
+from crush_lu.services.sumup import SumUpClient
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +50,126 @@ def cash_payment_refusal(registration, event):
     return None
 
 
+def _seat_payments(registration_id):
+    return PaymentTransaction.objects.filter(
+        event_registration_id=registration_id,
+        purpose=PaymentTransaction.Purpose.EVENT_REGISTRATION,
+    )
+
+
+def _pending_checkouts(registration_id):
+    # Mollie inserts a row BEFORE asking for a link. An empty id can mean
+    # another request is about to publish a payable checkout.
+    return _seat_payments(registration_id).filter(
+        Q(provider=PaymentTransaction.Provider.MOLLIE) | ~Q(sumup_checkout_id=""),
+        status=PaymentTransaction.Status.PENDING,
+    )
+
+
+def _close_mollie_for_cash(payment_id):
+    """Only retire an untouched checkout. Never interrupt a payment in flight."""
+    if not payment_id:
+        return False
+    try:
+        client = mollie.MollieClient()
+        remote = client.get_payment(payment_id)
+        if remote.get("id") != payment_id:
+            return False
+        if remote.get("status") == "open" and remote.get("isCancelable") is not False:
+            remote = client.cancel_payment(payment_id)
+        return (
+            remote.get("id") == payment_id
+            and remote.get("status") in mollie.UNPAID_FINAL_STATUSES
+        )
+    except mollie.MollieError:
+        # Even with checkout creation disabled, old links can still be live.
+        # Leave uncertain rows for the webhook or a subsequent retry.
+        return False
+
+
+def close_manual_payment_checkouts(registration_id):
+    """Retire existing card links before accepting cash or a bank transfer.
+
+    Ask providers before taking row locks. Publish each proven closure even
+    when another checkout fails. A webhook or changed checkout identity wins
+    over our snapshot, so never overwrite it with CANCELLED.
+    """
+    rows = list(_pending_checkouts(registration_id).order_by("pk"))
+    if not rows:
+        return True
+    closed = []
+    sumup = None
+    for row in rows:
+        if row.provider == PaymentTransaction.Provider.MOLLIE:
+            if _close_mollie_for_cash(row.mollie_payment_id):
+                closed.append(row)
+        elif row.provider == PaymentTransaction.Provider.SUMUP:
+            sumup = sumup or SumUpClient()
+            if sumup.deactivate_checkout(row.sumup_checkout_id):
+                closed.append(row)
+
+    count = 0
+    with transaction.atomic():
+        # Django admin wraps the entire POST in an outer transaction. Lock
+        # the full set in order before an UPDATE can take a later row first.
+        lock_manual_payment_rows(registration_id)
+        for row in closed:
+            count += (
+                _pending_checkouts(registration_id)
+                .filter(
+                    pk=row.pk,
+                    provider=row.provider,
+                    mollie_payment_id=row.mollie_payment_id,
+                    sumup_checkout_id=row.sumup_checkout_id,
+                )
+                .update(
+                    status=PaymentTransaction.Status.CANCELLED,
+                    failure_reason="Checkout closed before manual payment confirmation.",
+                    updated_at=timezone.now(),
+                )
+            )
+    return count == len(rows)
+
+
+def lock_manual_payment_rows(registration_id):
+    """Serialize with callbacks before taking the event and seat locks."""
+    list(
+        _seat_payments(registration_id)
+        .select_for_update()
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+
+def manual_payment_blocked(registration, expected):
+    """Check again while holding the event and registration locks.
+
+    A creator can commit while we wait for the event. Never lock a late
+    payment here (it would invert the callback order). New creators must
+    acquire the same event lock and recheck payment_confirmed before opening.
+    A reused registration may have PAID rows from a previous booking.
+    """
+    return (
+        registration is None
+        or registration.event_id != expected.event_id
+        or registration.user_id != expected.user_id
+        or registration.registered_at != expected.registered_at
+        or registration.resale_source_registration_id
+        != expected.resale_source_registration_id
+        or _pending_checkouts(registration.pk).exists()
+        or _seat_payments(registration.pk)
+        .filter(
+            provider=PaymentTransaction.Provider.MOLLIE,
+            status=PaymentTransaction.Status.PAID,
+            created_at__gte=registration.registered_at,
+        )
+        .exists()
+        or EventCheckoutCreationClaim.objects.filter(
+            registration_id=registration.pk
+        ).exists()
+    )
+
+
 def record_cash_payment(registration_id, *, actor):
     """Record door cash for ``registration_id``; return the registration.
 
@@ -61,7 +184,6 @@ def record_cash_payment(registration_id, *, actor):
         requires_curated_group_certification,
     )
     from crush_lu.services.credits import settle_pending_resale_credit
-    from crush_lu.services.sumup import SumUpClient
     from crush_lu.views_payments import (
         _send_member_cancellation_safely,
         _send_registration_confirmation_safely,
@@ -72,36 +194,8 @@ def record_cash_payment(registration_id, *, actor):
     if reason is not None:
         raise CashPaymentRefused(reason)
 
-    # Phase 1, committed on its own: close every open card checkout. A still
-    # open checkout beside a cash receipt is the double charge. A SumUp close
-    # cannot be rolled back, so the local CANCELLED marks must survive any
-    # later refusal. While online payments are paused, a checkout SumUp will
-    # not close counts as closed (SumUpClient).
-    unclosed = False
-    with transaction.atomic():
-        open_checkouts = list(
-            PaymentTransaction.objects.select_for_update()
-            .filter(
-                event_registration_id=registration_id,
-                purpose=PaymentTransaction.Purpose.EVENT_REGISTRATION,
-                status=PaymentTransaction.Status.PENDING,
-            )
-            .exclude(sumup_checkout_id="")
-            .order_by("pk")
-        )
-        if open_checkouts:
-            client = SumUpClient()
-            for open_tx in open_checkouts:
-                if not client.deactivate_checkout(open_tx.sumup_checkout_id):
-                    unclosed = True
-                    continue
-                open_tx.status = PaymentTransaction.Status.CANCELLED
-                open_tx.failure_reason = (
-                    "Superseded by a cash payment recorded at the door, so "
-                    "this checkout was closed before any card was charged."
-                )
-                open_tx.save(update_fields=["status", "failure_reason", "updated_at"])
-    if unclosed:
+    # Commit proven closures even if a later seat check refuses the cash.
+    if not close_manual_payment_checkouts(registration_id):
         raise CashPaymentRefused(
             _(
                 "This member still has an open card checkout that could not be "
@@ -110,27 +204,9 @@ def record_cash_payment(registration_id, *, actor):
             )
         )
 
-    # Phase 2: record the cash. Lock order as everywhere: payments -> event ->
-    # curated group state -> registrations -> checkout claims.
-    late_checkout = _(
-        "A card checkout was opened for this seat a moment ago. Try again in "
-        "a few seconds."
-    )
+    # Phase 2: record the cash under the same locks as checkout creation.
     with transaction.atomic():
-        # A checkout created after phase 1 (its row inserted while we waited)
-        # would stay payable beside the cash. Refuse rather than race it.
-        if (
-            PaymentTransaction.objects.select_for_update()
-            .filter(
-                event_registration_id=registration_id,
-                purpose=PaymentTransaction.Purpose.EVENT_REGISTRATION,
-                status=PaymentTransaction.Status.PENDING,
-            )
-            .exclude(sumup_checkout_id="")
-            .exists()
-        ):
-            raise CashPaymentRefused(late_checkout)
-
+        lock_manual_payment_rows(registration_id)
         event = MeetupEvent.objects.select_for_update().get(pk=preview.event_id)
         if requires_curated_group_certification(event):
             event, _groups = lock_event_group_payment_state(event.pk)
@@ -144,7 +220,19 @@ def record_cash_payment(registration_id, *, actor):
             .filter(pk__in=lock_ids)
             .order_by("pk")
         }
-        registration = locked[registration_id]
+        registration = locked.get(registration_id)
+        if manual_payment_blocked(registration, preview):
+            raise CashPaymentRefused(
+                _(
+                    "The registration or card payment changed. Reload and check before taking cash."
+                )
+            )
+        if event.registration_fee != preview.event.registration_fee:
+            raise CashPaymentRefused(
+                _(
+                    "The event price changed while payment was being prepared. Please try again."
+                )
+            )
 
         reason = cash_payment_refusal(registration, event)
         if reason is not None:
@@ -158,15 +246,6 @@ def record_cash_payment(registration_id, *, actor):
                     "Ask staff to repair the group first."
                 )
             )
-
-        # A checkout still being created holds a claim before its payment row
-        # exists; the phase-2 recheck above cannot see it yet.
-        if (
-            EventCheckoutCreationClaim.objects.select_for_update()
-            .filter(registration_id=registration_id)
-            .exists()
-        ):
-            raise CashPaymentRefused(late_checkout)
 
         paid_at = timezone.now()
         registration.payment_confirmed = True

@@ -15,7 +15,8 @@ from crush_lu.models.crush_cache import (
 )
 from crush_lu.models.events import EventRegistration
 from crush_lu.models.moderation import UserBlock
-from .cache_christmas import MARKETS, round_content, station_hint
+from . import cache_attendance
+from .cache_christmas import MARKETS, round_content, solo_content, station_hint
 
 ROUND_SECONDS = 300
 CHANGE_SECONDS = 60
@@ -30,19 +31,51 @@ ROUNDS = (
     ("AH", "BE", "CF", "DG"),
 )
 BY_MARKET = tuple(market[-1] for market in MARKETS)
+# With six players the teams walk together from the first market. With
+# seven, the person who would have met H gets the solo card once.
+SIX_ROUNDS = (
+    ("AB", "CD", "EF"),
+    ("AC", "BE", "DF"),
+    ("AD", "BF", "CE"),
+    ("AE", "BD", "CF"),
+    ("AF", "BC", "DE"),
+)
+SIX_BY_MARKET = ((1, 2), (3,), (4,), (5,))
+SIX_CARDS = (1, 2, 3, 5, 7)
 PLAYING = ("confirmed", "attended")
 TEAM_QUOTAS = {"F": 2, "M": 2}
 
 
-def partner_for(number, seat):
-    pair = next(pair for pair in ROUNDS[number - 1] if seat in pair)
-    return pair.replace(seat, "")
+def _round(number, size):
+    pairs = (SIX_ROUNDS if size == 6 else ROUNDS)[number - 1]
+    if size == 7:
+        solo = next(pair.replace("H", "") for pair in pairs if "H" in pair)
+        return tuple(pair for pair in pairs if "H" not in pair), solo
+    return pairs, None
 
 
-def _compatible(ids):
+def partner_for(number, seat, size=8):
+    pairs, solo = _round(number, size)
+    if seat == solo:
+        return None
+    return next(pair.replace(seat, "") for pair in pairs if seat in pair)
+
+
+def _card(number, size):
+    return round_content(SIX_CARDS[number - 1] if size == 6 else number)
+
+
+def _hint(station, size):
+    if size < 8:
+        return station_hint(station.order, size)
+    return station.intro_text or station_hint(station.order)
+
+
+def _compatible(ids, size=8):
     # Every person will meet every other person. Don't disclose who blocked whom.
     return (
-        len(ids) == len(set(ids)) == 8
+        size in (6, 7, 8)
+        and len(ids) == len(set(ids)) == size
         and not UserBlock.objects.filter(
             blocker_id__in=ids, blocked_id__in=ids
         ).exists()
@@ -57,37 +90,68 @@ def roster(hunt):
     if len(teams) != 2:
         return []
     balanced = hunt.event.cache_balanced_teams
+    active_plan = cache_attendance.applies(hunt) and hunt.status == "live"
     fields = ("team_id", "pk", "registration_id", "registration__user_id")
     if balanced:
         fields += ("registration__user__crushprofile__gender",)
     rows = list(
         hunt.memberships.filter(
             registration__event_id=hunt.event_id,
-            registration__status__in=PLAYING,
+            registration__status__in=("attended",) if active_plan else PLAYING,
             registration__user__is_active=True,
         )
         .exclude(registration__user__groups__name="crushlu_banned")
         .order_by("team_id", "pk")
         .values_list(*fields)
     )
-    if [row[0] for row in rows] != [teams[0]] * 4 + [teams[1]] * 4:
-        return []
-    if balanced and any(
-        Counter(row[4] for row in rows[start : start + 4]) != TEAM_QUOTAS
-        for start in (0, 4)
-    ):
-        return []
-    if not _compatible([row[3] for row in rows]):
+    if active_plan:
+        groups = [[row[4] for row in rows if row[0] == team] for team in teams]
+        if sum(map(len, groups)) != len(rows) or not cache_attendance.valid_split(
+            groups
+        ):
+            return []
+    else:
+        if [row[0] for row in rows] != [teams[0]] * 4 + [teams[1]] * 4:
+            return []
+        if balanced and any(
+            Counter(row[4] for row in rows[start : start + 4]) != TEAM_QUOTAS
+            for start in (0, 4)
+        ):
+            return []
+    if not _compatible([row[3] for row in rows], size=len(rows)):
         return []
     # Gender is only used for validation. Never persist it in rotation_roster.
-    return [list(row[:4]) for row in rows]
+    seats = [list(row[:4]) for row in rows]
+    # A smaller group is a choice at launch only. A later cancellation
+    # cannot silently turn eight players into a new seven-player game.
+    if (
+        active_plan
+        and hunt.rotation_roster is not None
+        and seats != hunt.rotation_roster
+    ):
+        return []
+    return seats
 
 
-def readiness(hunt, stations):
+def readiness(hunt, stations, plan=None):
+    if plan is not None:
+        detail = _("%(count)d checked in. Start with 6, 7 or 8 players.") % plan
+        ready = plan["can_start"]
+    else:
+        detail = (
+            _("Each team needs two women and two men.")
+            if hunt.event.cache_balanced_teams
+            else _("Two coach-assigned teams of four eligible players.")
+        )
+        ready = bool(roster(hunt))
     return [
         {
             "label": _("Market route"),
-            "detail": _("Four GPS stops with 2, 2, 2 and 1 challenges."),
+            "detail": (
+                _("Four GPS stops with five or seven rounds, depending on attendance.")
+                if plan is not None
+                else _("Four GPS stops with 2, 2, 2 and 1 challenges.")
+            ),
             "ok": [s.order for s in stations] == [1, 2, 3, 4]
             and all(
                 s.unlock_mode == "gps" and len(s.challenges.all()) == len(numbers)
@@ -97,12 +161,8 @@ def readiness(hunt, stations):
         },
         {
             "label": _("Rotation teams"),
-            "detail": (
-                _("Each team needs two women and two men.")
-                if hunt.event.cache_balanced_teams
-                else _("Two coach-assigned teams of four eligible players.")
-            ),
-            "ok": bool(roster(hunt)),
+            "detail": detail,
+            "ok": ready,
             "blocking": True,
         },
     ]
@@ -273,18 +333,24 @@ def coach_snapshot(hunt):
             "station_id": station_id,
         }
     timestamp = now()
-    phase, number, deadline = _phase(max(arrivals), timestamp, BY_MARKET[order - 1])
+    size = len(hunt.rotation_roster)
+    markets = SIX_BY_MARKET if size == 6 else BY_MARKET
+    phase, number, deadline = _phase(max(arrivals), timestamp, markets[order - 1])
     if phase == "complete":
         return (
             {"phase": "finale"}
             if order == 4
             else {"phase": "navigate", "arrived_teams": 0}
         )
+    pairs, solo = _round(number, size)
     return {
         "phase": phase,
         "round": number,
-        "pairs": ROUNDS[number - 1],
-        "title": round_content(number)["title"],
+        "player_count": size,
+        "total_rounds": markets[-1][-1],
+        "pairs": pairs,
+        "solo": solo,
+        "title": _card(number, size)["title"],
         "remaining_ms": _ms(deadline) - _ms(timestamp),
     }
 
@@ -305,6 +371,7 @@ def synchronize(hunt, member, answer=None):
         "server_ms": _ms(timestamp),
         "ends_ms": None,
         "partner": None,
+        "solo": False,
         "challenge": None,
         "round": None,
         "seat": "",
@@ -335,7 +402,9 @@ def synchronize(hunt, member, answer=None):
     if seat_key not in seats:
         return data
     seat = SEATS[seats.index(seat_key)]
-    team_ids = [seats[0][0], seats[4][0]]
+    size = len(seats)
+    markets = SIX_BY_MARKET if size == 6 else BY_MARKET
+    team_ids = [seats[0][0], seats[-1][0]]
     progress = list(
         CacheTeamProgress.objects.select_for_update()
         .filter(team_id__in=team_ids, is_finished=False)
@@ -361,10 +430,12 @@ def synchronize(hunt, member, answer=None):
     )
     data.update(
         seat=seat,
+        player_count=size,
+        total_rounds=markets[-1][-1],
         station=station.order,
         station_name=station.name,
         station_id=station.pk,
-        hint=station.intro_text or station_hint(station.order),
+        hint=_hint(station, size),
         arrived_teams=len(arrivals),
     )
     if len(arrivals) < 2:
@@ -372,10 +443,19 @@ def synchronize(hunt, member, answer=None):
         return data
 
     phase, number, deadline = _phase(
-        max(arrivals.values()), timestamp, BY_MARKET[station.order - 1]
+        max(arrivals.values()), timestamp, markets[station.order - 1]
     )
     if phase != "complete":
-        other = partner_for(number, seat)
+        other = partner_for(number, seat, size)
+        if other is None:
+            data.update(
+                phase=phase,
+                round=number,
+                ends_ms=_ms(deadline),
+                solo=True,
+                challenge=solo_content(number) if phase == "round" else None,
+            )
+            return data
         other_id, other_user = seats[SEATS.index(other)][2:]
         first_name = (
             EventRegistration.objects.filter(
@@ -394,7 +474,7 @@ def synchronize(hunt, member, answer=None):
             round=number,
             ends_ms=_ms(deadline),
             partner={"seat": other, "name": first_name.strip() or _("Attendee")},
-            challenge=round_content(number) if phase == "round" else None,
+            challenge=_card(number, size) if phase == "round" else None,
         )
         return data
 
@@ -407,7 +487,7 @@ def synchronize(hunt, member, answer=None):
             station=target.order,
             station_id=target.pk,
             station_name=target.name,
-            hint=target.intro_text or station_hint(target.order),
+            hint=_hint(target, size),
             arrived_teams=0,
         )
         return data

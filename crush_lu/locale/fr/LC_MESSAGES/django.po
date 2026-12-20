@@ -46041,6 +46041,9 @@ msgstr "Un paiement ne peut être enregistré que pour une personne ayant une pl
 msgid "This member still has an open card checkout that could not be closed. Recording cash now could charge them twice; ask staff to check it."
 msgstr "Ce membre a encore un paiement par carte ouvert qui n'a pas pu être fermé. Enregistrer les espèces maintenant pourrait le faire payer deux fois ; demandez à l'équipe de vérifier."
 
+msgid "The registration or card payment changed. Reload and check before taking cash."
+msgstr "L’inscription ou le paiement par carte a changé. Recharge la page et vérifie avant d’accepter les espèces."
+
 msgid "This curated seat no longer belongs to a complete group. Ask staff to repair the group first."
 msgstr "Cette place sélectionnée n'appartient plus à un groupe complet. Demandez d'abord à l'équipe de réparer le groupe."
 
@@ -53131,3 +53134,57 @@ msgstr "Les équipes se forment automatiquement dès que quatre femmes et quatre
 
 msgid "Women and men have separate waitlists."
 msgstr "Les femmes et les hommes ont chacun leur liste d’attente."
+
+msgid "Start with 6 to 8 checked-in players"
+msgstr "Démarrer avec 6 à 8 joueurs pointés à l’accueil"
+
+msgid "With seven players, everyone gets one solo challenge."
+msgstr "À sept, chacun relève un défi en solo à tour de rôle."
+
+msgid "Teams form automatically at the start. Only checked-in players can play. No one can join later."
+msgstr "Les équipes se forment automatiquement au départ avec les joueurs pointés à l’accueil. Personne ne peut rejoindre la partie ensuite."
+
+msgid "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds."
+msgstr "Les défis commencent à chaque marché dès l’arrivée des deux équipes. Comptez cinq minutes par tour et une minute entre les tours."
+
+msgid "Solo challenge"
+msgstr "Défi en solo"
+
+msgid "One last riddle for everyone"
+msgstr "Une dernière énigme pour tout le groupe"
+
+msgid "Start with available participants"
+msgstr "Démarrer avec les participants présents"
+
+msgid "Explore four Christmas markets and meet everyone in your group."
+msgstr "Découvre quatre marchés de Noël et rencontre chaque personne de ton groupe."
+
+msgid "Check in with your coach by the tree on Place de Paris."
+msgstr "Signale ta présence au coach près du sapin de la place de Paris."
+
+msgid "The hunt has started. No one can join now."
+msgstr "La chasse a commencé. Il n’est plus possible de rejoindre la partie."
+
+msgid "Keep this page open. Your team and challenges will appear automatically."
+msgstr "Garde cette page ouverte. Ton équipe et tes défis s’afficheront automatiquement."
+
+msgid "Stay with your group. This round is yours to play on your own."
+msgstr "Reste avec ton groupe. Ce tour se joue en solo."
+
+msgid "Both teams meet at Place de la Constitution. Stay together from now on."
+msgstr "Les deux équipes se retrouvent place de la Constitution. Restez ensemble à partir de maintenant."
+
+msgid "Your solo challenge will appear when the timer ends."
+msgstr "Ton défi en solo apparaîtra à la fin du compte à rebours."
+
+msgid "%(count)d checked in. Start with 6, 7 or 8 players."
+msgstr "Présences enregistrées : %(count)d. Départ possible à 6, 7 ou 8."
+
+msgid "Four GPS stops with five or seven rounds, depending on attendance."
+msgstr "Quatre étapes GPS et cinq ou sept tours selon le nombre de participants présents."
+
+msgid "Review the current check-ins before starting."
+msgstr "Vérifiez les présences enregistrées avant de démarrer."
+
+msgid "This game is no longer available to you. Please check with your coach."
+msgstr "Tu n’as plus accès à cette partie. Adresse-toi à ton coach."

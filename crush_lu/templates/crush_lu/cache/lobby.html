@@ -14,7 +14,12 @@
             <p class="mt-2 text-sm font-semibold uppercase tracking-widest text-crush-purple">{% trans "Crush Cache" %}</p>
             <h1 class="font-display text-3xl font-bold">{{ hunt.title }}</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ event.title }}</p>
-            {% if hunt.description %}
+            {% if hunt.production_beta and event.cache_balanced_teams %}
+            <p class="mt-3 text-gray-600 dark:text-gray-300">
+                {% trans "Explore four Christmas markets and meet everyone in your group." %}
+                {% if hunt.status == 'draft' or hunt.rotation_roster|length == 7 %}{% trans "With seven players, everyone gets one solo challenge." %}{% endif %}
+            </p>
+            {% elif hunt.description %}
             <p class="mt-3 text-gray-600 dark:text-gray-300">{{ hunt.description }}</p>
             {% endif %}
         </div>
@@ -45,7 +50,14 @@
         </div>
         {% else %}
 
-        {% if membership %}
+        {% if hunt.production_beta and event.cache_balanced_teams and hunt.status == 'draft' %}
+        <div class="rounded-2xl border-2 border-crush-purple p-5 text-center shadow-crush-sm">
+            <p class="font-semibold">{% trans "Check in with your coach by the tree on Place de Paris." %}</p>
+            <p class="mt-2 text-sm">{% trans "Teams form automatically at the start. Only checked-in players can play. No one can join later." %}</p>
+            <p id="cache-waiting" class="mt-4 text-sm text-gray-600 dark:text-gray-300" role="status">{% trans "Waiting for the coach to start the hunt…" %}</p>
+            <p id="cache-closed" hidden class="mt-4 text-sm" role="status">{% trans "This game is no longer available to you. Please check with your coach." %}</p>
+        </div>
+        {% elif membership %}
         <div class="rounded-2xl border-2 p-6 text-center shadow-crush-sm" style="border-color: {{ membership.team.color }}">
             <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "Your team" %}</p>
             {% if hunt.rotation_mode %}
@@ -96,8 +108,11 @@
             {% endif %}
             {% endif %}
         </div>
+        {% elif hunt.production_beta and event.cache_balanced_teams %}
+        {% if hunt.is_live %}
+        <p class="text-center font-semibold">{% trans "The hunt has started. No one can join now." %}</p>
+        {% endif %}
         {% else %}
-
         <div class="rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-crush-sm">
             <h2 class="mb-4 text-lg font-semibold">{% trans "Join a team" %}</h2>
             {% if not hunt.rotation_mode %}
@@ -124,17 +139,17 @@
             </form>
             {% else %}
             <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                {% if hunt.production_beta and event.cache_balanced_teams %}
-                {% trans "Teams form automatically when four women and four men are confirmed." %}
-                {% else %}
                 {% trans "Your coach will assign you to a team." %}
-                {% endif %}
             </p>
             {% endif %}
         </div>
         {% endif %}
 
-        {% if hunt.rotation_mode %}
+        {% if hunt.production_beta and event.cache_balanced_teams %}
+        {% if hunt.status == 'draft' %}
+        <p id="cache-waiting-hint" class="mt-4 text-center text-sm">{% trans "Keep this page open. Your team and challenges will appear automatically." %}</p>
+        {% endif %}
+        {% elif hunt.rotation_mode %}
         <p class="mt-4 text-center text-sm">{% trans "Keep this page open. Your partner changes automatically every round." %}</p>
         {% elif hunt.status == 'draft' %}
         {# How it works — first-timers read this while teams form #}
@@ -158,6 +173,7 @@
         {% endif %}
 
         {% if teams %}
+        {% if not hunt.production_beta or not event.cache_balanced_teams or hunt.is_live %}
         <div class="mt-6">
             <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 {% trans "Teams" %} ({{ teams|length }})
@@ -170,12 +186,13 @@
                         <span class="font-medium">{{ team.name }}</span>
                     </div>
                     <span class="text-sm text-gray-500 dark:text-gray-400">
-                        {{ team.members.count }}/{{ hunt.team_size_max }}
+                        {{ team.members.count }}{% if not hunt.production_beta or not event.cache_balanced_teams %}/{{ hunt.team_size_max }}{% endif %}
                     </span>
                 </div>
                 {% endfor %}
             </div>
         </div>
+        {% endif %}
         {% endif %}
 
         {% endif %}
@@ -201,7 +218,7 @@
 
 {% if hunt.rotation_mode and registration and hunt.status == 'draft' %}
 <script nonce="{{ csp_nonce }}">
-    // Players can open the lobby before the coach has assigned the eight seats.
+    // Players can open the lobby before the final seats are assigned.
     (function () {
         const assigned = {{ membership|yesno:"true,false" }};
         async function waitForStart() {
@@ -211,6 +228,12 @@
                 const response = await fetch("{% url 'crush_lu:cache_state_api' event.id %}", {
                     cache: "no-store", signal: controller.signal,
                 });
+                if (response.status === 404 && document.getElementById("cache-closed")) {
+                    document.getElementById("cache-waiting").hidden = true;
+                    document.getElementById("cache-waiting-hint").hidden = true;
+                    document.getElementById("cache-closed").hidden = false;
+                    return;
+                }
                 if (response.ok) {
                     const state = await response.json();
                     if (state.assigned && state.status !== "draft") {

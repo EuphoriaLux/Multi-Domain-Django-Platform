@@ -49,9 +49,19 @@ def can_manage(user, hunt):
 
 def eligible_registrations(hunt, user):
     """Only active, confirmed players can see the production beta, even its lobby."""
-    return EventRegistration.objects.filter(
+    registrations = EventRegistration.objects.filter(
         event_id=hunt.event_id, user=user, user__is_active=True, status__in=PLAYING
     ).exclude(user__groups__name="crushlu_banned")
+    if (
+        hunt.production_beta
+        and hunt.status != "draft"
+        and hunt.event.cache_balanced_teams
+    ):
+        # A late check-in must not open the map, chat or the live roster.
+        registrations = registrations.filter(
+            status="attended", cache_memberships__hunt=hunt
+        )
+    return registrations
 
 
 def show_entry(request, event, registration):

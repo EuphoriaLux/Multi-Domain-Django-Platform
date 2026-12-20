@@ -69,9 +69,6 @@
         {% endif %}
 
         {# --- Controls --- #}
-        {% if hunt.production_beta and event.cache_balanced_teams %}
-        <p class="mb-3 text-sm font-semibold">{% trans "Teams form automatically when four women and four men are confirmed." %} {% trans "Women and men have separate waitlists." %}</p>
-        {% endif %}
         {% if cache_read_only %}
         <section class="mb-5 rounded-xl bg-purple-50 p-4 text-purple-900 dark:bg-purple-950 dark:text-purple-100">
             <h2 class="font-bold">{% trans "Unpublished beta · registration closed" %}</h2>
@@ -79,15 +76,61 @@
             <p class="mt-2 text-sm">{% trans "Only the assigned coach can preview this hunt. Publish the event separately to open registration and enable the game controls." %}</p>
         </section>
         {% endif %}
+        {% if checked_in_plan and hunt.status == 'draft' %}
+        <section class="mb-4 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-6" aria-labelledby="attendance-title">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="attendance-title" class="card-title">
+                    {% trans "Checked in" %}
+                    <span class="badge-crush-soft tabular-nums"><span id="checked-in-count">{{ checked_in_plan.count }}</span>&nbsp;/ 8</span>
+                </h2>
+                <a class="btn-crush-outline btn-sm" href="{% url 'crush_lu:cache_coach_dashboard' event.id %}">{% trans "Refresh" %}</a>
+            </div>
+            {% if checked_in_plan.can_start %}
+            <p class="mt-3 font-semibold" role="status">
+                {% trans "Teams" %} {{ checked_in_plan.team_sizes|join:" + " }} · {% trans "Rounds" %} {{ checked_in_plan.rounds }}
+            </p>
+            {% endif %}
+            <details class="mt-3 text-sm"{% if not checked_in_plan.can_start %} open{% endif %}>
+                <summary class="cursor-pointer font-semibold">{% trans "Start with 6 to 8 checked-in players" %}</summary>
+                <table class="mt-2 w-full text-center tabular-nums">
+                    <thead>
+                        <tr class="text-gray-600 dark:text-gray-300">
+                            <th scope="col" class="py-1">{% trans "Checked in" %}</th>
+                            <th scope="col">{% trans "Teams" %}</th>
+                            <th scope="col">{% trans "Rounds" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row" class="py-1">6</th><td>3 + 3</td><td>5</td></tr>
+                        <tr><th scope="row" class="py-1">7</th><td>4 + 3</td><td>7</td></tr>
+                        <tr><th scope="row" class="py-1">8</th><td>4 + 4</td><td>7</td></tr>
+                    </tbody>
+                </table>
+            </details>
+            <p class="mt-2 text-sm">{% trans "With seven players, everyone gets one solo challenge." %}</p>
+            <p class="mt-2 text-sm">{% trans "Women and men have separate waitlists." %}</p>
+            <p class="mt-2 text-sm font-semibold" id="attendance-rule">{% trans "Teams form automatically at the start. Only checked-in players can play. No one can join later." %}</p>
+        </section>
+        {% endif %}
         {% if hunt.rotation_mode %}
+        {% if hunt.production_beta and event.cache_balanced_teams %}
+        {% if active_player_count %}
+        <p class="mb-2 font-semibold">{% trans "Checked in" %} · {{ active_player_count }}
+            {% if active_player_count == 7 %} · {% trans "With seven players, everyone gets one solo challenge." %}{% endif %}
+        </p>
+        {% endif %}
+        <p class="mb-4 text-sm">{% trans "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds." %}</p>
+        {% else %}
         <p class="mb-4 text-sm">{% trans "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners." %}</p>
+        {% endif %}
         {% if hunt.is_live %}
         <div id="coach-rotation" class="mb-4 rounded-xl bg-purple-50 p-4 dark:bg-purple-950"
              data-round="{% trans 'Round' context 'cache rotations' %}"
              data-change="{% trans 'Starts in' %}"
              data-arrivals="{% trans 'Teams here' %}"
              data-blocked="{% trans 'The group has changed' %}"
-             data-finale="{% trans 'One last riddle for all eight of you' %}">
+             data-solo="{% trans 'Solo challenge' %}"
+             data-finale="{% trans 'One last riddle for everyone' %}">
             <p id="coach-rotation-title" class="font-semibold" role="status"></p>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="coach-rotation-pairs" class="font-bold"></span>
@@ -101,7 +144,12 @@
             {% if hunt.status == 'draft' %}
             <form method="post" action="{% url 'crush_lu:cache_coach_start' event.id %}">
                 {% csrf_token %}
+                {% if checked_in_plan %}
+                <input type="hidden" name="attendance_token" value="{{ checked_in_plan.token }}">
+                <button type="submit" class="btn-crush-primary px-6 py-2 disabled:cursor-not-allowed disabled:opacity-50" aria-describedby="attendance-rule"{% if not checked_in_plan.can_start %} disabled{% endif %}>▶ {% trans "Start with available participants" %}</button>
+                {% else %}
                 <button type="submit" class="btn-crush-primary px-6 py-2">▶ {% trans "Start Hunt" %}</button>
+                {% endif %}
             </form>
             {% elif hunt.status == 'live' %}
             {% if private_rehearsal and viewer_is_coach %}
@@ -199,16 +247,24 @@
                             {% if not hunt.rotation_mode %}<span class="font-mono text-sm tracking-widest text-gray-400">{{ team.join_code }}</span>{% endif %}
                         </div>
                         <div class="mt-1 flex flex-wrap gap-1">
+                            {% if checked_in_plan %}
+                            {% for reg in team.proposed_players %}
+                            <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs">
+                                {{ reg.user.crushprofile.display_name|default:_("Attendee") }}
+                            </span>
+                            {% endfor %}
+                            {% else %}
                             {% for member in team.members.all %}
                             <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs">
                                 {% if member.rotation_seat %}<strong>{{ member.rotation_seat }}</strong> · {% endif %}
                                 {{ member.registration.user.crushprofile.display_name|default:_("Attendee") }}
                             </span>
                             {% endfor %}
+                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
-                    <p class="text-sm text-gray-400">{% trans "No teams yet — use auto-form or let attendees create their own." %}</p>
+                    {% if not checked_in_plan %}<p class="text-sm text-gray-400">{% trans "No teams yet — use auto-form or let attendees create their own." %}</p>{% endif %}
                     {% endfor %}
                 </div>
             </div>
