@@ -952,6 +952,21 @@ urlpatterns = [
     ),
     # Staging only (404 elsewhere): Crush Cache field-test / daily rehearsal hub
     path(
+        "coach/cache-rehearsal/christmas/",
+        views_crush_cache.cache_rehearsal_christmas,
+        name="cache_rehearsal_christmas",
+    ),
+    path(
+        "cache/rehearsal/<int:event_id>/",
+        views_crush_cache.cache_rehearsal_join,
+        name="cache_rehearsal_join",
+    ),
+    path(
+        "coach/cache-rehearsal/<int:event_id>/arrive/",
+        views_crush_cache.cache_rehearsal_arrive,
+        name="cache_rehearsal_arrive",
+    ),
+    path(
         "coach/cache-rehearsal/",
         views_crush_cache.cache_rehearsal_hub,
         name="cache_rehearsal",
@@ -1096,6 +1111,11 @@ urlpatterns = [
         "events/<int:event_id>/cache/manual-code/",
         views_crush_cache.cache_manual_code,
         name="cache_manual_code",
+    ),
+    path(
+        "events/<int:event_id>/cache/api/rotations/",
+        views_crush_cache.cache_rotation_sync,
+        name="cache_rotation_sync",
     ),
     path(
         "events/<int:event_id>/cache/api/position/",
@@ -1504,6 +1524,11 @@ urlpatterns = [
         "coach/events/<int:event_id>/",
         views.coach_event_detail,
         name="coach_event_detail",
+    ),
+    path(
+        "coach/events/<int:event_id>/cache/christmas/",
+        views_coach_module.coach_cache_christmas_setup,
+        name="coach_cache_christmas_setup",
     ),
     path(
         "coach/events/<int:event_id>/checkin/",

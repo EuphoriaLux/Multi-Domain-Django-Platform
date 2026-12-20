@@ -38,6 +38,7 @@ from .forms import (
 )
 from .decorators import crush_login_required, ratelimit
 from .services.attendance_check import awaits_attendance_answer
+from .services.cache_access import show_entry as show_cache_entry
 from .services.event_payments import online_payments_paused
 from .services.event_seo import (
     event_search_description,
@@ -1643,6 +1644,7 @@ def event_detail(request, event_id):
 
     context = {
         "event": event,
+        "crush_cache_enabled": show_cache_entry(request, event, registration),
         "is_past": is_past,
         "can_cancel": can_cancel,
         "user_registration": registration,

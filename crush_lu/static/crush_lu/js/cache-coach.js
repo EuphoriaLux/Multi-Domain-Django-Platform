@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!root) return;
 
     var huntId = root.dataset.huntId;
+    var rotations = root.dataset.rotations === "true";
     var stateUrl = root.dataset.stateUrl;
     // Translated feed strings ({team}/{order}/{points} placeholders) —
     // literals are English fallbacks only.
@@ -81,6 +82,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // Keep the map preview without a live socket or player polling.
+    if (root.dataset.readOnly === "true") return;
+
     // --- Progress feed ---
     var feed = document.getElementById("progress-feed");
     function addFeedLine(text) {
@@ -130,18 +134,73 @@ document.addEventListener("DOMContentLoaded", function () {
     connect();
 
     // --- Polling fallback + leaderboard refresh ---
+    var rotation = document.getElementById("coach-rotation");
+    var count = document.getElementById("rehearsal-count");
+    var arrival = document.getElementById("rehearsal-arrive");
+    var timer;
+    var refreshing = false;
+    function renderRotation(data, elapsed) {
+        var title = document.getElementById("coach-rotation-title");
+        var pairs = document.getElementById("coach-rotation-pairs");
+        var clock = document.getElementById("coach-rotation-timer");
+        var label = rotation.dataset[data.phase];
+        if (arrival) {
+            arrival.hidden = data.phase !== "navigate" || !data.station_id;
+            document.getElementById("rehearsal-station-id").value = data.station_id || "";
+        }
+        clearInterval(timer);
+        clock.textContent = "";
+        pairs.textContent = "";
+        if (data.round) {
+            label = rotation.dataset.round + " " + data.round + " / 7 · " + data.title;
+            pairs.textContent = data.pairs.map(function (p) {
+                return p[0] + "–" + p[1];
+            }).join("  ·  ");
+            var deadline = performance.now() + data.remaining_ms - elapsed / 2;
+            function tick() {
+                var left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+                clock.textContent = (data.phase === "change" ? rotation.dataset.change + " " : "") +
+                    String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+                if (!left) {
+                    clearInterval(timer);
+                    setTimeout(refreshState, 250);
+                }
+            }
+            timer = setInterval(tick, 250);
+            tick();
+        } else if (data.phase === "navigate") {
+            label = rotation.dataset.arrivals + " " + data.arrived_teams + " / 2";
+        }
+        if (title.textContent !== label) title.textContent = label;
+    }
+
     function refreshState() {
-        fetch(stateUrl, { headers: { "Accept": "application/json" } })
+        if (refreshing) return;
+        refreshing = true;
+        var started = performance.now();
+        var controller = new AbortController();
+        var timeout = setTimeout(function () { controller.abort(); }, 10000);
+        fetch(stateUrl, {
+            cache: "no-store", signal: controller.signal,
+            headers: { "Accept": "application/json" },
+        })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data || !data.ok) return;
+                if (rotations && data.status && data.status !== root.dataset.status) {
+                    window.location.reload();
+                    return;
+                }
+                if (rotation && data.rotation) renderRotation(data.rotation, performance.now() - started);
+                if (count && Number.isInteger(data.rehearsal_count)) count.textContent = data.rehearsal_count;
                 (data.positions || []).forEach(function (p) {
                     if (p.lat === null) return;
                     upsertTeamMarker(p.team_id, p.team_name, p.team_color, p.lat, p.lng);
                 });
                 renderLeaderboard(data.leaderboard || []);
             })
-            .catch(function () {});
+            .catch(function () {})
+            .finally(function () { clearTimeout(timeout); refreshing = false; });
     }
 
     function renderLeaderboard(entries) {
@@ -167,7 +226,7 @@ document.addEventListener("DOMContentLoaded", function () {
             name.className = "font-medium";
             name.textContent = e.team_name;
 
-            left.appendChild(rank);
+            if (!rotations) left.appendChild(rank);
             left.appendChild(dot);
             left.appendChild(name);
 
@@ -188,12 +247,13 @@ document.addEventListener("DOMContentLoaded", function () {
             pts.textContent = e.points;
 
             row.appendChild(left);
-            row.appendChild(pts);
+            if (!rotations) row.appendChild(pts);
             container.appendChild(row);
         });
     }
 
+    if (rotation) refreshState();
     setInterval(function () {
-        if (!wsHealthy) refreshState();
-    }, 30000);
+        if (!wsHealthy || rotations) refreshState();
+    }, rotation || count ? 4000 : 30000);
 });

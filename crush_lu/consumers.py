@@ -2494,49 +2494,44 @@ class CacheHuntConsumer(BaseCrushWebsocketConsumer):
         await self.send_json({"type": "leaderboard", "data": event["data"]})
 
     async def cache_position(self, event):
+        from crush_lu.services.cache_access import production_scope
+
+        # A long-lived socket can outlast the event's publication or the
+        # coach's assignment. Recheck before disclosing each GPS update.
+        if production_scope() and not await self._cache_is_host(self.scope["user"]):
+            await self.close()
+            return
         await self.send_json({"type": "position", "data": event["data"]})
 
     def _is_hunt_host(self, user):
-        """The hunt's creator or a coach assigned to its event — mirrors
-        QuizConsumer.is_host. NOT any active coach: the coach group
-        receives live team GPS positions."""
-        from crush_lu.models import CrushCoach
+        """Only an authorized host may receive live team GPS positions."""
         from crush_lu.models.crush_cache import CacheHunt
+        from crush_lu.services.cache_access import can_manage, enabled
 
-        hunt = (
-            CacheHunt.objects.only("created_by_id", "event_id")
-            .filter(pk=self.hunt_id)
-            .first()
-        )
-        if hunt is None:
-            return False
-        if hunt.created_by_id == user.id:
-            return True
-        from crush_lu.services.cache_rehearsal import is_rehearsal_cache_host
-
-        if is_rehearsal_cache_host(hunt, user):
-            return True
-        return CrushCoach.objects.filter(
-            user=user, is_active=True, assigned_events=hunt.event_id
-        ).exists()
+        hunt = CacheHunt.objects.select_related("event").filter(pk=self.hunt_id).first()
+        return hunt is not None and enabled(hunt) and can_manage(user, hunt)
 
     @database_sync_to_async
     def _can_join(self, user):
         """Hunt hosts and members with an active registration may connect."""
-        from django.conf import settings
-
         from crush_lu.ios_app_utils import ios_cache_suppressed_scope
         from crush_lu.models.crush_cache import CacheHunt, CacheTeamMember
         from crush_lu.models.events import SEAT_HOLDING_STATUSES
+        from crush_lu.services import cache_access
 
-        if not getattr(settings, "CRUSH_CACHE_ENABLED", False):
-            return False
         if ios_cache_suppressed_scope(self.scope):
             return False
-        if not CacheHunt.objects.filter(pk=self.hunt_id).exists():
+        hunt = CacheHunt.objects.select_related("event").filter(pk=self.hunt_id).first()
+        if hunt is None or not cache_access.enabled(hunt):
             return False
-        if self._is_hunt_host(user):
+        if cache_access.can_manage(user, hunt):
             return True
+        if cache_access.production_scope():
+            return CacheTeamMember.objects.filter(
+                hunt=hunt,
+                team__hunt=hunt,
+                registration__in=cache_access.eligible_registrations(hunt, user),
+            ).exists()
         return CacheTeamMember.objects.filter(
             hunt_id=self.hunt_id,
             registration__user=user,

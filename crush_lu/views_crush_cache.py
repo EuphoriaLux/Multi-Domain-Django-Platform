@@ -25,9 +25,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from .decorators import crush_login_required, ratelimit
+from .decorators import coach_required, crush_login_required, ratelimit
 from .geo import bearing_deg, haversine_m
 from .ios_app_utils import ios_cache_suppressed
 from .models import EventRegistration
@@ -43,6 +44,7 @@ from .models.crush_cache import (
 )
 
 from .models.events import SEAT_HOLDING_STATUSES
+from .services import cache_access, cache_private_rehearsal, cache_rotations
 
 logger = logging.getLogger(__name__)
 
@@ -60,26 +62,46 @@ ACCURACY_TOLERANCE_CAP_M = 50
 # =============================================================================
 
 
-def _cache_enabled(request=None):
-    if not getattr(settings, "CRUSH_CACHE_ENABLED", False):
-        return False
+def _cache_enabled(request=None, hunt=None, *, allow_draft=False):
     if request is not None and ios_cache_suppressed(request):
         return False
-    return True
+    return cache_access.enabled(hunt, allow_draft=allow_draft)
 
 
-def _get_hunt_or_404(event_id, request=None):
-    if not _cache_enabled(request):
-        raise Http404
-    return get_object_or_404(
+def _load_hunt(event_id, request, *, allow_draft=False):
+    hunt = get_object_or_404(
         CacheHunt.objects.select_related("event"), event_id=event_id
     )
+    if not _cache_enabled(request, hunt, allow_draft=allow_draft):
+        raise Http404
+    return hunt
+
+
+def _get_hunt_or_404(event_id, request):
+    hunt = _load_hunt(event_id, request)
+    if (
+        cache_access.production_scope()
+        and not cache_access.eligible_registrations(hunt, request.user).exists()
+    ):
+        raise Http404
+    return hunt
+
+
+def _coach_hunt(event_id, request):
+    """Keep local coach redirects, hide even the existence of the production draft."""
+    hunt = _load_hunt(event_id, request, allow_draft=request.method in ("GET", "HEAD"))
+    if cache_access.can_manage(request.user, hunt):
+        return hunt
+    if cache_access.production_scope():
+        raise Http404
+    return None
 
 
 def _get_registration(hunt, user):
     """The user's active registration for the hunt's event, or None."""
+    statuses = cache_rotations.PLAYING if hunt.rotation_mode else SEAT_HOLDING_STATUSES
     return EventRegistration.objects.filter(
-        event=hunt.event, user=user, status__in=SEAT_HOLDING_STATUSES
+        event=hunt.event, user=user, status__in=statuses
     ).first()
 
 
@@ -89,32 +111,18 @@ def _get_membership(hunt, user):
     Cancelled/no-show registrations keep their CacheTeamMember row (history)
     but lose all gameplay access — every player endpoint gates on this.
     """
+    statuses = cache_rotations.PLAYING if hunt.rotation_mode else SEAT_HOLDING_STATUSES
     return (
         CacheTeamMember.objects.filter(
             hunt=hunt,
+            team__hunt=hunt,
+            registration__event_id=hunt.event_id,
             registration__user=user,
-            registration__status__in=SEAT_HOLDING_STATUSES,
+            registration__status__in=statuses,
         )
         .select_related("team", "registration")
         .first()
     )
-
-
-def _can_manage_hunt(user, hunt):
-    """Mirror of the quiz host check (QuizConsumer.is_host): the hunt's
-    creator or a coach assigned to its event — NOT any active coach, since
-    coach pages expose live team GPS and start/finish controls."""
-    if hunt.created_by_id == user.id:
-        return True
-    from .models import CrushCoach
-    from .services.cache_rehearsal import is_rehearsal_cache_host
-
-    if is_rehearsal_cache_host(hunt, user):
-        return True
-
-    return CrushCoach.objects.filter(
-        user=user, is_active=True, assigned_events=hunt.event_id
-    ).exists()
 
 
 def _first_station(hunt):
@@ -314,7 +322,7 @@ def cache_join_team(request, event_id):
         messages.error(request, _("This hunt has already finished."))
         return redirect("crush_lu:cache_lobby", event_id=event_id)
 
-    if not hunt.allow_self_join:
+    if hunt.rotation_mode or not hunt.allow_self_join:
         # Coach forms ALL teams for this hunt — joining by code would let
         # anyone with a leaked code alter coach-made rosters.
         messages.error(request, _("Teams are formed by the coach for this hunt."))
@@ -383,7 +391,7 @@ def cache_leave_team(request, event_id):
         messages.error(request, _("Teams are locked once the hunt has started."))
         return redirect("crush_lu:cache_lobby", event_id=event_id)
 
-    if not hunt.allow_self_join and not is_rehearsal_actor:
+    if hunt.rotation_mode or (not hunt.allow_self_join and not is_rehearsal_actor):
         messages.error(request, _("Teams are formed by the coach for this hunt."))
         return redirect("crush_lu:cache_lobby", event_id=event_id)
 
@@ -416,6 +424,18 @@ def cache_play(request, event_id):
     if hunt.status == "draft":
         messages.info(request, _("The hunt hasn't started yet."))
         return redirect("crush_lu:cache_lobby", event_id=event_id)
+
+    if hunt.rotation_mode:
+        return render(
+            request,
+            "crush_lu/cache/rotations.html",
+            {
+                "hunt": hunt,
+                "event": hunt.event,
+                "team": membership.team,
+                "membership": membership,
+            },
+        )
 
     from .services.cache_rehearsal import (
         cache_rehearsal_enabled,
@@ -450,6 +470,33 @@ def cache_play(request, event_id):
             }
         return render(request, "crush_lu/cache/finish.html", context)
     return render(request, "crush_lu/cache/play.html", context)
+
+
+@crush_login_required
+@require_POST
+@never_cache
+@ratelimit(key="user", rate="60/m", method="POST", block=False)
+def cache_rotation_sync(request, event_id):
+    """Re-enter from any phone, even after losing every live notification."""
+    if getattr(request, "limited", False):
+        return JsonResponse({"ok": False, "error": "rate_limited"}, status=429)
+    hunt = _get_hunt_or_404(event_id, request=request)
+    if not hunt.rotation_mode:
+        raise Http404
+    member = _get_membership(hunt, request.user)
+    if not member:
+        return JsonResponse({"ok": False, "error": "no_team"}, status=403)
+    state = cache_rotations.synchronize(hunt, member, request.POST.get("answer"))
+    finished = state.pop("just_finished", False)
+    if finished:
+        _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
+    if state.pop("just_advanced", False) or finished:
+        _broadcast_cache(
+            hunt.pk,
+            "cache.leaderboard",
+            {"leaderboard": hunt.get_serialized_leaderboard()},
+        )
+    return JsonResponse(state)
 
 
 @crush_login_required
@@ -522,6 +569,8 @@ def _process_station_scan(request, station):
     scan for the user's team if this is their current station."""
     hunt = station.hunt
     event_id = hunt.event_id
+    if hunt.rotation_mode:
+        raise Http404
 
     membership = _get_membership(hunt, request.user)
     if membership is None:
@@ -639,7 +688,7 @@ def cache_position_api(request, event_id):
     if not (-90 <= lat <= 90 and -180 <= lng <= 180 and accuracy >= 0):
         return JsonResponse({"ok": False, "error": "bad_payload"}, status=400)
 
-    if not hunt.is_live:
+    if not hunt.is_live or (hunt.rotation_mode and hunt.event.is_cancelled):
         return JsonResponse({"ok": False, "error": "not_live"}, status=403)
 
     progress = _ensure_progress(hunt, membership.team)
@@ -653,6 +702,17 @@ def cache_position_api(request, event_id):
     response = {"ok": True, "accepted": True, "arrived": False, "unlocked": False}
 
     with transaction.atomic():
+        if hunt.rotation_mode:
+            # Same hunt -> progress lock order as synchronize(). Reject stale
+            # callbacks before touching the coach map or a later station.
+            locked = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
+            if (
+                not locked.is_live
+                or locked.event.is_cancelled
+                or not locked.rotation_roster
+                or cache_rotations.roster(locked) != locked.rotation_roster
+            ):
+                return JsonResponse({"ok": False, "error": "not_ready"}, status=409)
         # Serialize with reset_team_run / gameplay using the same
         # CacheTeamProgress -> CacheStationAttempt lock order so a concurrent
         # reset cannot delete the attempt mid-arrival or race with stale station state.
@@ -664,6 +724,22 @@ def cache_position_api(request, event_id):
         if progress.is_finished:
             return JsonResponse({"ok": False, "error": "finished"}, status=403)
 
+        if (
+            hunt.rotation_mode
+            and payload.get("station_id") != progress.current_station_id
+        ):
+            return JsonResponse({"ok": False, "error": "stale_station"}, status=409)
+        if (
+            hunt.rotation_mode
+            and CacheStationAttempt.objects.filter(
+                team=membership.team,
+                station_id=progress.current_station_id,
+                arrived_at__isnull=False,
+            ).exists()
+        ):
+            return JsonResponse(
+                {"ok": True, "accepted": False, "arrived": True, "unlocked": True}
+            )
         CacheTeamProgress.objects.filter(pk=progress.pk).update(
             last_lat=lat, last_lng=lng, last_accuracy=accuracy, last_position_at=now
         )
@@ -748,6 +824,8 @@ def cache_answer_api(request, event_id, challenge_id):
     counts against the team.
     """
     hunt = _get_hunt_or_404(event_id, request=request)
+    if hunt.rotation_mode:
+        raise Http404
     membership = _get_membership(hunt, request.user)
     if membership is None:
         return redirect("crush_lu:cache_lobby", event_id=event_id)
@@ -897,6 +975,8 @@ def cache_hint_api(request, event_id, challenge_id, hint_number):
     """Reveal a hint. The cost is deducted at scoring time (Journey
     semantics), so peeking is free until the team actually answers."""
     hunt = _get_hunt_or_404(event_id, request=request)
+    if hunt.rotation_mode:
+        raise Http404
     membership = _get_membership(hunt, request.user)
     if membership is None:
         return redirect("crush_lu:cache_lobby", event_id=event_id)
@@ -937,10 +1017,15 @@ def cache_hint_api(request, event_id, challenge_id, hint_number):
 
 
 @crush_login_required
+@never_cache
 def cache_state_api(request, event_id):
     """Polling fallback for clients whose WebSocket won't connect."""
     hunt = _get_hunt_or_404(event_id, request=request)
     membership = _get_membership(hunt, request.user)
+    if hunt.rotation_mode and _get_registration(hunt, request.user):
+        return JsonResponse(
+            {"ok": True, "status": hunt.status, "assigned": membership is not None}
+        )
     if membership is None:
         return JsonResponse({"ok": False, "error": "no_team"}, status=403)
     if hunt.status != "draft":
@@ -967,10 +1052,11 @@ def cache_state_api(request, event_id):
 
 
 @crush_login_required
+@never_cache
 def cache_coach_dashboard(request, event_id):
     """Live control room: readiness, start/finish, leaderboard, team map."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1011,7 +1097,7 @@ def cache_coach_dashboard(request, event_id):
     }
 
     # The "View attendees" link targets coach_event_detail, which is
-    # @coach_required — but _can_manage_hunt also admits the hunt's
+    # @coach_required — but local and staging hunts also admit the hunt's
     # creator even when they aren't an active coach, and for them that
     # link would only bounce back with a coach-access error.
     from .models import CrushCoach
@@ -1020,10 +1106,40 @@ def cache_coach_dashboard(request, event_id):
         user=request.user, is_active=True
     ).exists()
 
+    if hunt.rotation_mode and hunt.rotation_roster:
+        letters = {
+            entry[1]: letter
+            for entry, letter in zip(hunt.rotation_roster, cache_rotations.SEATS)
+        }
+        for team in teams:
+            for member in team.members.all():
+                member.rotation_seat = letters.get(member.pk)
+
+    practice = {}
+    if cache_private_rehearsal.is_host(hunt, request.user):
+        practice["private_rehearsal"] = True
+        if hunt.status == "draft":
+            from .qr_utils import HAS_QRCODE, generate_qr_code_base64
+
+            practice["rehearsal_count"] = cache_private_rehearsal.registrations(
+                hunt
+            ).count()
+            practice["rehearsal_url"] = request.build_absolute_uri(
+                reverse("crush_lu:cache_rehearsal_join", args=[hunt.event_id])
+            )
+            # Only the URL is scannable. Keep the code out of logs and history.
+            if HAS_QRCODE:
+                practice["rehearsal_qr"] = generate_qr_code_base64(
+                    practice["rehearsal_url"]
+                )
+
     return render(
         request,
         "crush_lu/cache/coach_dashboard.html",
         {
+            **practice,
+            "cache_read_only": cache_access.production_scope()
+            and not hunt.event.is_published,
             "hunt": hunt,
             "event": hunt.event,
             "teams": teams,
@@ -1043,13 +1159,18 @@ def cache_coach_dashboard(request, event_id):
 
 @crush_login_required
 @require_POST
+@transaction.atomic
 def cache_coach_start(request, event_id):
     """Start the hunt: draft → live, initialize every team's progress."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
+    if hunt.rotation_mode:
+        hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
+        if hunt.event.is_cancelled:
+            raise Http404
     if not hunt.can_transition_to("live"):
         messages.error(
             request,
@@ -1079,25 +1200,37 @@ def cache_coach_start(request, event_id):
     now = timezone.now()
     hunt.status = "live"
     hunt.started_at = now
-    hunt.save(update_fields=["status", "started_at", "updated_at"])
+    fields = ["status", "started_at", "updated_at"]
+    if hunt.rotation_mode:
+        hunt.rotation_roster = cache_rotations.roster(hunt)
+        if not hunt.rotation_roster:
+            messages.error(request, _("Check the two teams before starting."))
+            return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+        fields.append("rotation_roster")
+    hunt.save(update_fields=fields)
 
     for team in hunt.teams.all():
         _ensure_progress(hunt, team)
 
-    _broadcast_cache(hunt.id, "cache.status", {"status": "live"})
+    transaction.on_commit(
+        lambda: _broadcast_cache(hunt.id, "cache.status", {"status": "live"})
+    )
     messages.success(request, _("The hunt is live — good luck to all teams!"))
     return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
 
 @crush_login_required
 @require_POST
+@transaction.atomic
 def cache_coach_finish(request, event_id):
     """Finish the hunt: live → finished. Standings freeze as they are."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
+    if hunt.rotation_mode:
+        hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
     if not hunt.can_transition_to("finished"):
         messages.error(
             request,
@@ -1108,14 +1241,18 @@ def cache_coach_finish(request, event_id):
 
     hunt.status = "finished"
     hunt.finished_at = timezone.now()
-    hunt.save(update_fields=["status", "finished_at", "updated_at"])
+    hunt.rotation_roster = None
+    hunt.save(update_fields=["status", "finished_at", "updated_at", "rotation_roster"])
 
-    _broadcast_cache(hunt.id, "cache.status", {"status": "finished"})
-    _broadcast_cache(
-        hunt.id,
-        "cache.leaderboard",
-        {"leaderboard": hunt.get_serialized_leaderboard()},
-    )
+    def notify_finished():
+        _broadcast_cache(hunt.id, "cache.status", {"status": "finished"})
+        _broadcast_cache(
+            hunt.id,
+            "cache.leaderboard",
+            {"leaderboard": hunt.get_serialized_leaderboard()},
+        )
+
+    transaction.on_commit(notify_finished)
     messages.success(request, _("The hunt is finished."))
     return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
@@ -1124,10 +1261,17 @@ def cache_coach_finish(request, event_id):
 @require_POST
 def cache_coach_auto_teams(request, event_id):
     """Split checked-in attendees without a team into teams of ≤ max size."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
+
+    if hunt.rotation_mode:
+        if cache_rotations.assign_teams(hunt):
+            messages.success(request, _("Eight players assigned."))
+        else:
+            messages.error(request, _("Check the two teams before starting."))
+        return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
     if hunt.status == "finished":
         messages.error(request, _("The hunt has already finished."))
@@ -1183,10 +1327,11 @@ def cache_coach_auto_teams(request, event_id):
 
 
 @crush_login_required
+@never_cache
 def cache_coach_state_api(request, event_id):
     """Polling fallback for the coach dashboard (leaderboard + positions)."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         return JsonResponse({"ok": False, "error": "not_event_coach"}, status=403)
     positions = [
         {
@@ -1201,14 +1346,17 @@ def cache_coach_state_api(request, event_id):
             "team"
         )
     ]
-    return JsonResponse(
-        {
-            "ok": True,
-            "status": hunt.status,
-            "leaderboard": hunt.get_serialized_leaderboard(),
-            "positions": positions,
-        }
-    )
+    state = {
+        "ok": True,
+        "status": hunt.status,
+        "leaderboard": hunt.get_serialized_leaderboard(),
+        "positions": positions,
+    }
+    if hunt.rotation_mode and hunt.is_live:
+        state["rotation"] = cache_rotations.coach_snapshot(hunt)
+    if hunt.status == "draft" and cache_private_rehearsal.is_host(hunt, request.user):
+        state["rehearsal_count"] = cache_private_rehearsal.registrations(hunt).count()
+    return JsonResponse(state)
 
 
 @crush_login_required
@@ -1218,8 +1366,8 @@ def cache_coach_qr_sheet(request, event_id):
     the ones sticking codes to lampposts on event day)."""
     from .qr_utils import HAS_REPORTLAB, generate_cache_station_sheet
 
-    hunt = _get_hunt_or_404(event_id, request=request)
-    if not _can_manage_hunt(request.user, hunt):
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
         messages.error(request, _("You are not a coach for this event."))
         return redirect("crush_lu:dashboard")
 
@@ -1260,6 +1408,62 @@ def cache_coach_qr_sheet(request, event_id):
 # =============================================================================
 
 
+def _private_rehearsal_view(view):
+    """Keep rehearsal routes absent off staging, including before sign-in."""
+    from .services.cache_rehearsal import cache_rehearsal_enabled
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not cache_rehearsal_enabled() or not _cache_enabled(request):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+@_private_rehearsal_view
+@coach_required
+@require_POST
+def cache_rehearsal_christmas(request):
+    hunt = cache_private_rehearsal.prepare(request.coach)
+    return redirect("crush_lu:cache_coach_dashboard", event_id=hunt.event_id)
+
+
+@_private_rehearsal_view
+@crush_login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@ratelimit(key="user", rate="10/m", method="POST", block=True)
+def cache_rehearsal_join(request, event_id):
+    hunt = _get_hunt_or_404(event_id, request=request)
+    if not cache_private_rehearsal.is_private_rehearsal(hunt):
+        raise Http404
+    if request.method == "POST" and cache_private_rehearsal.join(
+        hunt, request.user, request.POST.get("code", "")
+    ):
+        return redirect("crush_lu:cache_lobby", event_id=hunt.event_id)
+    return render(
+        request,
+        "crush_lu/cache/rehearsal_join.html",
+        {
+            "event": hunt.event,
+            "registered": _get_registration(hunt, request.user) is not None,
+            "join_error": request.method == "POST",
+        },
+    )
+
+
+@_private_rehearsal_view
+@coach_required
+@require_POST
+def cache_rehearsal_arrive(request, event_id):
+    hunt = _get_hunt_or_404(event_id, request=request)
+    cache_private_rehearsal.simulate_arrival(
+        hunt, request.user, request.POST.get("station_id")
+    )
+    return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+
+
 def _cache_rehearsal_view(view_func):
     """404 off staging before login redirect; then allow active coaches or active practice members."""
     from .services.cache_rehearsal import (
@@ -1281,7 +1485,7 @@ def _cache_rehearsal_view(view_func):
 
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        if not cache_rehearsal_enabled():
+        if cache_access.production_scope() or not cache_rehearsal_enabled():
             raise Http404
         return _login_gated(request, *args, **kwargs)
 
@@ -1384,6 +1588,8 @@ def cache_rehearsal_play(request, event_id):
     from .services.cache_rehearsal import enter_solo_play
 
     hunt = _get_hunt_or_404(event_id, request=request)
+    if hunt.rotation_mode:
+        raise Http404
     _team, did_reset = enter_solo_play(hunt, request.user)
     if did_reset:
         messages.info(request, _("New day — your run was reset to Station 1."))
@@ -1397,6 +1603,8 @@ def cache_rehearsal_lobby(request, event_id):
     from .services.cache_rehearsal import enter_lobby_mode
 
     hunt = _get_hunt_or_404(event_id, request=request)
+    if hunt.rotation_mode:
+        raise Http404
     enter_lobby_mode(hunt, request.user, leave_solo=True)
     return redirect(f"{reverse('crush_lu:cache_lobby', args=[event_id])}?view=lobby")
 
@@ -1408,6 +1616,8 @@ def cache_rehearsal_reset(request, event_id):
     from .services.cache_rehearsal import keep_hunt_daily_active, reset_team_run
 
     hunt = _get_hunt_or_404(event_id, request=request)
+    if hunt.rotation_mode:
+        raise Http404
     keep_hunt_daily_active(hunt)
     membership = (
         CacheTeamMember.objects.filter(hunt=hunt, registration__user=request.user)

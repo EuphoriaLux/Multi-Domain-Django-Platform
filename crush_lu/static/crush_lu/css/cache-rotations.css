@@ -1,0 +1,67 @@
+#cache-rotations {
+    overflow-wrap: anywhere;
+    scroll-margin-top: 5rem;
+}
+
+/* The critical stylesheet defines .flex outside Tailwind's layers. */
+#cache-rotations [hidden] {
+    display: none !important;
+}
+
+.rotation-header {
+    color: white;
+    background: linear-gradient(115deg, var(--color-purple-950), var(--color-purple-800), var(--color-pink-800));
+}
+
+.rotation-letter {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    font-size: 1.75rem;
+    line-height: 1;
+    font-weight: 800;
+}
+
+#rotation-seat {
+    color: var(--color-purple-950);
+    background-color: white;
+}
+
+.rotation-trail {
+    display: flex;
+    gap: .35rem;
+}
+
+.rotation-trail span {
+    flex: 1;
+    height: .35rem;
+    border-radius: var(--radius-lg);
+    background: var(--border-color);
+}
+
+.rotation-trail .visited {
+    background: var(--crush-purple);
+}
+
+.rotation-trail .current {
+    background: var(--crush-pink);
+}
+
+#cache-rotations [role="timer"] {
+    line-height: 1.15;
+    font-size: clamp(1.75rem, 9vw, 2.5rem);
+    letter-spacing: -.025em;
+}
+
+#rotation-needle, #rotation-ring {
+    transform-origin: 80px 80px;
+    transition: transform var(--duration-fast) linear;
+}
+
+#cache-rotations button {
+    min-height: 44px;
+    white-space: normal;
+}

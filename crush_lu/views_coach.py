@@ -3781,24 +3781,23 @@ def coach_event_detail(request, event_id):
     has_quiz = hasattr(event, "quiz")
     is_quiz_night = event.uses_table_rotation
 
-    from django.conf import settings as django_settings
-    from .ios_app_utils import ios_cache_suppressed
+    from .services.cache_access import can_manage
+    from .services.cache_christmas import can_host_christmas_walk
+    from .views_crush_cache import _cache_enabled
 
-    # Crush Cache Control links (header button + Event Control card): only
-    # render them for coaches who can actually open the hunt dashboard.
-    # The feature must be enabled, the hunt row must exist (the dashboard
-    # 404s without it), and cache_coach_dashboard denies coaches who
-    # neither created the hunt nor are assigned to the event
-    # (_can_manage_hunt) — anything less renders a dead link.
     can_manage_cache_hunt = (
-        getattr(django_settings, "CRUSH_CACHE_ENABLED", False)
-        and not ios_cache_suppressed(request)
-        and hasattr(event, "cache_hunt")
+        hasattr(event, "cache_hunt")
+        and _cache_enabled(request, event.cache_hunt, allow_draft=True)
+        and can_manage(request.user, event.cache_hunt)
     )
-    if can_manage_cache_hunt:
-        from .views_crush_cache import _can_manage_hunt
-
-        can_manage_cache_hunt = _can_manage_hunt(request.user, event.cache_hunt)
+    can_setup_christmas_walk = (
+        _cache_enabled(request)
+        and can_host_christmas_walk(event)
+        and not hasattr(event, "cache_hunt")
+        and event.coaches.filter(
+            pk=request.coach.pk, is_active=True, user__is_active=True
+        ).exists()
+    )
 
     # Per-coach recap: of users this coach onboarded (approved), how many
     # attended, how many sent connection requests, how many had a mutual
@@ -3932,6 +3931,7 @@ def coach_event_detail(request, event_id):
         "is_quiz_night": is_quiz_night,
         "event_lobby_enabled": event_lobby_enabled,
         "can_manage_cache_hunt": can_manage_cache_hunt,
+        "can_setup_christmas_walk": can_setup_christmas_walk,
         "feedback_summary": feedback_summary,
         "feedback_responses": feedback_responses,
         "coach_recap": coach_recap,
@@ -3939,6 +3939,32 @@ def coach_event_detail(request, event_id):
         "no_show_candidates": candidate_fingerprint(no_show_candidate_ids),
     }
     return render(request, "crush_lu/coach_event_detail.html", context)
+
+
+@coach_required
+@require_http_methods(["POST"])
+def coach_cache_christmas_setup(request, event_id):
+    """Prepare a draft for the assigned coach without publishing or starting it."""
+    from .services.cache_christmas import (
+        ChristmasSetupUnavailable,
+        setup_christmas_hunt,
+    )
+    from .views_crush_cache import _cache_enabled
+
+    if not _cache_enabled(request):
+        raise Http404
+    try:
+        hunt, created = setup_christmas_hunt(event_id, request.coach.pk)
+    except ChristmasSetupUnavailable as exc:
+        raise Http404 from exc
+
+    if created:
+        messages.success(
+            request, _("Draft created. Check all four GPS locations before starting.")
+        )
+    else:
+        messages.info(request, _("This event already has a hunt. Nothing changed."))
+    return redirect("crush_lu:cache_coach_dashboard", event_id=hunt.event_id)
 
 
 @coach_required
