@@ -7,12 +7,14 @@ on:
     paths:
       - 'mobile/android/**'
       - '.github/workflows/android-build-verification.yml'
+      - '.github/workflows/android-staging.yml'
   pull_request:
     branches:
       - main
     paths:
       - 'mobile/android/**'
       - '.github/workflows/android-build-verification.yml'
+      - '.github/workflows/android-staging.yml'
 
 jobs:
   build-verification:
@@ -42,3 +44,4 @@ jobs:
           cp app/src/debug/google-services.json app/src/release/google-services.json
           chmod +x ./gradlew
           ./gradlew assembleDebug bundleRelease
+          ./gradlew -PCRUSH_ENV=staging assembleRelease

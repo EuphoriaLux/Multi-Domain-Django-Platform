@@ -43,6 +43,12 @@ android {
     namespace = "lu.crush.app"
     compileSdk = 36
 
+    if (isStaging) {
+        // Override the shared adaptive icon and splash only in staging builds.
+        sourceSets.getByName("debug").res.srcDir("src/staging/res")
+        sourceSets.getByName("release").res.srcDir("src/staging/res")
+    }
+
     buildFeatures {
         buildConfig = true
     }
@@ -63,7 +69,7 @@ android {
         // concurrency group so Play always sees increasing codes. The literal
         // fallback is only for local builds, which never upload.
         versionCode = providers.gradleProperty("CRUSH_VERSION_CODE").map { it.toInt() }.getOrElse(4)
-        versionName = "1.0.6"
+        versionName = "1.0.6" + if (isStaging) "-staging" else ""
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
         buildConfigField("String", "AUTH_SCHEME", "\"$authScheme\"")
 

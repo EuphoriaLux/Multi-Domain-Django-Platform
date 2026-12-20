@@ -917,6 +917,7 @@ public class MainActivity extends AppCompatActivity {
         JSONObject payload = new JSONObject();
         try {
             payload.put("registrationToken", token);
+            payload.put("packageName", BuildConfig.APPLICATION_ID);
             payload.put("deviceId", deviceId == null ? "" : deviceId);
             payload.put("deviceName", Build.MANUFACTURER + " " + Build.MODEL);
             payload.put("appVersion", BuildConfig.VERSION_NAME);
