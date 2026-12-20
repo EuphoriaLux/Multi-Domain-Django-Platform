@@ -822,6 +822,10 @@ PRE_SCREENING_ENABLED = _env_bool("PRE_SCREENING_ENABLED", default=False)
 # phase (owner decision 2026-12-13).
 CRUSH_CONNECT_LAUNCHED = _env_bool("CRUSH_CONNECT_LAUNCHED", default=False)
 
+# Pin this independently of both product flags before the first shared login.
+# Turning either product off cannot undo its writes to User.last_login.
+CRUSH_CONNECT_REQUIRE_ACTIVITY = _env_bool("CRUSH_CONNECT_REQUIRE_ACTIVITY", False)
+
 # Crush Connect BETA phase (candidate-open). When True (and LAUNCHED still False),
 # the "In the Mix" track opens to verified members. Connect Week separately
 # admits event-verified members and hand-picked testers; Premium purchase can

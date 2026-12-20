@@ -51,9 +51,10 @@ WEEKLY_CATALOGUE_SIZE = 12  # active questions surfaced in a week's set
 
 
 def require_crush_activity():
-    """Rehearse on staging. Leave closed production slots on the existing rule."""
+    """Keep the Crush visit requirement after a shared product rolls back."""
     return (
         getattr(settings, "DJANGO_ENV", None) == "staging"
+        or settings.CRUSH_CONNECT_REQUIRE_ACTIVITY
         or settings.MAXLOOKING_PRODUCTION_ENABLED
         or settings.POWERUP_ID_DASHBOARD_ENABLED
     )

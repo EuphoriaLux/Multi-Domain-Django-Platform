@@ -20,6 +20,7 @@ from django.conf import settings
 from django.core.checks import Tags, Warning, register
 
 ERASURE_KEY_CHECK_ID = "azureproject.W001"
+CONNECT_ACTIVITY_CHECK_ID = "azureproject.W002"
 
 
 def is_production_slot(environ=None):
@@ -28,6 +29,28 @@ def is_production_slot(environ=None):
     if "WEBSITE_HOSTNAME" not in environ:
         return False
     return environ.get("WEBSITE_SLOT_NAME", "").strip().lower() in ("", "production")
+
+
+@register(Tags.security, deploy=True)
+def check_connect_activity_pin(app_configs, **kwargs):
+    """Warn while shared sign-in is open and a rollback could expose profiles."""
+    if not is_production_slot() or settings.CRUSH_CONNECT_REQUIRE_ACTIVITY:
+        return []
+    if not (
+        settings.MAXLOOKING_PRODUCTION_ENABLED or settings.POWERUP_ID_DASHBOARD_ENABLED
+    ):
+        return []
+    return [
+        Warning(
+            "Closing both shared sign-in hosts could make dormant Crush Connect "
+            "profiles visible again through their shared last_login.",
+            hint=(
+                "Set CRUSH_CONNECT_REQUIRE_ACTIVITY=true as a production slot "
+                "setting and retain it across rollbacks and swaps."
+            ),
+            id=CONNECT_ACTIVITY_CHECK_ID,
+        )
+    ]
 
 
 def erasure_key_problem(environ=None):

@@ -38,6 +38,7 @@ Before swap, keep production `POWERUP_ID_DASHBOARD_ENABLED=false` and
 automatic Site creation on a disabled or wrong-slot portal. A swap alone
 does not publish the dashboard.
 
+Before enabling either product, complete the [Crush Connect rollback steps](#crush-connect-rollback).
 For a separately approved release, bind the production hostname and TLS
 certificate, provision its Django Site, and check transactional mail delivery.
 Enabling the dashboard exposes password sign-in and recovery to eligible
@@ -56,6 +57,23 @@ product. LuxID UAT cannot be enabled on this portal.
 To stop portal access, turn the dashboard flag off, clear the provider list
 and verify the login, reset and callback paths return 404. This does not undo
 changes to accounts, provider registrations or product access.
+
+## Crush Connect rollback
+
+Both products refresh the shared account's `last_login`. Closing them leaves
+those timestamps in place. Staging and either enabled product already require
+recent Crush activity for Connect visibility.
+
+1. As part of the first approved launch, set `CRUSH_CONNECT_REQUIRE_ACTIVITY=true`
+   as a production slot setting. It defaults to false and opens neither product.
+   Plan the App Service restart with Crush monitoring.
+2. Verify the running worker reads the pin as true, then verify both hosts remain
+   closed. `manage.py check --deploy` reports `azureproject.W002` when either
+   product is open in production without this pin. With both hosts closed,
+   verify the pin directly because the check cannot infer past logins.
+3. Keep the pin across closures and slot swaps. Use a rollback build that
+   honors it. Removing the pin or restoring older code after shared sign-ins
+   can expose dormant profiles for the remainder of the 30-day activity window.
 
 ## Staging runbook
 
