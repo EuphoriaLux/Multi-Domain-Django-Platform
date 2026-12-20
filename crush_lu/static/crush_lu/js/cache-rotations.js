@@ -1,4 +1,4 @@
-/* Eight players share the server clock. A screen can draw another question,
+/* Players share the server clock. A screen can draw another question,
  * never advance a round or decide whether a team has reached a market. */
 (() => {
     "use strict";
@@ -81,6 +81,7 @@
         root.dataset.round = data.round ?? "";
         root.dataset.seat = data.seat || "";
         root.dataset.partner = data.partner?.seat || "";
+        root.dataset.solo = String(Boolean(data.solo));
         set("seat", data.seat);
         set("partner-seat", data.partner?.seat);
         set("partner-name", data.partner?.name);
@@ -89,7 +90,8 @@
         set("hint", data.hint);
         set("arrivals", data.arrived_teams);
         set("round", data.round);
-        el("merge").hidden = data.round !== 4;
+        set("total", data.total_rounds);
+        el("merge").hidden = data.round !== 4 || data.player_count === 6;
         set("title", data.challenge?.title);
         set("instructions", data.challenge?.instructions);
         set("clue", data.clue);
@@ -102,7 +104,9 @@
             item.classList.toggle("current", index + 1 === data.station);
         });
         root.querySelectorAll("[data-show]").forEach(node => {
-            const visible = node.dataset.show.split(" ").includes(data.phase);
+            const visible = node.dataset.show.split(" ").includes(data.phase) &&
+                (!node.hasAttribute("data-paired") || Boolean(data.partner)) &&
+                (!node.hasAttribute("data-solo-only") || Boolean(data.solo));
             if (node.hidden === visible) node.hidden = !visible;
         });
 
