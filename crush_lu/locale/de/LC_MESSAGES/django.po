@@ -45913,6 +45913,9 @@ msgstr "Eine Zahlung kann nur für jemanden mit reserviertem Platz erfasst werde
 msgid "This member still has an open card checkout that could not be closed. Recording cash now could charge them twice; ask staff to check it."
 msgstr "Dieses Mitglied hat noch eine offene Kartenzahlung, die nicht geschlossen werden konnte. Eine Barzahlung jetzt könnte doppelt kassieren; bitte das Team prüfen lassen."
 
+msgid "The registration or card payment changed. Reload and check before taking cash."
+msgstr "Die Anmeldung oder die Kartenzahlung hat sich geändert. Lade die Seite neu und prüfe den Stand, bevor du Bargeld annimmst."
+
 msgid "This curated seat no longer belongs to a complete group. Ask staff to repair the group first."
 msgstr "Dieser kuratierte Platz gehört zu keiner vollständigen Gruppe mehr. Bitte zuerst die Gruppe vom Team reparieren lassen."
 
