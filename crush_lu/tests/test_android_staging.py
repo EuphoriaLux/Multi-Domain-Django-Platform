@@ -156,7 +156,7 @@ def test_stale_browser_coach_can_resume_the_staging_handoff(coach_browser):
 
 
 @pytest.mark.parametrize("slot", ["staging", "production"])
-def test_slot_android_app_links_and_callback(client, settings, slot):
+def test_slot_native_app_links_and_callbacks(client, settings, slot):
     # Import the real slot settings in isolation. Production installs process-
     # wide logging and host validation hooks that must not leak into pytest.
     script = """
@@ -165,6 +165,7 @@ from azureproject import production as cfg
 print(json.dumps({key: getattr(cfg, key) for key in (
     "DJANGO_ENV", "ANDROID_APP_PACKAGE", "ANDROID_APP_NAME", "ANDROID_PLAY_STORE_URL",
     "ANDROID_AUTH_REDIRECT_URIS", "ANDROID_APP_SHA256_CERT_FINGERPRINTS",
+    "IOS_APP_NAME", "IOS_APP_BUNDLE_ID", "IOS_AUTH_REDIRECT_URIS", "IOS_APP_STORE_URL",
 )}))
 """
     env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "TEMP") if k in os.environ}
@@ -188,7 +189,12 @@ print(json.dumps({key: getattr(cfg, key) for key in (
         setattr(settings, key, value)
     links = client.get("/.well-known/assetlinks.json").json()
     app = client.get("/api/mobile/android/config/").json()["app"]
+    ios = client.get("/api/mobile/ios/config/").json()["app"]
     if slot == "staging":
+        assert ios["bundleId"] == "lu.crush.app.staging"
+        assert ios["name"] == "Crush (Staging)"
+        assert ios["appStoreUrl"] == ""
+        assert settings.IOS_AUTH_REDIRECT_URIS == ["crushluiosstaging://auth"]
         assert links[0]["target"]["site"] == "https://test.crush.lu"
         assert settings.ANDROID_AUTH_REDIRECT_URIS == [CALLBACK]
         assert app["name"] == "Crush (Staging)"
@@ -201,6 +207,8 @@ print(json.dumps({key: getattr(cfg, key) for key in (
             .upper()
         )
     else:
+        assert ios["bundleId"] == "lu.crush.app"
+        assert settings.IOS_AUTH_REDIRECT_URIS == ["crushlu://auth"]
         assert links[0]["target"]["site"] == "https://crush.lu"
         assert settings.ANDROID_AUTH_REDIRECT_URIS == ["crushlu://auth"]
         assert app["playStoreUrl"] == "https://play.google.com/store/apps/"
@@ -221,6 +229,7 @@ def test_staging_handoff_is_restricted_without_changing_browser_login(client, me
     assert not IOSNativeAuthCode.objects.exists()
     assert client.session["_auth_user_id"] == str(member.pk)
     assert client.get(ACCOUNT + "&source=android_app").status_code == 200
+    member.groups.add(Group.objects.create(name="Crush iOS staging testers"))
     assert client.get(ACCOUNT, HTTP_USER_AGENT="CrushLUApp/1.0").status_code == 200
     assert client.get(ACCOUNT, HTTP_USER_AGENT=ANDROID).status_code == 403
     assert client.get(ACCOUNT, HTTP_X_CRUSH_CLIENT="android-app").status_code == 403
@@ -272,9 +281,11 @@ def test_staging_completion_checks_issued_callback_and_active_user(member, teste
     assert "_auth_user_id" not in app.session
 
 
-def test_staging_ios_sign_in_does_not_require_android_membership(member):
+def test_staging_ios_sign_in_does_not_require_android_membership(member, settings):
+    settings.IOS_AUTH_REDIRECT_URIS = ["crushluiosstaging://auth"]
+    member.groups.add(Group.objects.create(name="Crush iOS staging testers"))
     ios = Client(HTTP_USER_AGENT="CrushLUApp/1.0")
-    code = IOSNativeAuthCode.issue(member, "crushlu://auth")
+    code = IOSNativeAuthCode.issue(member, "crushluiosstaging://auth")
     assert ios.get(f"/api/mobile/ios/auth/complete/{code}/").status_code == 302
     assert ios.session["crush_ios_app"] is True
     assert ios.get(ACCOUNT).status_code == 200

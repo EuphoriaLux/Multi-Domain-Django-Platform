@@ -5,19 +5,21 @@ from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
+from django.db import transaction
 from django.http import HttpResponseRedirect, JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from . import ios_push, native_staging
 from .decorators import ratelimit
 from .mobile_auth import clear_mobile_handoff, stash_mobile_handoff
-from .native_auth import complete_native_auth
+from .native_auth import IOS_DEVICE_SESSION_KEY, complete_native_auth
 from .models import IOSAppDevice, IOSNativeAuthCode
 
 logger = logging.getLogger(__name__)
 
 
 class IOSAppRedirect(HttpResponseRedirect):
-    allowed_schemes = ["http", "https", "ftp", "crushlu"]
+    allowed_schemes = ["http", "https", "ftp", "crushlu", "crushluiosstaging"]
 
 
 PREFERENCE_MAP = {
@@ -38,7 +40,11 @@ def _json_body(request):
 
 
 def _allowed_redirect_uri(uri):
-    return uri in set(getattr(settings, "IOS_AUTH_REDIRECT_URIS", []))
+    if uri not in settings.IOS_AUTH_REDIRECT_URIS:
+        return False
+    if native_staging.enabled():
+        return uri == native_staging.IOS.callback
+    return uri != native_staging.IOS.callback
 
 
 def _append_query(uri, params):
@@ -48,16 +54,17 @@ def _append_query(uri, params):
     return urlunparse(parsed._replace(query=urlencode(query)))
 
 
-def _apns_configured():
-    return bool(
-        getattr(settings, "IOS_APNS_KEY_ID", "")
-        and getattr(settings, "IOS_APNS_TEAM_ID", "")
-        and getattr(settings, "IOS_APNS_BUNDLE_ID", "")
-        and (
-            getattr(settings, "IOS_APNS_PRIVATE_KEY", "")
-            or getattr(settings, "IOS_APNS_PRIVATE_KEY_BASE64", "")
+def _devices_for_user(user):
+    devices = IOSAppDevice.objects.filter(user=user)
+    if native_staging.enabled():
+        return devices.filter(
+            bundle_id=native_staging.IOS_BUNDLE_ID, environment="production"
         )
-    )
+    return devices.exclude(bundle_id=native_staging.IOS_BUNDLE_ID)
+
+
+def _apns_configured():
+    return ios_push._get_apns_config() is not None
 
 
 @require_http_methods(["GET"])
@@ -83,7 +90,7 @@ def ios_app_config(request):
                 "nativeCommerceEnabled": getattr(
                     settings, "IOS_NATIVE_COMMERCE_ENABLED", False
                 ),
-                "universalLinksEnabled": True,
+                "universalLinksEnabled": not native_staging.enabled(),
             },
             "urls": {
                 "start": "/en/dashboard/?source=ios_app",
@@ -113,14 +120,19 @@ def ios_auth_handoff(request):
         # routes back here even if the ?next= chain gets lost on the way
         # (signup page, language switch, in-sheet browsing).
         stash_mobile_handoff(request, "ios", redirect_uri)
+        if native_staging.enabled():
+            return redirect_to_login(
+                native_staging.IOS.handoff, login_url="crush_lu:login"
+            )
         return redirect_to_login(request.get_full_path())
 
     clear_mobile_handoff(request)
+    if native_staging.enabled() and not native_staging.IOS.is_tester(request.user):
+        return native_staging.IOS.denied(request)
     code = IOSNativeAuthCode.issue(request.user, redirect_uri, request=request)
-    # The redirect_uri rides along so the failure page can restart the handoff
-    # on the flavor that started it. The local and staging Android builds call
-    # back on their own schemes, and a code that no longer has a row (an
-    # unknown code) leaves nothing else to read it from.
+    if native_staging.enabled():
+        native_staging.IOS.remember_coach_sign_in(request, code)
+    # Keep the correct callback for a retry even if the code has expired.
     complete_url = _append_query(
         request.build_absolute_uri(f"/api/mobile/ios/auth/complete/{code}/"),
         {"redirect_uri": redirect_uri},
@@ -145,7 +157,9 @@ def ios_auth_complete(request, code):
 @login_required
 @require_http_methods(["GET"])
 def list_ios_devices(request):
-    devices = IOSAppDevice.objects.filter(user=request.user).order_by("-last_seen_at")
+    if native_staging.enabled() and not native_staging.IOS.is_tester(request.user):
+        return native_staging.IOS.denied(request)
+    devices = _devices_for_user(request.user).order_by("-last_seen_at")
     return JsonResponse(
         {
             "success": True,
@@ -176,14 +190,30 @@ def list_ios_devices(request):
 @login_required
 @ratelimit(key="user", rate="30/m", method="POST")
 @require_http_methods(["POST"])
+@transaction.atomic
 def register_ios_device(request):
     data = _json_body(request)
-    if data is None:
+    if not isinstance(data, dict):
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
 
-    device_token = str(data.get("deviceToken", "")).strip()
+    staging = native_staging.enabled()
+    if staging and (
+        not native_staging.IOS.is_tester(request.user)
+        or data.get("bundleId") != native_staging.IOS_BUNDLE_ID
+        or data.get("environment") != "production"
+    ):
+        return native_staging.IOS.denied(request)
+    bundle_id = data.get("bundleId", settings.IOS_APP_BUNDLE_ID)
+    if not staging and (
+        bundle_id != settings.IOS_APP_BUNDLE_ID
+        or bundle_id == native_staging.IOS_BUNDLE_ID
+    ):
+        return JsonResponse({"success": False, "error": "Invalid bundleId"}, status=400)
+
+    device_token = data.get("deviceToken", "")
     if (
-        not device_token
+        not isinstance(device_token, str)
+        or not device_token
         or len(device_token) > 255
         or any(c.isspace() for c in device_token)
     ):
@@ -195,9 +225,23 @@ def register_ios_device(request):
     environment = data.get("environment") or (
         "sandbox" if getattr(settings, "IOS_APNS_USE_SANDBOX", False) else "production"
     )
-    if environment not in dict(IOSAppDevice.ENVIRONMENT_CHOICES):
+    if not isinstance(environment, str) or environment not in dict(
+        IOSAppDevice.ENVIRONMENT_CHOICES
+    ):
         return JsonResponse(
             {"success": False, "error": "Invalid environment"}, status=400
+        )
+
+    # A token recorded for another topic or environment cannot be promoted
+    # into TestFlight by changing the registration payload.
+    if (
+        IOSAppDevice.objects.select_for_update()
+        .filter(device_token=device_token)
+        .exclude(bundle_id=bundle_id, environment=environment)
+        .exists()
+    ):
+        return JsonResponse(
+            {"success": False, "error": "Invalid deviceToken"}, status=400
         )
 
     device, created = IOSAppDevice.objects.update_or_create(
@@ -206,11 +250,7 @@ def register_ios_device(request):
             "user": request.user,
             "device_id": str(data.get("deviceId", ""))[:128],
             "environment": environment,
-            "bundle_id": str(
-                data.get(
-                    "bundleId", getattr(settings, "IOS_APP_BUNDLE_ID", "lu.crush.app")
-                )
-            )[:128],
+            "bundle_id": bundle_id,
             "app_version": str(data.get("appVersion", ""))[:32],
             "app_build": str(data.get("appBuild", ""))[:32],
             "device_name": str(data.get("deviceName", ""))[:100],
@@ -220,6 +260,11 @@ def register_ios_device(request):
             "failure_count": 0,
         },
     )
+    old_pk = request.session.get(IOS_DEVICE_SESSION_KEY)
+    if old_pk != device.pk:
+        if old_pk:
+            _devices_for_user(request.user).filter(pk=old_pk).update(enabled=False)
+        request.session[IOS_DEVICE_SESSION_KEY] = device.pk
 
     return JsonResponse(
         {
@@ -239,10 +284,11 @@ def register_ios_device(request):
 @require_http_methods(["POST", "DELETE"])
 def unregister_ios_device(request):
     data = _json_body(request) if request.body else {}
-    if data is None:
+    if not isinstance(data, dict):
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
 
-    devices = IOSAppDevice.objects.filter(user=request.user)
+    # Revocation must still work when the user has left the tester group.
+    devices = _devices_for_user(request.user)
     if data.get("deviceToken"):
         devices = devices.filter(device_token=str(data["deviceToken"]).strip())
     elif data.get("deviceId"):
@@ -261,11 +307,15 @@ def unregister_ios_device(request):
 @ratelimit(key="user", rate="30/m", method="POST")
 @require_http_methods(["POST"])
 def update_ios_device_preferences(request):
+    if native_staging.enabled() and not native_staging.IOS.is_tester(request.user):
+        return native_staging.IOS.denied(request)
     data = _json_body(request)
-    if data is None:
+    if not isinstance(data, dict):
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
 
     preferences = data.get("preferences", data)
+    if not isinstance(preferences, dict):
+        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
     updates = {
         model_field: bool(preferences[key])
         for key, model_field in PREFERENCE_MAP.items()
@@ -276,7 +326,7 @@ def update_ios_device_preferences(request):
             {"success": False, "error": "No preferences provided"}, status=400
         )
 
-    devices = IOSAppDevice.objects.filter(user=request.user)
+    devices = _devices_for_user(request.user)
     if data.get("deviceToken"):
         devices = devices.filter(device_token=str(data["deviceToken"]).strip())
     elif data.get("deviceId"):
