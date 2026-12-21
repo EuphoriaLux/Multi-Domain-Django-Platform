@@ -2,16 +2,47 @@ import UIKit
 import UserNotifications
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    static let apnsDeviceTokenKey = "apnsDeviceToken"
+    // APNs may issue a new token after a restore. Only use a token delivered
+    // by the system during the current launch, including after a later sign-in.
+    private(set) static var apnsDeviceToken: String?
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        #if CRUSH_STAGING
+        Self.refreshPushAuthorization()
+        #else
         application.registerForRemoteNotifications()
+        #endif
         return true
     }
+
+    #if CRUSH_STAGING
+    /// Also runs after the tester changes notification permission in Settings.
+    static func refreshPushAuthorization() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                switch settings.authorizationStatus {
+                case .authorized, .provisional, .ephemeral:
+                    UIApplication.shared.registerForRemoteNotifications()
+                default:
+                    Self.apnsDeviceToken = nil
+                }
+            }
+        }
+    }
+
+    // Make a test push visible even if the tester is still looking at the app.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+    #endif
 
     static func requestPushAuthorization(completion: ((Bool) -> Void)? = nil) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
@@ -29,7 +60,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         let token = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
-        UserDefaults.standard.set(token, forKey: Self.apnsDeviceTokenKey)
+        guard Self.apnsDeviceToken != token else { return }
+        Self.apnsDeviceToken = token
         NotificationCenter.default.post(name: .didUpdateAPNSToken, object: token)
     }
 

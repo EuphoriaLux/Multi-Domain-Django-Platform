@@ -1,0 +1,113 @@
+"""Verify that the TestFlight shell stays on its own site and callback."""
+
+import plistlib
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+
+ROOT = Path(__file__).parents[1]
+SOURCES = ROOT / "CrushLU"
+
+
+class StagingAppTests(unittest.TestCase):
+    def test_release_has_a_separate_target_and_push_only_permissions(self):
+        project = (ROOT / "project.yml").read_text(encoding="utf-8")
+        production, _, staging = project.partition("\n  CrushLUStaging:")
+        self.assertIn("PRODUCT_BUNDLE_IDENTIFIER: lu.crush.app\n", production)
+        self.assertNotIn("CRUSH_STAGING", production)
+        self.assertIn("PRODUCT_BUNDLE_IDENTIFIER: lu.crush.app.staging\n", staging)
+        self.assertIn(
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CRUSH_STAGING"', staging
+        )
+        self.assertIn("INFOPLIST_FILE: Staging/Info.plist", staging)
+        self.assertIn("ASSETCATALOG_COMPILER_APPICON_NAME: AppIconStaging", staging)
+        entitlement_path = "Staging/CrushLUStaging.entitlements"
+        self.assertIn(f"CODE_SIGN_ENTITLEMENTS: {entitlement_path}", staging)
+        self.assertEqual(
+            plistlib.loads((ROOT / entitlement_path).read_bytes()),
+            {"aps-environment": "production"},
+        )
+
+    def test_site_callback_and_build_identity_are_consistent(self):
+        info = plistlib.loads((ROOT / "Staging/Info.plist").read_bytes())
+        self.assertEqual(info["CrushBaseURL"], "https://test.crush.lu")
+        schemes = info["CFBundleURLTypes"][0]["CFBundleURLSchemes"]
+        self.assertEqual(schemes, ["crushluiosstaging"])
+        state = (SOURCES / "ContentView.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            '#if DEBUG || CRUSH_STAGING\n        return URL(string: "https://test.crush.lu")!',
+            state,
+        )
+        self.assertIn("AppState.isAppOrigin(url) else { return }", state)
+        view = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            "#if CRUSH_STAGING\n            return AppState.isAppOrigin(url)", view
+        )
+        self.assertIn(
+            "#if CRUSH_STAGING\n            return host == AppState.baseURL.host", view
+        )
+        self.assertIn("CrushLUApp/", view)
+        bridge = (SOURCES / "NativeBridge.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            '#if CRUSH_STAGING\n    static let callbackScheme = "crushluiosstaging"',
+            bridge,
+        )
+        self.assertIn('callbackScheme + "://auth"', bridge)
+        self.assertIn("callbackURLScheme: Self.callbackScheme", bridge)
+        self.assertIn("URLComponents(url: AppState.baseURL", bridge)
+        self.assertIn("AppState.isAppOrigin(page)", bridge)
+        self.assertIn("let bundleID = Bundle.main.bundleIdentifier", bridge)
+        self.assertIn('"bundleId": bundleID', bridge)
+        self.assertIn(
+            '"appBuild": Bundle.main.infoDictionary?["CFBundleVersion"]', bridge
+        )
+        self.assertIn('#else\n        let apnsEnvironment = "production"', bridge)
+
+    @unittest.skipUnless(
+        shutil.which("node"), "Node.js is required to exercise the WKWebView script"
+    )
+    def test_registration_requires_the_live_staging_origin_authenticated_page_and_csrf(
+        self,
+    ):
+        bridge = (SOURCES / "NativeBridge.swift").read_text(encoding="utf-8")
+        script = bridge.split('let script = """', 1)[1].split('"""', 1)[0]
+        probe = """
+        const assert = require('node:assert/strict');
+        const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+        const register = new AsyncFunction(
+            'window', 'document', 'fetch', 'appOrigin', 'payload',
+            require('node:fs').readFileSync(0, 'utf8')
+        );
+        const site = 'https://test.crush.lu';
+        const payload = {deviceName: "Tom's iPhone", deviceToken: 'example'};
+        const requests = [];
+        async function run(origin, signedIn, csrf) {
+            const document = {
+                querySelector: selector =>
+                    signedIn && selector === 'meta[name="crush-ios-session"][content="authenticated"]',
+                getElementById: id => id === 'csrf-token-input' && {value: csrf}
+            };
+            const fetch = async (...args) => { requests.push(args); return {ok: true}; };
+            return register({location: {origin}}, document, fetch, site, payload);
+        }
+        (async () => {
+            await run('https://crush.lu', true, 'token');
+            await run('https://test.crush.lu:8443', true, 'token');
+            await run(site, false, 'token');
+            await run(site, true, '');
+            assert.equal(requests.length, 0);
+            assert.equal(await run(site, true, 'token'), true);
+            assert.equal(requests.length, 1);
+            const [url, options] = requests[0];
+            assert.equal(url, site + '/api/mobile/ios/devices/register/');
+            assert.equal(options.method, 'POST');
+            assert.equal(options.credentials, 'same-origin');
+            assert.equal(options.mode, 'same-origin');
+            assert.equal(options.redirect, 'error');
+            assert.equal(options.headers['X-Crush-Client'], 'ios-app');
+            assert.equal(options.headers['X-CSRFToken'], 'token');
+            assert.deepEqual(JSON.parse(options.body), payload);
+        })().catch(error => { console.error(error); process.exitCode = 1; });
+        """
+        subprocess.run(["node", "-e", probe], input=script, text=True, check=True)

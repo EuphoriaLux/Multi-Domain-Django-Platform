@@ -151,7 +151,7 @@ struct CrushWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.customUserAgent = "Mozilla/5.0 AppleWebKit/605.1.15 CrushLUApp/1.0.2"
+        webView.customUserAgent = "Mozilla/5.0 AppleWebKit/605.1.15 CrushLUApp/\(NativeBridge.appVersion)"
 
         context.coordinator.webView = webView
         context.coordinator.locationBridge = NativeLocationBridge(webView: webView)
@@ -210,6 +210,9 @@ struct CrushWebView: UIViewRepresentable {
                 queue: .main
             ) { [weak self] _ in
                 self?.locationBridge?.resumeForActiveApp()
+                #if CRUSH_STAGING
+                AppDelegate.refreshPushAuthorization()
+                #endif
             }
             observers.append(resumeLocationObserver)
         }
@@ -221,6 +224,7 @@ struct CrushWebView: UIViewRepresentable {
             // navigation to a URL already visited — including the fixed push
             // deep links, which repeat by design.
             guard lastHandledRequestID != navigation.id, let webView else { return }
+            guard isInternal(navigation.url) else { return }
             lastHandledRequestID = navigation.id
             var request = URLRequest(url: navigation.url)
             request.setValue("ios-app", forHTTPHeaderField: "X-Crush-Client")
@@ -236,7 +240,7 @@ struct CrushWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            if let token = UserDefaults.standard.string(forKey: AppDelegate.apnsDeviceTokenKey) {
+            if let token = AppDelegate.apnsDeviceToken {
                 NativeBridge.registerDeviceToken(token, in: webView)
             }
         }
@@ -246,6 +250,8 @@ struct CrushWebView: UIViewRepresentable {
         /// Callback from injected JS fetches or handlers.
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             if message.name == pkpassMessageName {
+                guard message.frameInfo.isMainFrame,
+                      isTrustedNativeOrigin(message.frameInfo.securityOrigin) else { return }
                 // Reported back either way, so let the next tap through immediately
                 // rather than waiting out the deadline.
                 passDownloadStartedAt = nil
@@ -422,8 +428,13 @@ struct CrushWebView: UIViewRepresentable {
                 return
             }
 
-            if url.scheme == "crushlu" {
-                handleCustomScheme(url)
+            if url.scheme == NativeAuthSession.callbackScheme {
+                // Staging receives callbacks only through the active auth sheet.
+                #if !CRUSH_STAGING
+                if let completeURL = NativeAuthSession.completionURL(from: url) {
+                    appState.load(completeURL)
+                }
+                #endif
                 decisionHandler(.cancel)
                 return
             }
@@ -451,7 +462,7 @@ struct CrushWebView: UIViewRepresentable {
                 return
             }
 
-            UIApplication.shared.open(url)
+            openExternal(url)
             decisionHandler(.cancel)
         }
 
@@ -470,6 +481,10 @@ struct CrushWebView: UIViewRepresentable {
         private func shouldStartNativeAuth(for url: URL) -> Bool {
             guard isInternal(url) else { return false }
             let path = Self.normalizeAuthPath(url.path)
+            #if CRUSH_STAGING
+            // The retry button on an expired code must use a fresh auth sheet.
+            if path == "/api/mobile/ios/auth/handoff/" { return true }
+            #endif
             return Self.authEntryPaths.contains(path) || Self.isProviderLoginStart(path)
         }
 
@@ -516,20 +531,23 @@ struct CrushWebView: UIViewRepresentable {
         }
 
         private func startNativeAuth() {
+            guard nativeAuthSession == nil else { return }
             nativeAuthSession = NativeAuthSession(baseURL: appState.baseURL) { [weak self] completeURL in
+                self?.nativeAuthSession = nil
                 guard let self, let completeURL else { return }
                 self.appState.load(completeURL)
             }
             nativeAuthSession?.start()
         }
 
-        private func handleCustomScheme(_ url: URL) {
-            guard
-                let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                let completeURLString = components.queryItems?.first(where: { $0.name == "complete_url" })?.value,
-                let completeURL = URL(string: completeURLString)
-            else { return }
-            appState.load(completeURL)
+        private func openExternal(_ url: URL) {
+            #if CRUSH_STAGING
+            // Do not hand production deep links to a co-installed App Store app.
+            guard ["https", "mailto", "tel", "sms"].contains(url.scheme?.lowercased() ?? ""),
+                  url.host?.lowercased() != "crush.lu",
+                  url.host?.lowercased() != "www.crush.lu" else { return }
+            #endif
+            UIApplication.shared.open(url)
         }
 
         /// WebKit asks for a new web view whenever a navigation targets one —
@@ -554,7 +572,7 @@ struct CrushWebView: UIViewRepresentable {
             if isInternal(url) {
                 webView.load(navigationAction.request)
             } else {
-                UIApplication.shared.open(url)
+                openExternal(url)
             }
             // Returning nil tells WebKit we handled it and no new view is needed.
             return nil
@@ -608,7 +626,11 @@ struct CrushWebView: UIViewRepresentable {
         }
 
         private func isInternal(_ url: URL) -> Bool {
-            isInternalHost(url.host)
+            #if CRUSH_STAGING
+            return AppState.isAppOrigin(url)
+            #else
+            return isInternalHost(url.host)
+            #endif
         }
 
         /// True for the two Crush.lu routes that serve a `.pkpass` download.
@@ -628,7 +650,11 @@ struct CrushWebView: UIViewRepresentable {
 
         private func isInternalHost(_ host: String?) -> Bool {
             guard let host = host?.lowercased() else { return false }
+            #if CRUSH_STAGING
+            return host == AppState.baseURL.host
+            #else
             return host == "crush.lu" || host == "www.crush.lu" || host == "test.crush.lu"
+            #endif
         }
     }
 }
