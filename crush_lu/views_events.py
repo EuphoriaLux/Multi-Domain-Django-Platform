@@ -519,6 +519,7 @@ _EVENT_TYPE_FILTER_LABELS = {
     "speed_dating": _("Speed Dating"),
     "mixer": _("Social Mixer"),
     "activity": _("Activity Meetup"),
+    "social_run": _("Crush Social Run"),
     "themed": _("Themed Event"),
     "quiz_night": _("Quiz Night"),
     "crush_cache": _("Crush Cache Hunt"),

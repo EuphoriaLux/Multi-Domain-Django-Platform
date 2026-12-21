@@ -373,6 +373,7 @@ OFFER_EVENT_TYPE_CHOICES = [
     ("speed_dating", "Speed Dating"),
     ("mixer", "Social Mixer"),
     ("activity", "Activity Meetup"),
+    ("social_run", "Crush Social Run"),
     ("themed", "Themed Event"),
     ("quiz_night", "Quiz Night"),
     ("crush_cache", "Crush Cache Hunt"),
