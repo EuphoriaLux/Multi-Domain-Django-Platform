@@ -31,6 +31,7 @@ from crush_lu.models.events import (
 from crush_lu.models.payments import EventCheckoutCreationClaim, PaymentTransaction
 from crush_lu.models.founders import FounderContribution
 from crush_lu.models.premium_recovery import PremiumPaymentRecoveryCase
+from crush_lu.models.booking_cases import BookingCase
 from crush_lu.models.profiles import CrushProfile, PremiumMembership
 from crush_lu.services.event_payments import (
     mollie_event_payments_active,
@@ -1996,6 +1997,13 @@ def _send_released_seat_credit_safely(registration, credits):
         )
 
 
+def open_booking_case(kind, **kwargs):
+    """Open a staff case inside the caller's payment transaction."""
+    from crush_lu.services.booking_cases import open_case
+
+    return open_case(kind, **kwargs)
+
+
 def _apply_paid_checkout(tx_obj, data):
     """Mark the transaction paid and unlock whatever it bought.
 
@@ -2057,6 +2065,12 @@ def _apply_paid_checkout(tx_obj, data):
                 )
             )
             locked.save(update_fields=["failure_reason", "updated_at"])
+            if credit is None:
+                open_booking_case(
+                    BookingCase.Kind.UNATTRIBUTED_CAPTURE,
+                    payment=locked,
+                    detail=locked.failure_reason,
+                )
             logger.critical(
                 "SumUp event payment %s completed without registration "
                 "attribution — payment recorded; remedy_credit=%s.",
@@ -2247,6 +2261,16 @@ def _apply_paid_checkout(tx_obj, data):
                 reg.payment_confirmed = True
                 reg.payment_date = timezone.now()
                 reg.save(update_fields=["payment_confirmed", "payment_date"])
+                open_booking_case(
+                    BookingCase.Kind.CAPTURE_WITHOUT_SEAT,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        "Paid after the registration was marked no-show. "
+                        "Attendance was not restored and no credit was issued: "
+                        "decide on credit or refund."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed after registration %s was marked "
                     "no-show — payment recorded, attendance not restored, and "
@@ -2298,6 +2322,17 @@ def _apply_paid_checkout(tx_obj, data):
             # handled above first: those captures have an automatic full-value
             # remedy rather than this legacy manual-refund path.
             if reg.status not in SEAT_HOLDING_STATUSES:
+                open_booking_case(
+                    BookingCase.Kind.CAPTURE_WITHOUT_SEAT,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        f"Paid while the registration was '{reg.status}', not "
+                        "holding a seat. Seat not restored, no credit issued: "
+                        "restore the seat, issue credit, or refund in the "
+                        "provider dashboard."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed for registration %s but it "
                     "no longer holds a seat (registration=%s, event_cancelled=%s) "
@@ -2349,6 +2384,16 @@ def _apply_paid_checkout(tx_obj, data):
                         reg.event.registration_fee,
                     )
                     return
+                open_booking_case(
+                    BookingCase.Kind.STALE_PRICE,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        f"Paid {locked.amount} {locked.currency}; the event fee "
+                        f"is now {reg.event.registration_fee} EUR. Seat not "
+                        "confirmed: ask for a top-up, issue credit or refund."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed for registration %s at %s %s but "
                     "the event fee is now %s EUR — payment recorded, seat NOT "

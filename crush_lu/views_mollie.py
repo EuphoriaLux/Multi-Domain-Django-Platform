@@ -1434,6 +1434,18 @@ def _settle_paid(tx, payment):
                 "refund this charge in Mollie."
             )
             locked.save(update_fields=["failure_reason", "updated_at"])
+            from crush_lu.models.booking_cases import BookingCase
+            from crush_lu.services.booking_cases import open_case
+
+            open_case(
+                (
+                    BookingCase.Kind.CAPTURE_AFTER_MANUAL
+                    if manual_receipt
+                    else BookingCase.Kind.DUPLICATE_CAPTURE
+                ),
+                payment=locked,
+                detail=locked.failure_reason,
+            )
             logger.critical(
                 "Mollie payment %s duplicates %s for registration %s - "
                 "refund required.",
@@ -1513,6 +1525,19 @@ def sync_mollie_payment(tx):
                 tx.amount,
                 tx.currency,
             )
+            if tx.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION:
+                from crush_lu.models.booking_cases import BookingCase
+                from crush_lu.services.booking_cases import open_case
+
+                open_case(
+                    BookingCase.Kind.AMOUNT_MISMATCH,
+                    payment=tx,
+                    detail=(
+                        f"Mollie reports {payment.get('amount')} paid; the "
+                        f"checkout was for {tx.amount} {tx.currency}. Not "
+                        "applied: check the payment in Mollie."
+                    ),
+                )
             return status
         _settle_paid(tx, payment)
         if tx.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP:
