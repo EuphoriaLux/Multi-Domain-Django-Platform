@@ -35,6 +35,11 @@ if DJANGO_ENV == "staging":
     ANDROID_AUTH_REDIRECT_URIS = ["crushlustaging://auth"]
     ANDROID_PLAY_STORE_URL = ""
 
+    IOS_APP_NAME = "Crush (Staging)"
+    IOS_APP_BUNDLE_ID = "lu.crush.app.staging"
+    IOS_AUTH_REDIRECT_URIS = ["crushluiosstaging://auth"]
+    IOS_APP_STORE_URL = ""
+
 # settings.py substitutes a committed placeholder key under pytest or DEBUG.
 # Production must never boot on one, whatever settings.py guessed about the
 # process: re-check the real environment variable here.
@@ -553,6 +558,8 @@ LOGGING = {
     # untouched; the "console" handler's own ERROR level still applies, so
     # nothing new reaches the console either.
     "loggers": {
+        # httpx INFO request lines include /3/device/<private APNs token>.
+        "httpx": {"handlers": [], "level": "WARNING", "propagate": True},
         # =================================================================
         # Django Core Loggers - Minimal console output
         # =================================================================

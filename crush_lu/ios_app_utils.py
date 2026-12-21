@@ -6,9 +6,9 @@ from .mobile_auth import SESSION_KEY as MOBILE_HANDOFF_SESSION_KEY
 from .mobile_auth import peek_mobile_handoff_url
 
 
-def is_ios_native_request(request):
+def is_ios_native_request(request, *, include_source=True):
     """Return True when a request is coming from the native iOS shell."""
-    if request.GET.get("source") == "ios_app":
+    if include_source and request.GET.get("source") == "ios_app":
         return True
     if request.META.get("HTTP_X_CRUSH_CLIENT", "").lower() == "ios-app":
         return True
