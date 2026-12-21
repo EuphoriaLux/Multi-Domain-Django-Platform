@@ -54668,3 +54668,30 @@ msgstr "Vues déconnectées"
 
 msgid "Open player view in a new tab"
 msgstr "Ouvrir la vue joueur dans un nouvel onglet"
+
+msgid "Solo field test"
+msgstr "Test en solo sur le terrain"
+
+msgid "Seven virtual players join you automatically at each market. Your GPS location stays on this phone."
+msgstr "Sept joueurs virtuels te rejoignent automatiquement à chaque marché. Ta position GPS reste sur ce téléphone."
+
+msgid "Stop GPS"
+msgstr "Arrêter le GPS"
+
+msgid "Arrival radius"
+msgstr "Rayon d’arrivée"
+
+msgid "GPS unavailable. You can simulate your arrival below."
+msgstr "GPS indisponible. Tu peux simuler ton arrivée ci-dessous."
+
+msgid "Simulate my arrival without GPS"
+msgstr "Simuler mon arrivée sans GPS"
+
+msgid "Your next challenge starts when the timer ends."
+msgstr "Ton prochain défi commence à la fin du compte à rebours."
+
+msgid "Rounds run at 30× speed. Pause to read the challenge."
+msgstr "Les tours défilent à vitesse ×30. Appuie sur « Pause » pour lire le défi."
+
+msgid "Read both clues and find the one word they describe."
+msgstr "Lis les deux indices et trouve le mot qu’ils décrivent."

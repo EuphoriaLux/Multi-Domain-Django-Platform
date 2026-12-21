@@ -7,7 +7,7 @@ from django.utils.translation import gettext
 from crush_lu.geo import bearing_deg, haversine_m
 
 from . import cache_attendance, cache_rotations
-from .cache_christmas import MARKETS, solo_content, station_hint
+from .cache_christmas import MARKETS, _language, solo_content, station_hint
 
 _PLAYERS = (
     ("A", "Sophie", "F"),
@@ -79,6 +79,49 @@ def _legs():
     return legs
 
 
+def build_solo_field(coach_id):
+    """Give seat A seven fictional partners and the real four station targets."""
+    hints = {
+        "en": (
+            "Find the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks.",
+            "Follow Avenue de la Liberté to Place de Metz, cross Pont Adolphe and head towards the Gëlle Fra.",
+            "Follow Rue Chimay to the bandstand on Place d’Armes.",
+            "Look for the glowing heart on Avenue Amélie and follow the lights to Kinnekswiss.",
+        ),
+        "fr": (
+            "Rejoins le grand sapin du Niklosmaart sur la place de Paris. Reste à l’écart des voies du tram.",
+            "Suis l’avenue de la Liberté jusqu’à la place de Metz, traverse le pont Adolphe et avance vers la Gëlle Fra.",
+            "Suis la rue Chimay jusqu’au kiosque de la place d’Armes.",
+            "Repère le cœur lumineux sur l’avenue Amélie et suis les lumières jusqu’à la Kinnekswiss.",
+        ),
+        "de": (
+            "Suche den großen Weihnachtsbaum des Niklosmaart auf der Place de Paris. Halte Abstand zu den Tramgleisen.",
+            "Gehe über die Avenue de la Liberté zur Place de Metz, überquere die Pont Adolphe und gehe zur Gëlle Fra.",
+            "Folge der Rue Chimay zum Musikpavillon auf der Place d’Armes.",
+            "Suche das leuchtende Herz an der Avenue Amélie und folge den Lichtern zur Kinnekswiss.",
+        ),
+    }[_language()]
+    names = {key: name for key, name, _ in _PLAYERS}
+    rounds = _schedule(8)
+    for item in rounds:
+        pair = next(pair for pair in item["pairs"] if "A" in pair)
+        partner = pair.replace("A", "")
+        item.update(
+            hint=hints[item["market"] - 1],
+            partner=partner,
+            partner_name=names[partner],
+        )
+    return {
+        **_rules(),
+        "storage_key": f"crush-cache:solo:v1:{coach_id}",
+        "rounds": rounds,
+        "targets": [
+            {"lat": float(lat), "lng": float(lng), "radius": radius}
+            for _, _, lat, lng, radius, _ in MARKETS
+        ],
+    }
+
+
 def build_simulation():
     """Return the rehearsal, including compass legs and the two-team finale.
 
@@ -93,9 +136,15 @@ def build_simulation():
         ],
         "plans": _plans(),
         "schedules": {str(size): _schedule(size) for size in (6, 7, 8)},
+        "legs": _legs(),
+        **_rules(),
+    }
+
+
+def _rules():
+    return {
         "round_seconds": cache_rotations.ROUND_SECONDS,
         "change_seconds": cache_rotations.CHANGE_SECONDS,
-        "legs": _legs(),
         # Mirror cache_rotations.synchronize in Sapin, Étoile order.
         "clues": [
             gettext("I travel from face to face without taking a single step."),

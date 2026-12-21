@@ -1504,6 +1504,21 @@ def _private_rehearsal_view(view):
 @coach_required
 @require_GET
 @never_cache
+def cache_rehearsal_solo(request):
+    """One coach's on-device field test. No hunt, registration or location writes."""
+    from .services.cache_simulation import build_solo_field
+
+    return render(
+        request,
+        "crush_lu/cache/solo_field.html",
+        {"simulation": build_solo_field(request.coach.pk)},
+    )
+
+
+@_private_rehearsal_view
+@coach_required
+@require_GET
+@never_cache
 def cache_rehearsal_simulation(request):
     """Run a private practice walk without opening a hunt or a lobby."""
     from .services.cache_simulation import build_simulation

@@ -54500,3 +54500,30 @@ msgstr "Ansichten getrennt"
 
 msgid "Open player view in a new tab"
 msgstr "Spieleransicht in neuem Tab öffnen"
+
+msgid "Solo field test"
+msgstr "Praxistest für eine Person"
+
+msgid "Seven virtual players join you automatically at each market. Your GPS location stays on this phone."
+msgstr "Sieben virtuelle Personen begleiten dich automatisch auf jedem Markt. Dein GPS-Standort bleibt auf diesem Handy."
+
+msgid "Stop GPS"
+msgstr "GPS stoppen"
+
+msgid "Arrival radius"
+msgstr "Zielradius"
+
+msgid "GPS unavailable. You can simulate your arrival below."
+msgstr "GPS ist nicht verfügbar. Du kannst deine Ankunft unten simulieren."
+
+msgid "Simulate my arrival without GPS"
+msgstr "Meine Ankunft ohne GPS simulieren"
+
+msgid "Your next challenge starts when the timer ends."
+msgstr "Deine nächste Aufgabe beginnt, wenn die Zeit abgelaufen ist."
+
+msgid "Rounds run at 30× speed. Pause to read the challenge."
+msgstr "Die Runden laufen 30-mal schneller. Drücke auf „Pause“, um die Aufgabe zu lesen."
+
+msgid "Read both clues and find the one word they describe."
+msgstr "Lies beide Hinweise und finde das Wort, das sie beschreiben."

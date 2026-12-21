@@ -97,6 +97,10 @@
 
             <div data-show="navigate" hidden class="mt-3">
                 <p id="rotation-hint" class="whitespace-pre-line"></p>
+                {% if solo_field %}
+                <button type="button" class="btn-crush-solid btn-block mt-3" id="rotation-start">{% trans "Enable GPS and compass" %}</button>
+                <button type="button" class="btn-crush-outline btn-block mt-3" id="rotation-stop" hidden>{% trans "Stop GPS" %}</button>
+                {% endif %}
                 <div class="my-4 rounded-xl bg-purple-50 px-3 py-4 text-center dark:bg-gray-900">
                     <svg class="mx-auto w-36 text-purple-800 dark:text-purple-200" viewBox="0 0 160 160" aria-hidden="true">
                         <circle cx="80" cy="80" r="77" fill="none" stroke="currentColor" stroke-opacity=".3"/>
@@ -112,17 +116,23 @@
                         <circle cx="80" cy="80" r="6" fill="white" stroke="currentColor" stroke-width="3"/>
                     </svg>
                     <p class="mt-1 text-2xl font-bold tabular-nums" id="rotation-distance"></p>
+                    {% if solo_field %}
+                    <p class="text-sm">{% trans "Arrival radius" %} · <strong id="solo-radius"></strong></p>
+                    {% endif %}
                     <p id="rotation-north" class="text-sm" hidden>{% trans "North up. Hold your phone flat." %}</p>
                     <p id="rotation-accuracy" class="text-sm"></p>
                     <div role="status" class="text-sm font-semibold">
                         <p hidden data-gps="waiting">{% trans "Waiting for GPS…" %}</p>
                         <p hidden data-gps="denied">{% trans "Location permission denied" %}</p>
-                        <p hidden data-gps="unavailable">{% trans "GPS is unavailable. Try another phone in your team." %}</p>
+                        <p hidden data-gps="unavailable">{% if solo_field %}{% trans "GPS unavailable. You can simulate your arrival below." %}{% else %}{% trans "GPS is unavailable. Try another phone in your team." %}{% endif %}</p>
                         <p hidden data-gps="weak">{% trans "Move to open sky for a more accurate location." %}</p>
                         <p hidden data-gps="retry">{% trans "GPS signal lost — searching…" %}</p>
                     </div>
                 </div>
-                {% if simulating %}
+                {% if solo_field %}
+                <p class="text-sm">{% trans "The arrow points straight to the station. Follow pedestrian routes and stop to read the screen." %}</p>
+                <button type="button" class="btn-crush-outline btn-sm btn-block mt-3" id="solo-manual">{% trans "Simulate my arrival without GPS" %}</button>
+                {% elif simulating %}
                 <p class="my-3 text-sm text-muted-fg">{% trans "The compass and distance are simulated. Your location stays private." %}</p>
                 <button type="button" class="btn-crush-solid btn-block" id="rotation-start">{% trans "Simulate my team’s arrival" %}</button>
                 {% else %}
@@ -133,6 +143,7 @@
                 {% endif %}
             </div>
 
+            {% if not solo_field %}
             <div data-show="waiting" hidden>
                 <p class="mt-2">{% trans "Stay together. Your round starts automatically when both teams arrive." %}</p>
                 <p class="badge-crush-soft mt-4">{% trans "Teams here" %}&nbsp;<span id="rotation-arrivals"></span>&nbsp;/ 2</p>
@@ -140,10 +151,15 @@
                 <button type="button" id="sim-other-arrival" class="btn-crush-solid btn-block mt-4">{% trans "Simulate the other team’s arrival" %}</button>
                 {% endif %}
             </div>
+            {% endif %}
             <div data-show="change" hidden class="mt-4">
+                {% if solo_field %}
+                <p>{% trans "Your next challenge starts when the timer ends." %}</p>
+                {% else %}
                 <p id="rotation-merge" class="mb-3 font-semibold" hidden>{% trans "Both teams meet at Place de la Constitution. Stay together from now on." %}</p>
                 <p data-show="change" data-paired hidden>{% trans "Show your letter and say hello. Your next challenge will appear when the timer ends." %}</p>
                 <p data-show="change" data-solo-only hidden>{% trans "Your solo challenge will appear when the timer ends." %}</p>
+                {% endif %}
             </div>
             <div data-show="round" hidden class="mt-5">
                 <h3 id="rotation-title" class="card-title"></h3>
@@ -158,11 +174,13 @@
                         <span id="rotation-first" hidden>{% trans "Back to the first card" %}</span>
                     </button>
                 </div>
-                <p data-show="round" data-paired hidden class="mt-4 text-sm text-gray-600 dark:text-gray-300">{% trans "You can skip any question. Everyone switches partners together." %}</p>
+                <p data-show="round" data-paired hidden class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+                    {% if solo_field %}{% trans "Rounds run at 30× speed. Pause to read the challenge." %}{% else %}{% trans "You can skip any question. Everyone switches partners together." %}{% endif %}
+                </p>
             </div>
 
             <div data-show="finale" hidden>
-                <p class="mt-3">{% trans "Read your clue aloud, listen to the other team and agree on a single word." %}</p>
+                <p class="mt-3">{% if solo_field %}{% trans "Read both clues and find the one word they describe." %}{% else %}{% trans "Read your clue aloud, listen to the other team and agree on a single word." %}{% endif %}</p>
                 <p id="rotation-clue" class="my-4 rounded-xl bg-pink-50 p-4 text-lg font-bold dark:bg-pink-950"></p>
                 {% if simulating %}
                 <details id="sim-other-clue" class="mb-4 rounded-lg bg-purple-50 p-3 dark:bg-purple-950">

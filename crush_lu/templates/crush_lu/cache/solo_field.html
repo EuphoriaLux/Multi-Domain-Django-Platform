@@ -1,0 +1,37 @@
+{% extends "crush_lu/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Solo field test" %} · Crush Cache{% endblock %}
+{% block mobile_page_title %}{% trans "Solo field test" %}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block pwa_install_banner %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'crush_lu/css/cache-rotations.css' %}">
+{% endblock %}
+
+{% block content %}
+<div id="cache-rotations" class="mx-auto max-w-lg px-3 pb-16 pt-3"
+     data-gps-accuracy="{% trans 'GPS accuracy: ±{n} m' %}"
+     data-phase="loading" data-round="" data-seat="" data-partner="" data-solo="false">
+    <header class="mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="card-title">{% trans "Solo field test" %}</h1>
+            <button type="button" class="btn-link text-sm" id="solo-reset">{% trans "Restart" %}</button>
+        </div>
+        <p class="text-sm text-muted-fg">{% trans "Seven virtual players join you automatically at each market. Your GPS location stays on this phone." %}</p>
+    </header>
+    <noscript>{% trans "Enable JavaScript to play Crush Cache." %}</noscript>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="solo-pause" hidden class="btn-crush-outline btn-sm"
+                data-pause="{% trans 'Pause' %}" data-resume="{% trans 'Resume' %}">{% trans "Pause" %}</button>
+        <button type="button" id="solo-next" hidden class="btn-crush-solid btn-sm">{% trans "Next step" %}</button>
+    </div>
+    {% include "crush_lu/cache/rotations.html#player_panel" with simulating=True solo_field=True only %}
+</div>
+{{ simulation|json_script:"sim-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-solo-gps.js' %}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/cache-solo.js' %}" defer></script>
+{% endblock %}

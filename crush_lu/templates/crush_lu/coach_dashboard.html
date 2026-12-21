@@ -30,6 +30,9 @@
     {% endif %}
     {% if crush_cache_enabled %}
     <p>
+        <a href="{% url 'crush_lu:cache_rehearsal_solo' %}" class="font-semibold underline">{% trans "Solo field test" %} · {% trans "Four Christmas markets" %}</a>
+    </p>
+    <p>
         <a href="{% url 'crush_lu:cache_rehearsal_simulation' %}" class="font-semibold underline">Crush Cache · {% trans "Simulate 6–8 players on one screen" %}</a>
     </p>
     <form method="post" action="{% url 'crush_lu:cache_rehearsal_christmas' %}">

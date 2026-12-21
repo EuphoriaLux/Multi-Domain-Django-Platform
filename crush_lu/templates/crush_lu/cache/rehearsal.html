@@ -25,7 +25,10 @@
     {% endif %}
 
     {% if rehearsal_is_coach and cache_flag_enabled and not ios_suppressed %}
-    <a class="btn-crush-solid btn-sm mb-6" href="{% url 'crush_lu:cache_rehearsal_simulation' %}">{% trans "Simulate 6–8 players on one screen" %}</a>
+    <div class="mb-6 flex flex-wrap gap-3">
+        <a class="btn-crush-solid btn-sm" href="{% url 'crush_lu:cache_rehearsal_solo' %}">{% trans "Solo field test" %} · {% trans "Four Christmas markets" %}</a>
+        <a class="btn-crush-outline btn-sm" href="{% url 'crush_lu:cache_rehearsal_simulation' %}">{% trans "Simulate 6–8 players on one screen" %}</a>
+    </div>
     {% endif %}
 
     {% if rehearsal_is_practice %}
