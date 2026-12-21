@@ -91,4 +91,5 @@ jobs:
           issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          wait-for-processing: 'false'
+          # A successful transfer can still be rejected during Apple processing.
+          wait-for-processing: 'true'

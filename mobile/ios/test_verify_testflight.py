@@ -88,6 +88,7 @@ class TestStagingDistribution(unittest.TestCase):
             CFBundleIdentifier="lu.crush.app.staging",
             CFBundleExecutable="CrushLUStaging",
             CFBundleVersion="14.1",
+            UIDeviceFamily=[1],
             CFBundleIcons={
                 "CFBundlePrimaryIcon": {"CFBundleIconName": "AppIconStaging"}
             },
@@ -115,6 +116,21 @@ class TestStagingDistribution(unittest.TestCase):
         self.make_product(self.root)
         (self.root / "CrushLUStaging").write_bytes(b"https://crush.lu crushlu://auth")
         with self.assertRaises(verify.InvalidBuild):
+            verify.check_app(self.root, "14.1")
+
+    def test_rejects_universal_ipad_and_missing_device_families(self):
+        for family in ([1, 2], [2], []):
+            with self.subTest(family=family), self.assertRaisesRegex(
+                verify.InvalidBuild, "iPhone only"
+            ):
+                self.make_product(self.root, UIDeviceFamily=family)
+                verify.check_app(self.root, "14.1")
+        self.make_product(self.root)
+        path = self.root / "Info.plist"
+        info = plistlib.loads(path.read_bytes())
+        del info["UIDeviceFamily"]
+        path.write_bytes(plistlib.dumps(info))
+        with self.assertRaisesRegex(verify.InvalidBuild, "iPhone only"):
             verify.check_app(self.root, "14.1")
 
     def test_requires_exact_staging_host_and_no_live_host(self):
