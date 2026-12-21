@@ -28,7 +28,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from crush_lu import android_staging
+from crush_lu import native_staging
 from crush_lu.decorators import ratelimit
 from crush_lu.services import playground_sso as sso
 
@@ -184,7 +184,7 @@ def _safe_next(request, candidate):
     to re-check a coach (the playground, the channel) are coach pages and are
     kept.
     """
-    if android_staging.is_pending_handoff(request, candidate):
+    if native_staging.is_pending_handoff(request, candidate):
         return candidate
     if (
         isinstance(candidate, str)

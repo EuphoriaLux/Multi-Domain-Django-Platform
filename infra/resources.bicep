@@ -501,6 +501,12 @@ resource slotConfigNames 'Microsoft.Web/sites/config@2023-12-01' = {
       'IOS_NATIVE_CACHE_ENABLED'
       'ANDROID_NATIVE_COMMERCE_ENABLED'
       'IOS_APNS_USE_SANDBOX'
+      // Separate TestFlight and App Store signing keys. TestFlight also
+      // uses production APNs, with a different app topic.
+      'IOS_APNS_KEY_ID'
+      'IOS_APNS_PRIVATE_KEY_BASE64'
+      'IOS_TESTFLIGHT_APNS_KEY_ID'
+      'IOS_TESTFLIGHT_APNS_PRIVATE_KEY_BASE64'
       // echo.lu listing defaults. Staging sets all three (to non-default
       // values, incl. a 'draft' create status) and production sets none;
       // unpinned, a swap would move staging's values into production while

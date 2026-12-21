@@ -1,4 +1,5 @@
 import base64
+import binascii
 import logging
 import time
 
@@ -6,6 +7,7 @@ import httpx
 import jwt
 from django.conf import settings
 
+from . import native_staging
 from .models import IOSAppDevice
 
 logger = logging.getLogger(__name__)
@@ -14,16 +16,33 @@ APNS_PRODUCTION_HOST = "https://api.push.apple.com"
 APNS_SANDBOX_HOST = "https://api.sandbox.push.apple.com"
 
 
-def _get_apns_config():
-    private_key = getattr(settings, "IOS_APNS_PRIVATE_KEY", "")
-    private_key_base64 = getattr(settings, "IOS_APNS_PRIVATE_KEY_BASE64", "")
-    if not private_key and private_key_base64:
-        private_key = base64.b64decode(private_key_base64).decode("utf-8")
+def _topic():
+    if native_staging.enabled():
+        return native_staging.IOS_BUNDLE_ID, "production"
+    return settings.IOS_APNS_BUNDLE_ID, (
+        "sandbox" if settings.IOS_APNS_USE_SANDBOX else "production"
+    )
 
-    key_id = getattr(settings, "IOS_APNS_KEY_ID", "")
-    team_id = getattr(settings, "IOS_APNS_TEAM_ID", "")
-    bundle_id = getattr(settings, "IOS_APNS_BUNDLE_ID", "")
-    use_sandbox = bool(getattr(settings, "IOS_APNS_USE_SANDBOX", False))
+
+def _get_apns_config():
+    bundle_id, environment = _topic()
+    if native_staging.enabled():
+        # TestFlight signs for production APNs, independently of any old
+        # sandbox setting or previous App Store key present on the slot.
+        key_id = settings.IOS_TESTFLIGHT_APNS_KEY_ID
+        private_key = ""
+        private_key_base64 = settings.IOS_TESTFLIGHT_APNS_PRIVATE_KEY_BASE64
+    else:
+        key_id = settings.IOS_APNS_KEY_ID
+        private_key = settings.IOS_APNS_PRIVATE_KEY
+        private_key_base64 = settings.IOS_APNS_PRIVATE_KEY_BASE64
+    if not private_key and private_key_base64:
+        try:
+            private_key = base64.b64decode(private_key_base64).decode("utf-8")
+        except (binascii.Error, ValueError):
+            return None
+
+    team_id = settings.IOS_APNS_TEAM_ID
 
     if not all([key_id, team_id, bundle_id, private_key]):
         return None
@@ -33,8 +52,22 @@ def _get_apns_config():
         "team_id": team_id,
         "bundle_id": bundle_id,
         "private_key": private_key,
-        "host": APNS_SANDBOX_HOST if use_sandbox else APNS_PRODUCTION_HOST,
+        "host": APNS_SANDBOX_HOST if environment == "sandbox" else APNS_PRODUCTION_HOST,
     }
+
+
+def eligible_devices(user_id):
+    """Keep App Store, development and staging TestFlight registrations apart."""
+    bundle_id, environment = _topic()
+    devices = IOSAppDevice.objects.filter(
+        user_id=user_id, enabled=True, bundle_id=bundle_id, environment=environment
+    )
+    if native_staging.enabled():
+        return devices.filter(
+            user__is_active=True,
+            user__groups__name=native_staging.IOS.tester_group,
+        )
+    return devices.exclude(bundle_id=native_staging.IOS_BUNDLE_ID)
 
 
 def _build_apns_jwt(config):
@@ -47,6 +80,14 @@ def _build_apns_jwt(config):
 
 
 def send_ios_push_to_device(device, title, body, url="/en/dashboard/", tag="crush-ios"):
+    # A registration may since have been disabled or moved to another user.
+    # Check again here so a direct single-device send has the same safeguards.
+    if (
+        not eligible_devices(device.user_id)
+        .filter(pk=device.pk, device_token=device.device_token)
+        .exists()
+    ):
+        return False
     config = _get_apns_config()
     if not config:
         logger.warning("iOS app APNS settings are not configured.")
@@ -76,7 +117,10 @@ def send_ios_push_to_device(device, title, body, url="/en/dashboard/", tag="crus
         with httpx.Client(http2=True, timeout=10.0) as client:
             response = client.post(request_url, headers=headers, json=payload)
     except Exception as exc:
-        logger.warning("APNS request failed for iOS device %s: %s", device.id, exc)
+        # An HTTP exception may include the APNs device token in its URL.
+        logger.warning(
+            "APNS request failed for iOS device %s: %s", device.id, type(exc).__name__
+        )
         device.mark_failure()
         return False
 
@@ -92,10 +136,9 @@ def send_ios_push_to_device(device, title, body, url="/en/dashboard/", tag="crus
     else:
         device.mark_failure()
         logger.warning(
-            "APNS app push failed (%s) for iOS device %s: %s",
+            "APNS app push failed (%s) for iOS device %s",
             response.status_code,
             device.id,
-            response.text,
         )
     return False
 
@@ -108,7 +151,7 @@ def send_native_push_notification(
     tag="crush-ios",
     preference_key=None,
 ):
-    devices = IOSAppDevice.objects.filter(user=user, enabled=True)
+    devices = eligible_devices(user.pk)
     if preference_key:
         devices = devices.filter(**{f"notify_{preference_key}": True})
 

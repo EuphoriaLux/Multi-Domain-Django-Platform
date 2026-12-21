@@ -444,13 +444,14 @@ class PlaygroundSSOFreshnessMiddleware:
         from django.shortcuts import redirect
         from django.urls import NoReverseMatch, reverse
 
-        from . import android_staging
-        from .ios_app_utils import is_android_native_request
+        from . import native_staging
+        from .ios_app_utils import is_android_native_request, is_ios_native_request
 
         # The app intercepts /login/ and opens its sign-in browser. Starting
         # SSO inside the WebView would leave its pending state in the wrong jar.
-        native_android = android_staging.enabled() and is_android_native_request(
-            request, include_source=False
+        native_app = native_staging.enabled() and (
+            is_android_native_request(request, include_source=False)
+            or is_ios_native_request(request, include_source=False)
         )
         logger.info("Coach playground: staging coach %s must sign in again", user.pk)
         logout(request)
@@ -461,17 +462,15 @@ class PlaygroundSSOFreshnessMiddleware:
             )
         except NoReverseMatch:
             return redirect("/")
-        if native_android:
+        if native_app:
             return redirect(reverse("crush_lu:login", urlconf=request.urlconf))
         if request.method == "GET":
-            if (
-                android_staging.enabled()
-                and request.get_full_path() == android_staging.HANDOFF_URL
-            ):
+            app = native_staging.handoff_app(request.get_full_path())
+            if app:
                 # The browser reached us with an expired coach session, before
                 # the handoff view had a chance to remember the return path.
                 from .mobile_auth import stash_mobile_handoff
 
-                stash_mobile_handoff(request, "android", android_staging.CALLBACK)
+                stash_mobile_handoff(request, app.platform, app.callback)
             return redirect(sso.sign_in_again_url(request, start))
         return redirect(start)
