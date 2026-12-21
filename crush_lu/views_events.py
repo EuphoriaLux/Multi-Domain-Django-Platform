@@ -958,10 +958,13 @@ def my_events(request):
         return lobby_cta(request.user, reg.event, registration=reg, now=now)
 
     credit_balance_cents = available_credit_cents(request.user)
+    from .services import booking_status
     from .services.event_payments import registration_is_payable
 
+    statuses = booking_status.statuses_for(upcoming)
     upcoming_with_meta = [
         {
+            "booking_state": getattr(statuses.get(reg.pk), "state", ""),
             "registration": reg,
             "event": reg.event,
             "is_waitlist": reg.status == "waitlist",
@@ -1367,6 +1370,19 @@ def _user_has_private_event_invitation(user, event):
     return is_invited or has_approved_invitation
 
 
+def _event_booking_status(user, event, registration):
+    """The booking-status card for the event page, or None (booking_status)."""
+    from .services import booking_status
+
+    if not user.is_authenticated or event.is_cancelled:
+        return None
+    if registration is not None:
+        return booking_status.status_for(registration)
+    if event.date_time <= timezone.now():
+        return None
+    return booking_status.released_seat(user, event)
+
+
 def event_detail(request, event_id):
     """Event detail page"""
     event = get_object_or_404(MeetupEvent, id=event_id, is_published=True)
@@ -1684,6 +1700,19 @@ def event_detail(request, event_id):
         "is_past": is_past,
         "can_cancel": can_cancel,
         "user_registration": registration,
+        "booking_status": _event_booking_status(request.user, event, registration),
+        "show_promoted_note": bool(
+            registration is not None
+            and registration.waitlist_promoted_at
+            and registration.status in ("pending", "confirmed")
+            and not is_past
+        ),
+        "can_resend_confirmation": bool(
+            registration is not None
+            and registration.status == "confirmed"
+            and not is_past
+            and not event.is_cancelled
+        ),
         "user_profile": user_profile,
         "age_blocked_for_registration": age_blocked_for_registration,
         "user_is_premium": user_is_premium,

@@ -1,0 +1,28 @@
+{% load i18n %}
+{# Shown only when the plain status card would leave the member guessing (services.booking_status). Expects: status, event. #}
+<div id="booking-status" role="status" class="{% if status.state == 'released' or status.state == 'released_credit' %}bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200{% elif status.state == 'processing' %}bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300{% else %}bg-amber-50 dark:bg-yellow-900/30 border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300{% endif %} border rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+    {% if status.state == 'review' %}
+    <p class="font-semibold text-sm sm:text-base mb-1">{% trans "We are checking your payment" %}</p>
+    <p class="text-xs sm:text-sm mb-0">{% trans "Your payment does not match your booking, so our team is looking into it and will contact you. Please do not pay again." %}</p>
+    {% elif status.state == 'review_duplicate' %}
+    <p class="font-semibold text-sm sm:text-base mb-1">{% trans "You were charged twice" %}</p>
+    <p class="text-xs sm:text-sm mb-0">{% trans "Your place is safe. Our team is taking care of the extra payment. You do not need to do anything." %}</p>
+    {% elif status.state == 'processing' %}
+    <p class="font-semibold text-sm sm:text-base mb-1">{% trans "No payment confirmation yet" %}</p>
+    <p class="text-xs sm:text-sm mb-2">{% trans "If you have just paid, it can take a few minutes to arrive. Bank payments can take longer. Please do not pay twice." %}</p>
+    {% now "U" as now_ts %}
+    {% if status.held_until and status.held_until|date:"U" > now_ts %}
+    <p class="text-xs sm:text-sm mb-2">{% blocktrans with time=status.held_until|time:"H:i" %}If you have not paid, we hold your place until about {{ time }}.{% endblocktrans %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'crush_lu:event_payment_check' event.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-crush-outline btn-sm">{% trans "Check again" %}</button>
+    </form>
+    {% elif status.state == 'released_credit' %}
+    <p class="font-semibold text-sm sm:text-base mb-1">{% trans "Your payment is now Crush Credit" %}</p>
+    <p class="text-xs sm:text-sm mb-0">{% trans "It arrived after your place had been released, and the event was full. You can use the full amount for any event, or contact us for a refund." %}</p>
+    {% elif status.state == 'released' %}
+    <p class="font-semibold text-sm sm:text-base mb-1">{% trans "Your place was released" %}</p>
+    <p class="text-xs sm:text-sm mb-0">{% trans "We did not receive a payment in time. You have not been charged. You can register again below if places are left." %}</p>
+    {% endif %}
+</div>

@@ -54406,3 +54406,82 @@ msgstr "Crush-Lauftreff"
 msgctxt "event search format"
 msgid "Social run for singles"
 msgstr "Lauftreff für Singles"
+
+msgid "We just checked. Please wait a moment and try again."
+msgstr "Wir haben gerade nachgesehen. Bitte warte einen Moment und versuche es dann erneut."
+
+msgid "We could not reach our payment provider. Your booking has not changed. Please try again in a few minutes."
+msgstr "Wir konnten unseren Zahlungsanbieter nicht erreichen. An deiner Buchung hat sich nichts geändert. Bitte versuche es in ein paar Minuten erneut."
+
+msgid "There is no payment confirmation yet."
+msgstr "Es liegt noch keine Zahlungsbestätigung vor."
+
+msgid "The payment was not completed. You have not been charged."
+msgstr "Die Zahlung wurde nicht abgeschlossen. Es wurde nichts abgebucht."
+
+msgid "There is no confirmation to send for this event."
+msgstr "Für dieses Event gibt es keine Bestätigung zu versenden."
+
+msgid "You have unsubscribed from all our emails, so we cannot send it. Your ticket is on this page."
+msgstr "Du hast alle unsere E-Mails abbestellt, deshalb können wir sie nicht senden. Dein Ticket findest du auf dieser Seite."
+
+msgid "We have already sent it several times today. Please check your spam folder, or contact us."
+msgstr "Wir haben sie heute schon mehrmals gesendet. Bitte sieh im Spam-Ordner nach oder kontaktiere uns."
+
+msgid "Confirmation sent. It can take a few minutes to arrive."
+msgstr "Bestätigung gesendet. Es kann ein paar Minuten dauern, bis sie ankommt."
+
+msgid "We could not send the email right now. Your place is still confirmed. Please try again later."
+msgstr "Wir konnten die E-Mail gerade nicht senden. Dein Platz ist weiterhin bestätigt. Bitte versuche es später erneut."
+
+msgid "We received your payment, but it needs a check by our team. Please do not pay again."
+msgstr "Wir haben deine Zahlung erhalten, unser Team muss sie aber noch prüfen. Bitte zahle nicht noch einmal."
+
+msgid "We received your payment, but your place is no longer held. Please check your emails for the details."
+msgstr "Wir haben deine Zahlung erhalten, aber dein Platz ist nicht mehr reserviert. Die Details findest du in deinen E-Mails."
+
+msgid "We are checking your payment"
+msgstr "Wir prüfen deine Zahlung"
+
+msgid "Your payment does not match your booking, so our team is looking into it and will contact you. Please do not pay again."
+msgstr "Deine Zahlung passt nicht zu deiner Buchung. Unser Team kümmert sich darum und meldet sich bei dir. Bitte zahle nicht noch einmal."
+
+msgid "You were charged twice"
+msgstr "Du hast zweimal bezahlt"
+
+msgid "Your place is safe. Our team is taking care of the extra payment. You do not need to do anything."
+msgstr "Dein Platz ist sicher. Unser Team kümmert sich um die doppelte Zahlung. Du musst nichts tun."
+
+msgid "No payment confirmation yet"
+msgstr "Noch keine Zahlungsbestätigung"
+
+msgid "If you have just paid, it can take a few minutes to arrive. Bank payments can take longer. Please do not pay twice."
+msgstr "Wenn du gerade bezahlt hast, kann es ein paar Minuten dauern. Bankzahlungen können länger brauchen. Bitte zahle nicht zweimal."
+
+#, python-format
+msgid "If you have not paid, we hold your place until about %(time)s."
+msgstr "Falls du noch nicht bezahlt hast, halten wir deinen Platz bis etwa %(time)s Uhr frei."
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "It arrived after your place had been released, and the event was full. You can use the full amount for any event, or contact us for a refund."
+msgstr "Sie kam an, nachdem dein Platz freigegeben worden war, und das Event war voll. Du kannst den vollen Betrag für jedes Event nutzen oder uns wegen einer Rückerstattung kontaktieren."
+
+msgid "Your place was released"
+msgstr "Dein Platz wurde freigegeben"
+
+msgid "We did not receive a payment in time. You have not been charged. You can register again below if places are left."
+msgstr "Wir haben nicht rechtzeitig eine Zahlung erhalten. Es wurde nichts abgebucht. Du kannst dich unten erneut anmelden, wenn noch Plätze frei sind."
+
+msgid "A place opened up, so you moved up from the waitlist."
+msgstr "Ein Platz ist frei geworden, du bist von der Warteliste nachgerückt."
+
+msgid "Email not there? Send it again"
+msgstr "E-Mail nicht da? Erneut senden"
+
+msgid "Payment being checked"
+msgstr "Zahlung wird geprüft"
+
+msgid "Waiting for payment"
+msgstr "Warten auf Zahlung"

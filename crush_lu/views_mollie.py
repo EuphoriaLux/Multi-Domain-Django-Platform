@@ -1575,6 +1575,45 @@ def mollie_webhook(request):
     return HttpResponse(status=200)
 
 
+def _event_return_message(request, tx):
+    """Say what happened to this payment and, separately, to the seat."""
+    from crush_lu.services import booking_status
+
+    registration = tx.event_registration
+    Status = PaymentTransaction.Status
+    if tx.status == Status.PENDING:
+        messages.info(request, _("There is no payment confirmation yet."))
+    elif tx.status in (Status.FAILED, Status.CANCELLED):
+        messages.warning(
+            request, _("The payment was not completed. You have not been charged.")
+        )
+    elif tx.status != Status.PAID:
+        messages.warning(request, _("Payment is pending or was not completed."))
+    elif registration.payment_confirmed and registration.status in (
+        "confirmed",
+        "attended",
+    ):
+        messages.success(request, _("Payment completed successfully!"))
+    elif booking_status.status_for(registration) is not None:
+        # An open staff case; the page explains it.
+        messages.warning(
+            request,
+            _(
+                "We received your payment, but it needs a check by our team. "
+                "Please do not pay again."
+            ),
+        )
+    else:
+        # The cancellation or released-seat rule has already dealt with it.
+        messages.warning(
+            request,
+            _(
+                "We received your payment, but your place is no longer held. "
+                "Please check your emails for the details."
+            ),
+        )
+
+
 @login_required
 @require_GET
 def mollie_payment_return(request):
@@ -1632,11 +1671,8 @@ def mollie_payment_return(request):
             tx.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION
             and tx.event_registration_id
         ):
+            _event_return_message(request, tx)
             # Back to the event, whose status card shows the seat's real state.
-            if tx.status == PaymentTransaction.Status.PAID:
-                messages.success(request, _("Payment completed successfully!"))
-            else:
-                messages.warning(request, _("Payment is pending or was not completed."))
             return redirect(
                 "crush_lu:event_detail", event_id=tx.event_registration.event_id
             )
