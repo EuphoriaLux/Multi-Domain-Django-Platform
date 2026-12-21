@@ -39,6 +39,14 @@ final class AppState: ObservableObject {
     @Published private(set) var navigation: NavigationRequest
     @Published var isOnline = true
     @Published var showPushPrompt = false
+    #if CRUSH_STAGING
+    struct SignInIssue: Identifiable {
+        let id = UUID()
+        let message: String
+        let retry: () -> Void
+    }
+    @Published var signInIssue: SignInIssue?
+    #endif
 
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "lu.crush.app.network")
@@ -149,6 +157,16 @@ struct ContentView: View {
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        #if CRUSH_STAGING
+        .alert(item: $appState.signInIssue) { issue in
+            Alert(
+                title: Text("Sign-in incomplete"),
+                message: Text(issue.message),
+                primaryButton: .default(Text("Sign in again"), action: issue.retry),
+                secondaryButton: .cancel()
+            )
+        }
+        #endif
         .onReceive(NotificationCenter.default.publisher(for: .didReceiveNotificationURL)) { notification in
             guard let target = notification.object as? URL,
                   let url = URL(string: target.absoluteString, relativeTo: appState.baseURL)?.absoluteURL,

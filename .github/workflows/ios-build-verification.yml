@@ -20,6 +20,14 @@ jobs:
       - name: Run iOS navigation regression tests
         run: python3 -m unittest discover -s mobile/ios/CrushLU/tests -v
 
+      - name: Exercise the TestFlight sign-in callback with Swift Foundation
+        run: |
+          xcrun swiftc -D CRUSH_STAGING -parse-as-library \
+            mobile/ios/CrushLU/CrushLU/SignInCallback.swift \
+            mobile/ios/CrushLU/tests/SignInCallbackTests.swift \
+            -o "$RUNNER_TEMP/SignInCallbackTests"
+          "$RUNNER_TEMP/SignInCallbackTests"
+
       - name: Run TestFlight validation tests
         run: python3 -m unittest discover -s mobile/ios -v
 

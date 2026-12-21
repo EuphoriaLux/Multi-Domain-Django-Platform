@@ -16,47 +16,62 @@ final class NativeAuthSession: NSObject, ASWebAuthenticationPresentationContextP
     private static let redirectURI = callbackScheme + "://auth"
 
     private let baseURL: URL
-    private let completion: (URL?) -> Void
+    enum Outcome {
+        case authenticated(URL)
+        case closed
+        case invalidReply
+        case unavailable
+    }
+
+    private var completion: ((Outcome) -> Void)?
     private var session: ASWebAuthenticationSession?
 
-    init(baseURL: URL, completion: @escaping (URL?) -> Void) {
+    init(baseURL: URL, completion: @escaping (Outcome) -> Void) {
         self.baseURL = baseURL
         self.completion = completion
     }
 
-    func start() {
+    private func finish(_ result: Outcome) {
+        // A failed start and the system completion can race. Only complete once.
+        DispatchQueue.main.async { [self] in
+            let handler = completion
+            completion = nil
+            session = nil
+            handler?(result)
+        }
+    }
+
+    func start(freshSession: Bool = false) {
         let handoffURL = URL(string: "/api/mobile/ios/auth/handoff/", relativeTo: baseURL)!.absoluteURL
         var components = URLComponents(url: handoffURL, resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "redirect_uri", value: Self.redirectURI)]
 
         guard let url = components?.url else {
-            completion(nil)
+            finish(.unavailable)
             return
         }
 
-        let authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, _ in
-            self?.completion(callbackURL.flatMap { Self.completionURL(from: $0) })
+        let authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, error in
+            guard let self else { return }
+            guard let callbackURL else {
+                let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+                self.finish(cancelled ? .closed : .unavailable)
+                return
+            }
+            guard let url = Self.completionURL(from: callbackURL) else {
+                self.finish(.invalidReply)
+                return
+            }
+            self.finish(.authenticated(url))
         }
         authSession.presentationContextProvider = self
-        authSession.prefersEphemeralWebBrowserSession = false
+        authSession.prefersEphemeralWebBrowserSession = freshSession
         session = authSession
-        if !authSession.start() { completion(nil) }
+        if !authSession.start() { finish(.unavailable) }
     }
 
     static func completionURL(from callback: URL) -> URL? {
-        // The handoff sends both a one-time code and a complete_url. Construct
-        // the redemption URL here so a callback can never choose another host.
-        guard let components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
-              components.scheme == callbackScheme, components.host == "auth",
-              components.user == nil, components.password == nil, components.port == nil,
-              components.path.isEmpty,
-              let code = components.queryItems?.first(where: { $0.name == "code" })?.value,
-              !code.isEmpty, code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
-        else { return nil }
-        var target = URLComponents(url: AppState.baseURL, resolvingAgainstBaseURL: false)
-        target?.path = "/api/mobile/ios/auth/complete/\(code)/"
-        target?.queryItems = [URLQueryItem(name: "redirect_uri", value: redirectURI)]
-        return target?.url
+        SignInCallback.completionURL(from: callback, baseURL: AppState.baseURL, scheme: callbackScheme)
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
