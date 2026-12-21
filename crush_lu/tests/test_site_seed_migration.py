@@ -3,10 +3,14 @@
 from importlib import import_module
 from unittest import skipUnless
 
+import pytest
 from django.apps import apps
 from django.contrib.sites.models import Site
 from django.db import connection
 from django.test import TestCase
+
+# Selected by the CI PostgreSQL job (`pytest -m postgres`); SQLite skips the races.
+pytestmark = pytest.mark.postgres
 
 seed = import_module("crush_lu.migrations.0317_ensure_site_rows")
 

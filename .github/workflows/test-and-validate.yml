@@ -137,6 +137,74 @@ jobs:
           pytest -m "not playwright" --tb=short -q -x -n auto --durations=25
         continue-on-error: false
 
+  # The race tests (row locks, two connections) skip themselves on SQLite,
+  # which the main test job uses, so they get their own PostgreSQL run.
+  # Backlog A19; spec: ai-memory-hub registration reliability design 2026-12-21.
+  postgres-tests:
+    name: PostgreSQL race tests
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.run-platform == 'true'
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: crush
+          POSTGRES_PASSWORD: crush
+          POSTGRES_DB: crush
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crush"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade "pip>=26.1.1" "setuptools>=82.0.1" "wheel>=0.47.0"
+          pip install -r requirements.txt
+          pip install pytest pytest-django pytest-xdist
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # Collecting the suite reads the built CSS (contrast tests), so the
+      # marker run needs the same generated assets as the main test job.
+      - name: Build generated assets (CSS, JS, translations)
+        run: |
+          npm ci
+          python scripts/build_assets.py
+
+      # Full migrations (no --nomigrations): the replay on PostgreSQL is part
+      # of what this job proves. REQUIRE_POSTGRES makes conftest refuse SQLite.
+      - name: Run PostgreSQL-only tests
+        env:
+          SECRET_KEY: 'ci-test-key'
+          USE_AZURE_STORAGE: 'False'
+          REQUIRE_POSTGRES: '1'
+          DBHOST: localhost
+          DBPORT: '5432'
+          DBNAME: crush
+          DBUSER: crush
+          DBPASS: crush
+        run: |
+          pytest -m postgres --tb=short -q -p no:xdist -o addopts="" --create-db -rs
+
   lint:
     name: Lint and Format Check
     runs-on: ubuntu-latest
@@ -327,7 +395,7 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
-    needs: [changes, run-tests, axe-smoke]
+    needs: [changes, run-tests, postgres-tests, axe-smoke]
     if: always()
     steps:
       - name: Check test results
@@ -343,6 +411,7 @@ jobs:
           expected = {
               'changes': 'success',
               'run-tests': {'true': 'success', 'false': 'skipped'}.get(scope),
+              'postgres-tests': {'true': 'success', 'false': 'skipped'}.get(scope),
               'axe-smoke': {'true': 'success', 'false': 'skipped'}.get(scope),
           }
           failed = [job for job, result in expected.items()
