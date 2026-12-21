@@ -334,7 +334,9 @@ class TestTicketHonesty:
         container = html.split('id="qr-code-container"', 1)[1].split("</div>", 1)[0]
         assert 'role="img"' in container
         assert 'aria-label="QR code for event check-in"' in container
-        assert "<svg" in container and 'id="qr-path"' in container
+        # qrcode 8.3 dropped the id="qr-path" attribute; the module path is
+        # what matters, so check for it without relying on its id.
+        assert "<svg" in container and "<path " in container
         assert "<?xml" not in html
         assert "cdn.jsdelivr.net" not in html
         assert "qrcode-generator" not in html
