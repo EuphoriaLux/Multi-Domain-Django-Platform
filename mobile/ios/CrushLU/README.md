@@ -24,7 +24,8 @@ The **iOS staging TestFlight** workflow runs after iOS changes land on
 `main`, or manually from `main`. Pull requests build both schemes unsigned.
 The upload job verifies the staging IPA and waits for the staging config
 to advertise the matching bundle and push support. It uploads to the
-**Crush.lu Staging** app in App Store Connect. No IPA is published on GitHub.
+**Crush.lu Staging** app in App Store Connect and waits for Apple to finish
+processing. No IPA is published on GitHub.
 
 - Use the main-only `ios-staging` environment for
   `IOS_STAGING_PROVISIONING_PROFILE_BASE64`. Renew it with an App Store

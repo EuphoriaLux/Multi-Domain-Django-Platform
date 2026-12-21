@@ -38,6 +38,8 @@ targets:
       base:
         PRODUCT_NAME: CrushLUStaging
         PRODUCT_BUNDLE_IDENTIFIER: lu.crush.app.staging
+        # Override XcodeGen's iOS target default, just as CrushLU does.
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Staging/Info.plist
         CODE_SIGN_ENTITLEMENTS: Staging/CrushLUStaging.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIconStaging

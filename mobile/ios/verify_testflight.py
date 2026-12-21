@@ -89,6 +89,10 @@ def install_profile(path):
 
 def check_app(app, build):
     info = plistlib.loads((app / "Info.plist").read_bytes())
+    # XcodeGen can override the project setting with a universal iOS target.
+    # Only the compiled plist tells us which devices Apple will validate.
+    if info.get("UIDeviceFamily") != [1]:
+        raise InvalidBuild("The staging archive must target iPhone only.")
     primary = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
     schemes = [
         scheme
