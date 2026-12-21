@@ -9,6 +9,7 @@ class CrushLuConfig(AppConfig):
     def ready(self):
         """Import signal handlers when the app is ready"""
         import crush_lu.signals  # noqa
+        import crush_lu.services.booking_notice_handlers  # noqa: F401
 
         # Apply OAuth statekit patch for cross-browser state persistence
         # This fixes Android PWA OAuth issue where OAuth opens in system browser

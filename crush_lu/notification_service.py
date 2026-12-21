@@ -1773,8 +1773,30 @@ def announce_waitlist_promotions(registrations) -> None:
     """
     from django.db import transaction
 
+    from .models.booking_notices import BookingNotice
+    from .services import booking_notices
+
     promoted = list(registrations)
     bells = write_waitlist_promotion_bells(promoted)
+    # With the outbox on, email and push are durable rows that commit with the
+    # seats: tried once after commit, then retried by the dispatch timer.
+    queued = {}
+    for registration in promoted:
+        notice = booking_notices.record(
+            BookingNotice.Kind.WAITLIST_PROMOTED,
+            registration,
+            payload={"promoted_at": str(registration.waitlist_promoted_at)},
+            discriminator=registration.waitlist_promoted_at,
+        )
+        if notice is not None:
+            queued[registration.pk] = notice
+    if queued:
+        transaction.on_commit(
+            lambda: booking_notices.deliver_now(list(queued.values())), robust=True
+        )
+    promoted = [r for r in promoted if r.pk not in queued]
+    if not promoted:
+        return
     # Robust: the seats have committed by the time this runs, and anything it
     # raises would otherwise escape into the request that freed the seat,
     # failing it before the canceller's own cancellation email.

@@ -69,6 +69,7 @@ from .email_helpers import (
     send_event_cancellation_confirmation,
 )
 from .notification_service import announce_waitlist_promotions
+from .services import booking_notices
 
 logger = logging.getLogger(__name__)
 
@@ -2430,6 +2431,11 @@ def event_register(request, event_id):
                     )
                 if registration.status in SEAT_HOLDING_STATUSES:
                     _attach_unclaimed_resale_claim(registration, locked_event)
+                # Commits with the seat, so a worker that dies before the send
+                # below cannot lose the email. None: send inline as before.
+                queued_notice = booking_notices.record_registration(
+                    registration, request
+                )
 
             messages.add_message(request, *registration_message)
             funnel_name = funnel_events.REGISTRATION_EVENTS.get(
@@ -2447,7 +2453,9 @@ def event_register(request, event_id):
                 event_type=event.event_type,
             )
             try:
-                if registration.status == "confirmed":
+                if queued_notice is not None:
+                    booking_notices.deliver_now([queued_notice])
+                elif registration.status == "confirmed":
                     send_event_registration_confirmation(registration, request)
                 elif registration.status == "waitlist":
                     send_event_waitlist_notification(registration, request)
@@ -2816,6 +2824,14 @@ def event_cancel(request, event_id):
                 # notice picks the payment ask for a "pending" seat itself.
                 announce_waitlist_promotions([promoted])
 
+            # Commits with the cancellation. None: sent inline below.
+            queued_notice = booking_notices.record_cancellation(
+                registration,
+                credits,
+                awaiting_resale=awaiting_resale,
+                payload=booking_notices.request_language(request),
+            )
+
             if credits:
                 messages.success(
                     request,
@@ -2829,13 +2845,16 @@ def event_cancel(request, event_id):
         # Send emails OUTSIDE the transaction so they are only dispatched
         # after a successful commit and don't hold the DB lock during SMTP I/O.
         try:
-            send_event_cancellation_confirmation(
-                request.user,
-                event,
-                request,
-                credits,
-                awaiting_resale=awaiting_resale,
-            )
+            if queued_notice is not None:
+                booking_notices.deliver_now([queued_notice])
+            else:
+                send_event_cancellation_confirmation(
+                    request.user,
+                    event,
+                    request,
+                    credits,
+                    awaiting_resale=awaiting_resale,
+                )
         except Exception as e:
             logger.error(f"Failed to send event cancellation email: {e}")
 

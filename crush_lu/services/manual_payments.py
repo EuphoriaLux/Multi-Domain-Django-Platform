@@ -14,7 +14,6 @@ PaymentTransaction -> MeetupEvent -> curated group state -> EventRegistration.
 
 import logging
 import uuid
-from functools import partial
 
 from django.db import transaction
 from django.db.models import Q
@@ -185,8 +184,8 @@ def record_cash_payment(registration_id, *, actor):
     )
     from crush_lu.services.credits import settle_pending_resale_credit
     from crush_lu.views_payments import (
-        _send_member_cancellation_safely,
-        _send_registration_confirmation_safely,
+        queue_member_cancellation,
+        queue_registration_confirmation,
     )
 
     preview = EventRegistration.objects.select_related("event").get(pk=registration_id)
@@ -279,17 +278,12 @@ def record_cash_payment(registration_id, *, actor):
             registration, source_registration=source
         )
         if resale_credits:
-            transaction.on_commit(
-                partial(
-                    _send_member_cancellation_safely,
-                    source or registration,
-                    resale_credits,
-                    recipient_user=resale_credits[0].user,
-                )
+            queue_member_cancellation(
+                source or registration,
+                resale_credits,
+                recipient_user=resale_credits[0].user,
             )
-        transaction.on_commit(
-            partial(_send_registration_confirmation_safely, registration)
-        )
+        queue_registration_confirmation(registration)
 
     logger.info(
         "Cash payment recorded at the door for registration %s by user %s",
