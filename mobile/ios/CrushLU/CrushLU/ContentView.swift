@@ -4,7 +4,7 @@ import UserNotifications
 
 final class AppState: ObservableObject {
     static var baseURL: URL {
-        #if DEBUG
+        #if DEBUG || CRUSH_STAGING
         return URL(string: "https://test.crush.lu")!
         #else
         return URL(string: "https://crush.lu")!
@@ -13,6 +13,14 @@ final class AppState: ObservableObject {
 
     var baseURL: URL {
         Self.baseURL
+    }
+
+    /// Only this build's own HTTPS origin may receive a device token.
+    static func isAppOrigin(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https"
+            && url.host?.lowercased() == baseURL.host
+            && (url.port == nil || url.port == 443)
+            && url.user == nil && url.password == nil
     }
 
     /// The screen a cold start opens. Events, not the member dashboard: App
@@ -133,20 +141,19 @@ struct ContentView: View {
 
             if appState.showPushPrompt {
                 PushPermissionPrompt {
-                    AppDelegate.requestPushAuthorization { granted in
-                        appState.showPushPrompt = !granted
+                    AppDelegate.requestPushAuthorization { _ in
+                        // iOS only presents this dialog once, even after a denial.
+                        appState.showPushPrompt = false
                     }
                 }
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onReceive(NotificationCenter.default.publisher(for: .didReceiveNotificationURL)) { notification in
-            guard let url = notification.object as? URL else { return }
-            if url.scheme == nil {
-                appState.load(URL(string: url.absoluteString, relativeTo: appState.baseURL)!.absoluteURL)
-            } else {
-                appState.load(url)
-            }
+            guard let target = notification.object as? URL,
+                  let url = URL(string: target.absoluteString, relativeTo: appState.baseURL)?.absoluteURL,
+                  AppState.isAppOrigin(url) else { return }
+            appState.load(url)
         }
     }
 }

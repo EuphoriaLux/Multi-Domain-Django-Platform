@@ -425,7 +425,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "azureproject.middleware.CookieConsentFlagSyncMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "crush_lu.android_staging.AndroidStagingAccessMiddleware",
+    "crush_lu.native_staging.NativeStagingAccessMiddleware",
     # Slides a logged-in session's expiry at most once a day. Must come after
     # SessionMiddleware and AuthenticationMiddleware.
     "azureproject.middleware.SessionRenewalMiddleware",
@@ -728,6 +728,12 @@ IOS_APNS_BUNDLE_ID = os.getenv("IOS_APNS_BUNDLE_ID", IOS_APP_BUNDLE_ID)
 IOS_APNS_PRIVATE_KEY = os.getenv("IOS_APNS_PRIVATE_KEY", "")
 IOS_APNS_PRIVATE_KEY_BASE64 = os.getenv("IOS_APNS_PRIVATE_KEY_BASE64", "")
 IOS_APNS_USE_SANDBOX = _env_bool("IOS_APNS_USE_SANDBOX", default=False)
+# The private TestFlight app has its own APNs topic and signing key. Never
+# default these to the App Store credentials, even when both slots are live.
+IOS_TESTFLIGHT_APNS_KEY_ID = os.getenv("IOS_TESTFLIGHT_APNS_KEY_ID", "")
+IOS_TESTFLIGHT_APNS_PRIVATE_KEY_BASE64 = os.getenv(
+    "IOS_TESTFLIGHT_APNS_PRIVATE_KEY_BASE64", ""
+)
 
 # Native Android Play Store wrapper settings
 ANDROID_APP_PACKAGE = os.getenv("ANDROID_APP_PACKAGE", "lu.crush.app")
