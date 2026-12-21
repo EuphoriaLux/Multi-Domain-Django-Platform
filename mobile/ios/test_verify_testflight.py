@@ -1,9 +1,8 @@
 """Exercise the distribution checks without a signing key or a macOS keychain."""
 
-import hashlib
-import json
 import os
 import plistlib
+import ssl
 import tempfile
 import unittest
 from datetime import datetime
@@ -33,23 +32,21 @@ class TestStagingDistribution(unittest.TestCase):
             "ExpirationDate": datetime(2100, 1, 1),
             "DeveloperCertificates": [b"distribution certificate"],
         }
-        self.identity = {
-            "hash": hashlib.sha1(
-                b"distribution certificate", usedforsecurity=False
-            ).hexdigest(),
-            "name": "Apple Distribution: Example",
-        }
+        self.identity = b"distribution certificate"
         self.profile_file = self.root / "staging.mobileprovision"
         self.profile_file.write_bytes(b"staging profile")
 
     def test_export_is_manual_and_scoped_to_staging(self):
         env = self.root / "github_env"
-        with patch.dict(
-            os.environ,
-            GITHUB_ENV=str(env),
-            SIGNING_IDENTITIES=json.dumps([self.identity]),
-        ), patch.object(Path, "home", return_value=self.root), patch.object(
-            verify, "run", return_value=plistlib.dumps(self.profile)
+        with patch.dict(os.environ, GITHUB_ENV=str(env)), patch.object(
+            Path, "home", return_value=self.root
+        ), patch.object(
+            verify,
+            "run",
+            side_effect=[
+                plistlib.dumps(self.profile),
+                ssl.DER_cert_to_PEM_cert(self.identity).encode("ascii"),
+            ],
         ):
             verify.install_profile(self.profile_file)
         self.assertIn("STAGING_PROFILE=CrushLU Staging App Store", env.read_text())
@@ -119,6 +116,19 @@ class TestStagingDistribution(unittest.TestCase):
         (self.root / "CrushLUStaging").write_bytes(b"https://crush.lu crushlu://auth")
         with self.assertRaises(verify.InvalidBuild):
             verify.check_app(self.root, "14.1")
+
+    def test_requires_exact_staging_host_and_no_live_host(self):
+        self.make_product(self.root)
+        for strings in (
+            b"https://test.crush.lu.example",
+            b"https://test.crush.lu\0https://crush.lu",
+            b"https://test.crush.lu\0https://www.crush.lu/",
+        ):
+            with self.subTest(strings=strings), self.assertRaises(verify.InvalidBuild):
+                (self.root / "CrushLUStaging").write_bytes(
+                    strings + b"\0crushluiosstaging"
+                )
+                verify.check_app(self.root, "14.1")
 
     def test_signed_ipa_requires_original_profile(self):
         def fake_mac_tool(*args):

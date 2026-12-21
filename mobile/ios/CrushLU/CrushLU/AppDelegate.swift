@@ -20,15 +20,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     #if CRUSH_STAGING
+    private(set) static var notificationPermissionDenied = false
+
     /// Also runs after the tester changes notification permission in Settings.
     static func refreshPushAuthorization() {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {
+                notificationPermissionDenied = settings.authorizationStatus == .denied
                 switch settings.authorizationStatus {
                 case .authorized, .provisional, .ephemeral:
                     UIApplication.shared.registerForRemoteNotifications()
                 default:
                     Self.apnsDeviceToken = nil
+                    if notificationPermissionDenied {
+                        NotificationCenter.default.post(name: .didUpdateAPNSToken, object: nil)
+                    }
                 }
             }
         }
@@ -48,6 +54,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
             DispatchQueue.main.async {
                 if granted {
+                    #if CRUSH_STAGING
+                    Self.notificationPermissionDenied = false
+                    #endif
                     UIApplication.shared.registerForRemoteNotifications()
                 }
                 completion?(granted)

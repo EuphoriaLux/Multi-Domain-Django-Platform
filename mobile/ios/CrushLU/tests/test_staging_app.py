@@ -64,6 +64,20 @@ class StagingAppTests(unittest.TestCase):
         )
         self.assertIn('#else\n        let apnsEnvironment = "production"', bridge)
 
+    def test_notification_settings_link_requires_a_first_party_tap(self):
+        view = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
+        route = view.split('if url.absoluteString == "app-settings:" {', 1)[1].split(
+            "#endif", 1
+        )[0]
+        self.assertIn("navigationAction.navigationType == .linkActivated", route)
+        self.assertIn("navigationAction.sourceFrame.isMainFrame", route)
+        self.assertIn(
+            "isTrustedNativeOrigin(navigationAction.sourceFrame.securityOrigin)", route
+        )
+        self.assertIn("UIApplication.openNotificationSettingsURLString", route)
+        self.assertIn("UIApplication.shared.open(settings)", route)
+        self.assertNotIn("UIApplication.shared.open(url)", route)
+
     @unittest.skipUnless(
         shutil.which("node"), "Node.js is required to exercise the WKWebView script"
     )
@@ -108,6 +122,15 @@ class StagingAppTests(unittest.TestCase):
             assert.equal(options.headers['X-Crush-Client'], 'ios-app');
             assert.equal(options.headers['X-CSRFToken'], 'token');
             assert.deepEqual(JSON.parse(options.body), payload);
+            delete payload.deviceToken;
+            delete payload.deviceName;
+            payload.deviceId = 'installed-device';
+            await run('https://crush.lu', true, 'token');
+            await run(site, false, 'token');
+            assert.equal(requests.length, 1);
+            assert.equal(await run(site, true, 'token'), true);
+            assert.equal(requests[1][0], site + '/api/mobile/ios/devices/unregister/');
+            assert.deepEqual(JSON.parse(requests[1][1].body), {deviceId: 'installed-device'});
         })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         subprocess.run(["node", "-e", probe], input=script, text=True, check=True)

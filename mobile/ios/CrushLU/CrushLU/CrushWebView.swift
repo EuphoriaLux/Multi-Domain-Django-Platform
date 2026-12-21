@@ -185,13 +185,9 @@ struct CrushWebView: UIViewRepresentable {
                 forName: .didUpdateAPNSToken,
                 object: nil,
                 queue: .main
-            ) { [weak self] notification in
-                guard
-                    let self,
-                    let token = notification.object as? String,
-                    let webView = self.webView
-                else { return }
-                NativeBridge.registerDeviceToken(token, in: webView)
+            ) { [weak self] _ in
+                guard let webView = self?.webView else { return }
+                NativeBridge.syncNotificationPermission(in: webView)
             }
             observers.append(tokenObserver)
 
@@ -240,9 +236,7 @@ struct CrushWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            if let token = AppDelegate.apnsDeviceToken {
-                NativeBridge.registerDeviceToken(token, in: webView)
-            }
+            NativeBridge.syncNotificationPermission(in: webView)
         }
 
         // MARK: - Apple Wallet (.pkpass) & Geolocation
@@ -427,6 +421,21 @@ struct CrushWebView: UIViewRepresentable {
                 decisionHandler(.allow)
                 return
             }
+
+            #if CRUSH_STAGING
+            // After a denial iOS won't prompt again. Only a tap on the
+            // first-party settings page may open this app's notification pane.
+            if url.absoluteString == "app-settings:" {
+                decisionHandler(.cancel)
+                guard navigationAction.navigationType == .linkActivated,
+                      navigationAction.sourceFrame.isMainFrame,
+                      isTrustedNativeOrigin(navigationAction.sourceFrame.securityOrigin),
+                      let settings = URL(string: UIApplication.openNotificationSettingsURLString)
+                else { return }
+                UIApplication.shared.open(settings)
+                return
+            }
+            #endif
 
             if url.scheme == NativeAuthSession.callbackScheme {
                 // Staging receives callbacks only through the active auth sheet.

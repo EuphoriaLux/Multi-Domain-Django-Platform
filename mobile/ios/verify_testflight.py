@@ -1,11 +1,11 @@
 """Install the private App Store profile and check staging products before upload."""
 
 import argparse
-import hashlib
-import json
 import os
 import plistlib
+import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -32,7 +32,7 @@ def check_entitlements(values):
         raise InvalidBuild("Invalid staging App ID, APNs or distribution entitlements.")
 
 
-def check_profile(profile, identities):
+def check_profile(profile, certificates):
     entitlements = profile["Entitlements"]
     check_entitlements(entitlements)
     if (
@@ -44,16 +44,9 @@ def check_profile(profile, identities):
     ):
         raise InvalidBuild("Expected an unexpired staging App Store profile.")
 
-    # Match the fingerprint format returned by macOS security find-identity.
-    fingerprints = {
-        hashlib.sha1(cert, usedforsecurity=False).hexdigest().upper()
-        for cert in profile["DeveloperCertificates"]
-    }
-    if not any(
-        entry["name"].startswith("Apple Distribution:")
-        and entry["hash"].upper() in fingerprints
-        for entry in identities
-    ):
+    # Compare complete DER certificates. Xcode requires the matching private
+    # key to sign the archive and codesign verifies the exported app.
+    if not set(profile["DeveloperCertificates"]).intersection(certificates):
         raise InvalidBuild("Profile does not allow the imported distribution identity.")
 
 
@@ -64,7 +57,14 @@ def run(*args):
 
 def install_profile(path):
     profile = plistlib.loads(run("security", "cms", "-D", "-i", path))
-    check_profile(profile, json.loads(os.environ["SIGNING_IDENTITIES"]))
+    pem = run("security", "find-certificate", "-a", "-p", "-c", "Apple Distribution:")
+    certificates = [
+        ssl.PEM_cert_to_DER_cert(block.decode("ascii"))
+        for block in re.findall(
+            rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", pem, re.S
+        )
+    ]
+    check_profile(profile, certificates)
     name = profile["Name"]
     if not name or name.splitlines() != [name]:
         raise InvalidBuild("Invalid provisioning profile name.")
@@ -108,10 +108,12 @@ def check_app(app, build):
     # The Swift compiler selects the host and the authentication callback separately
     # from Info.plist. A missing CRUSH_STAGING flag must fail before distribution.
     binary = (app / info["CFBundleExecutable"]).read_bytes()
+    # Match entire host names in the compiled string constants.
+    origins = set(re.findall(rb"https://[A-Za-z0-9.-]+", binary))
     if (
-        b"https://test.crush.lu" not in binary
+        b"https://test.crush.lu" not in origins
         or b"crushluiosstaging" not in binary
-        or b"https://crush.lu" in binary
+        or origins.intersection({b"https://crush.lu", b"https://www.crush.lu"})
         or b"crushlu://auth" in binary
     ):
         raise InvalidBuild("Unexpected server or callback in the staging executable.")

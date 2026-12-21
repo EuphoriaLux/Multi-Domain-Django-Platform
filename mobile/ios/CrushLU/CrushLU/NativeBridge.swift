@@ -70,11 +70,21 @@ final class NativeAuthSession: NSObject, ASWebAuthenticationPresentationContextP
 enum NativeBridge {
     static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
 
-    static func registerDeviceToken(_ token: String, in webView: WKWebView) {
-        guard let page = webView.url, AppState.isAppOrigin(page),
-              let bundleID = Bundle.main.bundleIdentifier else { return }
+    private static let deviceIdKey = "iosDeviceId"
 
-        let deviceIdKey = "iosDeviceId"
+    static func syncNotificationPermission(in webView: WKWebView) {
+        guard let page = webView.url, AppState.isAppOrigin(page) else { return }
+        #if CRUSH_STAGING
+        if AppDelegate.notificationPermissionDenied {
+            // Also covers cold starts after permission was revoked in Settings.
+            if let id = UserDefaults.standard.string(forKey: deviceIdKey), !id.isEmpty {
+                postDevice(["deviceId": id], in: webView)
+            }
+            return
+        }
+        #endif
+        guard let token = AppDelegate.apnsDeviceToken,
+              let bundleID = Bundle.main.bundleIdentifier else { return }
         var deviceId = UserDefaults.standard.string(forKey: deviceIdKey)
         if deviceId == nil {
             deviceId = UUID().uuidString
@@ -98,6 +108,10 @@ enum NativeBridge {
             "systemVersion": UIDevice.current.systemVersion
         ]
 
+        postDevice(payload, in: webView)
+    }
+
+    private static func postDevice(_ payload: [String: Any], in webView: WKWebView) {
         // Navigation can commit between the native URL check and execution.
         // Check the live document too and use an isolated JS world so page
         // scripts cannot replace fetch or inspect the token arguments.
@@ -107,7 +121,9 @@ enum NativeBridge {
         const csrfToken = document.getElementById('csrf-token-input')?.value
             || document.querySelector('input[name="csrfmiddlewaretoken"]')?.value;
         if (!csrfToken) return;
-        const response = await fetch(appOrigin + '/api/mobile/ios/devices/register/', {
+        const path = payload.deviceToken ? '/api/mobile/ios/devices/register/'
+            : '/api/mobile/ios/devices/unregister/';
+        const response = await fetch(appOrigin + path, {
             method: 'POST',
             mode: 'same-origin',
             credentials: 'same-origin',
