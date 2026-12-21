@@ -93,6 +93,15 @@ EMAIL_SECTIONS = [
             ("people_ive_met_total", "People I've Met pairs (total)"),
         ],
     ),
+    (
+        "Booking reliability",
+        [
+            ("booking_notices_sent", "Booking emails delivered"),
+            ("booking_notices_failed", "Booking emails failed"),
+            ("booking_cases_opened", "Payment cases opened"),
+            ("booking_cases_open", "Payment cases still open (total)"),
+        ],
+    ),
 ]
 
 # Map section title → the metrics dict key it draws from.
@@ -102,6 +111,7 @@ _SECTION_KEYS = {
     "Revenue & premium": "revenue",
     "Matching & events": "matching_events",
     "Event Lobby funnel": "event_lobby",
+    "Booking reliability": "booking",
 }
 
 

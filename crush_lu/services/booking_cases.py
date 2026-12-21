@@ -57,7 +57,9 @@ def open_case(kind, *, payment=None, registration=None, detail=""):
     except IntegrityError:
         case, created = BookingCase.objects.get(dedupe_key=key), False
     if created:
-        logger.warning(
+        # ERROR, not WARNING: it needs a person, and only ERROR reaches the
+        # console log that infra/booking-alerts.bicep reads.
+        logger.error(
             "[booking_case] opened %s case %s for payment %s registration %s",
             kind,
             case.pk,

@@ -54653,3 +54653,11 @@ msgstr "Paiement en vérification"
 
 msgid "Waiting for payment"
 msgstr "En attente du paiement"
+
+msgid "%(count)s member did not get their booking email"
+msgid_plural "%(count)s members did not get their booking email"
+msgstr[0] "%(count)s membre n'a pas reçu son e-mail de réservation"
+msgstr[1] "%(count)s membres n'ont pas reçu leur e-mail de réservation"
+
+msgid "We tried several times. Please contact them and tell them where their booking stands."
+msgstr "Nous avons essayé plusieurs fois. Veuillez les contacter pour leur dire où en est leur réservation."

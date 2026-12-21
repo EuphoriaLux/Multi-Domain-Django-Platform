@@ -619,18 +619,12 @@ class BookingCaseAdmin(admin.ModelAdmin):
 
     @admin.display(description="Next step")
     def next_step(self, obj):
+        from crush_lu.services.booking_attention import NEXT_STEPS
+
         Case = type(obj)
         if obj.status != Case.Status.OPEN:
             return "-"
-        return {
-            Case.Kind.CAPTURE_WITHOUT_SEAT: "Restore the seat, issue credit, or refund",
-            Case.Kind.STALE_PRICE: "Ask for a top-up, issue credit, or refund",
-            Case.Kind.DUPLICATE_CAPTURE: "Refund the second charge in Mollie",
-            Case.Kind.CAPTURE_AFTER_MANUAL: "Refund the card charge in Mollie",
-            Case.Kind.UNATTRIBUTED_CAPTURE: "Find the member, then credit or refund",
-            Case.Kind.AMOUNT_MISMATCH: "Compare the amount in Mollie",
-            Case.Kind.PAYMENT_UNCERTAIN: "Check the payment in Mollie",
-        }.get(obj.kind, "Review")
+        return NEXT_STEPS.get(obj.kind, "Review")
 
     @admin.action(description="Mark resolved (write what you did in the note first)")
     def mark_resolved(self, request, queryset):

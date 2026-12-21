@@ -3579,6 +3579,12 @@ def coach_event_detail(request, event_id):
             and r.promotion_notice not in reached
         ]
 
+    from .services.booking_attention import coach_unreached_members
+
+    booking_email_failed = coach_unreached_members(
+        event, request.coach, request.user, all_regs
+    )
+
     # Annotate each waitlisted registration with its global queue position and
     # per-gender-pool position so the coach can see who is next in line.
     pool_counters = {}
@@ -3906,6 +3912,7 @@ def coach_event_detail(request, event_id):
         "applied_registrations": all_applied,
         "applied_count": len(all_applied),
         "unnotified_promotions": unnotified_promotions,
+        "booking_email_failed": booking_email_failed,
         "confirmed_count": confirmed_count,
         "seat_holding_count": seat_holding_count,
         "payment_due_count": payment_due_count,

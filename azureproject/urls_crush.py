@@ -22,6 +22,7 @@ from .views_spa_auth import spa_session_callback
 from hub.views_whatsapp import WhatsAppWebhookView
 from crush_lu.admin import crush_admin_site
 from crush_lu.admin.user_segments import user_segments_dashboard, segment_detail
+from crush_lu.admin.booking_attention import booking_attention_queue
 from crush_lu.admin.profile_reminders import profile_reminders_panel
 from crush_lu.admin import custom_sms as custom_sms_views
 from crush_lu import (
@@ -1080,6 +1081,11 @@ urlpatterns = (
             "crush-admin/user-segments/<str:segment_key>/",
             segment_detail,
             name="segment_detail",
+        ),
+        path(
+            "crush-admin/bookings/attention/",
+            booking_attention_queue,
+            name="booking_attention_queue",
         ),
         path(
             "crush-admin/profile-reminders/",
