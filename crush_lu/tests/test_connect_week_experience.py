@@ -241,6 +241,7 @@ def test_shared_login_cannot_reactivate_dormant_connect_member(settings, host):
     )
 
     settings.DJANGO_ENV = "production"
+    settings.CRUSH_CONNECT_REQUIRE_ACTIVITY = False
     settings.MAXLOOKING_PRODUCTION_ENABLED = host == "maxlooking.lu"
     settings.POWERUP_ID_DASHBOARD_ENABLED = host == "id.power-up.lu"
     viewer = _make_cycle_user("shared_viewer", premium=True)
@@ -265,6 +266,14 @@ def test_shared_login_cannot_reactivate_dormant_connect_member(settings, host):
     )
     assert response.status_code == 302
     assert members.get().last_login > target.last_login
+    check_visibility(False)
+    assert filter_catalogue_eligible(members, require_recent_login=False).exists()
+
+    # Closing all shared entry points must not make the recent login count
+    # as a Crush visit. Production keeps this setting independently pinned.
+    settings.CRUSH_CONNECT_REQUIRE_ACTIVITY = True
+    settings.MAXLOOKING_PRODUCTION_ENABLED = False
+    settings.POWERUP_ID_DASHBOARD_ENABLED = False
     check_visibility(False)
     assert filter_catalogue_eligible(members, require_recent_login=False).exists()
 
@@ -298,6 +307,7 @@ def test_connect_missing_visits(
     )
 
     settings.DJANGO_ENV = environment
+    settings.CRUSH_CONNECT_REQUIRE_ACTIVITY = False
     settings.MAXLOOKING_PRODUCTION_ENABLED = False
     settings.POWERUP_ID_DASHBOARD_ENABLED = enabled
     user = _make_cycle_user("legacy_activity")
