@@ -68,14 +68,15 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
-from . import android_staging
+from . import native_staging
 from .mobile_auth import handoff_url
 from .models.android_app import AndroidAppDevice
-from .models.ios_app import AUTH_CODE_REPLAYED, IOSNativeAuthCode
+from .models.ios_app import AUTH_CODE_REPLAYED, IOSAppDevice, IOSNativeAuthCode
 
 logger = logging.getLogger(__name__)
 
 ANDROID_DEVICE_SESSION_KEY = "crush_android_device_pk"
+IOS_DEVICE_SESSION_KEY = "crush_ios_device_pk"
 
 # The message is deliberately identical for every refusal. The reason is for
 # our logs, not for the caller: telling an attacker "already used" apart from
@@ -155,7 +156,7 @@ def _failure_response(request, platform, record):
     return JsonResponse({"success": False, "error": FAILURE_MESSAGE}, status=400)
 
 
-def disable_session_android_device(request, user):
+def disable_session_devices(request, user):
     """Revoke this session's registration before logout or an account switch."""
     if user is None or not hasattr(request, "session"):
         return
@@ -163,6 +164,9 @@ def disable_session_android_device(request, user):
     if device_pk:
         # A later registration may have moved this token to another account.
         AndroidAppDevice.objects.filter(pk=device_pk, user=user).update(enabled=False)
+    device_pk = request.session.get(IOS_DEVICE_SESSION_KEY)
+    if device_pk:
+        IOSAppDevice.objects.filter(pk=device_pk, user=user).update(enabled=False)
 
 
 def complete_native_auth(request, platform, code):
@@ -173,35 +177,32 @@ def complete_native_auth(request, platform, code):
 
     # iOS and Android share a code table. Check the issued callback, not the
     # caller's query string, and recheck the account before changing any session.
+    app = native_staging.APPS[platform] if native_staging.enabled() else None
     if (
-        platform == "android"
-        and android_staging.enabled()
+        app
         and (result.user is not None or _is_own_replay(request, result))
         and (
-            result.record.redirect_uri not in _allowed_redirect_uris(platform)
-            or not android_staging.is_tester(result.record.user)
+            result.record.redirect_uri != app.callback
+            or app.callback not in _allowed_redirect_uris(platform)
+            or not app.is_tester(result.record.user)
         )
     ):
-        return android_staging.denied(request)
+        return app.denied(request)
 
     if result.user is not None:
         coach_sign_in = None
-        if platform == "android" and android_staging.enabled():
+        if app:
             from .services import playground_sso as sso
 
             if sso.freshness_applies(result.user):
-                coach_sign_in = android_staging.take_coach_sign_in(result.user.pk, code)
+                coach_sign_in = app.take_coach_sign_in(result.user.pk, code)
                 if not sso.timestamp_fresh(coach_sign_in):
                     return _failure_response(request, platform, result.record)
 
         # Django's login() flushes a different user's session without emitting
         # user_logged_out. Only a successful handoff can replace that session.
-        if (
-            platform == "android"
-            and request.user.is_authenticated
-            and request.user.pk != result.user.pk
-        ):
-            disable_session_android_device(request, request.user)
+        if request.user.is_authenticated and request.user.pk != result.user.pk:
+            disable_session_devices(request, request.user)
         login(request, result.user, backend="django.contrib.auth.backends.ModelBackend")
         request.session[config["session_flag"]] = True
         if coach_sign_in is not None:

@@ -1,0 +1,95 @@
+name: iOS staging TestFlight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/ios/**'
+      - '.github/workflows/ios-staging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-staging
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main' && github.repository == 'EuphoriaLux/Multi-Domain-Django-Platform'
+    runs-on: macos-latest
+    environment: ios-staging
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile/ios
+        shell: bash
+    env:
+      # Each main run gets its own number. Retrying a failed upload gets a new build.
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test and generate the Xcode project
+        run: |
+          python3 -m unittest discover -s CrushLU/tests -v
+          python3 -m unittest discover -s . -v
+          brew install xcodegen
+          cd CrushLU
+          xcodegen generate
+
+      - name: Import Apple Distribution certificate
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c # v7
+        with:
+          p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.P12_PASSWORD }}
+
+      - name: Check and install staging App Store profile
+        env:
+          STAGING_PROFILE_BASE64: ${{ secrets.IOS_STAGING_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "${STAGING_PROFILE_BASE64:?}" | base64 --decode > "$RUNNER_TEMP/staging.mobileprovision"
+          python3 verify_testflight.py --install-profile "$RUNNER_TEMP/staging.mobileprovision"
+
+      - name: Archive and verify the signed staging IPA
+        run: |
+          xcodebuild -project CrushLU/CrushLU.xcodeproj \
+            -scheme CrushLUStaging -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/CrushLUStaging.xcarchive" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$STAGING_PROFILE" archive
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/CrushLUStaging.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export"
+          python3 verify_testflight.py --ipa "$RUNNER_TEMP/export/CrushLUStaging.ipa" --build "$BUILD_NUMBER"
+
+      - name: Wait for staging to advertise the private iOS app and push
+        timeout-minutes: 15
+        run: |
+          for attempt in {1..45}; do
+            if curl -fsS --max-time 10 https://test.crush.lu/api/mobile/ios/config/ |
+              jq -e '.success == true and .app.bundleId == "lu.crush.app.staging"
+                and .features.nativePushEnabled == true and .features.universalLinksEnabled == false' >/dev/null; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+
+      # TestFlight access is managed separately on the staging app in App Store Connect.
+      - name: Upload to private TestFlight
+        uses: apple-actions/upload-testflight-build@665328adbecbc3ad929d3da710696d928b8a7ba9 # v5
+        with:
+          app-path: ${{ runner.temp }}/export/CrushLUStaging.ipa
+          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          # A successful transfer can still be rejected during Apple processing.
+          wait-for-processing: 'true'
