@@ -6,8 +6,7 @@ the swap that ships this route). Bearer ``ADMIN_API_KEY``, outside
 ``i18n_patterns``, like the other ``api_admin_*`` endpoints.
 
 Delivers due ``BookingNotice`` rows (``crush_lu.services.notice_outbox``) in a
-40 s budget, well inside the timer's 60 s call and the 120 s gunicorn
-timeout. With ``BOOKING_NOTICE_DRAIN_CURATED`` on it also retries pending
+40 s budget, inside the timer's 110 s call and the 120 s gunicorn timeout. With ``BOOKING_NOTICE_DRAIN_CURATED`` on it also retries pending
 curated-group notices. While the outbox is ``off`` there are no rows, so a run
 is one cheap query. Same logic: ``manage.py dispatch_booking_notices``.
 """
@@ -15,6 +14,7 @@ is one cheap query. Same logic: ``manage.py dispatch_booking_notices``.
 from __future__ import annotations
 
 import logging
+import time
 
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -31,7 +31,11 @@ logger = logging.getLogger(__name__)
 def run_dispatch():
     from crush_lu.services import notice_outbox
 
+    started = time.monotonic()
     counts = notice_outbox.dispatch(limit=50, budget_seconds=40)
+    if time.monotonic() - started > 20:
+        # The curated pass has no budget of its own: leave it to a quiet run.
+        return counts
     try:
         counts.update(notice_outbox.drain_curated())
     except Exception:  # noqa: BLE001 - the curated pass must not hide ours

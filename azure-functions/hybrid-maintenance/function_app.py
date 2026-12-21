@@ -786,6 +786,8 @@ def booking_notice_dispatch(timer: func.TimerRequest) -> None:
     _call_admin_endpoint(
         "BookingNoticeDispatch",
         "DJANGO_BOOKING_NOTICE_DISPATCH_URL",
+        # A slow provider can hold the last send past the 40 s budget.
+        timeout=110,
         dormant_if_unset=True,
     )
 
