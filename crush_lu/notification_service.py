@@ -329,17 +329,14 @@ class NotificationService:
         # --- Push channel (independent) ---
         def push_channels():
             try:
-                from .models import IOSAppDevice, AndroidAppDevice, PushSubscription
+                from .ios_push import eligible_devices
+                from .models import AndroidAppDevice, PushSubscription
 
                 push_filter = {f"notify_{preference_key}": True}
                 push_subscriptions = PushSubscription.objects.filter(
                     user=user, enabled=True, **push_filter
                 )
-                ios_devices = IOSAppDevice.objects.filter(
-                    user=user,
-                    enabled=True,
-                    **push_filter,
-                )
+                ios_devices = eligible_devices(user.pk).filter(**push_filter)
                 android_devices = AndroidAppDevice.objects.filter(
                     user=user,
                     enabled=True,
