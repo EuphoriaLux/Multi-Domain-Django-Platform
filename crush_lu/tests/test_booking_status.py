@@ -107,9 +107,14 @@ class BookingStatusTests(CreditFixture):
         case, _ = open_case(BookingCase.Kind.STALE_PRICE, payment=row)
         page = self._get()
         self.assertIn("We are checking your payment", page)
-        self.assertIn("Payment being checked", self._get("/en/my-events/"))
+        self.assertNotIn('data-payment-method="card"', page)
+        listing = self._get("/en/my-events/")
+        self.assertIn("Payment being checked", listing)
+        self.assertNotIn('data-payment-method="card"', listing)
         BookingCase.objects.filter(pk=case.pk).update(status="resolved")
-        self.assertNotIn("We are checking your payment", self._get())
+        page = self._get()
+        self.assertNotIn("We are checking your payment", page)
+        self.assertIn('data-payment-method="card"', page)
 
     def test_duplicate_charge_says_the_place_is_safe(self):
         row = self._row(PaymentTransaction.Status.PAID)

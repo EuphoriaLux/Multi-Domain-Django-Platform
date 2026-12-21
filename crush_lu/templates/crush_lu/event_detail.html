@@ -225,7 +225,7 @@
                 {# with no "Pay now" link - the single primary pay action is the card button in #}
                 {# #event-cta-panel below (mirrored by the mobile sticky bar). #}
                 {% if user.is_authenticated and user_registration %}{% registration_tone user_registration event as pay_tone %}{% endif %}
-                {% if pay_tone == 'payment_due' %}
+                {% if pay_tone == 'payment_due' and booking_status.state != 'review' %}
                 <div id="event-payment-status" class="bg-amber-50 dark:bg-yellow-900/30 border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300 border rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                     <div class="flex items-start gap-2">
                         <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-600 dark:text-yellow-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -643,7 +643,8 @@
                             <a href="{% url 'crush_lu:event_cancel' event.id %}" class="btn-crush-outline w-full inline-flex justify-center">{% trans "I can't come — release my seat" %}</a>
                         </div>
                         {% endif %}
-                        {% if reg_tone == 'payment_due' %}
+                        {# Money we already hold is being sorted out: do not offer to take it again. #}
+                        {% if reg_tone == 'payment_due' and booking_status.state != 'review' %}
                         {# Anchor target for the ticket page "Pay now" link (#4-09). #}
                         <div id="event-payment-actions">
                         {% if has_sufficient_crush_credit %}
