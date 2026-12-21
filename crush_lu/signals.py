@@ -1782,10 +1782,10 @@ def store_oauth_result_for_duplicate_handling(sender, request, user, **kwargs):
 
 
 @receiver(user_logged_out)
-def disable_android_push_on_logout(sender, request, user, **kwargs):
-    from .native_auth import disable_session_android_device
+def disable_native_push_on_logout(sender, request, user, **kwargs):
+    from .native_auth import disable_session_devices
 
-    disable_session_android_device(request, user)
+    disable_session_devices(request, user)
 
 
 @receiver(user_logged_out)
