@@ -46,6 +46,7 @@ def _format_phrase(event):
         "speed_dating": pgettext(CTX_FORMAT, "Speed dating"),
         "mixer": pgettext(CTX_FORMAT, "Social mixer for singles"),
         "activity": pgettext(CTX_FORMAT, "Activity meetup for singles"),
+        "social_run": pgettext(CTX_FORMAT, "Social run for singles"),
         "themed": pgettext(CTX_FORMAT, "Themed night for singles"),
         "quiz_night": pgettext(CTX_FORMAT, "Quiz night for singles"),
         "crush_cache": pgettext(CTX_FORMAT, "Scavenger hunt for singles"),

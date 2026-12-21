@@ -54567,3 +54567,10 @@ msgstr "Vérifiez les présences enregistrées avant de démarrer."
 
 msgid "This game is no longer available to you. Please check with your coach."
 msgstr "Tu n’as plus accès à cette partie. Adresse-toi à ton coach."
+
+msgid "Crush Social Run"
+msgstr "Footing convivial Crush"
+
+msgctxt "event search format"
+msgid "Social run for singles"
+msgstr "Footing convivial pour célibataires"
