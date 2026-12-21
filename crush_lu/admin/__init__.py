@@ -248,6 +248,7 @@ from .metrics import WeeklyMetricsSnapshotAdmin
 
 from .payments import (
     BookingCaseAdmin,
+    BookingNoticeAdmin,
     EventCheckoutCreationClaimAdmin,
     PaymentTransactionAdmin,
     PremiumPaymentRecoveryCaseAdmin,
@@ -401,6 +402,7 @@ from crush_lu.models import (
     PaymentTransaction,
     PremiumPaymentRecoveryCase,
     BookingCase,
+    BookingNotice,
     CrushCredit,
     CreditRedemption,
     UserReport,
@@ -460,6 +462,7 @@ crush_admin_site.register(PaymentTransaction, PaymentTransactionAdmin)
 crush_admin_site.register(EventCheckoutCreationClaim, EventCheckoutCreationClaimAdmin)
 crush_admin_site.register(PremiumPaymentRecoveryCase, PremiumPaymentRecoveryCaseAdmin)
 crush_admin_site.register(BookingCase, BookingCaseAdmin)
+crush_admin_site.register(BookingNotice, BookingNoticeAdmin)
 
 # Crush Credit — the store-credit ledger that replaced cash refunds
 crush_admin_site.register(CrushCredit, CrushCreditAdmin)
