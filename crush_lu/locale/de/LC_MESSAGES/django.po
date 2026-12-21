@@ -54399,3 +54399,10 @@ msgstr "Prüfe vor dem Start, wer aktuell eingecheckt ist."
 
 msgid "This game is no longer available to you. Please check with your coach."
 msgstr "Dieses Spiel ist für dich nicht mehr verfügbar. Wende dich bitte an deinen Coach."
+
+msgid "Crush Social Run"
+msgstr "Crush-Lauftreff"
+
+msgctxt "event search format"
+msgid "Social run for singles"
+msgstr "Lauftreff für Singles"
