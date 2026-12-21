@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleDisplayName</key>
+	<string>Crush (Staging)</string>
+	<key>CrushBaseURL</key>
+	<string>https://test.crush.lu</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>lu.crush.app.staging.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>crushluiosstaging</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Crush.lu uses the camera for live video verification with your coach, to check guests in at events, and to scan QR codes at Crush Cache stations.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Crush.lu uses the microphone so you and your coach can hear each other during a live video verification call. Calls are not recorded.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Crush.lu uses your location during Crush Cache hunts to guide your team to stations and unlock clues.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>CacheNavigation</key>
+		<string>Crush.lu needs precise location to guide your team to nearby Cache stations and verify arrivals.</string>
+	</dict>
+	<key>NSMotionUsageDescription</key>
+	<string>Crush.lu uses motion sensors to point the Cache compass toward nearby stations.</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIRequiresFullScreen</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
