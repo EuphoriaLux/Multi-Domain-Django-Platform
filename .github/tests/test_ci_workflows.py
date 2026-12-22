@@ -165,6 +165,7 @@ class WorkflowWiringTests(unittest.TestCase):
                 s for s in data["jobs"][name]["steps"] if s["name"] == "Run pip-audit"
             )
             self.assertIn("--ignore-vuln PYSEC-2025-183", scan["run"])
+            self.assertIn("--ignore-vuln CVE-2026-137940", scan["run"])
             self.assertNotIn("continue-on-error", scan)
 
 
