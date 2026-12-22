@@ -43,7 +43,13 @@ def gate_needs(name, platform=True):
     needs = {job: {"result": "success"} for job in CI["jobs"][name]["needs"]}
     needs["changes"]["outputs"] = {"run-platform": str(platform).lower()}
     if not platform:
-        for job in ("run-tests", "axe-smoke", "javascript-lint", "django-deploy-check"):
+        for job in (
+            "run-tests",
+            "postgres-tests",
+            "axe-smoke",
+            "javascript-lint",
+            "django-deploy-check",
+        ):
             if job in needs:
                 needs[job]["result"] = "skipped"
     return needs
@@ -137,7 +143,12 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("security-check", CI["jobs"]["validate"]["needs"])
 
     def test_expensive_jobs_and_scope_regressions_are_wired(self):
-        for name in ("run-tests", "javascript-lint", "django-deploy-check"):
+        for name in (
+            "run-tests",
+            "postgres-tests",
+            "javascript-lint",
+            "django-deploy-check",
+        ):
             self.assertEqual(CI["jobs"][name]["needs"], "changes")
             self.assertEqual(
                 CI["jobs"][name]["if"], "needs.changes.outputs.run-platform == 'true'"
@@ -154,6 +165,7 @@ class WorkflowWiringTests(unittest.TestCase):
                 s for s in data["jobs"][name]["steps"] if s["name"] == "Run pip-audit"
             )
             self.assertIn("--ignore-vuln PYSEC-2025-183", scan["run"])
+            self.assertIn("--ignore-vuln CVE-2026-137940", scan["run"])
             self.assertNotIn("continue-on-error", scan)
 
 
