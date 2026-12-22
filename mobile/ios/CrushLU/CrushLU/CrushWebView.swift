@@ -170,6 +170,9 @@ struct CrushWebView: UIViewRepresentable {
         private let appState: AppState
         private var lastHandledRequestID: UUID?
         private var nativeAuthSession: NativeAuthSession?
+        #if CRUSH_STAGING
+        private var signInNavigation: WKNavigation?
+        #endif
         private var observers: [NSObjectProtocol] = []
 
         init(appState: AppState) {
@@ -224,6 +227,16 @@ struct CrushWebView: UIViewRepresentable {
             lastHandledRequestID = navigation.id
             var request = URLRequest(url: navigation.url)
             request.setValue("ios-app", forHTTPHeaderField: "X-Crush-Client")
+            #if CRUSH_STAGING
+            if navigation.url.path.hasPrefix("/api/mobile/ios/auth/complete/") {
+                request.cachePolicy = .reloadIgnoringLocalCacheData
+                signInNavigation = webView.load(request)
+                if signInNavigation == nil {
+                    showSignInIssue("The app couldn't open the sign-in result.")
+                }
+                return
+            }
+            #endif
             webView.load(request)
         }
 
@@ -236,8 +249,33 @@ struct CrushWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            #if CRUSH_STAGING
+            if navigation === signInNavigation { signInNavigation = nil }
+            #endif
             NativeBridge.syncNotificationPermission(in: webView)
         }
+
+        #if CRUSH_STAGING
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            handleSignInFailure(navigation)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            handleSignInFailure(navigation)
+        }
+
+        private func handleSignInFailure(_ navigation: WKNavigation?) {
+            guard let navigation, navigation === signInNavigation else { return }
+            signInNavigation = nil
+            showSignInIssue("The app couldn't connect to staging to finish sign-in.")
+        }
+
+        private func showSignInIssue(_ message: String) {
+            appState.signInIssue = AppState.SignInIssue(message: message) { [weak self] in
+                self?.startNativeAuth(freshSession: true)
+            }
+        }
+        #endif
 
         // MARK: - Apple Wallet (.pkpass) & Geolocation
 
@@ -461,8 +499,8 @@ struct CrushWebView: UIViewRepresentable {
             }
 
             if shouldStartNativeAuth(for: url) {
-                startNativeAuth()
                 decisionHandler(.cancel)
+                startNativeAuth()
                 return
             }
 
@@ -492,7 +530,9 @@ struct CrushWebView: UIViewRepresentable {
             let path = Self.normalizeAuthPath(url.path)
             #if CRUSH_STAGING
             // The retry button on an expired code must use a fresh auth sheet.
-            if path == "/api/mobile/ios/auth/handoff/" { return true }
+            if path == "/api/mobile/ios/auth/handoff/" || path == "/coach-playground/sso/start/" {
+                return true
+            }
             #endif
             return Self.authEntryPaths.contains(path) || Self.isProviderLoginStart(path)
         }
@@ -539,14 +579,32 @@ struct CrushWebView: UIViewRepresentable {
             return path.hasSuffix("/") ? path : path + "/"
         }
 
-        private func startNativeAuth() {
+        private func startNativeAuth(freshSession: Bool = false) {
             guard nativeAuthSession == nil else { return }
-            nativeAuthSession = NativeAuthSession(baseURL: appState.baseURL) { [weak self] completeURL in
-                self?.nativeAuthSession = nil
-                guard let self, let completeURL else { return }
-                self.appState.load(completeURL)
+            nativeAuthSession = NativeAuthSession(baseURL: appState.baseURL) { [weak self] outcome in
+                guard let self else { return }
+                self.nativeAuthSession = nil
+                switch outcome {
+                case .authenticated(let completeURL):
+                    self.appState.load(completeURL)
+                    #if CRUSH_STAGING
+                    // Load the existing web view as soon as the sheet returns.
+                    // updateUIView sees the same ID, so no second redemption.
+                    self.load(self.appState.navigation)
+                    #endif
+                #if CRUSH_STAGING
+                case .closed:
+                    self.showSignInIssue("The browser closed before returning a sign-in result.")
+                case .invalidReply:
+                    self.showSignInIssue("The browser returned an unexpected sign-in link.")
+                case .unavailable:
+                    self.showSignInIssue("The browser couldn't complete sign-in.")
+                #else
+                default: break
+                #endif
+                }
             }
-            nativeAuthSession?.start()
+            nativeAuthSession?.start(freshSession: freshSession)
         }
 
         private func openExternal(_ url: URL) {
