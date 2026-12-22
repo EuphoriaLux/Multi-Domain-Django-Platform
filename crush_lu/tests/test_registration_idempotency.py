@@ -12,12 +12,16 @@ from threading import Barrier
 from unittest import skipUnless
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.db import IntegrityError, connection, connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
+
+# Selected by the CI PostgreSQL job (`pytest -m postgres`); SQLite skips the races.
+pytestmark = pytest.mark.postgres
 
 from crush_lu.forms import EventRegistrationForm
 from crush_lu.models import (
