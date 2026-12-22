@@ -12,6 +12,9 @@ import pytest
 from django.db import connection, connections, transaction
 from django.utils import timezone
 
+# Selected by the CI PostgreSQL job (`pytest -m postgres`); SQLite skips the races.
+pytestmark = pytest.mark.postgres
+
 from crush_lu.models.crush_connect_cycle import (
     ConnectPairExclusion,
     ConnectWeeklyRequest,

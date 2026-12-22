@@ -33,6 +33,25 @@ sys.modules["pywebpush"] = mock_pywebpush
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 
 
+def _require_postgres(session):
+    """REQUIRE_POSTGRES=1 (the CI PostgreSQL job): refuse to run on SQLite.
+
+    Every race test skips itself on SQLite, so a lane that silently fell back
+    to SQLite would go green while proving nothing.
+    """
+    if not os.environ.get("REQUIRE_POSTGRES"):
+        return
+    from django.conf import settings
+
+    engine = settings.DATABASES["default"]["ENGINE"]
+    if "postgresql" not in engine:
+        pytest.exit(
+            f"REQUIRE_POSTGRES is set but the test database engine is {engine}. "
+            "Set DBHOST (and DBNAME/DBUSER/DBPASS) to a PostgreSQL server.",
+            returncode=3,
+        )
+
+
 def pytest_sessionstart(session):
     """Stop early, with one clear message, when generated assets are missing.
 
@@ -42,6 +61,7 @@ def pytest_sessionstart(session):
     the controller process; xdist workers skip it. Set
     SKIP_ASSET_CHECK=1 to bypass (e.g. when running a single pure-unit test).
     """
+    _require_postgres(session)
     if os.environ.get("SKIP_ASSET_CHECK") or hasattr(session.config, "workerinput"):
         return
     scripts_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts")
