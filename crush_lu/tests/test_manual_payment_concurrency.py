@@ -7,6 +7,9 @@ from queue import Queue
 import pytest
 from django.db import connection, connections, transaction
 
+# Selected by the CI PostgreSQL job (`pytest -m postgres`); SQLite skips the races.
+pytestmark = pytest.mark.postgres
+
 from crush_lu.models.events import EventRegistration, MeetupEvent
 from crush_lu.models.payments import PaymentTransaction
 from crush_lu.services.manual_payments import CashPaymentRefused, record_cash_payment
