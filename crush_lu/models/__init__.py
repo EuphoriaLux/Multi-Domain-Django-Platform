@@ -35,6 +35,7 @@ from .custom_sms import *
 from .email_delivery import *
 from .real_person_check import *
 from .premium_recovery import PremiumPaymentRecoveryCase  # noqa: F401
+from .booking_cases import BookingCase  # noqa: F401
 from .account_merge import AccountMerge  # noqa: F401
 from .return_block import ReturnBlock  # noqa: F401
 from .playground import PlaygroundAccount, PlaygroundMail  # noqa: F401
