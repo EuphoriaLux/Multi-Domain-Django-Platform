@@ -64,6 +64,12 @@ Environment Variables Required:
         az functionapp config appsettings set -g django-app-rg
           -n crush-hybrid-maintenance --settings
           DJANGO_ABANDONED_CHECKOUT_SWEEP_URL=https://crush.lu/api/admin/abandoned-checkout-sweep/)
+    - DJANGO_BOOKING_NOTICE_DISPATCH_URL: e.g. https://crush.lu/api/admin/booking-notices/dispatch/
+      (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
+      after the slot swap that puts the route on production:
+        az functionapp config appsettings set -g django-app-rg
+          -n crush-hybrid-maintenance --settings
+          DJANGO_BOOKING_NOTICE_DISPATCH_URL=https://crush.lu/api/admin/booking-notices/dispatch/)
     - DJANGO_GBP_SYNC_URL: e.g. https://crush.lu/api/admin/gbp-sync/
       (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
       after the slot swap that puts the route on production:
@@ -751,6 +757,37 @@ def abandoned_checkout_sweep(timer: func.TimerRequest) -> None:
     _call_admin_endpoint(
         "AbandonedCheckoutSweep",
         "DJANGO_ABANDONED_CHECKOUT_SWEEP_URL",
+        dormant_if_unset=True,
+    )
+
+
+@app.function_name(name="BookingNoticeDispatch")
+@app.timer_trigger(
+    # Every 2 minutes at second 30. The other jobs start at second 0, so it
+    # never starts together with one; overlap with a long run is harmless
+    # (separate HTTP calls, rows claimed with skip_locked and a lease).
+    schedule="30 */2 * * * *",
+    arg_name="timer",
+    run_on_startup=False,
+    use_monitor=True,
+)
+def booking_notice_dispatch(timer: func.TimerRequest) -> None:
+    """Deliver due booking emails and pushes from the durable outbox.
+
+    Registration, payment, promotion and cancellation notices are written as
+    rows with the booking change and delivered here, with backoff and a
+    terminal failed state. One cheap query when nothing is due. Ships dormant
+    until DJANGO_BOOKING_NOTICE_DISPATCH_URL is set after the slot swap.
+    """
+    ts = datetime.utcnow().isoformat()
+    if timer.past_due:
+        logging.warning("BookingNoticeDispatch: timer past due at %s", ts)
+    logging.info("BookingNoticeDispatch: starting at %s", ts)
+    _call_admin_endpoint(
+        "BookingNoticeDispatch",
+        "DJANGO_BOOKING_NOTICE_DISPATCH_URL",
+        # A slow provider can hold the last send past the 40 s budget.
+        timeout=110,
         dormant_if_unset=True,
     )
 

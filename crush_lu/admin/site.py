@@ -354,6 +354,11 @@ class CrushLuAdminSite(admin.AdminSite):
                 "icon": "🧭",
                 "group": "Events & Meetups",
             },  # event payments that need a decision
+            "bookingnotice": {
+                "order": 5.9,
+                "icon": "✉️",
+                "group": "Events & Meetups",
+            },  # booking emails waiting or sent
             "crushcredit": {
                 "order": 6,
                 "icon": "🎟️",

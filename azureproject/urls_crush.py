@@ -70,6 +70,7 @@ from crush_lu import (
     api_admin_hybrid,
     api_admin_metrics,
     api_admin_events,
+    api_admin_booking_notices,
     api_admin_campaigns,
     api_admin_changelog,
     api_admin_sumup,
@@ -907,6 +908,11 @@ urlpatterns = (
             "api/admin/abandoned-checkout-sweep/",
             api_admin_events.abandoned_checkout_sweep,
             name="api_admin_abandoned_checkout_sweep",
+        ),
+        path(
+            "api/admin/booking-notices/dispatch/",
+            api_admin_booking_notices.booking_notice_dispatch,
+            name="api_admin_booking_notice_dispatch",
         ),
         # Changelog ingest (called by the Claude Code changelog routine on PR merge).
         # Language-neutral path; auto-publishes to /changelog/. See docs/changelog-routine.md.

@@ -408,6 +408,8 @@ ACCOUNT_ERASURE_PURGE = (
     ("CrushSpark", ("sender",)),
     ("JourneyGift", ("sender",)),
     ("EventFeedback", ("user",)),
+    # Delivery log of booking emails; an undelivered one must not go out later.
+    ("BookingNotice", ("user",)),
     ("EventPollSuggestion", ("user",)),
     ("EventPollVote", ("user",)),
     ("EventActivityVote", ("user",)),

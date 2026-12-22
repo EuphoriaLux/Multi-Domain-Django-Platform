@@ -642,3 +642,45 @@ class BookingCaseAdmin(admin.ModelAdmin):
             if resolve_case(case, actor=request.user, note=case.resolution_note)
         )
         self.message_user(request, f"{closed} case(s) marked resolved.")
+
+
+class BookingNoticeAdmin(admin.ModelAdmin):
+    """Booking emails and pushes in the durable outbox (read-only).
+
+    Written with the booking change, delivered by ``services.notice_outbox``.
+    "Retry now" gives failed or waiting rows a fresh round of attempts.
+    """
+
+    list_display = (
+        "created_at",
+        "kind",
+        "status",
+        "user",
+        "event_id_snapshot",
+        "attempt_count",
+        "next_attempt_at",
+        "channels_reached",
+        "last_error",
+    )
+    list_filter = ("status", "kind", "created_at")
+    search_fields = ("user__email", "dedupe_key")
+    ordering = ("-created_at",)
+    list_select_related = ("user",)
+    raw_id_fields = ("registration", "user", "source_payment")
+    actions = ("retry_now",)
+
+    def get_readonly_fields(self, request, obj=None):
+        return [field.name for field in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="Retry now (failed or waiting notices)")
+    def retry_now(self, request, queryset):
+        from crush_lu.services.booking_notices import retry_now
+
+        count = retry_now(list(queryset))
+        self.message_user(request, f"{count} notice(s) due again.")

@@ -1259,6 +1259,14 @@ MOLLIE_EVENT_PAYMENTS_ENABLED = _env_bool(
 # is a Mollie "first" payment, so it leaves a mandate for later renewals;
 # nothing charges a renewal yet (crush_lu/services/premium_billing.py).
 MOLLIE_PREMIUM_ENABLED = _env_bool("MOLLIE_PREMIUM_ENABLED", default=False)
+# Booking notice outbox (crush_lu/services/booking_notices.py): "off"
+# (default, nothing changes), "shadow" (rows recorded, old inline sends still
+# go out) or "on" (rows delivered by the BookingNoticeDispatch timer instead).
+BOOKING_NOTICE_OUTBOX_ENABLED = (
+    os.environ.get("BOOKING_NOTICE_OUTBOX_ENABLED", "off").strip().lower()
+)
+# Let that timer also retry pending curated-group notices (capped attempts).
+BOOKING_NOTICE_DRAIN_CURATED = _env_bool("BOOKING_NOTICE_DRAIN_CURATED", default=False)
 # The one payment method offered for that first payment. Card always leaves a
 # mandate that can be charged again; an empty value lets the member choose
 # among every method enabled on the Mollie profile, some of which leave none.
