@@ -9,6 +9,7 @@ from . import views
 from . import views_static
 from . import views_event_alerts
 from . import views_events
+from . import views_booking_status
 from .views_language import remember_auth_language
 from . import views_women_1y
 from . import views_pre_screening
@@ -868,6 +869,16 @@ urlpatterns = [
         name="event_intent_dismiss",
     ),
     path("events/<int:event_id>/cancel/", views.event_cancel, name="event_cancel"),
+    path(
+        "events/<int:event_id>/payment-check/",
+        views_booking_status.event_payment_check,
+        name="event_payment_check",
+    ),
+    path(
+        "events/<int:event_id>/resend-confirmation/",
+        views_booking_status.event_confirmation_resend,
+        name="event_confirmation_resend",
+    ),
     path(
         "events/<int:event_id>/attending/",
         views.event_attendance_confirm,

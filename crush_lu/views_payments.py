@@ -1584,11 +1584,52 @@ def _send_registration_confirmation_safely(registration):
         )
 
 
+def _write_payment_confirmed_bell(registration):
+    """The on-site record of a paid seat, for a member whose email never came.
+
+    Written with the payment, once per confirmation, in its own savepoint: it
+    must never cost the payment.
+    """
+    from crush_lu.models import Notification
+    from crush_lu.notification_service import NotificationService, NotificationType
+
+    kind = NotificationType.EVENT_REGISTRATION
+    try:
+        with transaction.atomic():
+            payload = NotificationService._render_inapp_payload(
+                registration.user,
+                kind,
+                {"registration": registration, "event": registration.event},
+                None,
+            )
+            Notification.objects.get_or_create(
+                user=registration.user,
+                notification_type=kind.value,
+                dedupe_key=(
+                    f"payment-confirmed:{registration.pk}:"
+                    f"{registration.payment_date:%Y%m%d%H%M%S%f}"
+                ),
+                defaults={
+                    "title": str(payload["title"])[:200],
+                    "body": str(payload["body"]),
+                    "link_url": payload["link_url"],
+                    "metadata": {"registration_id": registration.pk},
+                },
+            )
+    except Exception as exc:  # noqa: BLE001
+        logger.error(
+            "Could not write the payment bell for registration %s: %s",
+            registration.pk,
+            type(exc).__name__,
+        )
+
+
 def queue_registration_confirmation(registration):
     """Confirm a paid seat by email once this transaction commits."""
     from crush_lu.models.booking_notices import BookingNotice
     from crush_lu.services import booking_notices
 
+    _write_payment_confirmed_bell(registration)
     booking_notices.queue(
         BookingNotice.Kind.PAYMENT_CONFIRMED,
         registration,

@@ -218,11 +218,14 @@
                 {% include "crush_lu/components/curated_age_range.html" with age_range=curated_age_range only %}
                 {% endif %}
 
+                {% if booking_status %}
+                {% include "crush_lu/components/booking_status_card.html" with status=booking_status event=event %}
+                {% endif %}
                 {# Wave 5 (R9): a member who owes payment sees the status right under the fact strip, #}
                 {# with no "Pay now" link - the single primary pay action is the card button in #}
                 {# #event-cta-panel below (mirrored by the mobile sticky bar). #}
                 {% if user.is_authenticated and user_registration %}{% registration_tone user_registration event as pay_tone %}{% endif %}
-                {% if pay_tone == 'payment_due' %}
+                {% if pay_tone == 'payment_due' and booking_status.state != 'review' %}
                 <div id="event-payment-status" class="bg-amber-50 dark:bg-yellow-900/30 border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300 border rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
                     <div class="flex items-start gap-2">
                         <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-600 dark:text-yellow-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -230,6 +233,7 @@
                         </svg>
                         <div class="flex-1">
                             <p class="font-semibold text-sm sm:text-base mb-1">{% blocktrans with amount=event.registration_fee %}Payment due — €{{ amount }}{% endblocktrans %}</p>
+                            {% if show_promoted_note %}<p class="text-xs sm:text-sm mb-1">{% trans "A place opened up, so you moved up from the waitlist." %}</p>{% endif %}
                             {% if online_payments_paused %}<p class="text-xs sm:text-sm mb-0">{% trans "Your spot is reserved. Pay in cash at the door when you arrive." %}</p>{% else %}<p class="text-xs sm:text-sm mb-0">{% trans "Your spot is reserved. Complete payment below to confirm it." %}</p>{% endif %}
                         </div>
                     </div>
@@ -598,6 +602,13 @@
                                     {% elif reg_tone == 'confirmed' %}
                                     <p class="font-semibold text-sm sm:text-base mb-1">{% trans "You're in!" %}</p>
                                     <p class="text-xs sm:text-sm mb-2">{% trans "We've sent a confirmation email with all the event details." %}</p>
+                                    {% if show_promoted_note %}<p class="text-xs sm:text-sm mb-2">{% trans "A place opened up, so you moved up from the waitlist." %}</p>{% endif %}
+                                    {% if can_resend_confirmation %}
+                                    <form method="post" action="{% url 'crush_lu:event_confirmation_resend' event.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-xs sm:text-sm font-semibold underline min-h-11">{% trans "Email not there? Send it again" %}</button>
+                                    </form>
+                                    {% endif %}
                                     {% elif reg_tone == 'cancelled' %}
                                     <p class="font-semibold text-sm sm:text-base mb-1">{% trans "This event has been cancelled." %}</p>
                                     {% else %}
@@ -632,7 +643,8 @@
                             <a href="{% url 'crush_lu:event_cancel' event.id %}" class="btn-crush-outline w-full inline-flex justify-center">{% trans "I can't come — release my seat" %}</a>
                         </div>
                         {% endif %}
-                        {% if reg_tone == 'payment_due' %}
+                        {# Money we already hold is being sorted out: do not offer to take it again. #}
+                        {% if reg_tone == 'payment_due' and booking_status.state != 'review' %}
                         {# Anchor target for the ticket page "Pay now" link (#4-09). #}
                         <div id="event-payment-actions">
                         {% if has_sufficient_crush_credit %}
