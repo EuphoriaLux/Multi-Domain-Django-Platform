@@ -104,6 +104,12 @@
                 <span class="quick-link-icon">&#x1F4E2;</span>
                 <span class="quick-link-text">Campaigns</span>
             </a>
+            {% if request.user.is_superuser %}
+            <a href="{% url 'booking_attention_queue' %}" class="quick-link">
+                <span class="quick-link-icon">&#x1F39F;</span>
+                <span class="quick-link-text">Bookings to settle{% if booking_attention_count %} ({{ booking_attention_count }}){% endif %}</span>
+            </a>
+            {% endif %}
             <a href="{% url 'user_segments_dashboard' %}" class="quick-link">
                 <span class="quick-link-icon">&#x1F465;</span>
                 <span class="quick-link-text">User Segments</span>

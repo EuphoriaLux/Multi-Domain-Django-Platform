@@ -54485,3 +54485,11 @@ msgstr "Zahlung wird geprüft"
 
 msgid "Waiting for payment"
 msgstr "Warten auf Zahlung"
+
+msgid "%(count)s member did not get their booking email"
+msgid_plural "%(count)s members did not get their booking email"
+msgstr[0] "%(count)s Mitglied hat seine Buchungs-E-Mail nicht erhalten"
+msgstr[1] "%(count)s Mitglieder haben ihre Buchungs-E-Mail nicht erhalten"
+
+msgid "We tried several times. Please contact them and tell them where their booking stands."
+msgstr "Wir haben es mehrmals versucht. Bitte melde dich bei ihnen und sag ihnen, wie es um ihre Buchung steht."

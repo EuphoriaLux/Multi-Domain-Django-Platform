@@ -1,0 +1,117 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}{{ title }} - Crush.lu{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'crush_admin:index' %}">Home</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .attention-section { margin-bottom: 32px; }
+    .attention-scroll { overflow-x: auto; }
+    .attention-section table { width: 100%; }
+    .attention-section td { vertical-align: top; }
+    .attention-section form { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 0 6px 6px 0; }
+    .attention-section input[type="text"] { min-width: 180px; }
+    .attention-muted { color: var(--body-quiet-color); font-size: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>Nothing on this page moves money. Refund in Mollie or change the registration first, then record it here.</p>
+
+    <section class="attention-section" id="cases">
+        <h2>Payments to settle ({{ case_total }})</h2>
+        {% if cases %}
+        <div class="attention-scroll"><table>
+            <thead><tr><th>Since</th><th>Problem</th><th>Member</th><th>Event</th><th>Payment</th><th>Next step</th><th>Close</th></tr></thead>
+            <tbody>
+            {% for row in cases %}
+            {% with case=row.case %}
+            <tr data-case="{{ case.pk }}">
+                <td>{{ case.opened_at|date:"j M Y, H:i" }}</td>
+                <td><a href="{% url 'crush_admin:crush_lu_bookingcase_change' case.pk %}">{{ case.get_kind_display }}</a>{% if case.detail %}<br><span class="attention-muted">{{ case.detail|truncatechars:160 }}</span>{% endif %}</td>
+                <td>{{ case.user.email|default:"-" }}</td>
+                <td>{% if case.registration %}<a href="{% url 'crush_admin:crush_lu_eventregistration_change' case.registration.pk %}">{{ case.registration.event.title }}</a>{% else %}{{ case.event_id_snapshot|default:"-" }}{% endif %}</td>
+                <td>{{ case.payment_reference|default:"-" }}<br><span class="attention-muted">{% if case.amount is not None %}€{{ case.amount }} {% endif %}{{ case.provider_payment_id }}</span></td>
+                <td>{{ row.next_step|default:"Review" }}</td>
+                <td>
+                    <form method="post">{% csrf_token %}
+                        <input type="hidden" name="action" value="resolve_case">
+                        <input type="hidden" name="id" value="{{ case.pk }}">
+                        <input type="text" name="note" required aria-label="What you did for case {{ case.pk }}" placeholder="What you did">
+                        <button type="submit" class="button">Mark resolved</button>
+                    </form>
+                </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% if case_total > limit %}<p class="attention-muted">Showing the oldest {{ limit }}.</p>{% endif %}
+        {% else %}<p>No open payment cases.</p>{% endif %}
+    </section>
+
+    <section class="attention-section" id="notices">
+        <h2>Booking emails not delivered ({{ notice_total }})</h2>
+        {% if notices and outbox_mode != "on" %}<p class="errornote">The booking outbox is "{{ outbox_mode }}", so these will not be sent. Contact the members yourself.</p>{% endif %}
+        {% if notices %}
+        <div class="attention-scroll"><table>
+            <thead><tr><th>Created</th><th>Email</th><th>Status</th><th>Member</th><th>Event</th><th>Last error</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for notice in notices %}
+            <tr data-notice="{{ notice.pk }}">
+                <td>{{ notice.created_at|date:"j M Y, H:i" }}</td>
+                <td><a href="{% url 'crush_admin:crush_lu_bookingnotice_change' notice.pk %}">{{ notice.get_kind_display }}</a></td>
+                <td>{% if notice.status == "failed" %}Failed after {{ notice.attempt_count }} attempts{% else %}Overdue{% endif %}</td>
+                <td>{{ notice.user.email|default:"-" }}</td>
+                <td>{% if notice.registration %}<a href="{% url 'crush_admin:crush_lu_eventregistration_change' notice.registration.pk %}">{{ notice.registration.event.title }}</a>{% else %}{{ notice.event_id_snapshot|default:"-" }}{% endif %}</td>
+                <td>{{ notice.last_error|default:"-" }}</td>
+                <td>
+                    {% if notice.status != "sending" %}
+                    <form method="post">{% csrf_token %}
+                        <input type="hidden" name="action" value="retry_notice">
+                        <input type="hidden" name="id" value="{{ notice.pk }}">
+                        <button type="submit" class="button">Send again</button>
+                    </form>
+                    <form method="post">{% csrf_token %}
+                        <input type="hidden" name="action" value="close_notice">
+                        <input type="hidden" name="id" value="{{ notice.pk }}">
+                        <button type="submit" class="button">Told them myself</button>
+                    </form>
+                    {% else %}The timer takes this one back on its next run.{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% if notice_total > limit %}<p class="attention-muted">Showing the oldest {{ limit }}.</p>{% endif %}
+        {% else %}<p>No failed or overdue booking emails.</p>{% endif %}
+    </section>
+
+    <section class="attention-section" id="promotions">
+        <h2>Got a seat from the waitlist, not told ({{ promotion_total }})</h2>
+        {% if promotions %}
+        <div class="attention-scroll"><table>
+            <thead><tr><th>Promoted</th><th>Member</th><th>Event</th><th>Event date</th></tr></thead>
+            <tbody>
+            {% for registration in promotions %}
+            <tr data-promotion="{{ registration.pk }}">
+                <td>{{ registration.waitlist_promoted_at|date:"j M Y, H:i" }}</td>
+                <td>{{ registration.user.email|default:registration.user.username }}</td>
+                <td><a href="{% url 'crush_admin:crush_lu_eventregistration_change' registration.pk %}">{{ registration.event.title }}</a></td>
+                <td>{{ registration.event.date_time|date:"j M Y, H:i" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <p class="attention-muted">No email or push reached them. Contact them before the event, or free the seat.{% if promotion_total > limit %} Showing the first {{ limit }}.{% endif %}</p>
+        {% else %}<p>Everyone who got a seat from the waitlist was told.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

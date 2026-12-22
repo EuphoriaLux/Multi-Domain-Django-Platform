@@ -205,3 +205,21 @@ def retry_now(notices):
             attempt_count=0,
         )
     )
+
+
+def close_by_staff(notice_id, *, actor):
+    """Staff action: the member was told another way; stop trying.
+
+    Conditional on the row still waiting, so a delivery that settles at the
+    same moment keeps its own outcome. Returns whether a row was closed.
+    """
+    return bool(
+        BookingNotice.objects.filter(
+            pk=notice_id,
+            status__in=[BookingNotice.Status.FAILED, BookingNotice.Status.PENDING],
+        ).update(
+            status=BookingNotice.Status.STALE,
+            next_attempt_at=None,
+            last_error=f"Closed by staff (user {actor.pk}).",
+        )
+    )
