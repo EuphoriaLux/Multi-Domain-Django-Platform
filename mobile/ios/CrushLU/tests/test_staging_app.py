@@ -55,7 +55,10 @@ class StagingAppTests(unittest.TestCase):
         )
         self.assertIn('callbackScheme + "://auth"', bridge)
         self.assertIn("callbackURLScheme: Self.callbackScheme", bridge)
-        self.assertIn("URLComponents(url: AppState.baseURL", bridge)
+        self.assertIn(
+            "SignInCallback.completionURL(from: callback, baseURL: AppState.baseURL, scheme: callbackScheme)",
+            bridge,
+        )
         self.assertIn("AppState.isAppOrigin(page)", bridge)
         self.assertIn("let bundleID = Bundle.main.bundleIdentifier", bridge)
         self.assertIn('"bundleId": bundleID', bridge)
@@ -63,6 +66,24 @@ class StagingAppTests(unittest.TestCase):
             '"appBuild": Bundle.main.infoDictionary?["CFBundleVersion"]', bridge
         )
         self.assertIn('#else\n        let apnsEnvironment = "production"', bridge)
+
+    def test_native_sign_in_loads_one_request_on_return_and_can_retry(self):
+        bridge = (SOURCES / "NativeBridge.swift").read_text(encoding="utf-8")
+        finish = bridge.split("private func finish(", 1)[1].split("func start(", 1)[0]
+        self.assertIn("DispatchQueue.main.async", finish)
+        self.assertLess(
+            finish.index("completion = nil"), finish.index("handler?(result)")
+        )
+        view = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
+        handler = view.split("private func startNativeAuth(", 1)[1].split(
+            "private func openExternal(", 1
+        )[0]
+        self.assertEqual(handler.count("self.appState.load(completeURL)"), 1)
+        self.assertIn("self.load(self.appState.navigation)", handler)
+        self.assertNotIn("NavigationRequest(", handler)
+        self.assertIn("startNativeAuth(freshSession: true)", view)
+        self.assertIn('path == "/coach-playground/sso/start/"', view)
+        self.assertIn("case .invalidReply:", handler)
 
     def test_notification_settings_link_requires_a_first_party_tap(self):
         view = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
