@@ -1012,7 +1012,7 @@ class PromotionNoticeRecordTests(_PromotionFixture):
 
 
 class SeatGrantedEmailGateTests(_PromotionFixture):
-    """The transactional gate itself, and that it stays scoped to promotions."""
+    """The transactional gate itself."""
 
     def test_ignores_the_event_reminders_toggle(self):
         from crush_lu.email_helpers import can_send_email
@@ -1038,11 +1038,13 @@ class SeatGrantedEmailGateTests(_PromotionFixture):
 
         self.assertFalse(can_send_email(self.waiter, "event_seat_granted"))
 
-    def test_ordinary_registration_confirmation_still_follows_reminders(self):
-        """Only promotions are transactional. A member registering themselves
-        has just seen the result on screen, so their opt-out still applies."""
+    def test_ordinary_registration_confirmation_ignores_reminders_too(self):
+        """Until 2026-12-21 only promotions were transactional, so a member who
+        switched reminders off paid and never got a confirmation (decision D1)."""
         from crush_lu.email_helpers import send_event_registration_confirmation
 
-        self.assertEqual(send_event_registration_confirmation(self.holder), 1)
         self.waiting.status = "confirmed"
+        self.assertEqual(send_event_registration_confirmation(self.waiting), 1)
+        self.prefs.unsubscribed_all = True
+        self.prefs.save()
         self.assertEqual(send_event_registration_confirmation(self.waiting), 0)

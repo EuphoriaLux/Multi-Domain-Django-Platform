@@ -1584,6 +1584,33 @@ def _send_registration_confirmation_safely(registration):
         )
 
 
+def queue_registration_confirmation(registration):
+    """Confirm a paid seat by email once this transaction commits."""
+    from crush_lu.models.booking_notices import BookingNotice
+    from crush_lu.services import booking_notices
+
+    booking_notices.queue(
+        BookingNotice.Kind.PAYMENT_CONFIRMED,
+        registration,
+        # One notice per confirmation: a refund and a new payment is another.
+        discriminator=registration.payment_date,
+        inline=lambda: _send_registration_confirmation_safely(registration),
+    )
+
+
+def queue_member_cancellation(registration, credits, **kwargs):
+    """Send the cancellation (or credit) email once this transaction commits."""
+    from crush_lu.services import booking_notices
+
+    credits = list(credits or [])
+    notice = booking_notices.record_cancellation(registration, credits, **kwargs)
+    transaction.on_commit(
+        partial(_send_member_cancellation_safely, registration, credits, **kwargs)
+        if notice is None
+        else partial(booking_notices.deliver_now, [notice])
+    )
+
+
 def _send_premium_membership_receipt_safely(payment):
     """Send a Premium receipt without affecting an already-captured payment."""
     from .email_helpers import send_premium_membership_payment_receipt
@@ -1951,13 +1978,10 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
             reg, source_registration=resale_source
         )
         if resale_credits:
-            transaction.on_commit(
-                partial(
-                    _send_member_cancellation_safely,
-                    resale_source or reg,
-                    resale_credits,
-                    recipient_user=resale_credits[0].user,
-                )
+            queue_member_cancellation(
+                resale_source or reg,
+                resale_credits,
+                recipient_user=resale_credits[0].user,
             )
         _generate_checkin_token(reg)
         logger.warning(
@@ -1966,7 +1990,7 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
             locked.transaction_reference,
             reg.pk,
         )
-        transaction.on_commit(lambda r=reg: _send_registration_confirmation_safely(r))
+        queue_registration_confirmation(reg)
         return
 
     reg.save(update_fields=["payment_confirmed", "payment_date"])
@@ -1980,7 +2004,16 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
         [credit.pk for credit in credits],
     )
     if credits:
-        transaction.on_commit(partial(_send_released_seat_credit_safely, reg, credits))
+        from crush_lu.models.booking_notices import BookingNotice
+        from crush_lu.services import booking_notices
+
+        booking_notices.queue(
+            BookingNotice.Kind.RELEASED_SEAT_CREDIT,
+            reg,
+            payment=locked,
+            payload={"credit_ids": [credit.pk for credit in credits]},
+            inline=partial(_send_released_seat_credit_safely, reg, credits),
+        )
 
 
 def _send_released_seat_credit_safely(registration, credits):
@@ -2218,9 +2251,7 @@ def _apply_paid_checkout(tx_obj, data):
 
                 credits = issue_cancellation_credits(reg, moment=reg.cancelled_at)
                 if credits:
-                    transaction.on_commit(
-                        partial(_send_member_cancellation_safely, reg, credits)
-                    )
+                    queue_member_cancellation(reg, credits)
                 else:
                     settled = []
                     for replacement in resale_replacements:
@@ -2234,13 +2265,10 @@ def _apply_paid_checkout(tx_obj, data):
                                 replacement, source_registration=reg
                             )
                         )
-                    transaction.on_commit(
-                        partial(
-                            _send_member_cancellation_safely,
-                            reg,
-                            settled,
-                            awaiting_resale=not bool(settled),
-                        )
+                    queue_member_cancellation(
+                        reg,
+                        settled,
+                        awaiting_resale=not bool(settled),
                     )
                 logger.error(
                     "SumUp payment %s completed after member cancellation for "
@@ -2422,13 +2450,10 @@ def _apply_paid_checkout(tx_obj, data):
                     reg, source_registration=resale_source
                 )
                 if resale_credits:
-                    transaction.on_commit(
-                        partial(
-                            _send_member_cancellation_safely,
-                            resale_source or reg,
-                            resale_credits,
-                            recipient_user=resale_credits[0].user,
-                        )
+                    queue_member_cancellation(
+                        resale_source or reg,
+                        resale_credits,
+                        recipient_user=resale_credits[0].user,
                     )
                 _generate_checkin_token(reg)
                 logger.info("Confirmed EventRegistration %s via SumUp", reg.id)
@@ -2440,9 +2465,7 @@ def _apply_paid_checkout(tx_obj, data):
                 # the mail must not go out if the transaction rolls back. It sits
                 # inside the idempotency guard, so the browser return racing
                 # SumUp's callback still sends exactly one.
-                transaction.on_commit(
-                    lambda r=reg: _send_registration_confirmation_safely(r)
-                )
+                queue_registration_confirmation(reg)
 
         elif (
             locked.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP

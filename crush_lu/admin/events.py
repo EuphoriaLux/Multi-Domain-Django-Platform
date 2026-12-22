@@ -3258,16 +3258,13 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                 )
                 if resale_credits and not locked_obj.event.is_cancelled:
                     from crush_lu.views_payments import (
-                        _send_member_cancellation_safely,
+                        queue_member_cancellation,
                     )
 
-                    transaction.on_commit(
-                        partial(
-                            _send_member_cancellation_safely,
-                            source or locked_obj,
-                            resale_credits,
-                            recipient_user=resale_credits[0].user,
-                        )
+                    queue_member_cancellation(
+                        source or locked_obj,
+                        resale_credits,
+                        recipient_user=resale_credits[0].user,
                     )
                 if (
                     locked_obj.status == "cancelled"
@@ -3282,19 +3279,16 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                     and not cancellation_signal_owns
                 ):
                     from crush_lu.views_payments import (
-                        _send_member_cancellation_safely,
+                        queue_member_cancellation,
                     )
 
                     cancellation_credits = issue_cancellation_credits(
                         locked_obj, moment=locked_obj.cancelled_at
                     )
                     if cancellation_credits:
-                        transaction.on_commit(
-                            partial(
-                                _send_member_cancellation_safely,
-                                locked_obj,
-                                cancellation_credits,
-                            )
+                        queue_member_cancellation(
+                            locked_obj,
+                            cancellation_credits,
                         )
                     else:
                         settled_credits = []
@@ -3310,13 +3304,10 @@ class EventRegistrationAdmin(admin.ModelAdmin):
                                     source_registration=locked_obj,
                                 )
                             )
-                        transaction.on_commit(
-                            partial(
-                                _send_member_cancellation_safely,
-                                locked_obj,
-                                settled_credits,
-                                awaiting_resale=not bool(settled_credits),
-                            )
+                        queue_member_cancellation(
+                            locked_obj,
+                            settled_credits,
+                            awaiting_resale=not bool(settled_credits),
                         )
                 if locked_obj.event.is_cancelled and payment is not None:
                     from crush_lu.services.credits import (
@@ -3357,13 +3348,9 @@ class EventRegistrationAdmin(admin.ModelAdmin):
         # just for SumUp. Deferred to on_commit so a failed admin save sends
         # nothing, and wrapped so a mail error cannot break the admin page.
         if promoted:
-            from django.db import transaction as _transaction
+            from ..views_payments import queue_registration_confirmation
 
-            from ..views_payments import _send_registration_confirmation_safely
-
-            _transaction.on_commit(
-                lambda r=obj: _send_registration_confirmation_safely(r)
-            )
+            queue_registration_confirmation(obj)
 
     def get_user_display(self, obj):
         full_name = obj.user.get_full_name()

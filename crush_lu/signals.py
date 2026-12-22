@@ -4043,7 +4043,7 @@ def promote_waitlist_on_cancellation(sender, instance, created, **kwargs):
             issue_cancellation_credits,
             paid_amount_cents,
         )
-        from .views_payments import _send_member_cancellation_safely
+        from .views_payments import queue_member_cancellation
         from .views_events import _promote_from_waitlist
 
         member_notification = None
@@ -4148,23 +4148,25 @@ def promote_waitlist_on_cancellation(sender, instance, created, **kwargs):
                     # below, whose network send must not delay or lose them.
                     # The notice picks the payment ask for "pending".
                     announce_waitlist_promotions([promoted])
+                # Queued last, so it is still sent after the promotion notice,
+                # and in this transaction, so it commits with the credit.
+                if member_notification:
+                    cancelled, credits, awaiting_resale = member_notification
+                    queue_member_cancellation(
+                        cancelled,
+                        credits,
+                        awaiting_resale=awaiting_resale,
+                        # Set by reconcile_sumup_payments when the seat was
+                        # cancelled because its payment was refunded outside
+                        # Django.
+                        cash_refunded=getattr(instance, "_external_cash_refund", False),
+                    )
         except Exception:
             logger.exception(
                 "Waitlist promotion failed after cancellation of registration %s",
                 instance.pk,
             )
             return
-
-        if member_notification:
-            cancelled, credits, awaiting_resale = member_notification
-            _send_member_cancellation_safely(
-                cancelled,
-                credits,
-                awaiting_resale=awaiting_resale,
-                # Set by reconcile_sumup_payments when the seat was cancelled
-                # because its payment was refunded outside Django.
-                cash_refunded=getattr(instance, "_external_cash_refund", False),
-            )
 
     transaction.on_commit(_promote_after_commit)
 

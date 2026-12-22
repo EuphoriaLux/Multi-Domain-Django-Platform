@@ -1265,6 +1265,9 @@ MOLLIE_PREMIUM_ENABLED = _env_bool("MOLLIE_PREMIUM_ENABLED", default=False)
 BOOKING_NOTICE_OUTBOX_ENABLED = (
     os.environ.get("BOOKING_NOTICE_OUTBOX_ENABLED", "off").strip().lower()
 )
+# Let that timer promote the waitlist into a seat a lost promotion left free for
+# 15 minutes (crush_lu/services/free_seat_sweep.py). Needs the outbox "on".
+FREE_SEAT_SWEEP_ENABLED = _env_bool("FREE_SEAT_SWEEP_ENABLED", default=False)
 # Let that timer also retry pending curated-group notices (capped attempts).
 BOOKING_NOTICE_DRAIN_CURATED = _env_bool("BOOKING_NOTICE_DRAIN_CURATED", default=False)
 # The one payment method offered for that first payment. Card always leaves a
