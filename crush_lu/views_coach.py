@@ -7293,10 +7293,15 @@ def coach_verify_hub(request):
     """One "Verify" page: the coach picks which kind of verification to do.
 
     Every card opens a page that already exists (call queue, member requests,
-    event door, photo review, optional badges, the unverified list), so this
-    view only counts. A channel whose switch is off gets no card, so coaches
-    never land on an empty tab.
+    event door, photo review, LuxID members not met yet, optional badges, the
+    unverified list), so this view only counts. A channel whose switch is off
+    gets no card, so coaches never land on an empty tab.
     """
+    from crush_lu.services.luxid_unmet import (
+        SHOW_NEW,
+        luxid_unmet_profiles,
+        narrow,
+    )
     from crush_lu.services.photo_review import _reviewable_profiles
     from crush_lu.services.real_person_check import (
         real_person_badge_visible,
@@ -7370,6 +7375,10 @@ def coach_verify_hub(request):
     badges_enabled = real_person_check_enabled()
     badge_count = real_person_check_queue(coach).count() if badges_enabled else 0
 
+    # Verified with LuxID, so in none of the lists above, but nobody on the
+    # team has met them or spoken to them.
+    luxid_unmet = luxid_unmet_profiles(coach, now)
+
     context = {
         "coach": coach,
         "assigned": assigned_channel_items(coach),
@@ -7391,6 +7400,8 @@ def coach_verify_hub(request):
         "badges_enabled": badges_enabled,
         "badge_visible": real_person_badge_visible(),
         "badge_count": badge_count,
+        "luxid_unmet_count": luxid_unmet.count(),
+        "luxid_unmet_new": narrow(luxid_unmet, SHOW_NEW, now).count(),
         "unverified_count": unverified.count(),
     }
     return render(request, "crush_lu/coach_verify_hub.html", context)
