@@ -186,17 +186,7 @@ and the pager below can replay the whole view from `querystring`.{% endcomment %
 
                     {# Last contact: who called and when, so two coaches don't call the same person. #}
                     <p class="text-xs mt-2 {% if p.last_contact.result == 'success' %}text-green-800 dark:text-green-400{% elif p.sig_called %}text-amber-700 dark:text-amber-300{% else %}text-gray-500 dark:text-gray-400{% endif %}" data-call-queue-last="{% if p.sig_called %}called{% else %}not_called{% endif %}">
-                        {% if p.last_contact %}
-                            {% with who=p.last_contact.coach.user.first_name|default:p.last_contact.coach.user.username|default:"?" age=p.last_contact.attempt_date|timesince %}
-                            {% if p.last_contact.result == 'failed' and p.last_contact.failure_reason %}
-                            {% blocktrans with result=p.last_contact.get_failure_reason_display %}Last contact: {{ result }}, by {{ who }}, {{ age }} ago{% endblocktrans %}
-                            {% else %}
-                            {% blocktrans with result=p.last_contact.get_result_display %}Last contact: {{ result }}, by {{ who }}, {{ age }} ago{% endblocktrans %}
-                            {% endif %}
-                            {% endwith %}
-                        {% else %}
-                            {% trans "Not called yet" %}
-                        {% endif %}
+                        {% include "crush_lu/partials/_last_contact.html" with contact=p.last_contact only %}
                     </p>
 
                     <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">

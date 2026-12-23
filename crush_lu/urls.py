@@ -31,6 +31,7 @@ from . import views_quiz
 from . import views_coach as views_coach_module
 from . import views_coach_verify
 from . import views_coach_photos
+from . import views_coach_luxid
 from . import views_coach_real_person
 from . import views_coach_whatsapp
 from . import views_real_person_call
@@ -1289,6 +1290,17 @@ urlpatterns = [
         "coach/unverified/<int:profile_id>/log-call/",
         views.coach_unverified_log_call,
         name="coach_unverified_log_call",
+    ),
+    # LuxID members no coach has met at an event or reached on a call yet.
+    path(
+        "coach/luxid-members/",
+        views_coach_luxid.coach_luxid_unmet,
+        name="coach_luxid_unmet",
+    ),
+    path(
+        "coach/luxid-members/<int:profile_id>/log/",
+        views_coach_luxid.coach_luxid_log_contact,
+        name="coach_luxid_log_contact",
     ),
     path(
         "coach/photo-review/",

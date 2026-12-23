@@ -30131,3 +30131,72 @@ msgstr ""
 
 msgid "Verify by WhatsApp instead"
 msgstr "Verify by WhatsApp instead"
+
+msgid "LuxID members not met yet"
+msgstr "LuxID members not met yet"
+
+msgid ""
+"Verified with LuxID, but never at an event and not reached on a call yet. "
+"Say hello and invite them to an event."
+msgstr ""
+"Verified with LuxID, but never at an event and not reached on a call yet. "
+"Say hello and invite them to an event."
+
+msgid "Already verified"
+msgstr "Already verified"
+
+msgid "Open list"
+msgstr "Open list"
+
+msgid ""
+"They are already verified, so this is a welcome call, not a check. A member "
+"leaves this list once a coach reaches them or they check in at an event."
+msgstr ""
+"They are already verified, so this is a welcome call, not a check. A member "
+"leaves this list once a coach reaches them or they check in at an event."
+
+msgid "Verified in the last 30 days"
+msgstr "Verified in the last 30 days"
+
+msgid "Verified %(age)s ago"
+msgstr "Verified %(age)s ago"
+
+msgid "In Crush Connect"
+msgstr "In Crush Connect"
+
+msgid "Log what happened"
+msgstr "Log what happened"
+
+msgid "No verified phone number"
+msgstr "No verified phone number"
+
+msgid "No member matches this view."
+msgstr "No member matches this view."
+
+msgid "A coach has met or called every LuxID member."
+msgstr "A coach has met or called every LuxID member."
+
+msgid "This member is no longer on the list."
+msgstr "This member is no longer on the list."
+
+msgid "Call with %(name)s logged. They are off this list now."
+msgstr "Call with %(name)s logged. They are off this list now."
+
+msgid ""
+"Hi %(first_name)s, this is %(coach_name)s from Crush.lu. I'm one of our "
+"coaches and would love to say hello on a short call and tell you about our "
+"next events. When would suit you?"
+msgstr ""
+"Hi %(first_name)s, this is %(coach_name)s from Crush.lu. I'm one of our "
+"coaches and would love to say hello on a short call and tell you about our "
+"next events. When would suit you?"
+
+msgid "%(n)s new in the last 30 days"
+msgid_plural "%(n)s new in the last 30 days"
+msgstr[0] "%(n)s new in the last 30 days"
+msgstr[1] "%(n)s new in the last 30 days"
+
+msgid "%(counter)s member, most recently verified first"
+msgid_plural "%(counter)s members, most recently verified first"
+msgstr[0] "%(counter)s member, most recently verified first"
+msgstr[1] "%(counter)s members, most recently verified first"

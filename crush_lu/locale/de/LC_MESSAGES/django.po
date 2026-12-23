@@ -54493,3 +54493,75 @@ msgstr[1] "%(count)s Mitglieder haben ihre Buchungs-E-Mail nicht erhalten"
 
 msgid "We tried several times. Please contact them and tell them where their booking stands."
 msgstr "Wir haben es mehrmals versucht. Bitte melde dich bei ihnen und sag ihnen, wie es um ihre Buchung steht."
+
+msgid "LuxID members not met yet"
+msgstr "LuxID-Mitglieder ohne Kontakt"
+
+msgid ""
+"Verified with LuxID, but never at an event and not reached on a call yet. "
+"Say hello and invite them to an event."
+msgstr ""
+"Mit LuxID verifiziert, aber noch nie bei einem Event und noch nicht "
+"telefonisch erreicht. Begrüße sie und lade sie zu einem Event ein."
+
+msgid "Already verified"
+msgstr "Schon verifiziert"
+
+msgid "Open list"
+msgstr "Liste öffnen"
+
+msgid ""
+"They are already verified, so this is a welcome call, not a check. A member "
+"leaves this list once a coach reaches them or they check in at an event."
+msgstr ""
+"Sie sind schon verifiziert. Es geht also um einen Willkommensanruf, nicht um"
+" eine Prüfung. Ein Mitglied verschwindet aus der Liste, sobald ein Coach es "
+"erreicht oder es bei einem Event eincheckt."
+
+msgid "Verified in the last 30 days"
+msgstr "In den letzten 30 Tagen verifiziert"
+
+msgid "Verified %(age)s ago"
+msgstr "Vor %(age)s verifiziert"
+
+msgid "In Crush Connect"
+msgstr "In Crush Connect"
+
+msgid "Log what happened"
+msgstr "Ergebnis eintragen"
+
+msgid "No verified phone number"
+msgstr "Keine bestätigte Telefonnummer"
+
+msgid "No member matches this view."
+msgstr "Kein Mitglied passt zu dieser Ansicht."
+
+msgid "A coach has met or called every LuxID member."
+msgstr "Alle LuxID-Mitglieder wurden schon getroffen oder angerufen."
+
+msgid "This member is no longer on the list."
+msgstr "Dieses Mitglied steht nicht mehr auf der Liste."
+
+msgid "Call with %(name)s logged. They are off this list now."
+msgstr ""
+"Anruf mit %(name)s gespeichert. Das Mitglied steht jetzt nicht mehr auf der "
+"Liste."
+
+msgid ""
+"Hi %(first_name)s, this is %(coach_name)s from Crush.lu. I'm one of our "
+"coaches and would love to say hello on a short call and tell you about our "
+"next events. When would suit you?"
+msgstr ""
+"Hallo %(first_name)s, hier ist %(coach_name)s von Crush.lu. Ich gehöre zum "
+"Coach-Team und würde dich gern bei einem kurzen Anruf kennenlernen und dir "
+"von unseren nächsten Events erzählen. Wann passt es dir?"
+
+msgid "%(n)s new in the last 30 days"
+msgid_plural "%(n)s new in the last 30 days"
+msgstr[0] "%(n)s neu in den letzten 30 Tagen"
+msgstr[1] "%(n)s neu in den letzten 30 Tagen"
+
+msgid "%(counter)s member, most recently verified first"
+msgid_plural "%(counter)s members, most recently verified first"
+msgstr[0] "%(counter)s Mitglied, zuletzt verifizierte zuerst"
+msgstr[1] "%(counter)s Mitglieder, zuletzt verifizierte zuerst"
