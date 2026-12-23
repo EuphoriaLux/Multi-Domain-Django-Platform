@@ -693,6 +693,8 @@ GUARD_REVIEWED_SAFE = {
     "coach_preview_email": "coach only",
     "coach_quiz_round_delete": "coach only",
     "coach_quiz_question_delete": "coach only",
+    "coach_luxid_unmet": "coach only",
+    "coach_luxid_log_contact": "coach only",
     "api_admin_delete_all_contacts": "staff only",
     "api_admin_gdpr_retention": "staff only",
 }
