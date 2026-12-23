@@ -195,11 +195,14 @@ class SignupStepTests(_PageTests):
             r'next=%2Fen%2Fonboarding%2Fcoach-intro%2F"',
         )
 
-    def test_coach_step_tells_a_luxid_member_no_call_is_needed(self):
+    def test_coach_step_promises_a_luxid_member_no_verification_call(self):
         user = make_member(verification_status="incomplete")
         link_luxid(user)
         html = self.page(user, COACH_STEP)
         self.assertIn("data-luxid-connected", html)
+        # Coaches do call LuxID members nobody has met yet (#1528).
+        self.assertIn("A coach may still call you to say hello.", html)
+        self.assertNotIn("No call needed", html)
         self.assertNotIn("A coach will call you.", html)
         self.assertNotIn("Verifies you face-to-face when you arrive", html)
 

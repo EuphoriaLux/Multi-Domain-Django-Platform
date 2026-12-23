@@ -54649,8 +54649,8 @@ msgstr "Das Schwerste hast du geschafft! Ergänze deine Präferenzen und reiche 
 msgid "Your Crush.lu profile is complete. The last step is a short call: one of our coaches will ring you to say hello and verify your profile."
 msgstr "Dein Crush.lu-Profil ist fertig. Der letzte Schritt ist ein kurzer Anruf: Einer unserer Coaches ruft dich an, um Hallo zu sagen und dein Profil zu verifizieren."
 
-msgid "Your LuxID is connected: you're verified as soon as you submit your profile. No call needed."
-msgstr "Dein LuxID ist verbunden: Du bist verifiziert, sobald du dein Profil absendest. Ganz ohne Anruf."
+msgid "Your LuxID is connected: you're verified as soon as you submit your profile. A coach may still call you to say hello."
+msgstr "Dein LuxID ist verbunden: Du bist verifiziert, sobald du dein Profil absendest. Vielleicht ruft dich trotzdem ein Coach an, um Hallo zu sagen."
 
 msgid "Your coach call"
 msgstr "Dein Anruf vom Coach"
