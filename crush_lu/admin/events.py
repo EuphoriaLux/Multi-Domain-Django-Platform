@@ -16,10 +16,11 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 from django.contrib import messages as django_messages
-from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.core.exceptions import FieldDoesNotExist, PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, OuterRef, Prefetch, Q, Subquery, Sum
-from django.urls import reverse
+from django.http import JsonResponse
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -224,6 +225,10 @@ class MeetupEventAdminForm(forms.ModelForm):
 
     class Media:
         css = {"all": ("crush_lu/css/admin_registration_audience.css",)}
+        js = (
+            "admin/js/jquery.init.js",
+            "crush_lu/admin/js/event_partner_prefill.js",
+        )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -934,6 +939,35 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
             # passed in a query string, and never copy commercial/contact data.
             initial.update(build_event_prefill(offer)["fields"])
         return initial
+
+    def get_urls(self):
+        return [
+            path(
+                "partner-prefill/",
+                self.admin_site.admin_view(self.partner_prefill_view),
+                name="crush_lu_meetupevent_partner_prefill",
+            ),
+            *super().get_urls(),
+        ]
+
+    def partner_prefill_view(self, request):
+        """Venue fields of ``?partner=<id>`` for event_partner_prefill.js.
+
+        Only the venue name, address, canton and map pin: never the partner's
+        commercial or contact data.
+        """
+        from hub.models import Location
+        from hub.partner_services import build_venue_prefill
+
+        if not (
+            self.has_add_permission(request) or self.has_change_permission(request)
+        ):
+            raise PermissionDenied
+        try:
+            partner = Location.objects.get(pk=int(request.GET.get("partner", "")))
+        except (ValueError, OverflowError, Location.DoesNotExist):
+            return JsonResponse({"error": "Unknown partner."}, status=404)
+        return JsonResponse({"fields": build_venue_prefill(partner)})
 
     list_display = (
         "title",
@@ -2633,7 +2667,15 @@ class MeetupEventAdmin(AutoTranslateMixin, TranslationAdmin):
             kwargs["widget"] = forms.TextInput(
                 attrs=ADDRESS_WIDGET_ATTRS[db_field.name]
             )
-        return super().formfield_for_dbfield(db_field, request, **kwargs)
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "partner" and formfield is not None:
+            # RelatedFieldWidgetWrapper renders the inner select, whose attrs
+            # it does not share.
+            widget = getattr(formfield.widget, "widget", formfield.widget)
+            widget.attrs["data-prefill-url"] = reverse(
+                f"{self.admin_site.name}:crush_lu_meetupevent_partner_prefill"
+            )
+        return formfield
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

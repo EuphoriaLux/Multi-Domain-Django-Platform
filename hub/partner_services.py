@@ -8,13 +8,29 @@ event form; the date, deadline and publish state are left to the coach.
 Spec: ai-memory-hub/specs/2026-10-01-hub-partner-and-offers.md
 """
 
-from .models import PartnerOffer
+from .models import Location, PartnerOffer
 
 OFFER_LANGUAGES = ("en", "de", "fr")
 
 
 def _text(value):
     return value if value is not None else ""
+
+
+def build_venue_prefill(partner: Location) -> dict:
+    """``MeetupEvent`` venue field values taken from ``partner`` alone."""
+    return {
+        # The venue name as it is shown on the event page. The event column is
+        # shorter than the partner's.
+        "location": partner.name[:200],
+        "address_street": partner.address_street,
+        "address_number": partner.address_number,
+        "address_postcode": partner.address_postcode,
+        "address_town": partner.address_town or partner.city[:100],
+        "canton": partner.canton,
+        "latitude": partner.latitude,
+        "longitude": partner.longitude,
+    }
 
 
 def build_event_prefill(offer: PartnerOffer) -> dict:
@@ -24,16 +40,8 @@ def build_event_prefill(offer: PartnerOffer) -> dict:
         "partner": partner.pk,
         "offer": offer.pk,
         "event_type": offer.event_type,
-        # The venue name as it is shown on the event page.
-        "location": partner.name,
-        "address_street": partner.address_street,
-        "address_number": partner.address_number,
-        "address_postcode": partner.address_postcode,
-        "address_town": partner.address_town or partner.city,
+        **build_venue_prefill(partner),
         "address": partner.address,
-        "canton": partner.canton,
-        "latitude": partner.latitude,
-        "longitude": partner.longitude,
         "duration_minutes": offer.duration_minutes,
         "max_participants": offer.max_participants,
         "max_participants_m": offer.max_participants_m,

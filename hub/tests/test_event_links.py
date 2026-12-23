@@ -7,14 +7,14 @@ from django.contrib.auth import get_user_model
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Permission
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, transaction
 from django.db.models.deletion import ProtectedError
 from django.db.models.query import QuerySet
 from django.core.cache import cache
-from django.test import RequestFactory, skipUnlessDBFeature
+from django.test import Client, RequestFactory, skipUnlessDBFeature
 from django.http import Http404
 from django.utils import timezone
 from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
@@ -442,6 +442,54 @@ class EventLinkTests(ThrottleIsolatedTestCase):
         self.assertEqual(initial["offer"], self.offer.pk)
         self.assertEqual(initial["location"], self.partner.name)
         self.assertEqual(initial["registration_fee"], self.offer.registration_fee)
+
+    def test_admin_partner_prefill_returns_venue_fields_only(self):
+        partner = make_partner(
+            name="Caribou",
+            address_street="Rue Beaumont",
+            address_number="5",
+            address_postcode="1219",
+            canton="Luxembourg",
+            latitude="49.613009",
+            longitude="6.129264",
+            commercial_terms="Secret deal",
+        )
+        url = "/crush-admin/crush_lu/meetupevent/partner-prefill/"
+        superuser = get_user_model().objects.create_superuser("prefill_admin")
+        client = Client(HTTP_HOST="crush.lu")
+        client.force_login(superuser)
+        response = client.get(url, {"partner": partner.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "fields": {
+                    "location": "Caribou",
+                    "address_street": "Rue Beaumont",
+                    "address_number": "5",
+                    "address_postcode": "1219",
+                    # No town on the partner: its city is used.
+                    "address_town": "Luxembourg",
+                    "canton": "Luxembourg",
+                    "latitude": "49.613009",
+                    "longitude": "6.129264",
+                }
+            },
+        )
+        for value in ("", "abc", "999999"):
+            self.assertEqual(client.get(url, {"partner": value}).status_code, 404)
+
+        page = client.get("/crush-admin/crush_lu/meetupevent/add/")
+        self.assertContains(page, f'data-prefill-url="{url}"')
+        self.assertContains(page, "event_partner_prefill.js")
+
+    def test_admin_partner_prefill_needs_event_permission(self):
+        request = RequestFactory().get("/", {"partner": self.partner.pk})
+        request.user = get_user_model().objects.create_user("no_perm", is_staff=True)
+        with self.assertRaises(PermissionDenied):
+            MeetupEventAdmin(MeetupEvent, crush_admin_site).partner_prefill_view(
+                request
+            )
 
     def test_admin_rejects_missing_inactive_and_paused_presets(self):
         admin = MeetupEventAdmin(MeetupEvent, crush_admin_site)
