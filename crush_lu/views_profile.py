@@ -25,6 +25,7 @@ from .coach_notifications import broadcast_new_submission_to_channel
 from .utils.image_processing import process_uploaded_image
 from .services.coach_call_expectation import coach_call_expected
 from .services.phone_ownership import PHONE_IN_USE_MESSAGE, other_holders
+from .services.verification_nudges import send_profile_ready
 from .luxid import get_luxid_connect_url
 from . import onboarding
 
@@ -1005,13 +1006,8 @@ def complete_profile_submission(request):
             f"intent_probe={profile.intent_probe or 'unset'}"
         )
 
-        messages.success(
-            request,
-            _(
-                "Profile complete! Now get verified — come to an event and a coach "
-                "will verify you in person, or connect your LuxID."
-            ),
-        )
+        # Says what happens next. No toast: the page they land on explains it.
+        send_profile_ready(request.user)
         return redirect("crush_lu:profile_submitted")
 
     except CrushProfile.DoesNotExist:

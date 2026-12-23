@@ -345,6 +345,6 @@ class EmailTests(TestCase):
             send_welcome_email(plain, request)
             send_welcome_email(luxid, request)
         first, second = (c.kwargs["html_message"] for c in send.call_args_list)
-        self.assertIn("A coach calls you to say hello", first)
+        self.assertIn("A coach calls you.", first)
         self.assertNotIn("A coach calls you", second)
         self.assertIn("Your LuxID is connected", second)

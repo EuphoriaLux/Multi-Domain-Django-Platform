@@ -65,6 +65,7 @@ from .views_checkin import _run_post_verification_side_effects
 from .views_coach import (
     REJECTION_LIFT_REFUSAL,
     _close_overtaken_review,
+    _no_answer_logged,
     _record_panel_verification,
     _screening_outreach_context,
 )
@@ -616,10 +617,7 @@ def _handle_log_call_action(request, coach, profile, claim):
             notes=notes,
             **target,
         )
-        messages.info(
-            request,
-            _("No answer from %(name)s logged.") % {"name": profile.display_name},
-        )
+        _no_answer_logged(request, profile)
     elif outcome in ("sms_sent", "whatsapp_sent"):
         CallAttempt.objects.create(
             result=outcome,

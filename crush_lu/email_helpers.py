@@ -295,9 +295,12 @@ def send_welcome_email(user, request):
     how_it_works_url = get_user_language_url(user, "crush_lu:how_it_works", request)
 
     # The email announces the coach call. A LuxID signup needs none: they are
-    # verified as soon as they submit their profile.
+    # verified as soon as they submit their profile. LuxID also confirms the
+    # phone number, so that step is left out when it is already done.
     luxid_connected = False
+    phone_verified = False
     try:
+        phone_verified = user.crushprofile.phone_verified
         luxid_connected = user.crushprofile.has_luxid_connected
     except Exception:
         logger.exception("LuxID lookup failed for user pk=%s", user.pk)
@@ -309,11 +312,12 @@ def send_welcome_email(user, request):
         profile_url=profile_url,
         how_it_works_url=how_it_works_url,
         luxid_connected=luxid_connected,
+        phone_verified=phone_verified,
     )
 
     # Render email in user's preferred language
     with translation.override(lang):
-        subject = _("Welcome to Crush.lu! Complete Your Profile")
+        subject = _("Welcome to Crush.lu: here's what happens next")
         html_message = render_to_string("crush_lu/emails/welcome.html", context)
         plain_message = html_to_plain_text(html_message)
 
@@ -329,66 +333,17 @@ def send_welcome_email(user, request):
 
 def send_profile_submission_confirmation(user, request):
     """
-    Send confirmation email to user after FULL profile submission (Step 4).
+    Tell a member who submitted the profile what happens next.
 
-    Args:
-        user: User object
-        request: Django request object for domain detection
+    Kept for the background task and the old edit form. The email, who gets it
+    and the "only once" rule live in ``services/verification_nudges.py``.
 
     Returns:
-        int: Number of emails sent (1 on success, 0 on failure)
+        int: Number of emails sent (1 on success, 0 when none was due)
     """
-    from django.utils import translation
-    from django.utils.translation import gettext as _
+    from .services.verification_nudges import send_profile_ready
 
-    # Check email preferences
-    if not can_send_email(user, "profile_updates"):
-        logger.info(
-            f"Skipping profile submission email to {user.email} - user unsubscribed"
-        )
-        return 0
-
-    # Get user's preferred language
-    lang = get_user_preferred_language(user=user, request=request, default="en")
-
-    # Build language-prefixed URLs
-    events_url = get_user_language_url(user, "crush_lu:event_list", request)
-    how_it_works_url = get_user_language_url(user, "crush_lu:how_it_works", request)
-
-    # Intent probe: captured on /welcome/ (step 1 of the onboarding journey).
-    # Templates branch on this to match the tone the user chose at the outset —
-    # an "events-first" user gets a different teaser than a "curious" one.
-    intent_probe = ""
-    try:
-        intent_probe = user.crushprofile.intent_probe or ""
-    except Exception:
-        pass
-
-    context = get_email_context_with_unsubscribe(
-        user,
-        request,
-        first_name=user.first_name,
-        events_url=events_url,
-        how_it_works_url=how_it_works_url,
-        intent_probe=intent_probe,
-    )
-
-    # Render email in user's preferred language
-    with translation.override(lang):
-        subject = _("Profile Submitted for Review - Crush.lu")
-        html_message = render_to_string(
-            "crush_lu/emails/profile_submission_confirmation.html", context
-        )
-        plain_message = html_to_plain_text(html_message)
-
-    return send_domain_email(
-        subject=subject,
-        message=plain_message,
-        html_message=html_message,
-        recipient_list=[user.email],
-        request=request,
-        fail_silently=False,
-    )
+    return int(send_profile_ready(user))
 
 
 def send_coach_assignment_notification(coach, profile_submission, request):
@@ -489,13 +444,19 @@ def send_profile_approved_notification(profile, request, coach_notes=None):
         first_name=profile.user.first_name or profile.display_name,
         coach_notes=coach_notes,
         coach_name=coach_name,
+        # Read from the database: the paths that verify a member write it with
+        # a queryset update, so the instance in hand may still say "".
+        verification_method=type(profile)
+        .objects.filter(pk=profile.pk)
+        .values_list("verification_method", flat=True)
+        .first(),
         events_url=events_url,
         welcome_dashboard_url=welcome_dashboard_url,
     )
 
     # Render email in user's preferred language
     with translation.override(lang):
-        subject = _("Welcome to Crush.lu — Your Profile is Approved!")
+        subject = _("You're verified. Welcome to Crush.lu!")
         html_message = render_to_string(
             "crush_lu/emails/profile_approved.html", context
         )
@@ -3047,7 +3008,9 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
     from django.utils import timezone, translation
     from django.utils.translation import gettext as _
     from .models import CrushProfile, ProfileReminder, UserActivity, EmailPreference
+    from .onboarding import unfinished_stage
     from .services.coach_call_expectation import coach_call_expected
+    from .services.verification_nudges import entry_events_context
 
     # Check email preferences
     if not can_send_email(user, "profile_updates"):
@@ -3114,13 +3077,13 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
     # Get user's preferred language for email content
     lang = getattr(profile, "preferred_language", "en") or "en"
 
-    # Build profile URL - need to handle case where request is None
+    # The button opens the step the member is on (smart resume).
+    # Need to handle case where request is None
     if request:
-        profile_url = get_user_language_url(user, "crush_lu:create_profile", request)
+        profile_url = get_user_language_url(user, "crush_lu:onboarding_entry", request)
         context = get_email_context_with_unsubscribe(
             user,
             request,
-            completion_status=profile.completion_status,
             profile_url=profile_url,
         )
     else:
@@ -3128,7 +3091,7 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
         # Use reverse() with override() for proper language-prefixed URLs
         from .utils.i18n import build_absolute_url
 
-        profile_url = build_absolute_url("crush_lu:create_profile", lang=lang)
+        profile_url = build_absolute_url("crush_lu:onboarding_entry", lang=lang)
 
         # Get or create email preferences for unsubscribe URL
         email_prefs = EmailPreference.get_or_create_for_user(user)
@@ -3140,7 +3103,6 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
 
         context = {
             "user": user,
-            "completion_status": profile.completion_status,
             "profile_url": profile_url,
             "unsubscribe_url": unsubscribe_url,
             "home_url": build_absolute_url("crush_lu:home", lang=lang),
@@ -3154,17 +3116,28 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
     context["greeting_name"] = normalize_greeting_name(user.first_name)
     # Coaches also call members who never finished the profile steps.
     context["coach_call_expected"] = coach_call_expected(profile)
+    context["luxid_connected"] = profile.has_luxid_connected
+    # What the member has to do next. Two in three stop at the phone number, so
+    # an email about photos would ask for a step they cannot reach yet.
+    stage = context["stage"] = unfinished_stage(profile)
+    if reminder_type == "7d":
+        context["entry_events"] = entry_events_context(lang)
 
     # Render email and send in user's preferred language
     # Use translation.override() for thread-safety
     with translation.override(lang):
         # Subject lines - translated based on user's language
         subject_map = {
-            "24h": _("Complete Your Profile - Crush.lu"),
-            "72h": _("Don't Miss Out - Your Profile is Waiting"),
-            "7d": _("Last Chance to Complete Your Profile - Crush.lu"),
+            ("24h", "phone"): _("Next step: verify your phone number"),
+            ("24h", "profile"): _("Next step: your Crush.lu profile"),
+            ("24h", "submit"): _("Your Crush.lu profile is ready to submit"),
+            ("72h", "phone"): _("No code yet? Here's how to continue"),
+            ("72h", "profile"): _("Your profile doesn't have to be perfect"),
+            ("72h", "submit"): _("One step left: submit your Crush.lu profile"),
         }
-        subject = subject_map[reminder_type]
+        subject = subject_map.get(
+            (reminder_type, stage), _("Our last reminder about your Crush.lu profile")
+        )
 
         # Render email template in user's language
         html_message = render_to_string(template, context)

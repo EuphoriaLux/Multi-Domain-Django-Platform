@@ -34,7 +34,7 @@ def test_incomplete_profile_reminder_promises_no_photo_blur(lang, blur, first_na
     with translation.override(lang):
         html = render_to_string(
             "crush_lu/emails/profile_incomplete_72h.html",
-            {"completion_status": "step2", "greeting_name": "Alex"},
+            {"stage": "profile", "greeting_name": "Alex"},
         )
     assert blur not in html
     assert first_name in html

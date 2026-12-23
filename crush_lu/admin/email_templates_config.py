@@ -2,7 +2,7 @@
 """
 Email Template Manager Configuration
 
-Metadata for all 23 Crush.lu email templates, organized by category.
+Metadata for the Crush.lu email templates, organized by category.
 Used by the Email Template Manager admin page for preview and sending.
 """
 
@@ -46,24 +46,34 @@ EMAIL_CATEGORIES = {
 # Value: metadata dict with template path, context requirements, etc.
 EMAIL_TEMPLATE_METADATA = {
     # =========================================================================
-    # PROFILE & ONBOARDING CATEGORY (10 templates)
+    # PROFILE & ONBOARDING CATEGORY (11 templates)
     # =========================================================================
     "welcome": {
         "name": "Welcome Email",
         "category": "profile",
         "template": "crush_lu/emails/welcome.html",
-        "subject": "Welcome to Crush.lu! 🎉 Complete Your Profile",
-        "description": "Sent immediately after user signup to guide them to profile creation",
+        "subject": "Welcome to Crush.lu: here's what happens next",
+        "description": "Sent right after a social signup (Google, Facebook, LuxID, ...). Email signups read the same steps in their confirmation email",
         "required_context": ["user"],
-        "optional_context": [],
+        "optional_context": ["profile"],
         "context_builder": "build_welcome_context",
     },
     "profile_submission_confirmation": {
-        "name": "Profile Submitted",
+        "name": "Profile Ready",
         "category": "profile",
         "template": "crush_lu/emails/profile_submission_confirmation.html",
-        "subject": "Profile Submitted for Review - Crush.lu",
-        "description": "Sent after user completes and submits their profile for coach review",
+        "subject": "Your profile is ready. A coach will call you.",
+        "description": "Sent once, right after a member submits the profile: a coach will call, or LuxID / an event to not wait. Not sent to LuxID members, who are verified straight away",
+        "required_context": ["user"],
+        "optional_context": ["profile"],
+        "context_builder": "build_profile_submission_context",
+    },
+    "coach_call_missed": {
+        "name": "Missed Coach Call",
+        "category": "profile",
+        "template": "crush_lu/emails/coach_call_missed.html",
+        "subject": "We tried to call you",
+        "description": "Sent once, when a coach logs that an unverified member did not pick up",
         "required_context": ["user"],
         "optional_context": ["profile"],
         "context_builder": "build_profile_submission_context",
@@ -83,8 +93,8 @@ EMAIL_TEMPLATE_METADATA = {
         "name": "Profile Approved",
         "category": "profile",
         "template": "crush_lu/emails/profile_approved.html",
-        "subject": "Welcome to Crush.lu - Your Profile is Approved! 🎉",
-        "description": "Sent when coach approves user profile",
+        "subject": "You're verified. Welcome to Crush.lu!",
+        "description": "Sent when a member is verified: LuxID, a coach call, an event or by the team",
         "required_context": ["user", "profile"],
         "optional_context": ["coach_notes"],
         "context_builder": "build_profile_approved_context",
@@ -113,8 +123,8 @@ EMAIL_TEMPLATE_METADATA = {
         "name": "24h Reminder",
         "category": "profile",
         "template": "crush_lu/emails/profile_incomplete_24h.html",
-        "subject": "Complete Your Profile - Crush.lu",
-        "description": "First reminder sent 24 hours after signup if profile is incomplete",
+        "subject": "Next step: verify your phone number",
+        "description": "First reminder, 24 hours after signup. Text and subject follow the step the member stopped at (phone number, profile, submit)",
         "required_context": ["user"],
         "optional_context": ["profile"],
         "context_builder": "build_profile_reminder_context",
@@ -123,8 +133,8 @@ EMAIL_TEMPLATE_METADATA = {
         "name": "72h Reminder",
         "category": "profile",
         "template": "crush_lu/emails/profile_incomplete_72h.html",
-        "subject": "Don't Miss Out - Your Profile is Waiting",
-        "description": "Second reminder sent 72 hours after signup if profile is incomplete",
+        "subject": "No code yet? Here's how to continue",
+        "description": "Second reminder, 72 hours after signup: help with the step the member stopped at",
         "required_context": ["user"],
         "optional_context": ["profile"],
         "context_builder": "build_profile_reminder_context",
@@ -133,8 +143,8 @@ EMAIL_TEMPLATE_METADATA = {
         "name": "Final Reminder (7d)",
         "category": "profile",
         "template": "crush_lu/emails/profile_incomplete_final.html",
-        "subject": "Last Chance to Complete Your Profile - Crush.lu",
-        "description": "Final reminder sent 7 days after signup if profile is incomplete",
+        "subject": "Our last reminder about your Crush.lu profile",
+        "description": "Final reminder, 7 days after signup, with the next entry events",
         "required_context": ["user"],
         "optional_context": ["profile"],
         "context_builder": "build_profile_reminder_context",

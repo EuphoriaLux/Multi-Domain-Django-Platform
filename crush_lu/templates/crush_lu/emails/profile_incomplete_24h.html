@@ -1,64 +1,32 @@
 {% extends "crush_lu/emails/base_email.html" %}
 {% load i18n %}
+{% comment %}
+  Day 1 reminder for an unfinished signup. ``stage`` is what the member has to
+  do next (crush_lu/onboarding.py, unfinished_stage): phone, profile or submit.
+{% endcomment %}
 
-{% block title %}{% trans "Complete Your Profile" %} - Crush.lu{% endblock %}
+{% block title %}{% trans "Your next step" %} - Crush.lu{% endblock %}
 
-{% block header_title %}{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %}! {% endblock %}
+{% block header_title %}{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %}!{% endblock %}
 
 {% block content %}
-<h2>{% trans "Your profile is waiting for you" %}</h2>
+{% if stage == "phone" %}
+<h2>{% trans "Next step: your phone number" %}</h2>
 
-<p>{% trans "You started creating your Crush.lu profile yesterday, and we noticed you haven't finished yet." %}</p>
-
-{% if completion_status == 'not_started' %}
-<p>{% trans "You're just a few steps away from meeting amazing people in Luxembourg! It only takes about 5 minutes to complete your profile." %}</p>
+<p>{% trans "You're signed up for Crush.lu. To continue, verify your phone number with a code or with LuxID. It takes about a minute." %}</p>
 
 <div class="info-box">
-    <strong>{% trans "What you'll add:" %}</strong>
-    <ul>
-        <li>{% trans "Basic info (name, age, location)" %}</li>
-        <li>{% trans "A short bio about yourself" %}</li>
-        <li>{% trans "Your interests and what you're looking for" %}</li>
-        <li>{% trans "A few photos" %}</li>
-    </ul>
+    <strong>{% trans "Why we ask for it" %}</strong>
+    <p style="margin: 0;">{% trans "This keeps Crush.lu real and spam-free, and it's the number a Crush Coach calls to welcome you. We never show it to other members." %}</p>
 </div>
+{% elif stage == "submit" %}
+<h2>{% trans "Your profile is filled in" %}</h2>
 
-{% elif completion_status == 'step1' %}
-<p>{% trans "Great start! You've completed the basics. Now let's add a bio and your interests so people can get to know you better." %}</p>
+<p>{% trans "Everything we need is there. Look it over once more and submit it: then only the verification is left." %}</p>
+{% else %}
+<h2>{% trans "Next step: your profile" %}</h2>
 
-<div class="info-box">
-    <strong>{% trans "Next up:" %}</strong>
-    <ul>
-        <li>{% trans "Tell us about yourself" %}</li>
-        <li>{% trans "Share your hobbies and interests" %}</li>
-        <li>{% trans "What are you looking for?" %}</li>
-    </ul>
-</div>
-
-{% elif completion_status == 'step2' %}
-<p>{% trans "You're almost there! Just add some photos and your profile will be ready to go." %}</p>
-
-<div class="info-box">
-    <strong>{% trans "Did you know?" %}</strong>
-    <p style="margin: 0;">{% trans "Profiles with 2-3 photos get 3x more connections at our events!" %}</p>
-</div>
-
-{% elif completion_status == 'step3' %}
-<p>{% trans "Great progress! Your photos look awesome. Just a few more details and you're ready." %}</p>
-
-<div class="info-box">
-    <strong>{% trans "Next up:" %}</strong>
-    <p style="margin: 0;">{% trans "Add your preferences and you're all set to get verified by a coach or with LuxID." %}</p>
-</div>
-
-{% elif completion_status == 'step4' %}
-<p>{% trans "You're one click away! Just review and submit your profile." %}</p>
-
-<div class="info-box">
-    <strong>{% trans "Almost done:" %}</strong>
-    <p style="margin: 0;">{% trans "Review your profile and hit submit, then get verified by a coach or with LuxID." %}</p>
-</div>
-
+<p>{% trans "Your phone number is verified, so the next step is your profile. It takes about 8 minutes, and what you've filled in so far is saved." %}</p>
 {% endif %}
 
 {% if coach_call_expected %}
@@ -66,11 +34,21 @@
 {% endif %}
 
 <p style="text-align: center;">
-    <a href="{{ profile_url }}" class="button">{% trans "Complete My Profile" %}</a>
+    <a href="{{ profile_url }}" class="button">{% if stage == "phone" %}{% trans "Verify my number" %}{% elif stage == "submit" %}{% trans "Submit my profile" %}{% else %}{% trans "Continue my profile" %}{% endif %}</a>
 </p>
 
+{% if luxid_connected %}
 <p style="font-size: 14px; color: #777;">
-    {% trans "Once your profile is complete, you'll be ready to get verified by a coach (or with LuxID) and start meeting new people!" %}
+    {% trans "Your LuxID is connected: you're verified as soon as you submit your profile. A coach may still call you to say hello." %}
+</p>
+{% elif stage != "submit" %}
+<p style="font-size: 14px; color: #777;">
+    {% trans "Once you've submitted your profile, a coach verifies you on a short call. With LuxID it works without one." %}
+</p>
+{% endif %}
+
+<p style="font-size: 14px; color: #777;">
+    {% trans "Stuck, or a question? Just reply to this email." %}
 </p>
 {% endblock %}
 

@@ -3553,7 +3553,13 @@ class ProfileReminder(models.Model):
         ("v72h", _("Verification 72 Hour")),
         ("v7d", _("Verification 7 Day Final")),
         ("vlegacy", _("Verification catch-up (submitted before reminders)")),
+        # Sent when something happens, not on the daily timer.
+        ("ready", _("Profile submitted: what happens next")),
+        ("missedcall", _("A coach called and got no answer")),
     ]
+    #: Not reminders. Every new member who submits gets "ready", so counting it
+    #: would turn "verified after a reminder" into "verified at all".
+    EVENT_TYPES = ("ready", "missedcall")
 
     user = models.ForeignKey(
         User,

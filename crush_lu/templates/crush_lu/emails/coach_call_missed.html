@@ -1,0 +1,37 @@
+{% extends "crush_lu/emails/base_email.html" %}
+{% load i18n %}
+{% comment %}
+  Sent once, when a coach logs that the member did not pick up.
+  Sender: crush_lu/services/verification_nudges.send_missed_call.
+  It does not say that the coach will ring again: nothing puts the member back
+  in the call queue. It gives the member the ways to go on instead.
+{% endcomment %}
+
+{% block title %}{% trans "We tried to call you" %} - Crush.lu{% endblock %}
+
+{% block header_title %}{% trans "We tried to call you" %}{% endblock %}
+
+{% block content %}
+<p>{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %},</p>
+
+<p>{% trans "One of our coaches tried to call you to say hello and verify your profile, but couldn't reach you. No problem, it happens to all of us." %}</p>
+
+{% if coach_call_available %}
+<p>{% trans "Still want to talk to a coach? Ask for a new call on your profile page, or reply to this email with a day and time that suits you." %}</p>
+<p><a href="{{ verify_url }}">{% trans "Request a call with a Coach" %}</a></p>
+{% else %}
+<p>{% trans "Still want to talk to a coach? Reply to this email with a day and time that suits you." %}</p>
+{% endif %}
+
+{% if profile_submitted %}
+<p>{% trans "You can also get verified without a call:" %}</p>
+
+{% include "crush_lu/emails/_verify_options.html" %}
+{% else %}
+<p>{% trans "Your profile isn't finished yet. You can already continue with it:" %}</p>
+
+<p style="text-align: center;">
+    <a href="{{ continue_url }}" class="button">{% trans "Continue my profile" %}</a>
+</p>
+{% endif %}
+{% endblock %}

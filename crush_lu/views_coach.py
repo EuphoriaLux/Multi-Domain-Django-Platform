@@ -87,6 +87,7 @@ from .services.profile_verification import (
 )
 from .services.call_invites import current_invite, has_active_call_invite
 from .services.coach_call_expectation import callable_members, logged_calls
+from .services.verification_nudges import send_missed_call
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -1632,6 +1633,20 @@ def coach_unverified_profiles(request):
     return render(request, "crush_lu/coach_unverified_profiles.html", context)
 
 
+def _no_answer_logged(request, profile):
+    """Email the member that a coach called, and tell the coach whether we did.
+
+    Call it after the attempt is saved: the email depends on the call log.
+    """
+    if send_missed_call(profile):
+        text = _(
+            "No answer from %(name)s logged. We emailed them that you tried to call."
+        )
+    else:
+        text = _("No answer from %(name)s logged.")
+    messages.info(request, text % {"name": profile.display_name})
+
+
 @coach_required
 @require_http_methods(["POST"])
 def coach_unverified_log_call(request, profile_id):
@@ -1688,10 +1703,7 @@ def coach_unverified_log_call(request, profile_id):
             logged_by=request.user,
             **target,
         )
-        messages.info(
-            request,
-            _("No answer from %(name)s logged.") % {"name": profile.display_name},
-        )
+        _no_answer_logged(request, profile)
     else:
         return HttpResponse(status=400)
 
@@ -1877,7 +1889,10 @@ def coach_log_failed_call(request, submission_id):
             attempt.coach = coach
             attempt.save()
 
-            messages.success(request, _("Failed call attempt logged."))
+            if attempt.failure_reason in ("no_answer", "voicemail"):
+                _no_answer_logged(request, submission.profile)
+            else:
+                messages.success(request, _("Failed call attempt logged."))
 
             # Return updated screening section via HTMX
             if request.headers.get("HX-Request"):

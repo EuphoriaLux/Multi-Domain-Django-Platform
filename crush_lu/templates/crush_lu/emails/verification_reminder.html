@@ -1,8 +1,9 @@
 {% extends "crush_lu/emails/base_email.html" %}
 {% load i18n %}
 {% comment %}
-  Verification reminder for a submitted ("pending") member. Sent on day 1, 3
-  and 7 after submission (reminder_type v24h / v72h / v7d) and once as a
+  Verification reminder for a submitted ("pending") member. Sent on day 3 and
+  7 after submission (reminder_type v72h / v7d), on day 1 (v24h) only to
+  members who did not get the "your profile is ready" email, and once as a
   catch-up for members who submitted before the reminders existed (vlegacy).
   Sender: crush_lu/services/verification_nudges.py.
   coach_call_expected: a new member no coach has called yet. The email then
@@ -36,27 +37,7 @@
 <p>{% trans "You built your Crush.lu profile a while ago, but it was never verified. We've made it easier: pick whichever way suits you below." %}</p>
 {% endif %}
 
-<div class="info-box">
-    <strong>{% if coach_call_expected %}{% trans "Don't want to wait? Use LuxID" %}{% else %}{% trans "Fastest: LuxID" %}{% endif %}</strong>
-    <p style="margin: 0;">{% trans "LuxID is POST Luxembourg's free login app. It checks your mobile number in a few taps, Luxembourg or abroad, and your profile is verified right away." %}</p>
-</div>
-
-<p style="text-align: center;">
-    <a href="{{ verify_url }}" class="button">{% trans "Get verified now" %}</a>
-</p>
-
-<h2>{% trans "Prefer to meet in person?" %}</h2>
-<p>{% trans "Come to an entry event: a Coach verifies you on the spot and you meet people the same evening." %}</p>
-
-{% if entry_events %}
-<ul>
-    {% for event in entry_events %}
-    <li><a href="{{ event.url }}">{{ event.title }}</a> · {{ event.date_time|date:"l j F, H:i" }}{% if event.location %} · {{ event.location }}{% endif %}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-<p><a href="{{ entry_events_url }}">{% trans "See all entry events" %}</a></p>
+{% include "crush_lu/emails/_verify_options.html" %}
 
 {% if coach_call_available %}
 <h2>{% trans "No LuxID and no event coming up?" %}</h2>
