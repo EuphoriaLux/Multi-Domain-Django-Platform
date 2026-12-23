@@ -3,6 +3,7 @@
 Spec: ai-memory-hub/specs/2026-11-13-crush-coach-playground.md
 """
 
+import io
 import json
 import json as _json
 import logging
@@ -14,7 +15,9 @@ import requests
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from django.test import Client
+from PIL import Image
 
 from crush_lu.models import CrushCoach, PlaygroundAccount, UserDataConsent
 from crush_lu.services import playground_sso as sso
@@ -630,6 +633,249 @@ def test_round_trip_through_the_real_issuer(monkeypatch, configured):
     link = PlaygroundAccount.objects.get(production_account_id=prod_coach.pk)
     assert link.user_id == prod_coach.pk
     assert int(staging_client.session["_auth_user_id"]) == prod_coach.pk
+
+
+PHOTO_URL = "https://cdn.crush.lu/crush-lu-private/coaches/1/a.jpg?sig=topsecret"
+WINDOW = {"day": "tuesday", "start": "18:00", "end": "21:00", "label": "Evenings"}
+
+
+def _coach_profile(**overrides):
+    profile = {
+        "bio": {"en": "Hello", "de": "Hallo", "fr": "Bonjour"},
+        "specializations": {"en": "30+", "de": "", "fr": ""},
+        "spoken_languages": ["en", "lu"],
+        "availability_windows": [WINDOW],
+        "working_mode": "hybrid",
+        "photo_url": PHOTO_URL,
+    }
+    profile.update(overrides)
+    return profile
+
+
+def _image_bytes(size=(40, 40), fmt="PNG"):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, "purple").save(buffer, format=fmt)
+    return buffer.getvalue()
+
+
+def _photo_response(content=None, status=200):
+    response = mock.MagicMock()
+    response.__enter__.return_value = response
+    response.status_code = status
+    response.iter_content.return_value = [
+        _image_bytes() if content is None else content
+    ]
+    return response
+
+
+class TestCoachProfileClaims:
+    """crush.lu side: what leaves production."""
+
+    def _claims_for(self, user):
+        client = Client(HTTP_HOST="crush.lu")
+        return _exchange(client, _issue(client, user)).json()
+
+    def test_coach_profile_without_any_phone_number(self, production):
+        coach = _make_user("c@crush.lu", coach=True)
+        CrushCoach.objects.filter(user=coach).update(
+            bio_en="Hello",
+            bio_fr="Bonjour",
+            specializations_en="30+",
+            spoken_languages=["en"],
+            availability_windows=[WINDOW],
+            working_mode="booking",
+            phone_number="+352 621 123 456",
+            whatsapp_phone_number_id="998877",
+        )
+        claims = self._claims_for(coach)
+        # An exact match: a new coach field must be added on purpose.
+        assert claims["coach_profile"] == {
+            "bio": {"en": "Hello", "de": "", "fr": "Bonjour"},
+            "specializations": {"en": "30+", "de": "", "fr": ""},
+            "spoken_languages": ["en"],
+            "availability_windows": [WINDOW],
+            "working_mode": "booking",
+        }
+        assert "621" not in json.dumps(claims)
+        assert "998877" not in json.dumps(claims)
+
+    def test_photo_travels_as_a_short_lived_link(self, production):
+        coach = _make_user("c@crush.lu", coach=True)
+        CrushCoach.objects.filter(user=coach).update(photo="coaches/1/a.jpg")
+        storage = CrushCoach._meta.get_field("photo").storage
+        with mock.patch.object(storage, "url", return_value=PHOTO_URL) as url:
+            claims = self._claims_for(coach)
+        assert claims["coach_profile"]["photo_url"] == PHOTO_URL
+        assert url.call_args.kwargs == {"expire": sso.PHOTO_URL_SECONDS}
+
+    def test_a_broken_photo_store_does_not_break_the_exchange(self, production):
+        coach = _make_user("c@crush.lu", coach=True)
+        CrushCoach.objects.filter(user=coach).update(photo="coaches/1/a.jpg")
+        storage = CrushCoach._meta.get_field("photo").storage
+        with mock.patch.object(storage, "url", side_effect=RuntimeError):
+            claims = self._claims_for(coach)
+        assert claims["role"] == "coach"
+        assert "photo_url" not in claims["coach_profile"]
+
+    def test_non_coach_and_plain_superuser_send_no_coach_profile(self, production):
+        member = _make_user("member@crush.lu")
+        assert "coach_profile" not in self._claims_for(member)
+        admin = _make_user("boss@crush.lu", superuser=True)
+        assert self._claims_for(admin)["coach_profile"] == {}
+
+
+@pytest.mark.usefixtures("staging")
+class TestCoachProfileCopy:
+    """test.crush.lu side: empty fields are filled, nothing is overwritten."""
+
+    @pytest.fixture(autouse=True)
+    def _media(self, settings, tmp_path):
+        settings.MEDIA_ROOT = str(tmp_path)
+
+    def _sign_in(self, profile, photo=None):
+        client = Client(HTTP_HOST="test.crush.lu")
+        state = _start(client)
+        claims = _claims(state)
+        if profile is not None:
+            claims["coach_profile"] = profile
+        with (
+            mock.patch("requests.post") as post,
+            mock.patch("requests.get") as get,
+        ):
+            post.return_value = _fake_response(200, claims)
+            if isinstance(photo, Exception):
+                get.side_effect = photo
+            else:
+                get.return_value = photo or _photo_response()
+            response = client.get(CALLBACK, {"code": "k" * 43, "state": state})
+        assert response.status_code == 302
+        assert response["Location"] == "/en/coach/playground/"
+        assert "_auth_user_id" in client.session
+        return CrushCoach.objects.get(user__email="ana@crush.lu"), get
+
+    def test_a_new_coach_gets_their_crush_lu_profile(self):
+        coach, get = self._sign_in(_coach_profile())
+        assert (coach.bio_en, coach.bio_de, coach.bio_fr) == (
+            "Hello",
+            "Hallo",
+            "Bonjour",
+        )
+        assert coach.specializations_en == "30+"
+        assert coach.spoken_languages == ["en", "lu"]
+        assert coach.availability_windows == [WINDOW]
+        assert coach.working_mode == "hybrid"
+        assert coach.hybrid_features_enabled
+        assert coach.phone_number == ""
+        with coach.photo.open() as stored:
+            assert Image.open(stored).format == "JPEG"
+        assert get.call_args.kwargs["allow_redirects"] is False
+        assert get.call_args.kwargs["timeout"] == sso.PHOTO_TIMEOUT
+
+    def test_what_is_on_staging_stays(self):
+        user = _make_user("ana@crush.lu", coach=True)
+        mine = {"day": "friday", "start": "09:00", "end": "10:00", "label": ""}
+        coach = CrushCoach.objects.get(user=user)
+        coach.bio_de = "Mein Testtext"
+        coach.specializations_en = "Testing"
+        coach.spoken_languages = ["fr"]
+        coach.availability_windows = [mine]
+        coach.photo.save("mine.jpg", ContentFile(_image_bytes(fmt="JPEG")))
+        photo_name = coach.photo.name
+
+        coach, get = self._sign_in(_coach_profile())
+        # One language written on staging keeps the whole text untouched.
+        assert coach.bio_de == "Mein Testtext"
+        assert not coach.bio_en
+        assert coach.specializations_en == "Testing"
+        assert coach.spoken_languages == ["fr"]
+        assert coach.availability_windows == [mine]
+        assert coach.working_mode == "spontaneous"
+        assert not coach.hybrid_features_enabled
+        assert coach.photo.name == photo_name
+        get.assert_not_called()
+
+    def test_a_working_mode_picked_on_staging_stays(self):
+        user = _make_user("ana@crush.lu", coach=True)
+        CrushCoach.objects.filter(user=user).update(working_mode="booking")
+        coach, _ = self._sign_in(_coach_profile())
+        assert coach.availability_windows == [WINDOW]
+        assert coach.working_mode == "booking"
+
+    def test_crush_lu_from_before_this_copy(self):
+        coach, get = self._sign_in(None)
+        assert not coach.bio_en
+        assert not coach.photo
+        get.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "photo",
+        [
+            requests.Timeout("https://cdn.crush.lu/a.jpg?sig=topsecret"),
+            _photo_response(status=404),
+            _photo_response(status=302),
+            _photo_response(content=b"<html>not an image</html>"),
+            _photo_response(content=b"x" * (sso.PHOTO_MAX_BYTES + 1)),
+        ],
+        ids=["timeout", "missing", "redirect", "not-an-image", "too-large"],
+    )
+    def test_a_photo_problem_keeps_the_rest(self, photo, caplog):
+        with caplog.at_level(logging.DEBUG):
+            coach, _ = self._sign_in(_coach_profile(), photo=photo)
+        assert coach.bio_en == "Hello"
+        assert not coach.photo
+        assert "topsecret" not in caplog.text
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "http://cdn.crush.lu/a.jpg",
+            "https://evil.example/a.jpg",
+            "https://crush.lu.evil.example/a.jpg",
+            "https://user@cdn.crush.lu/a.jpg",
+            "https://cdn.crush.lu:8443/a.jpg",
+            "https://169.254.169.254/metadata",
+            "https://[broken",
+            "/media/coaches/a.jpg",
+            None,
+            7,
+        ],
+    )
+    def test_only_our_photo_store_is_fetched(self, url):
+        coach, get = self._sign_in(_coach_profile(photo_url=url))
+        get.assert_not_called()
+        assert not coach.photo
+
+    def test_unusable_values_are_dropped(self):
+        coach, _ = self._sign_in(
+            _coach_profile(
+                bio={"en": "x" * 900, "de": 5, "xx": "?"},
+                specializations="30+",
+                spoken_languages=["xx", "de", 3],
+                availability_windows=[
+                    "tuesday",
+                    {"day": 3},
+                    {"day": "tuesday", "start": "21:00", "end": "18:00"},
+                    WINDOW,
+                    {**WINDOW, "start": "19:00"},
+                ],
+                working_mode=["hybrid"],
+            )
+        )
+        assert coach.bio_en == "x" * 500
+        assert not coach.bio_de
+        assert not coach.specializations_en
+        assert coach.spoken_languages == ["de"]
+        assert coach.availability_windows == [WINDOW]
+        assert coach.working_mode == "spontaneous"
+
+    def test_a_failing_copy_never_blocks_the_sign_in(self, caplog):
+        with mock.patch.object(
+            sso, "_fill_empty_coach_fields", side_effect=RuntimeError("ana@crush.lu")
+        ):
+            coach, _ = self._sign_in(_coach_profile())
+        assert not coach.bio_en
+        assert "not copied (RuntimeError)" in caplog.text
+        assert "ana@crush.lu" not in caplog.text
 
 
 class TestFreshness:
