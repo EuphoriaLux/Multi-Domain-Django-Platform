@@ -15,6 +15,9 @@ database, so the code is exchanged server to server.
    ``exchange`` with a dedicated shared secret. crush.lu answers with who the
    person is and whether they are an active coach.
 4. test.crush.lu creates or refreshes the staging coach account and signs it in.
+   It then fills the parts of the staging coach profile that are still empty
+   (bio, specialisations, photo, languages, weekly hours) from crush.lu, so
+   coaches test with their own coach page (Tom, 2026-12-23).
 
 Rules that keep this safe on production:
 
@@ -24,6 +27,9 @@ Rules that keep this safe on production:
 * The secret is ``COACH_PLAYGROUND_SSO_SECRET``, never ``SECRET_KEY``.
 * No email or name ever travels in a URL; only the opaque code and state do.
 * Logs carry ids and outcome codes, never an email, a code or a state.
+* The coach profile copy never includes a phone or WhatsApp number (staging
+  must not reach real phones) or anything from the member profile, never
+  overwrites what is on staging, and can never block the sign-in.
 """
 
 import base64
@@ -65,6 +71,15 @@ FRESHNESS_SECONDS = 7 * 24 * 3600
 
 MIN_SECRET_LENGTH = 32
 EXCHANGE_TIMEOUT = (3.05, 5)
+
+#: Coach fields copied per language (django-modeltranslation).
+PROFILE_TEXT_FIELDS = ("bio", "specializations")
+#: How long staging may use the photo link crush.lu hands out.
+PHOTO_URL_SECONDS = 120
+PHOTO_TIMEOUT = (3.05, 5)
+PHOTO_MAX_BYTES = 5 * 1024 * 1024
+#: Where crush.lu keeps coach photos: its CDN name or the storage account.
+PHOTO_HOST_SUFFIXES = (".crush.lu", ".blob.core.windows.net")
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
 CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
@@ -238,6 +253,70 @@ def issuer_role(user):
     return ROLE_NONE
 
 
+def _text_languages():
+    return getattr(settings, "MODELTRANSLATION_LANGUAGES", ("en", "de", "fr"))
+
+
+def coach_profile_claims(user):
+    """What staging may copy from this coach's crush.lu coach profile.
+
+    An explicit list: no phone or WhatsApp number, nothing from the member
+    profile. The photo travels as a short-lived link, so crush.lu does not read
+    the file while staging waits. Returns ``{}`` when there is no active coach.
+    """
+    from crush_lu.models import CrushCoach
+
+    coach = CrushCoach.objects.filter(user=user, is_active=True).first()
+    if coach is None:
+        return {}
+    profile = {
+        field: {
+            language: getattr(coach, f"{field}_{language}", None) or ""
+            for language in _text_languages()
+        }
+        for field in PROFILE_TEXT_FIELDS
+    }
+    profile["spoken_languages"] = coach.spoken_languages or []
+    profile["availability_windows"] = coach.availability_windows or []
+    profile["working_mode"] = coach.working_mode
+    if coach.photo:
+        try:
+            try:
+                url = coach.photo.storage.url(
+                    coach.photo.name, expire=PHOTO_URL_SECONDS
+                )
+            except TypeError:  # local file storage has no expiry
+                url = coach.photo.storage.url(coach.photo.name)
+        except Exception as exc:
+            logger.warning(
+                "Coach playground: no photo link for user %s (%s)",
+                user.pk,
+                type(exc).__name__,
+            )
+        else:
+            if _is_photo_url(url):
+                profile["photo_url"] = url
+    return profile
+
+
+def _is_photo_url(url):
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and port in (None, 443)
+        and not parsed.username
+        and not parsed.password
+        and host.endswith(PHOTO_HOST_SUFFIXES)
+    )
+
+
 def redeem_code(code, verifier):
     """Spend a code once and return the claims for staging.
 
@@ -285,6 +364,7 @@ def redeem_code(code, verifier):
                 "email_verified": email_verified,
                 "given_name": user.first_name,
                 "family_name": user.last_name,
+                "coach_profile": coach_profile_claims(user),
             }
         )
     logger.info(
@@ -491,7 +571,148 @@ def provision_coach(claims, expected_state):
         production_account_id,
         user.pk,
     )
+    copy_coach_profile(user, claims.get("coach_profile"))
     return ProvisionResult(user=user)
+
+
+def copy_coach_profile(user, profile):
+    """Fill the empty parts of a staging coach profile from crush.lu.
+
+    A convenience on top of the sign-in: whatever goes wrong here is logged
+    and the coach is signed in anyway. A crush.lu version from before this
+    copy sends no profile, and then nothing happens.
+    """
+    if not isinstance(profile, dict) or not profile:
+        return
+    try:
+        filled = _fill_empty_coach_fields(user, profile)
+    except Exception as exc:
+        logger.warning(
+            "Coach playground: coach profile of staging user %s not copied (%s)",
+            user.pk,
+            type(exc).__name__,
+        )
+        return
+    if filled:
+        logger.info(
+            "Coach playground: staging user %s got %s from crush.lu",
+            user.pk,
+            ", ".join(filled),
+        )
+
+
+def _fill_empty_coach_fields(user, profile):
+    from crush_lu.models import CrushCoach
+
+    # Fetched before the row is locked. Only when staging has no photo yet.
+    photo = None
+    if not CrushCoach.objects.get(user=user).photo:
+        photo = _download_photo(profile.get("photo_url"))
+
+    filled = []
+    with transaction.atomic():
+        coach = CrushCoach.objects.select_for_update().get(user=user)
+
+        for field in PROFILE_TEXT_FIELDS:
+            names = {lang: f"{field}_{lang}" for lang in _text_languages()}
+            # All languages or none: a text written on staging must not end up
+            # next to translations of a different one.
+            if any(getattr(coach, name) for name in names.values()):
+                continue
+            texts = _clean_texts(
+                profile.get(field), CrushCoach._meta.get_field(field).max_length
+            )
+            if not texts:
+                continue
+            for lang, name in names.items():
+                setattr(coach, name, texts.get(lang, ""))
+            filled.append(field)
+
+        languages = _clean_spoken_languages(profile.get("spoken_languages"))
+        if languages and not coach.spoken_languages:
+            coach.spoken_languages = languages
+            filled.append("spoken_languages")
+
+        windows = _clean_windows(profile.get("availability_windows"))
+        if windows and not coach.availability_windows:
+            coach.availability_windows = windows
+            filled.append("availability_windows")
+            # Hours do nothing for a "spontaneous" coach, the default on a new
+            # account, so the working mode comes with them. A mode picked on
+            # staging stays.
+            mode = profile.get("working_mode")
+            if coach.working_mode == "spontaneous" and mode in ("hybrid", "booking"):
+                coach.working_mode = mode
+                # Mirrors CoachSettingsForm.save().
+                coach.hybrid_features_enabled = True
+                filled.append("working_mode")
+
+        if photo is not None and not coach.photo:
+            coach.photo.save("coach.jpg", photo, save=False)
+            filled.append("photo")
+
+        if filled:
+            coach.save()
+    return filled
+
+
+def _clean_texts(value, max_length):
+    if not isinstance(value, dict):
+        return {}
+    return {
+        lang: value[lang].strip()[:max_length]
+        for lang in _text_languages()
+        if isinstance(value.get(lang), str) and value[lang].strip()
+    }
+
+
+def _clean_spoken_languages(value):
+    from crush_lu.models import CrushCoach
+
+    if not isinstance(value, list):
+        return []
+    return [code for code in CrushCoach.LANGUAGE_DISPLAY if code in value]
+
+
+def _clean_windows(value):
+    from crush_lu.forms import _validate_availability_window, _windows_overlap
+
+    windows = []
+    for item in value if isinstance(value, list) else []:
+        try:
+            window = _validate_availability_window(item)
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if not _windows_overlap(windows, window):
+            windows.append(window)
+    return windows
+
+
+def _download_photo(url):
+    """The coach photo as a clean JPEG, or ``None``. Never follows a redirect."""
+    import requests
+    from django.core.files.base import ContentFile
+
+    from crush_lu.utils.image_processing import process_uploaded_image
+
+    if not _is_photo_url(url):
+        return None
+    try:
+        with requests.get(
+            url, timeout=PHOTO_TIMEOUT, allow_redirects=False, stream=True
+        ) as response:
+            if response.status_code != 200:
+                raise ValueError("status")
+            content = bytearray()
+            for chunk in response.iter_content(64 * 1024):
+                content += chunk
+                if len(content) > PHOTO_MAX_BYTES:
+                    raise ValueError("too large")
+        return process_uploaded_image(ContentFile(bytes(content)), "coach.jpg")
+    except (requests.RequestException, ValidationError, ValueError) as exc:
+        # The exception text can hold the signed link: log its type only.
+        logger.warning("Coach playground: photo not copied (%s)", type(exc).__name__)
+        return None
 
 
 def _match_by_email(User, EmailAddress, email):
