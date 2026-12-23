@@ -296,14 +296,16 @@ def member_awaits_outreach(user, now=None) -> bool:
     ).exists()
 
 
-def real_person_check_queue(coach, now=None):
-    """Users ``coach`` may claim, most recently active first.
+def coach_may_contact(users, coach, now=None):
+    """Users out of ``users`` that ``coach`` may proactively reach out to.
 
-    The cohort minus: the coach, members with a valid badge, members another
-    coach holds a live claim on, members who declined within the cooldown,
-    members without Crush.lu consent or banned, blocked pairs, members with an
-    unresolved fake-profile report, and Premium members of another coach.
-    The member's own live claim by ``coach`` stays in (it is theirs to work).
+    One rule set for every list from which a coach contacts verified members
+    who did not ask for it (the badge queue below, and the "LuxID members not
+    met yet" list in ``services.luxid_unmet``). Leaves out: the coach, members
+    another coach holds a live check on, members who declined a coach's call
+    within the cooldown, members without Crush.lu consent or banned, blocked
+    pairs, members with an unresolved fake-profile report, and Premium members
+    of another coach.
     """
     from crush_lu.models import (
         ConnectRealPersonCheck,
@@ -321,24 +323,19 @@ def real_person_check_queue(coach, now=None):
             lease_expires_at__gt=now,
         ).exclude(coach=coach)
     )
-    recently_declined = _recently_declined_subquery(now)
-    unresolved_fake_report = _unresolved_fake_report_subquery()
     has_premium = Exists(
         PremiumMembership.objects.filter(entitled_q(now=now), user_id=OuterRef("pk"))
     )
     return (
-        real_person_check_cohort()
-        .exclude(pk=coach.user_id)
+        users.exclude(pk=coach.user_id)
         .annotate(
-            _rpc_valid_badge=_valid_badge_subquery(),
             _rpc_live_elsewhere=live_elsewhere,
-            _rpc_recently_declined=recently_declined,
-            _rpc_fake_report=unresolved_fake_report,
+            _rpc_recently_declined=_recently_declined_subquery(now),
+            _rpc_fake_report=_unresolved_fake_report_subquery(),
             _rpc_blocked=block_exists_subquery(coach.user),
             _rpc_premium=has_premium,
         )
         .filter(
-            _rpc_valid_badge=False,
             _rpc_live_elsewhere=False,
             _rpc_recently_declined=False,
             _rpc_fake_report=False,
@@ -358,6 +355,20 @@ def real_person_check_queue(coach, now=None):
             | Q(crushprofile__assigned_coach__is_active=False)
             | Q(crushprofile__assigned_coach__user__is_active=False)
         )
+    )
+
+
+def real_person_check_queue(coach, now=None):
+    """Users ``coach`` may claim, most recently active first.
+
+    The cohort minus members with a valid badge and everyone
+    ``coach_may_contact`` leaves out. The member's own live claim by ``coach``
+    stays in (it is theirs to work).
+    """
+    return (
+        coach_may_contact(real_person_check_cohort(), coach, now)
+        .annotate(_rpc_valid_badge=_valid_badge_subquery())
+        .filter(_rpc_valid_badge=False)
         .select_related("crushprofile")
         .order_by(F("last_login").desc(nulls_last=True), "pk")
     )

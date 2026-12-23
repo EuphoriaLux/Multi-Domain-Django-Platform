@@ -130,6 +130,19 @@ class CoachUnverifiedProfilesListTests(CoachUnverifiedBase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("NoSub", self._names(resp))
 
+    def test_a_call_by_a_coach_who_was_deleted_does_not_break_the_page(self):
+        from crush_lu.models import CallAttempt
+
+        profile = self._profile("orphan@example.com", name="Orphan")
+        CallAttempt.objects.create(
+            profile=profile, result="failed", failure_reason="no_answer", coach=None
+        )
+
+        self.client.force_login(self.coach_user)
+        resp = self.client.get(self._list_url())
+
+        self.assertContains(resp, "Last contact: No answer, by ?")
+
     def test_lists_profile_whose_latest_submission_expired(self):
         """`expire_stale_submissions` left this cohort pending and orphaned."""
         from crush_lu.models import ProfileSubmission
