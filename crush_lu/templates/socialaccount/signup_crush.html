@@ -82,7 +82,7 @@
                         <li>{% trans "Complete your profile with photos and bio" %}</li>
                         {# Only promise LuxID when its button is offered (same gate as the footer). #}
                         {% luxid_available as luxid_offered %}
-                        <li>{% if luxid_offered %}{% trans "Get verified instantly with LuxID — or in person at an event" %}{% else %}{% trans "Get verified in person at an event" %}{% endif %}</li>
+                        <li>{% if luxid_offered %}{% trans "Get verified instantly with LuxID, or on a call with a coach" %}{% else %}{% trans "Get verified on a call with a coach" %}{% endif %}</li>
                         <li>{% trans "Start attending events and meeting people!" %}</li>
                     </ol>
                 </div>

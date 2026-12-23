@@ -114,7 +114,7 @@ class SupportPageTests(TestCase):
         ):
             self.assertIn(question, html)
         # Answers are the existing site copy (how_it_works / home / data_deletion).
-        self.assertIn("connect your LuxID — instant, no waiting.", html)
+        self.assertIn("A coach calls you to verify your profile.", html)
         self.assertIn("Creating a profile is free.", html)
         self.assertIn("Account deletion is permanent and cannot be undone.", html)
 

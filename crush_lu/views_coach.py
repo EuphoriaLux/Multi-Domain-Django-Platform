@@ -86,6 +86,7 @@ from .services.profile_verification import (
     transition_unverified_profile,
 )
 from .services.call_invites import current_invite, has_active_call_invite
+from .services.coach_call_expectation import callable_members, logged_calls
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -1234,7 +1235,7 @@ def coach_profiles(request):
         "recontact_submissions": recontact_submissions,
         "revision_profiles": revision_profiles,
         "all_incomplete": all_incomplete,
-        "callable_incomplete_count": _callable(
+        "callable_incomplete_count": callable_members(
             coach_visible_unverified_profiles().filter(verification_status="incomplete")
         ).count(),
         "pre_screening_enabled": getattr(_settings, "PRE_SCREENING_ENABLED", False),
@@ -1287,9 +1288,6 @@ NEW_SIGNUP_CALL_WINDOW = timedelta(hours=72)
 #: How far back the "New signups" view reaches, overdue rows included.
 NEW_SIGNUP_LOOKBACK = timedelta(days=7)
 
-#: Contact attempts that count as "a coach called this member".
-CALL_RESULTS = ("success", "failed")
-
 UNVERIFIED_SORT_CHOICES = {
     "deadline": _("New signups: least time left first"),
     "call": _("Call queue: not called, waiting longest"),
@@ -1333,20 +1331,13 @@ def _unverified_signal_annotations(now, live_or_future_event_ids):
                 entitled_q(now=now), user_id=OuterRef("user_id")
             )
         ),
+        # Shared with what the member is told (services.coach_call_expectation).
+        "sig_called": Exists(logged_calls(OuterRef("pk"))),
         # An ACTIVE coach, not merely an open row. `coach=NULL` is the
         # Verification Channel's unclaimed state, and a deactivated coach is
         # turned away by `coach_required` from every coach view — so neither
         # can act on the submission, and both are exactly what the "No coach
         # owns it" filter exists to surface.
-        # Calls logged on the profile itself or on one of its submissions.
-        # Connect real-person checks are their own flow and stay out.
-        "sig_called": Exists(
-            CallAttempt.objects.filter(
-                Q(profile_id=OuterRef("pk")) | Q(submission__profile_id=OuterRef("pk")),
-                real_person_check__isnull=True,
-                result__in=CALL_RESULTS,
-            )
-        ),
         "sig_owned": Exists(
             ProfileSubmission.objects.filter(
                 profile_id=OuterRef("pk"),
@@ -1373,7 +1364,7 @@ def _apply_unverified_signal_filter(profiles, signal):
     if signal == "unowned":
         return profiles.filter(sig_owned=False)
     if signal in ("callable", "not_called"):
-        profiles = _callable(profiles)
+        profiles = callable_members(profiles)
         if signal == "not_called":
             profiles = profiles.filter(sig_called=False)
         return profiles
@@ -1385,7 +1376,7 @@ def _apply_unverified_signal_filter(profiles, signal):
 def new_signups_to_call(profiles, now):
     """Callable members nobody has called yet who signed up within
     ``NEW_SIGNUP_LOOKBACK``. Needs the ``sig_called`` annotation."""
-    return _callable(profiles).filter(
+    return callable_members(profiles).filter(
         sig_called=False, user__date_joined__gte=now - NEW_SIGNUP_LOOKBACK
     )
 
@@ -1426,16 +1417,6 @@ def _order_by_call_deadline(profiles, now):
             "id",
         )
     )
-
-
-def _callable(profiles):
-    """Members a coach can phone: waiting for the call or stuck in the
-    profile steps, with a verified phone number."""
-    return profiles.filter(
-        verification_status__in=("pending", "incomplete"),
-        phone_verified=True,
-        phone_number__isnull=False,
-    ).exclude(phone_number="")
 
 
 def _annotate_unverified_page(profiles, now, live_or_future_event_ids):
@@ -1665,7 +1646,7 @@ def coach_unverified_log_call(request, profile_id):
 
     coach = request.coach
     profile = get_object_or_404(
-        _callable(coach_visible_unverified_profiles()), pk=profile_id
+        callable_members(coach_visible_unverified_profiles()), pk=profile_id
     )
     from .services.verification_claim import claim_state
 

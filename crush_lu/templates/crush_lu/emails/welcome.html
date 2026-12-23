@@ -93,7 +93,12 @@
         <p><strong>{% trans "What happens next?" %}</strong></p>
         <ul>
             <li>📝 {% trans "Complete your profile (takes 5-10 minutes)" %}</li>
-            <li>🆔 {% trans "Get verified — connect your LuxID in seconds, or come to an event and a coach verifies you in person" %}</li>
+            {% if luxid_connected %}
+            <li>🆔 {% trans "Your LuxID is connected: you're verified as soon as you submit your profile. No call needed." %}</li>
+            {% else %}
+            <li>📞 {% trans "A coach calls you to say hello and verify your profile. The call can come from a number you don't know, so please pick up." %}</li>
+            <li>🆔 {% trans "Don't want to wait? Connect your LuxID and you're verified without a call." %}</li>
+            {% endif %}
             <li>💕 {% trans "Meet people in real life at our speed dating & social events" %}</li>
         </ul>
 

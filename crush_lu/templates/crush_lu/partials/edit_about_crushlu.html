@@ -122,7 +122,7 @@
         </h5>
         {# Only promise LuxID when its button is offered (same gate and copy as the footer). #}
         {% luxid_available as luxid_offered %}
-        <p class="text-gray-500 dark:text-gray-400 text-sm mb-4">{% if luxid_offered %}{% trans "Your privacy matters. Members are verified instantly with LuxID or in person at an event." %}{% else %}{% trans "Your privacy matters. Members are verified in person at an event." %}{% endif %}</p>
+        <p class="text-gray-500 dark:text-gray-400 text-sm mb-4">{% if luxid_offered %}{% trans "Your privacy matters. Members are verified instantly with LuxID or personally by a Crush Coach." %}{% else %}{% trans "Your privacy matters. Members are verified personally by a Crush Coach." %}{% endif %}</p>
 
         {% if whatsapp_enabled and whatsapp_number %}
         <div class="flex items-center gap-3 mb-3">
