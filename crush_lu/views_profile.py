@@ -23,7 +23,9 @@ from .models import CrushProfile, CrushCoach, ProfileSubmission
 from .decorators import crush_login_required
 from .coach_notifications import broadcast_new_submission_to_channel
 from .utils.image_processing import process_uploaded_image
+from .services.coach_call_expectation import coach_call_expected
 from .services.phone_ownership import PHONE_IN_USE_MESSAGE, other_holders
+from .luxid import get_luxid_connect_url
 from . import onboarding
 
 logger = logging.getLogger(__name__)
@@ -1609,8 +1611,11 @@ def phone_step(request):
 @require_http_methods(["GET", "POST"])
 def coach_intro_step(request):
     """
-    Step 3 of the journey — informational page about the coach role and
-    bios. Does NOT assign a coach (coaches claim from the channel post-submit).
+    Step 3 of the journey: tells a new member that a coach will call them
+    (``coach_call_expected``), what happens on that call, and that LuxID makes
+    it unnecessary. Members who can't expect the call (LuxID already linked, a
+    coach already tried, signed up long ago) read about the coaches' role
+    instead. Does NOT assign a coach: coaches take members from the call queue.
 
     First GET auto-stamps `coach_intro_seen_at` (mirroring welcome_view's
     pattern) so the Continue link is a plain GET — no extra form submission
@@ -1638,7 +1643,19 @@ def coach_intro_step(request):
         .select_related("user")
         .order_by("user__first_name", "user__username")[:6]
     )
-    context = {"coaches": coaches}
+    call_expected = coach_call_expected(profile)
+    luxid_connect_url = get_luxid_connect_url(request) if call_expected else None
+    if luxid_connect_url:
+        # Back to this step afterwards: it then says that LuxID is connected.
+        separator = "&" if "?" in luxid_connect_url else "?"
+        luxid_connect_url += separator + urlencode({"next": request.path})
+    context = {
+        "profile": profile,
+        "coaches": coaches,
+        "coach_call_expected": call_expected,
+        "luxid_connected": not call_expected and profile.has_luxid_connected,
+        "luxid_connect_url": luxid_connect_url,
+    }
     context.update(onboarding.stepper_context(current=3))
     return render(request, "crush_lu/onboarding/coach_intro.html", context)
 

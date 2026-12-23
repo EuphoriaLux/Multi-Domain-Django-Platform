@@ -56,6 +56,7 @@ from .coach_notifications import (
 from .utils.i18n import is_valid_language
 from .services.premium_coach_contact import premium_coach_whatsapp
 from .services.call_invites import member_invite
+from .services.coach_call_expectation import coach_call_expected
 
 # =============================================================================
 # Re-export all views from split modules so urls.py continues to work
@@ -817,6 +818,11 @@ def dashboard(request):
             "show_approval_celebration": show_approval_celebration,
             "celebration_qualities": celebration_qualities,
             "member": request.user,
+            # "A coach will call you" in the verification hero (pending only).
+            "coach_call_expected": (
+                profile.verification_status == "pending"
+                and coach_call_expected(profile)
+            ),
             **_verification_path_context(profile, request.user),
         }
     except CrushProfile.DoesNotExist:
@@ -901,6 +907,7 @@ def _render_create_profile(request, context):
     )
     context.setdefault("selected_qualities_json", json.dumps(selected_qualities))
     context.setdefault("selected_defects_json", json.dumps(selected_defects))
+    context.setdefault("coach_call_expected", coach_call_expected(profile))
 
     return render(request, "crush_lu/create_profile.html", context)
 
@@ -2218,6 +2225,7 @@ def edit_profile(request):
         "is_editing": True,
         "current_step": current_step_to_show,
         "submission": latest_submission,
+        "coach_call_expected": coach_call_expected(profile),
     }
     return render(request, "crush_lu/create_profile.html", context)
 
@@ -2573,6 +2581,12 @@ def profile_submitted(request):
         else:
             claim_lapsed = hybrid_user_state in ("just_submitted", "coach_working")
 
+    # A new member no coach has called yet: the page leads with "a coach will
+    # call you". Only while nobody is on them, a named coach has their own line.
+    call_expected = (submission is None or claim_lapsed) and coach_call_expected(
+        profile, now
+    )
+
     # Next current or upcoming event teaser.
     next_event = next_visible_event(request.user, now)
     from .services.verification_nudges import upcoming_entry_events
@@ -2588,6 +2602,7 @@ def profile_submitted(request):
         ),
         "call_claim_whatsapp": call_claim_whatsapp,
         "claim_lapsed": claim_lapsed,
+        "coach_call_expected": call_expected,
         "has_luxid_account": has_luxid_account,
         "luxid_connect_url": luxid_connect_url,
         # Not linked and nothing to connect (no LuxID app on this site, or the
@@ -2620,7 +2635,8 @@ def profile_submitted(request):
         ),
         **_verification_path_context(profile, request.user),
         # A third way to get verified: ask a coach for a call (flag-gated).
-        "coach_call_available": can_request_coach_call(profile),
+        # Pointless next to "a coach will call you".
+        "coach_call_available": not call_expected and can_request_coach_call(profile),
     }
 
     # Final journey step: "Get verified". Verified users are redirected to the

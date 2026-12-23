@@ -129,6 +129,13 @@ class CrushLuAdminSite(admin.AdminSite):
         # creates since the pivot, so the tab was always empty.
         extra_context["recent_pending_profiles"] = recent_pending_profiles(5, now)
 
+        # Badge on the "Bookings" tool link. The page behind it is
+        # superuser-only, so coaches do not pay for the count.
+        if request.user.is_superuser:
+            from crush_lu.services.booking_attention import attention_count
+
+            extra_context["booking_attention_count"] = attention_count()
+
         # Upcoming events list for Today's Focus
         extra_context["upcoming_events_list"] = current_events[:5]
 
@@ -349,6 +356,16 @@ class CrushLuAdminSite(admin.AdminSite):
                 "icon": "🛟",
                 "group": "Events & Meetups",
             },  # #925 captured, not applied
+            "bookingcase": {
+                "order": 5.8,
+                "icon": "🧭",
+                "group": "Events & Meetups",
+            },  # event payments that need a decision
+            "bookingnotice": {
+                "order": 5.9,
+                "icon": "✉️",
+                "group": "Events & Meetups",
+            },  # booking emails waiting or sent
             "crushcredit": {
                 "order": 6,
                 "icon": "🎟️",

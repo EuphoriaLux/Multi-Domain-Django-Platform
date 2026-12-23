@@ -1434,6 +1434,18 @@ def _settle_paid(tx, payment):
                 "refund this charge in Mollie."
             )
             locked.save(update_fields=["failure_reason", "updated_at"])
+            from crush_lu.models.booking_cases import BookingCase
+            from crush_lu.services.booking_cases import open_case
+
+            open_case(
+                (
+                    BookingCase.Kind.CAPTURE_AFTER_MANUAL
+                    if manual_receipt
+                    else BookingCase.Kind.DUPLICATE_CAPTURE
+                ),
+                payment=locked,
+                detail=locked.failure_reason,
+            )
             logger.critical(
                 "Mollie payment %s duplicates %s for registration %s - "
                 "refund required.",
@@ -1513,6 +1525,19 @@ def sync_mollie_payment(tx):
                 tx.amount,
                 tx.currency,
             )
+            if tx.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION:
+                from crush_lu.models.booking_cases import BookingCase
+                from crush_lu.services.booking_cases import open_case
+
+                open_case(
+                    BookingCase.Kind.AMOUNT_MISMATCH,
+                    payment=tx,
+                    detail=(
+                        f"Mollie reports {payment.get('amount')} paid; the "
+                        f"checkout was for {tx.amount} {tx.currency}. Not "
+                        "applied: check the payment in Mollie."
+                    ),
+                )
             return status
         _settle_paid(tx, payment)
         if tx.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP:
@@ -1548,6 +1573,45 @@ def mollie_webhook(request):
         logger.warning("Mollie webhook could not re-read %s: %s", payment_id, exc)
         return HttpResponse(status=503)
     return HttpResponse(status=200)
+
+
+def _event_return_message(request, tx):
+    """Say what happened to this payment and, separately, to the seat."""
+    from crush_lu.services import booking_status
+
+    registration = tx.event_registration
+    Status = PaymentTransaction.Status
+    if tx.status == Status.PENDING:
+        messages.info(request, _("There is no payment confirmation yet."))
+    elif tx.status in (Status.FAILED, Status.CANCELLED):
+        messages.warning(
+            request, _("The payment was not completed. You have not been charged.")
+        )
+    elif tx.status != Status.PAID:
+        messages.warning(request, _("Payment is pending or was not completed."))
+    elif registration.payment_confirmed and registration.status in (
+        "confirmed",
+        "attended",
+    ):
+        messages.success(request, _("Payment completed successfully!"))
+    elif booking_status.status_for(registration) is not None:
+        # An open staff case; the page explains it.
+        messages.warning(
+            request,
+            _(
+                "We received your payment, but it needs a check by our team. "
+                "Please do not pay again."
+            ),
+        )
+    else:
+        # The cancellation or released-seat rule has already dealt with it.
+        messages.warning(
+            request,
+            _(
+                "We received your payment, but your place is no longer held. "
+                "Please check your emails for the details."
+            ),
+        )
 
 
 @login_required
@@ -1607,11 +1671,8 @@ def mollie_payment_return(request):
             tx.purpose == PaymentTransaction.Purpose.EVENT_REGISTRATION
             and tx.event_registration_id
         ):
+            _event_return_message(request, tx)
             # Back to the event, whose status card shows the seat's real state.
-            if tx.status == PaymentTransaction.Status.PAID:
-                messages.success(request, _("Payment completed successfully!"))
-            else:
-                messages.warning(request, _("Payment is pending or was not completed."))
             return redirect(
                 "crush_lu:event_detail", event_id=tx.event_registration.event_id
             )

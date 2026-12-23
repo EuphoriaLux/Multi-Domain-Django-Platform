@@ -31,6 +31,7 @@ from crush_lu.models.events import (
 from crush_lu.models.payments import EventCheckoutCreationClaim, PaymentTransaction
 from crush_lu.models.founders import FounderContribution
 from crush_lu.models.premium_recovery import PremiumPaymentRecoveryCase
+from crush_lu.models.booking_cases import BookingCase
 from crush_lu.models.profiles import CrushProfile, PremiumMembership
 from crush_lu.services.event_payments import (
     mollie_event_payments_active,
@@ -1583,6 +1584,74 @@ def _send_registration_confirmation_safely(registration):
         )
 
 
+def _write_payment_confirmed_bell(registration):
+    """The on-site record of a paid seat, for a member whose email never came.
+
+    Written with the payment, once per confirmation, in its own savepoint: it
+    must never cost the payment.
+    """
+    from crush_lu.models import Notification
+    from crush_lu.notification_service import NotificationService, NotificationType
+
+    kind = NotificationType.EVENT_REGISTRATION
+    try:
+        with transaction.atomic():
+            payload = NotificationService._render_inapp_payload(
+                registration.user,
+                kind,
+                {"registration": registration, "event": registration.event},
+                None,
+            )
+            Notification.objects.get_or_create(
+                user=registration.user,
+                notification_type=kind.value,
+                dedupe_key=(
+                    f"payment-confirmed:{registration.pk}:"
+                    f"{registration.payment_date:%Y%m%d%H%M%S%f}"
+                ),
+                defaults={
+                    "title": str(payload["title"])[:200],
+                    "body": str(payload["body"]),
+                    "link_url": payload["link_url"],
+                    "metadata": {"registration_id": registration.pk},
+                },
+            )
+    except Exception as exc:  # noqa: BLE001
+        logger.error(
+            "Could not write the payment bell for registration %s: %s",
+            registration.pk,
+            type(exc).__name__,
+        )
+
+
+def queue_registration_confirmation(registration):
+    """Confirm a paid seat by email once this transaction commits."""
+    from crush_lu.models.booking_notices import BookingNotice
+    from crush_lu.services import booking_notices
+
+    _write_payment_confirmed_bell(registration)
+    booking_notices.queue(
+        BookingNotice.Kind.PAYMENT_CONFIRMED,
+        registration,
+        # One notice per confirmation: a refund and a new payment is another.
+        discriminator=registration.payment_date,
+        inline=lambda: _send_registration_confirmation_safely(registration),
+    )
+
+
+def queue_member_cancellation(registration, credits, **kwargs):
+    """Send the cancellation (or credit) email once this transaction commits."""
+    from crush_lu.services import booking_notices
+
+    credits = list(credits or [])
+    notice = booking_notices.record_cancellation(registration, credits, **kwargs)
+    transaction.on_commit(
+        partial(_send_member_cancellation_safely, registration, credits, **kwargs)
+        if notice is None
+        else partial(booking_notices.deliver_now, [notice])
+    )
+
+
 def _send_premium_membership_receipt_safely(payment):
     """Send a Premium receipt without affecting an already-captured payment."""
     from .email_helpers import send_premium_membership_payment_receipt
@@ -1950,13 +2019,10 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
             reg, source_registration=resale_source
         )
         if resale_credits:
-            transaction.on_commit(
-                partial(
-                    _send_member_cancellation_safely,
-                    resale_source or reg,
-                    resale_credits,
-                    recipient_user=resale_credits[0].user,
-                )
+            queue_member_cancellation(
+                resale_source or reg,
+                resale_credits,
+                recipient_user=resale_credits[0].user,
             )
         _generate_checkin_token(reg)
         logger.warning(
@@ -1965,7 +2031,7 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
             locked.transaction_reference,
             reg.pk,
         )
-        transaction.on_commit(lambda r=reg: _send_registration_confirmation_safely(r))
+        queue_registration_confirmation(reg)
         return
 
     reg.save(update_fields=["payment_confirmed", "payment_date"])
@@ -1979,7 +2045,16 @@ def _settle_capture_for_released_seat(locked, reg, resale_source=None):
         [credit.pk for credit in credits],
     )
     if credits:
-        transaction.on_commit(partial(_send_released_seat_credit_safely, reg, credits))
+        from crush_lu.models.booking_notices import BookingNotice
+        from crush_lu.services import booking_notices
+
+        booking_notices.queue(
+            BookingNotice.Kind.RELEASED_SEAT_CREDIT,
+            reg,
+            payment=locked,
+            payload={"credit_ids": [credit.pk for credit in credits]},
+            inline=partial(_send_released_seat_credit_safely, reg, credits),
+        )
 
 
 def _send_released_seat_credit_safely(registration, credits):
@@ -1994,6 +2069,13 @@ def _send_released_seat_credit_safely(registration, credits):
             registration.id,
             type(exc).__name__,
         )
+
+
+def open_booking_case(kind, **kwargs):
+    """Open a staff case inside the caller's payment transaction."""
+    from crush_lu.services.booking_cases import open_case
+
+    return open_case(kind, **kwargs)
 
 
 def _apply_paid_checkout(tx_obj, data):
@@ -2057,6 +2139,12 @@ def _apply_paid_checkout(tx_obj, data):
                 )
             )
             locked.save(update_fields=["failure_reason", "updated_at"])
+            if credit is None:
+                open_booking_case(
+                    BookingCase.Kind.UNATTRIBUTED_CAPTURE,
+                    payment=locked,
+                    detail=locked.failure_reason,
+                )
             logger.critical(
                 "SumUp event payment %s completed without registration "
                 "attribution — payment recorded; remedy_credit=%s.",
@@ -2204,9 +2292,7 @@ def _apply_paid_checkout(tx_obj, data):
 
                 credits = issue_cancellation_credits(reg, moment=reg.cancelled_at)
                 if credits:
-                    transaction.on_commit(
-                        partial(_send_member_cancellation_safely, reg, credits)
-                    )
+                    queue_member_cancellation(reg, credits)
                 else:
                     settled = []
                     for replacement in resale_replacements:
@@ -2220,13 +2306,10 @@ def _apply_paid_checkout(tx_obj, data):
                                 replacement, source_registration=reg
                             )
                         )
-                    transaction.on_commit(
-                        partial(
-                            _send_member_cancellation_safely,
-                            reg,
-                            settled,
-                            awaiting_resale=not bool(settled),
-                        )
+                    queue_member_cancellation(
+                        reg,
+                        settled,
+                        awaiting_resale=not bool(settled),
                     )
                 logger.error(
                     "SumUp payment %s completed after member cancellation for "
@@ -2247,6 +2330,16 @@ def _apply_paid_checkout(tx_obj, data):
                 reg.payment_confirmed = True
                 reg.payment_date = timezone.now()
                 reg.save(update_fields=["payment_confirmed", "payment_date"])
+                open_booking_case(
+                    BookingCase.Kind.CAPTURE_WITHOUT_SEAT,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        "Paid after the registration was marked no-show. "
+                        "Attendance was not restored and no credit was issued: "
+                        "decide on credit or refund."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed after registration %s was marked "
                     "no-show — payment recorded, attendance not restored, and "
@@ -2298,6 +2391,17 @@ def _apply_paid_checkout(tx_obj, data):
             # handled above first: those captures have an automatic full-value
             # remedy rather than this legacy manual-refund path.
             if reg.status not in SEAT_HOLDING_STATUSES:
+                open_booking_case(
+                    BookingCase.Kind.CAPTURE_WITHOUT_SEAT,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        f"Paid while the registration was '{reg.status}', not "
+                        "holding a seat. Seat not restored, no credit issued: "
+                        "restore the seat, issue credit, or refund in the "
+                        "provider dashboard."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed for registration %s but it "
                     "no longer holds a seat (registration=%s, event_cancelled=%s) "
@@ -2349,6 +2453,16 @@ def _apply_paid_checkout(tx_obj, data):
                         reg.event.registration_fee,
                     )
                     return
+                open_booking_case(
+                    BookingCase.Kind.STALE_PRICE,
+                    payment=locked,
+                    registration=reg,
+                    detail=(
+                        f"Paid {locked.amount} {locked.currency}; the event fee "
+                        f"is now {reg.event.registration_fee} EUR. Seat not "
+                        "confirmed: ask for a top-up, issue credit or refund."
+                    ),
+                )
                 logger.error(
                     "SumUp payment %s completed for registration %s at %s %s but "
                     "the event fee is now %s EUR — payment recorded, seat NOT "
@@ -2377,13 +2491,10 @@ def _apply_paid_checkout(tx_obj, data):
                     reg, source_registration=resale_source
                 )
                 if resale_credits:
-                    transaction.on_commit(
-                        partial(
-                            _send_member_cancellation_safely,
-                            resale_source or reg,
-                            resale_credits,
-                            recipient_user=resale_credits[0].user,
-                        )
+                    queue_member_cancellation(
+                        resale_source or reg,
+                        resale_credits,
+                        recipient_user=resale_credits[0].user,
                     )
                 _generate_checkin_token(reg)
                 logger.info("Confirmed EventRegistration %s via SumUp", reg.id)
@@ -2395,9 +2506,7 @@ def _apply_paid_checkout(tx_obj, data):
                 # the mail must not go out if the transaction rolls back. It sits
                 # inside the idempotency guard, so the browser return racing
                 # SumUp's callback still sends exactly one.
-                transaction.on_commit(
-                    lambda r=reg: _send_registration_confirmation_safely(r)
-                )
+                queue_registration_confirmation(reg)
 
         elif (
             locked.purpose == PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP

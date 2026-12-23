@@ -1,8 +1,8 @@
 """Help submitted ("pending") members finish verification.
 
 A pending member has built and submitted a profile but is not verified yet.
-They get verified with LuxID or in person at an entry event (an event with
-``profile_requirement="completed"``). Prod data from 2026-11-19: of the
+They get verified with LuxID, on a call with a coach, or in person at an entry
+event (an event with ``profile_requirement="completed"``). Prod data from 2026-11-19: of the
 profiles created since June, 338 were still pending, none had linked LuxID
 and one had ever attended an event. This module holds the pieces that turn
 that dead end into a next step:
@@ -225,10 +225,12 @@ def _subject(reminder_type):
 def build_context(user, profile, lang):
     from crush_lu.email_helpers import get_social_links, normalize_greeting_name
     from crush_lu.models import EmailPreference
+    from crush_lu.services.coach_call_expectation import coach_call_expected
     from crush_lu.services.verification_call_request import can_request_coach_call
     from crush_lu.utils.i18n import build_absolute_url
 
     email_prefs = EmailPreference.get_or_create_for_user(user)
+    call_expected = coach_call_expected(profile)
     with translation.override(lang):
         events = [
             {
@@ -246,8 +248,11 @@ def build_context(user, profile, lang):
         "greeting_name": normalize_greeting_name(user.first_name),
         "verify_url": build_absolute_url("crush_lu:profile_submitted", lang=lang),
         "entry_events": events,
-        # The "talk to a Coach" path, only while coach-call requests are on.
-        "coach_call_available": can_request_coach_call(profile),
+        # A coach will call this member anyway: the email says so first.
+        "coach_call_expected": call_expected,
+        # The "talk to a Coach" path, only while coach-call requests are on,
+        # and pointless next to "a coach will call you".
+        "coach_call_available": not call_expected and can_request_coach_call(profile),
         "entry_events_url": build_absolute_url("crush_lu:event_list", lang=lang)
         + "?entry=1",
         "unsubscribe_url": build_absolute_url(

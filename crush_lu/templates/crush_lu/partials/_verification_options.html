@@ -11,6 +11,13 @@
       instead of offering (or apologising for) the connect button.
     coach_call_available — adds the "Talk to a Coach" card (a coach-call
       verification request, VERIFICATION_COACH_CALL_REQUESTS_ENABLED).
+    coach_call_expected — a coach will call this member without being asked
+      (services/coach_call_expectation.py; needs profile): the call comes
+      first, the other ways follow as "Don't want to wait?". No date and no
+      deadline is ever named.
+    call_claim_coach — a coach already took this member and the page above
+      names them: the other ways read as "Don't want to wait?" too.
+      In both cases the Premium teaser stays out until the member is verified.
     collapse_luxid — LuxID is unavailable for this member (not linked AND no
       connect URL): the LuxID card collapses to a one-line note,
       "Come to an event" becomes the single highlighted path and the
@@ -46,7 +53,31 @@
       </div>
     </div>
     {% else %}
-    {% if collapse_luxid %}
+    {% if coach_call_expected %}
+    {# ── The coach call: the member does nothing, a coach phones them ── #}
+    <div data-verification-option="coach-call-expected" class="mb-8 rounded-2xl border-2 border-crush-purple/40 bg-white p-5 dark:border-purple-500/50 dark:bg-gray-800">
+      <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-crush-purple/10 text-crush-purple dark:bg-purple-500/20 dark:text-purple-300">
+        {% include "shared/icons/phone.html" with class="w-5 h-5" %}
+      </div>
+      <h2 class="mb-1 text-xl font-bold text-gray-900 dark:text-white">{% trans "Your coach call" %}</h2>
+      <p class="mb-2 text-sm text-gray-500 dark:text-gray-400 [&>strong]:whitespace-nowrap [&>strong]:text-gray-900 dark:[&>strong]:text-white">
+        {% blocktrans trimmed with phone=profile.phone_number %}One of our coaches calls you on <strong>{{ phone }}</strong> to say hello and verify your profile. It takes about 15 minutes.{% endblocktrans %}
+      </p>
+      <p class="mb-0 text-sm text-gray-500 dark:text-gray-400">
+        {% trans "The call can come from a number you don't know, so please pick up." %}
+      </p>
+    </div>
+    {% endif %}
+    {% if coach_call_expected or call_claim_coach %}
+    <div class="mb-4 text-center">
+      <h2 class="text-lg font-bold text-gray-900 dark:text-white">
+        {% trans "Don't want to wait?" %}
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        {% if collapse_luxid %}{% trans "You can also get verified at an event." %}{% else %}{% trans "You can also get verified with LuxID or at an event." %}{% endif %}
+      </p>
+    </div>
+    {% elif collapse_luxid %}
     {# One path left, so "two ways … pick whichever" would be false. A plain section heading still frames the card (the Premium submission states have no hero above it) and keeps the h2 → h3 → h4 outline. #}
     <div class="mb-4 text-center">
       <h2 class="text-lg font-bold text-gray-900 dark:text-white">
@@ -139,7 +170,7 @@
         </p>
         <form method="post" action="{% url 'crush_lu:request_verification_call' %}">
           {% csrf_token %}
-          <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-pink-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-pink-700">
+          <button type="submit" class="btn-crush-solid btn-sm w-full">
             {% trans "Request a call with a Coach" %}
           </button>
         </form>
@@ -161,6 +192,7 @@
 
     </div>
 
+    {% if not coach_call_expected and not call_claim_coach %}
     {# ── Premium teaser (soft upsell, not a verification CTA) ── #}
     <div class="mt-4 rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-white p-5 dark:border-amber-800/60 dark:from-amber-900/20 dark:to-gray-800">
       <div class="flex items-start gap-4">
@@ -179,6 +211,7 @@
         </div>
       </div>
     </div>
+    {% endif %}
     {% endif %}
   </div>
 </div>

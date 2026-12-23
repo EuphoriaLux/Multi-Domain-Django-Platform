@@ -9,6 +9,7 @@ from . import views
 from . import views_static
 from . import views_event_alerts
 from . import views_events
+from . import views_booking_status
 from .views_language import remember_auth_language
 from . import views_women_1y
 from . import views_pre_screening
@@ -30,6 +31,7 @@ from . import views_quiz
 from . import views_coach as views_coach_module
 from . import views_coach_verify
 from . import views_coach_photos
+from . import views_coach_luxid
 from . import views_coach_real_person
 from . import views_coach_whatsapp
 from . import views_real_person_call
@@ -869,6 +871,16 @@ urlpatterns = [
     ),
     path("events/<int:event_id>/cancel/", views.event_cancel, name="event_cancel"),
     path(
+        "events/<int:event_id>/payment-check/",
+        views_booking_status.event_payment_check,
+        name="event_payment_check",
+    ),
+    path(
+        "events/<int:event_id>/resend-confirmation/",
+        views_booking_status.event_confirmation_resend,
+        name="event_confirmation_resend",
+    ),
+    path(
         "events/<int:event_id>/attending/",
         views.event_attendance_confirm,
         name="event_attendance_confirm",
@@ -1278,6 +1290,17 @@ urlpatterns = [
         "coach/unverified/<int:profile_id>/log-call/",
         views.coach_unverified_log_call,
         name="coach_unverified_log_call",
+    ),
+    # LuxID members no coach has met at an event or reached on a call yet.
+    path(
+        "coach/luxid-members/",
+        views_coach_luxid.coach_luxid_unmet,
+        name="coach_luxid_unmet",
+    ),
+    path(
+        "coach/luxid-members/<int:profile_id>/log/",
+        views_coach_luxid.coach_luxid_log_contact,
+        name="coach_luxid_log_contact",
     ),
     path(
         "coach/photo-review/",

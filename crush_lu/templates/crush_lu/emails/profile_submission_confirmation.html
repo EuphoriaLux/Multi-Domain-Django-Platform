@@ -24,8 +24,7 @@
 <div class="info-box">
     <strong>{% trans "What happens next?" %}</strong>
     <ul>
-        <li>{% trans "Get verified — come to an event and a coach verifies you in person, or connect your LuxID in seconds" %}</li>
-        <li>{% trans "You're verified the moment you arrive (or instantly with LuxID) — no waiting" %}</li>
+        <li>{% trans "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event." %}</li>
         <li>{% trans "Browse and register for events any time" %}</li>
     </ul>
 </div>
@@ -39,11 +38,7 @@
     <li>{% trans "Follow us on social media for updates" %}</li>
 </ul>
 
-{% comment %}
-No one contacts a general-funnel member after submission: verification happens
-at an event or via LuxID. A coach only reaches out on the paid Premium review
-path, so "we'll be in touch" was a promise nothing here keeps.
-{% endcomment %}
+{# Never name a date or a deadline for the coach call: the promise is only that a coach calls. #}
 <p>{% trans "See you at an event!" %}</p>
 
 <p>

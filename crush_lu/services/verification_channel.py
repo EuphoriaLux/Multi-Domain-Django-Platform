@@ -22,16 +22,21 @@ from crush_lu.services.verification_funnel import video_channel_requests
 QUEUE_PAGE_SIZE = 20
 
 
-def latest_contacts(profile_ids):
-    """Same contact history as the workspace, fetched once per queue."""
+def latest_contacts(profile_ids, *, include_checks=False):
+    """Same contact history as the workspace, fetched once per queue.
+
+    ``include_checks`` also counts contact made during a Connect real-person
+    check. Show only who, when and the result of those: their notes belong to
+    the checking coach.
+    """
+    attempts = CallAttempt.objects.filter(
+        Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids)
+    )
+    if not include_checks:
+        attempts = attempts.filter(real_person_check__isnull=True)
     contacts = {}
-    for attempt in (
-        CallAttempt.objects.filter(
-            Q(profile_id__in=profile_ids) | Q(submission__profile_id__in=profile_ids),
-            real_person_check__isnull=True,
-        )
-        .select_related("coach__user", "submission")
-        .order_by("-attempt_date", "-pk")
+    for attempt in attempts.select_related("coach__user", "submission").order_by(
+        "-attempt_date", "-pk"
     ):
         key = attempt.profile_id or attempt.submission.profile_id
         contacts.setdefault(key, attempt)

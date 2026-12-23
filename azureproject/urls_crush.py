@@ -22,6 +22,7 @@ from .views_spa_auth import spa_session_callback
 from hub.views_whatsapp import WhatsAppWebhookView
 from crush_lu.admin import crush_admin_site
 from crush_lu.admin.user_segments import user_segments_dashboard, segment_detail
+from crush_lu.admin.booking_attention import booking_attention_queue
 from crush_lu.admin.profile_reminders import profile_reminders_panel
 from crush_lu.admin import custom_sms as custom_sms_views
 from crush_lu import (
@@ -70,6 +71,7 @@ from crush_lu import (
     api_admin_hybrid,
     api_admin_metrics,
     api_admin_events,
+    api_admin_booking_notices,
     api_admin_campaigns,
     api_admin_changelog,
     api_admin_sumup,
@@ -908,6 +910,11 @@ urlpatterns = (
             api_admin_events.abandoned_checkout_sweep,
             name="api_admin_abandoned_checkout_sweep",
         ),
+        path(
+            "api/admin/booking-notices/dispatch/",
+            api_admin_booking_notices.booking_notice_dispatch,
+            name="api_admin_booking_notice_dispatch",
+        ),
         # Changelog ingest (called by the Claude Code changelog routine on PR merge).
         # Language-neutral path; auto-publishes to /changelog/. See docs/changelog-routine.md.
         path(
@@ -1074,6 +1081,11 @@ urlpatterns = (
             "crush-admin/user-segments/<str:segment_key>/",
             segment_detail,
             name="segment_detail",
+        ),
+        path(
+            "crush-admin/bookings/attention/",
+            booking_attention_queue,
+            name="booking_attention_queue",
         ),
         path(
             "crush-admin/profile-reminders/",

@@ -284,12 +284,34 @@ def compute_weekly_snapshot(week_start: date) -> dict:
         ).count(),
     }
 
+    # ── Booking reliability (registration reliability plan, PR 5) ────
+    # Failures are counted by the week the notice was written in, so a retry
+    # that succeeds later lowers that week's number on a re-run.
+    from crush_lu.models.booking_cases import BookingCase
+    from crush_lu.models.booking_notices import BookingNotice
+
+    notices = in_week(BookingNotice.objects.all(), "created_at")
+    booking = {
+        "booking_notices_sent": notices.filter(
+            status=BookingNotice.Status.SENT
+        ).count(),
+        "booking_notices_failed": notices.filter(
+            status=BookingNotice.Status.FAILED
+        ).count(),
+        "booking_cases_opened": in_week(BookingCase.objects.all(), "opened_at").count(),
+        # Open at the end of Sunday, including ones closed since.
+        "booking_cases_open": BookingCase.objects.filter(opened_at__date__lte=week_end)
+        .filter(Q(resolved_at__isnull=True) | Q(resolved_at__date__gt=week_end))
+        .count(),
+    }
+
     return {
         "acquisition": acquisition,
         "engagement": engagement,
         "revenue": revenue,
         "matching_events": matching_events,
         "event_lobby": event_lobby,
+        "booking": booking,
     }
 
 

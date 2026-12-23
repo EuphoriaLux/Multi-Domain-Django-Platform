@@ -21,9 +21,11 @@
             {% if not submission or claim_lapsed %}
             {# ═══════════════════════════════════════════════════════════════ #}
             {# DEFAULT STATE — profile complete, now get verified.            #}
-            {# No pre-event coach review: verification happens in person at   #}
-            {# an event or via LuxID. The two paths + Premium teaser are      #}
-            {# rendered by _verification_options.html at the bottom.          #}
+            {# No pre-event coach review: a coach calls a new member          #}
+            {# (coach_call_expected), or they get verified in person at an    #}
+            {# event or via LuxID. The call card, the two paths and the       #}
+            {# Premium teaser are rendered by _verification_options.html at   #}
+            {# the bottom. Never name a date or deadline for the call.        #}
             {# claim_lapsed: a coach took this member from the call queue and #}
             {# is no longer on them (quiet for a week, three weeks passed, or #}
             {# deactivated). The member never asked for that hold, so the     #}
@@ -42,7 +44,10 @@
                     {% include "shared/icons/shield-check.html" with class="w-8 h-8 md:w-10 md:h-10 text-white" %}
                 </div>
             </div>
-            <h1 data-status-line class="mt-4 mb-6 text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{% if path_locked and premium_path_recovery_case %}{% trans "Payment received" %}{% elif path_locked %}{% trans "Your profile is ready. Next: complete your Premium membership." %}{% elif luxid_unavailable %}{% trans "Your profile is ready. Next: get verified at an event." %}{% else %}{% trans "Your profile is ready. Next: get verified at an event or with LuxID." %}{% endif %}</h1>
+            <h1 data-status-line class="mt-4 {% if coach_call_expected and not path_locked %}mb-2{% else %}mb-6{% endif %} text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{% if path_locked and premium_path_recovery_case %}{% trans "Payment received" %}{% elif path_locked %}{% trans "Your profile is ready. Next: complete your Premium membership." %}{% elif coach_call_expected %}{% trans "Your profile is ready. A coach will call you." %}{% elif luxid_unavailable %}{% trans "Your profile is ready. Next: get verified at an event." %}{% else %}{% trans "Your profile is ready. Next: get verified at an event or with LuxID." %}{% endif %}</h1>
+            {% if coach_call_expected and not path_locked %}
+            <p class="mb-6 text-sm text-gray-500 dark:text-gray-400">{% trans "You don't have to do anything. Just keep your phone close." %}</p>
+            {% endif %}
 
             {# If the user already connected LuxID but isn't verified yet, reassure them (view lazily verifies + redirects normally; this is an edge state). #}
             {# Gate on the LuxID link itself: an empty luxid_connect_url also means "LuxID not configured / lookup failed", which must not read as "connected". #}
@@ -868,7 +873,7 @@
     </div>
 </div>
 
-{# The two ways to get verified (event / LuxID), then the Premium teaser below them #}
+{# The coach call when one is expected, the ways to get verified (event / LuxID), then the Premium teaser below them #}
 {% include "crush_lu/partials/_verification_options.html" with luxid_connected=has_luxid_account collapse_luxid=luxid_unavailable %}
 {% if not submission or claim_lapsed %}
 <div class="flex justify-center px-4 pb-10">

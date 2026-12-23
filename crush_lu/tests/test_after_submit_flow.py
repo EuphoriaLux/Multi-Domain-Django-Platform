@@ -131,7 +131,16 @@ class LegacyStepRedirectTests(_MemberMixin, TestCase):
 
 
 class ProfileSubmittedOrderTests(_MemberMixin, TestCase):
-    """3-02: one status line, then the verification paths, then Premium."""
+    """3-02: one status line, then the verification paths, then Premium.
+
+    For a member who signed up too long ago to expect a coach's call; the page
+    of a new member is covered in test_coach_call_expectation.py.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.user.date_joined = timezone.now() - timedelta(days=60)
+        self.user.save(update_fields=["date_joined"])
 
     def test_status_line_leads_then_paths_then_premium_teaser(self):
         response = self._get("/en/id/verify/")
@@ -331,7 +340,7 @@ class SignupLuxidPromiseTests(TestCase):
     """2-06: the signup promise matches the buttons actually rendered."""
 
     LUXID_PROMISE = "Get verified instantly with LuxID"
-    FALLBACK = "≈ 12 min to set up · Get verified at your first event"
+    FALLBACK = "≈ 12 min to set up · A coach calls you to verify your profile"
 
     def setUp(self):
         cache.clear()

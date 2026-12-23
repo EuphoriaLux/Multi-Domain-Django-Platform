@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}"Last contact: No answer, by Cam, 2 days ago". Text only; the caller owns
+the paragraph. `contact` is a CallAttempt or empty. `firstof`, not `|default:`:
+a deleted coach leaves `contact.coach` empty, and a filter argument that can't
+be resolved raises instead of falling back.{% endcomment %}{% if contact %}{% firstof contact.coach.user.first_name contact.coach.user.username "?" as who %}{% with age=contact.attempt_date|timesince %}{% if contact.result == 'failed' and contact.failure_reason %}{% blocktrans with result=contact.get_failure_reason_display %}Last contact: {{ result }}, by {{ who }}, {{ age }} ago{% endblocktrans %}{% else %}{% blocktrans with result=contact.get_result_display %}Last contact: {{ result }}, by {{ who }}, {{ age }} ago{% endblocktrans %}{% endif %}{% endwith %}{% else %}{% trans "Not called yet" %}{% endif %}

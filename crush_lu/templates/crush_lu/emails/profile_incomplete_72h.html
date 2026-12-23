@@ -49,7 +49,7 @@
 
 <div class="info-box">
     <strong>{% trans "How verification works" %}</strong>
-    <p style="margin: 0;">{% trans "Come to an event and a coach verifies you in person, or connect your LuxID — instant, no waiting." %}</p>
+    <p style="margin: 0;">{% trans "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event." %}</p>
 </div>
 
 {% elif completion_status == 'step4' %}
@@ -57,9 +57,13 @@
 
 <div class="info-box">
     <strong>{% trans "What happens next?" %}</strong>
-    <p style="margin: 0;">{% trans "After you submit, get verified at an event or with LuxID and you'll be ready to join events!" %}</p>
+    <p style="margin: 0;">{% trans "After you submit, get verified by a coach or with LuxID and you'll be ready to join events!" %}</p>
 </div>
 
+{% endif %}
+
+{% if coach_call_expected %}
+<p>{% trans "One of our coaches may also call you to say hello and help you finish. The call can come from a number you don't know, so please pick up." %}</p>
 {% endif %}
 
 <p style="text-align: center;">

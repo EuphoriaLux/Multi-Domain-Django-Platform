@@ -145,11 +145,11 @@
                 <p class="mb-4">
                     {% trans "We're bringing back authentic connections in Luxembourg's dating scene. In a world of endless swiping and superficial matches, Crush.lu takes a different approach. We believe that real relationships start with real conversations, face-to-face." %}
                 </p>
-                {# LuxID verification is instant (no coach review); in-person verification happens at events. Not "verified before meeting anyone": some event audiences admit unverified profiles. Spec: ai-memory-hub/specs/2026-08-24-crush-connect-repo-product-doc.md #}
+                {# LuxID verification is instant (no coach review); a coach verifies on a call or at an event. Not "verified before meeting anyone": some event audiences admit unverified profiles. Spec: ai-memory-hub/specs/2026-08-24-crush-connect-repo-product-doc.md #}
                 {# Only promise LuxID when its button is offered (same gate as the footer). #}
                 {% luxid_available as luxid_offered %}
                 <p>
-                    {% if luxid_offered %}{% trans "Members are verified instantly with LuxID or in person at an event. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment." %}{% else %}{% trans "Members are verified in person at an event. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment." %}{% endif %}
+                    {% if luxid_offered %}{% trans "Members are verified instantly with LuxID or personally by a Crush Coach. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment." %}{% else %}{% trans "Members are verified personally by a Crush Coach. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment." %}{% endif %}
                 </p>
             </div>
         </div>
@@ -252,7 +252,7 @@
     <h2 class="about-section-title mt-6 md:mt-10">{% trans "Crush.lu in Numbers" %}</h2>
     <div class="about-stats-section">
         <div class="about-stat-card">
-            <div class="about-stat-number">2</div>
+            <div class="about-stat-number">{% if luxid_offered %}3{% else %}2{% endif %}</div>
             <div class="about-stat-label">{% trans "Ways to Verify" %}</div>
         </div>
         <div class="about-stat-card">
@@ -275,7 +275,7 @@
                 {# Only Crush Connect strictly requires verification (services/crush_connect.py); some event audiences admit unverified profiles. Spec: ai-memory-hub/specs/2026-08-24-crush-connect-repo-product-doc.md #}
                 <ul class="about-feature-list">
                     <li>{% trans "SMS verification confirms your phone number" %}</li>
-                    <li>{% trans "In-person verification by a coach when you attend an event" %}</li>
+                    <li>{% trans "Verification by a coach, on a call or in person at an event" %}</li>
                     {% if luxid_offered %}<li>{% trans "Or instant verification with LuxID, Luxembourg's official login" %}</li>{% endif %}
                     <li>{% trans "Crush Connect only matches verified members — real people only" %}</li>
                     <li>{% trans "No bots, no catfishing, no fake accounts" %}</li>

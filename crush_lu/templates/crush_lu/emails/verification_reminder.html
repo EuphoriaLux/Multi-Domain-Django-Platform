@@ -5,6 +5,9 @@
   and 7 after submission (reminder_type v24h / v72h / v7d) and once as a
   catch-up for members who submitted before the reminders existed (vlegacy).
   Sender: crush_lu/services/verification_nudges.py.
+  coach_call_expected: a new member no coach has called yet. The email then
+  says that a coach will call and offers LuxID / an event as the way not to
+  wait. It never names a date or a deadline for the call.
 {% endcomment %}
 
 {% block title %}{% trans "Get verified" %} - Crush.lu{% endblock %}
@@ -14,7 +17,16 @@
 {% block content %}
 <p>{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %},</p>
 
+{% if coach_call_expected %}
 {% if reminder_type == "v24h" %}
+<p>{% trans "Your Crush.lu profile is complete. The last step is a short call: one of our coaches will ring you to say hello and verify your profile." %}</p>
+{% elif reminder_type == "v72h" %}
+<p>{% trans "Your profile is ready, but other members can't see you until you're verified. A coach will call you for that. If you'd rather not wait, it takes two minutes with LuxID, or one evening at an event." %}</p>
+{% else %}
+<p>{% trans "Your profile is ready and you're still on our coaches' call list. If you'd rather not wait for the call, you can get verified yourself. This is our last reminder." %}</p>
+{% endif %}
+<p>{% trans "The call can come from a number you don't know, so please pick up." %}</p>
+{% elif reminder_type == "v24h" %}
 <p>{% trans "Your Crush.lu profile is complete. One last step and you're in: get verified, so other members know you're real." %}</p>
 {% elif reminder_type == "v72h" %}
 <p>{% trans "Your profile is ready, but other members can't see you until you're verified. It takes two minutes with LuxID, or one evening at an event." %}</p>
@@ -25,7 +37,7 @@
 {% endif %}
 
 <div class="info-box">
-    <strong>{% trans "Fastest: LuxID" %}</strong>
+    <strong>{% if coach_call_expected %}{% trans "Don't want to wait? Use LuxID" %}{% else %}{% trans "Fastest: LuxID" %}{% endif %}</strong>
     <p style="margin: 0;">{% trans "LuxID is POST Luxembourg's free login app. It checks your mobile number in a few taps, Luxembourg or abroad, and your profile is verified right away." %}</p>
 </div>
 

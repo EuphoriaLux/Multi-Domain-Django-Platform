@@ -563,3 +563,118 @@ class PremiumPaymentRecoveryCaseAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+class BookingCaseAdmin(admin.ModelAdmin):
+    """Event payments no automatic rule settled (``services.booking_cases``).
+
+    Opened in the transaction that recorded the payment. Money is still moved
+    where it always was (Mollie dashboard, registration admin, credit admin);
+    staff write what they did in the note and mark the case resolved.
+    """
+
+    list_display = (
+        "opened_at",
+        "kind",
+        "status",
+        "payment_reference",
+        "amount",
+        "user",
+        "event_id_snapshot",
+        "next_step",
+    )
+    list_filter = ("status", "kind", "opened_at")
+    search_fields = (
+        "payment_reference",
+        "provider_payment_id",
+        "user__email",
+        "dedupe_key",
+    )
+    ordering = ("status", "-opened_at")
+    list_select_related = ("user",)
+    readonly_fields = (
+        "kind",
+        "status",
+        "dedupe_key",
+        "payment",
+        "registration",
+        "user",
+        "payment_reference",
+        "provider_payment_id",
+        "amount",
+        "event_id_snapshot",
+        "registration_id_snapshot",
+        "detail",
+        "opened_at",
+        "resolved_at",
+        "resolved_by",
+    )
+    actions = ("mark_resolved",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Next step")
+    def next_step(self, obj):
+        from crush_lu.services.booking_attention import NEXT_STEPS
+
+        Case = type(obj)
+        if obj.status != Case.Status.OPEN:
+            return "-"
+        return NEXT_STEPS.get(obj.kind, "Review")
+
+    @admin.action(description="Mark resolved (write what you did in the note first)")
+    def mark_resolved(self, request, queryset):
+        from crush_lu.services.booking_cases import resolve_case
+
+        closed = sum(
+            1
+            for case in queryset.filter(status=queryset.model.Status.OPEN)
+            if resolve_case(case, actor=request.user, note=case.resolution_note)
+        )
+        self.message_user(request, f"{closed} case(s) marked resolved.")
+
+
+class BookingNoticeAdmin(admin.ModelAdmin):
+    """Booking emails and pushes in the durable outbox (read-only).
+
+    Written with the booking change, delivered by ``services.notice_outbox``.
+    "Retry now" gives failed or waiting rows a fresh round of attempts.
+    """
+
+    list_display = (
+        "created_at",
+        "kind",
+        "status",
+        "user",
+        "event_id_snapshot",
+        "attempt_count",
+        "next_attempt_at",
+        "channels_reached",
+        "last_error",
+    )
+    list_filter = ("status", "kind", "created_at")
+    search_fields = ("user__email", "dedupe_key")
+    ordering = ("-created_at",)
+    list_select_related = ("user",)
+    raw_id_fields = ("registration", "user", "source_payment")
+    actions = ("retry_now",)
+
+    def get_readonly_fields(self, request, obj=None):
+        return [field.name for field in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="Retry now (failed or waiting notices)")
+    def retry_now(self, request, queryset):
+        from crush_lu.services.booking_notices import retry_now
+
+        count = retry_now(list(queryset))
+        self.message_user(request, f"{count} notice(s) due again.")

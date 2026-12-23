@@ -69,6 +69,7 @@ from .email_helpers import (
     send_event_cancellation_confirmation,
 )
 from .notification_service import announce_waitlist_promotions
+from .services import booking_notices
 
 logger = logging.getLogger(__name__)
 
@@ -957,15 +958,19 @@ def my_events(request):
         return lobby_cta(request.user, reg.event, registration=reg, now=now)
 
     credit_balance_cents = available_credit_cents(request.user)
+    from .services import booking_status
     from .services.event_payments import registration_is_payable
 
+    statuses = booking_status.statuses_for(upcoming)
     upcoming_with_meta = [
         {
+            "booking_state": getattr(statuses.get(reg.pk), "state", ""),
             "registration": reg,
             "event": reg.event,
             "is_waitlist": reg.status == "waitlist",
             "is_pending_payment": reg.status == "pending",
             "can_pay": reg.status == "pending"
+            and getattr(statuses.get(reg.pk), "state", "") != booking_status.REVIEW
             and registration_is_payable(reg, reg.event),
             # "applied" included: withdrawing an application is exactly the
             # thing an applicant may still want to do, and event_cancel accepts
@@ -1366,6 +1371,19 @@ def _user_has_private_event_invitation(user, event):
     return is_invited or has_approved_invitation
 
 
+def _event_booking_status(user, event, registration):
+    """The booking-status card for the event page, or None (booking_status)."""
+    from .services import booking_status
+
+    if not user.is_authenticated or event.is_cancelled:
+        return None
+    if registration is not None:
+        return booking_status.status_for(registration)
+    if event.date_time <= timezone.now():
+        return None
+    return booking_status.released_seat(user, event)
+
+
 def event_detail(request, event_id):
     """Event detail page"""
     event = get_object_or_404(MeetupEvent, id=event_id, is_published=True)
@@ -1683,6 +1701,19 @@ def event_detail(request, event_id):
         "is_past": is_past,
         "can_cancel": can_cancel,
         "user_registration": registration,
+        "booking_status": _event_booking_status(request.user, event, registration),
+        "show_promoted_note": bool(
+            registration is not None
+            and registration.waitlist_promoted_at
+            and registration.status in ("pending", "confirmed")
+            and not is_past
+        ),
+        "can_resend_confirmation": bool(
+            registration is not None
+            and registration.status == "confirmed"
+            and not is_past
+            and not event.is_cancelled
+        ),
         "user_profile": user_profile,
         "age_blocked_for_registration": age_blocked_for_registration,
         "user_is_premium": user_is_premium,
@@ -2430,6 +2461,11 @@ def event_register(request, event_id):
                     )
                 if registration.status in SEAT_HOLDING_STATUSES:
                     _attach_unclaimed_resale_claim(registration, locked_event)
+                # Commits with the seat, so a worker that dies before the send
+                # below cannot lose the email. None: send inline as before.
+                queued_notice = booking_notices.record_registration(
+                    registration, request
+                )
 
             messages.add_message(request, *registration_message)
             funnel_name = funnel_events.REGISTRATION_EVENTS.get(
@@ -2447,7 +2483,9 @@ def event_register(request, event_id):
                 event_type=event.event_type,
             )
             try:
-                if registration.status == "confirmed":
+                if queued_notice is not None:
+                    booking_notices.deliver_now([queued_notice])
+                elif registration.status == "confirmed":
                     send_event_registration_confirmation(registration, request)
                 elif registration.status == "waitlist":
                     send_event_waitlist_notification(registration, request)
@@ -2816,6 +2854,14 @@ def event_cancel(request, event_id):
                 # notice picks the payment ask for a "pending" seat itself.
                 announce_waitlist_promotions([promoted])
 
+            # Commits with the cancellation. None: sent inline below.
+            queued_notice = booking_notices.record_cancellation(
+                registration,
+                credits,
+                awaiting_resale=awaiting_resale,
+                payload=booking_notices.request_language(request),
+            )
+
             if credits:
                 messages.success(
                     request,
@@ -2829,13 +2875,16 @@ def event_cancel(request, event_id):
         # Send emails OUTSIDE the transaction so they are only dispatched
         # after a successful commit and don't hold the DB lock during SMTP I/O.
         try:
-            send_event_cancellation_confirmation(
-                request.user,
-                event,
-                request,
-                credits,
-                awaiting_resale=awaiting_resale,
-            )
+            if queued_notice is not None:
+                booking_notices.deliver_now([queued_notice])
+            else:
+                send_event_cancellation_confirmation(
+                    request.user,
+                    event,
+                    request,
+                    credits,
+                    awaiting_resale=awaiting_resale,
+                )
         except Exception as e:
             logger.error(f"Failed to send event cancellation email: {e}")
 

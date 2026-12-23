@@ -207,6 +207,10 @@ TRANSACTIONAL_EMAIL_TYPES = frozenset(
         # A payment that landed after that seat was released became Crush
         # Credit: the member must hear where their money went.
         "event_released_seat_credit",
+        # Waitlist joined, seat held pending payment, registration cancelled:
+        # the answer to the member's own booking step (D2, Tom 2026-12-21).
+        # These used to be sent without any check at all.
+        "event_booking_update",
     }
 )
 
@@ -290,12 +294,21 @@ def send_welcome_email(user, request):
     # Build how it works URL with language prefix
     how_it_works_url = get_user_language_url(user, "crush_lu:how_it_works", request)
 
+    # The email announces the coach call. A LuxID signup needs none: they are
+    # verified as soon as they submit their profile.
+    luxid_connected = False
+    try:
+        luxid_connected = user.crushprofile.has_luxid_connected
+    except Exception:
+        logger.exception("LuxID lookup failed for user pk=%s", user.pk)
+
     context = get_email_context_with_unsubscribe(
         user,
         request,
         first_name=user.first_name,
         profile_url=profile_url,
         how_it_works_url=how_it_works_url,
+        luxid_connected=luxid_connected,
     )
 
     # Render email in user's preferred language
@@ -791,7 +804,7 @@ def send_profile_recontact_notification(profile, coach, request):
 
 
 def send_event_registration_confirmation(
-    registration, request=None, *, email_type="event_reminders"
+    registration, request=None, *, email_type="event_seat_granted"
 ):
     """
     Send confirmation email for event registration.
@@ -801,9 +814,11 @@ def send_event_registration_confirmation(
         request: Optional Django request object for domain detection.
                  If None, uses build_absolute_url() for URL generation
                  (e.g. when called from signal handlers).
-        email_type: The can_send_email() type that gates this send. A
-                 waitlist promotion passes "event_seat_granted" (see
-                 TRANSACTIONAL_EMAIL_TYPES).
+        email_type: The can_send_email() type that gates this send.
+                 Transactional by default (D1, Tom 2026-12-21): it confirms a
+                 seat the member booked or paid for, so the "Event Reminders"
+                 toggle does not silence it; the ban and the master
+                 unsubscribe still do.
 
     Returns:
         int: Number of emails sent
@@ -1041,7 +1056,7 @@ def send_founder_contribution_receipt(payment, request=None):
     )
 
 
-def send_event_waitlist_notification(registration, request):
+def send_event_waitlist_notification(registration, request=None):
     """
     Notify user they've been added to event waitlist.
 
@@ -1056,6 +1071,14 @@ def send_event_waitlist_notification(registration, request):
 
     from django.utils import translation
     from django.utils.translation import gettext as _
+
+    if not can_send_email(registration.user, "event_booking_update"):
+        logger.info(
+            "Skipping waitlist notification email to user %s: "
+            "unsubscribed or banned",
+            registration.user.pk,
+        )
+        return 0
 
     # Get user's preferred language
     lang = get_user_preferred_language(
@@ -1133,6 +1156,14 @@ def send_event_payment_pending_notification(registration, request=None):
 
     from crush_lu.services.event_payments import online_payments_paused
 
+    if not can_send_email(registration.user, "event_booking_update"):
+        logger.info(
+            "Skipping payment pending notification email to user %s: "
+            "unsubscribed or banned",
+            registration.user.pk,
+        )
+        return 0
+
     lang = get_user_preferred_language(
         user=registration.user, request=request, default="en"
     )
@@ -1207,6 +1238,14 @@ def send_event_cancellation_confirmation(
     from django.utils.translation import gettext as _
 
     from .services.credits import late_window_hours, resale_share_percent
+
+    if not can_send_email(user, "event_booking_update"):
+        logger.info(
+            "Skipping cancellation confirmation email to user %s: "
+            "unsubscribed or banned",
+            user.pk,
+        )
+        return 0
 
     # Get user's preferred language
     lang = get_user_preferred_language(user=user, request=request, default="en")
@@ -3008,6 +3047,7 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
     from django.utils import timezone, translation
     from django.utils.translation import gettext as _
     from .models import CrushProfile, ProfileReminder, UserActivity, EmailPreference
+    from .services.coach_call_expectation import coach_call_expected
 
     # Check email preferences
     if not can_send_email(user, "profile_updates"):
@@ -3112,6 +3152,8 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
         }
 
     context["greeting_name"] = normalize_greeting_name(user.first_name)
+    # Coaches also call members who never finished the profile steps.
+    context["coach_call_expected"] = coach_call_expected(profile)
 
     # Render email and send in user's preferred language
     # Use translation.override() for thread-safety

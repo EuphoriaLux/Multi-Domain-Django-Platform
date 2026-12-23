@@ -408,6 +408,8 @@ ACCOUNT_ERASURE_PURGE = (
     ("CrushSpark", ("sender",)),
     ("JourneyGift", ("sender",)),
     ("EventFeedback", ("user",)),
+    # Delivery log of booking emails; an undelivered one must not go out later.
+    ("BookingNotice", ("user",)),
     ("EventPollSuggestion", ("user",)),
     ("EventPollVote", ("user",)),
     ("EventActivityVote", ("user",)),
@@ -722,6 +724,7 @@ ACCOUNT_ERASURE_RETAINED = {
     "CrushCredit": "refund rights; voided or kept by delete_crushlu_profile_only",
     "PremiumMembership": "financial record",
     "PremiumPaymentRecoveryCase": "financial record",
+    "BookingCase": "financial record: unresolved event payment, refund rights",
     # A sale; its wall name is cleared by _erase_crushlu_profile.
     "FounderContribution": "financial record, wall name cleared",
     # Merge alias: what ties a merged duplicate's retained history (and the

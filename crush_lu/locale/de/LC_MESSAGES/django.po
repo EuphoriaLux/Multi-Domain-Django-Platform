@@ -54406,3 +54406,344 @@ msgstr "Crush-Lauftreff"
 msgctxt "event search format"
 msgid "Social run for singles"
 msgstr "Lauftreff für Singles"
+
+msgid "We just checked. Please wait a moment and try again."
+msgstr "Wir haben gerade nachgesehen. Bitte warte einen Moment und versuche es dann erneut."
+
+msgid "We could not reach our payment provider. Your booking has not changed. Please try again in a few minutes."
+msgstr "Wir konnten unseren Zahlungsanbieter nicht erreichen. An deiner Buchung hat sich nichts geändert. Bitte versuche es in ein paar Minuten erneut."
+
+msgid "There is no payment confirmation yet."
+msgstr "Es liegt noch keine Zahlungsbestätigung vor."
+
+msgid "The payment was not completed. You have not been charged."
+msgstr "Die Zahlung wurde nicht abgeschlossen. Es wurde nichts abgebucht."
+
+msgid "There is no confirmation to send for this event."
+msgstr "Für dieses Event gibt es keine Bestätigung zu versenden."
+
+msgid "You have unsubscribed from all our emails, so we cannot send it. Your ticket is on this page."
+msgstr "Du hast alle unsere E-Mails abbestellt, deshalb können wir sie nicht senden. Dein Ticket findest du auf dieser Seite."
+
+msgid "We have already sent it several times today. Please check your spam folder, or contact us."
+msgstr "Wir haben sie heute schon mehrmals gesendet. Bitte sieh im Spam-Ordner nach oder kontaktiere uns."
+
+msgid "Confirmation sent. It can take a few minutes to arrive."
+msgstr "Bestätigung gesendet. Es kann ein paar Minuten dauern, bis sie ankommt."
+
+msgid "We could not send the email right now. Your place is still confirmed. Please try again later."
+msgstr "Wir konnten die E-Mail gerade nicht senden. Dein Platz ist weiterhin bestätigt. Bitte versuche es später erneut."
+
+msgid "We received your payment, but it needs a check by our team. Please do not pay again."
+msgstr "Wir haben deine Zahlung erhalten, unser Team muss sie aber noch prüfen. Bitte zahle nicht noch einmal."
+
+msgid "We received your payment, but your place is no longer held. Please check your emails for the details."
+msgstr "Wir haben deine Zahlung erhalten, aber dein Platz ist nicht mehr reserviert. Die Details findest du in deinen E-Mails."
+
+msgid "We are checking your payment"
+msgstr "Wir prüfen deine Zahlung"
+
+msgid "Your payment does not match your booking, so our team is looking into it and will contact you. Please do not pay again."
+msgstr "Deine Zahlung passt nicht zu deiner Buchung. Unser Team kümmert sich darum und meldet sich bei dir. Bitte zahle nicht noch einmal."
+
+msgid "You were charged twice"
+msgstr "Du hast zweimal bezahlt"
+
+msgid "Your place is safe. Our team is taking care of the extra payment. You do not need to do anything."
+msgstr "Dein Platz ist sicher. Unser Team kümmert sich um die doppelte Zahlung. Du musst nichts tun."
+
+msgid "No payment confirmation yet"
+msgstr "Noch keine Zahlungsbestätigung"
+
+msgid "If you have just paid, it can take a few minutes to arrive. Bank payments can take longer. Please do not pay twice."
+msgstr "Wenn du gerade bezahlt hast, kann es ein paar Minuten dauern. Bankzahlungen können länger brauchen. Bitte zahle nicht zweimal."
+
+#, python-format
+msgid "If you have not paid, we hold your place until about %(time)s."
+msgstr "Falls du noch nicht bezahlt hast, halten wir deinen Platz bis etwa %(time)s Uhr frei."
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "It arrived after your place had been released, and the event was full. You can use the full amount for any event, or contact us for a refund."
+msgstr "Sie kam an, nachdem dein Platz freigegeben worden war, und das Event war voll. Du kannst den vollen Betrag für jedes Event nutzen oder uns wegen einer Rückerstattung kontaktieren."
+
+msgid "Your place was released"
+msgstr "Dein Platz wurde freigegeben"
+
+msgid "We did not receive a payment in time. You have not been charged. You can register again below if places are left."
+msgstr "Wir haben nicht rechtzeitig eine Zahlung erhalten. Es wurde nichts abgebucht. Du kannst dich unten erneut anmelden, wenn noch Plätze frei sind."
+
+msgid "A place opened up, so you moved up from the waitlist."
+msgstr "Ein Platz ist frei geworden, du bist von der Warteliste nachgerückt."
+
+msgid "Email not there? Send it again"
+msgstr "E-Mail nicht da? Erneut senden"
+
+msgid "Payment being checked"
+msgstr "Zahlung wird geprüft"
+
+msgid "Waiting for payment"
+msgstr "Warten auf Zahlung"
+
+msgid "%(count)s member did not get their booking email"
+msgid_plural "%(count)s members did not get their booking email"
+msgstr[0] "%(count)s Mitglied hat seine Buchungs-E-Mail nicht erhalten"
+msgstr[1] "%(count)s Mitglieder haben ihre Buchungs-E-Mail nicht erhalten"
+
+msgid "We tried several times. Please contact them and tell them where their booking stands."
+msgstr "Wir haben es mehrmals versucht. Bitte melde dich bei ihnen und sag ihnen, wie es um ihre Buchung steht."
+
+msgid "A call with a coach, LuxID or an event"
+msgstr "Ein Anruf mit einem Coach, LuxID oder ein Event"
+
+msgid "A coach calls you to say hello and verify your profile. The call can come from a number you don't know, so please pick up."
+msgstr "Ein Coach ruft dich an, um Hallo zu sagen und dein Profil zu verifizieren. Der Anruf kann von einer Nummer kommen, die du nicht kennst. Geh bitte trotzdem ran."
+
+msgid "A coach calls you to verify your profile, or verifies you in person at an event."
+msgstr "Ein Coach ruft dich an, um dein Profil zu verifizieren, oder verifiziert dich persönlich bei einem Event."
+
+msgid "A coach calls you to verify your profile, or verifies you in person at an event. That's how we keep the community authentic."
+msgstr "Ein Coach ruft dich an, um dein Profil zu verifizieren, oder verifiziert dich persönlich bei einem Event. So halten wir die Community authentisch."
+
+msgid "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event."
+msgstr "Ein Coach ruft dich an, um dein Profil zu verifizieren. Du möchtest nicht warten? Verbinde dein LuxID oder triff einen Coach bei einem Event."
+
+msgid "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event. That's how we keep the community authentic."
+msgstr "Ein Coach ruft dich an, um dein Profil zu verifizieren. Du möchtest nicht warten? Verbinde dein LuxID oder triff einen Coach bei einem Event. So halten wir die Community authentisch."
+
+msgid "A coach will call you"
+msgstr "Ein Coach ruft dich an"
+
+msgid "A coach will call you."
+msgstr "Ein Coach ruft dich an."
+
+msgid "Add your preferences and you're all set to get verified by a coach or with LuxID."
+msgstr "Füge deine Präferenzen hinzu und du bist bereit, dich von einem Coach oder mit LuxID verifizieren zu lassen."
+
+msgid "After you submit, get verified by a coach or with LuxID and you'll be ready to join events!"
+msgstr "Nach dem Absenden verifiziert dich ein Coach oder du nutzt LuxID, und schon kannst du an Events teilnehmen!"
+
+msgid "Create your profile, then get verified: a coach calls you, or verifies you in person at an event. Then join speed dating nights and social meetups to meet real people."
+msgstr "Erstelle dein Profil und lass dich verifizieren: Ein Coach ruft dich an oder verifiziert dich persönlich bei einem Event. Dann nimm an Speed-Dating-Abenden und Social Meetups teil und triff echte Menschen."
+
+msgid "Create your profile, then get verified: a coach calls you, or you connect your LuxID or meet a coach at an event. Then join speed dating nights and social meetups to meet real people."
+msgstr "Erstelle dein Profil und lass dich verifizieren: Ein Coach ruft dich an, oder du verbindest dein LuxID oder triffst einen Coach bei einem Event. Dann nimm an Speed-Dating-Abenden und Social Meetups teil und triff echte Menschen."
+
+msgid "Crush.lu focuses on privacy-first, event-based dating. Members are verified by a coach or via LuxID, and you meet people at organized events instead of endless swiping."
+msgstr "Crush.lu setzt auf datenschutzorientiertes, eventbasiertes Dating. Mitglieder werden von einem Coach oder per LuxID verifiziert, und du triffst Menschen bei organisierten Events statt endlosem Swipen."
+
+msgid "Crush.lu focuses on privacy-first, event-based dating. Members are verified by a coach, and you meet people at organized events instead of endless swiping."
+msgstr "Crush.lu setzt auf datenschutzorientiertes, eventbasiertes Dating. Mitglieder werden von einem Coach verifiziert, und du triffst Menschen bei organisierten Events statt endlosem Swipen."
+
+msgid "Discover how Crush.lu helps you meet singles in Luxembourg. Create your profile, get verified by a coach or via LuxID, join events, and make authentic connections. No endless swiping!"
+msgstr "Entdecke, wie Crush.lu dir hilft, Singles in Luxemburg zu treffen. Erstelle dein Profil, lass dich von einem Coach oder per LuxID verifizieren, nimm an Events teil und knüpfe echte Verbindungen. Kein endloses Swipen!"
+
+msgid "Discover how Crush.lu helps you meet singles in Luxembourg. Create your profile, get verified by a coach, join events, and make authentic connections. No endless swiping!"
+msgstr "Entdecke, wie Crush.lu dir hilft, Singles in Luxemburg zu treffen. Erstelle dein Profil, lass dich von einem Coach verifizieren, nimm an Events teil und knüpfe echte Verbindungen. Kein endloses Swipen!"
+
+msgid "Don't want to wait?"
+msgstr "Du möchtest nicht warten?"
+
+msgid "Don't want to wait? Connect your LuxID and you're verified without a call."
+msgstr "Du möchtest nicht warten? Verbinde dein LuxID, dann wirst du ohne Anruf verifiziert."
+
+msgid "Don't want to wait? Use LuxID"
+msgstr "Du möchtest nicht warten? Nutze LuxID"
+
+msgid "Get verified instantly with LuxID, or on a call with a coach"
+msgstr "Verifiziere dich sofort mit LuxID oder bei einem Anruf mit einem Coach"
+
+msgid "Get verified on a call with a coach"
+msgstr "Lass dich bei einem Anruf mit einem Coach verifizieren"
+
+msgid "Honest heads-up: we're all about meeting in real life. Crush Connect, our online side, opens once you're verified. Still want to continue?"
+msgstr "Ehrlich gesagt: Bei uns geht es um Treffen im echten Leben. Crush Connect, unser Online-Bereich, öffnet sich, sobald du verifiziert bist. Möchtest du trotzdem fortfahren?"
+
+msgid "In a hurry?"
+msgstr "Du hast es eilig?"
+
+msgid "It could be one of them"
+msgstr "Vielleicht ruft dich eine dieser Personen an"
+
+msgid "Learn how Crush.lu works in 4 simple steps: Create your profile, get verified by a coach or via LuxID, browse events, and meet real people. Luxembourg's privacy-first dating platform."
+msgstr "Erfahre, wie Crush.lu in 4 einfachen Schritten funktioniert: Erstelle dein Profil, lass dich von einem Coach oder per LuxID verifizieren, entdecke Events und triff echte Menschen. Luxemburgs datenschutzorientierte Dating-Plattform."
+
+msgid "Learn how Crush.lu works in 4 simple steps: Create your profile, get verified by a coach, browse events, and meet real people. Luxembourg's privacy-first dating platform."
+msgstr "Erfahre, wie Crush.lu in 4 einfachen Schritten funktioniert: Erstelle dein Profil, lass dich von einem Coach verifizieren, entdecke Events und triff echte Menschen. Luxemburgs datenschutzorientierte Dating-Plattform."
+
+msgid "Members are verified instantly with LuxID or personally by a Crush Coach. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment."
+msgstr "Mitglieder werden sofort mit LuxID oder persönlich von einem Crush Coach verifiziert. Jede Veranstaltung wird sorgfältig organisiert. Jede Verbindung ist bedeutungsvoll. Das ist kein Versprechen eines Algorithmus - es ist unser Engagement."
+
+msgid "Members are verified personally by a Crush Coach. Every event is thoughtfully organized. Every connection is meaningful. That's not an algorithm's promise - it's our commitment."
+msgstr "Mitglieder werden persönlich von einem Crush Coach verifiziert. Jede Veranstaltung wird sorgfältig organisiert. Jede Verbindung ist bedeutungsvoll. Das ist kein Versprechen eines Algorithmus - es ist unser Engagement."
+
+msgid "Once your profile is complete, you'll be ready to get verified by a coach (or with LuxID) and start meeting new people!"
+msgstr "Sobald dein Profil vollständig ist, kannst du dich von einem Coach (oder mit LuxID) verifizieren lassen und neue Leute kennenlernen!"
+
+#, python-format
+msgid "One of our coaches calls you on <strong>%(phone)s</strong> to say hello and verify your profile. It's a friendly chat of about 15 minutes, not an interview."
+msgstr "Einer unserer Coaches ruft dich unter <strong>%(phone)s</strong> an, um Hallo zu sagen und dein Profil zu verifizieren. Es ist ein lockeres Gespräch von etwa 15 Minuten, kein Interview."
+
+#, python-format
+msgid "One of our coaches calls you on <strong>%(phone)s</strong> to say hello and verify your profile. It takes about 15 minutes."
+msgstr "Einer unserer Coaches ruft dich unter <strong>%(phone)s</strong> an, um Hallo zu sagen und dein Profil zu verifizieren. Das dauert etwa 15 Minuten."
+
+msgid "One of our coaches calls you to verify your profile. Don't want to wait? Use LuxID or come to an event."
+msgstr "Einer unserer Coaches ruft dich an, um dein Profil zu verifizieren. Du möchtest nicht warten? Nutze LuxID oder komm zu einem Event."
+
+msgid "One of our coaches may also call you to say hello and help you finish. The call can come from a number you don't know, so please pick up."
+msgstr "Vielleicht ruft dich auch einer unserer Coaches an, um Hallo zu sagen und dir beim Fertigstellen zu helfen. Der Anruf kann von einer Nummer kommen, die du nicht kennst. Geh bitte trotzdem ran."
+
+msgid "Review your profile and hit submit, then get verified by a coach or with LuxID."
+msgstr "Überprüfe dein Profil und sende es ab. Danach verifiziert dich ein Coach oder du nutzt LuxID."
+
+msgid "See your options"
+msgstr "Deine Möglichkeiten ansehen"
+
+msgid "The call can come from a number you don't know, so please pick up."
+msgstr "Der Anruf kann von einer Nummer kommen, die du nicht kennst. Geh bitte trotzdem ran."
+
+msgid "The coach checks that it's really you"
+msgstr "Der Coach prüft, ob du es wirklich bist"
+
+msgid "This keeps Crush.lu real and spam-free, and it's the number a Crush Coach calls to welcome you. We never show it to other members."
+msgstr "So bleibt Crush.lu echt und spamfrei, und unter dieser Nummer ruft dich ein Crush Coach zur Begrüßung an. Anderen Mitgliedern zeigen wir sie nie."
+
+msgid "Use LuxID instead"
+msgstr "Stattdessen LuxID nutzen"
+
+msgid "Verification by a coach, on a call or in person at an event"
+msgstr "Verifizierung durch einen Coach, am Telefon oder persönlich bei einem Event"
+
+msgid "We check every member: on a call with a coach, with LuxID or at an event."
+msgstr "Wir prüfen jedes Mitglied: am Telefon mit einem Coach, mit LuxID oder bei einem Event."
+
+msgid "We use your phone number to verify it's really you, and a Crush Coach may call you on it. It won't be shared with other members without your consent."
+msgstr "Mit deiner Telefonnummer bestätigen wir, dass du es wirklich bist, und ein Crush Coach kann dich darunter anrufen. Sie wird ohne deine Zustimmung nicht an andere Mitglieder weitergegeben."
+
+msgid "What happens on the call"
+msgstr "Was beim Anruf passiert"
+
+msgid "With LuxID you're verified as soon as your profile is done. No call needed."
+msgstr "Mit LuxID bist du verifiziert, sobald dein Profil fertig ist. Ganz ohne Anruf."
+
+msgid "You can also get verified at an event."
+msgstr "Du kannst dich auch bei einem Event verifizieren lassen."
+
+msgid "You can also get verified with LuxID or at an event."
+msgstr "Du kannst dich auch mit LuxID oder bei einem Event verifizieren lassen."
+
+msgid "You don't have to do anything. Just keep your phone close."
+msgstr "Du musst nichts weiter tun. Behalte einfach dein Telefon in der Nähe."
+
+msgid "You tell them who you'd like to meet"
+msgstr "Du erzählst, wen du gerne kennenlernen möchtest"
+
+msgid "You're verified, and you can join our events and Crush Connect"
+msgstr "Du bist verifiziert und kannst bei unseren Events und Crush Connect mitmachen"
+
+msgid "You've done the hard part! Add your preferences and submit, then get verified by a coach or with LuxID."
+msgstr "Das Schwerste hast du geschafft! Ergänze deine Präferenzen und reiche ein, danach lässt du dich von einem Coach oder mit LuxID verifizieren."
+
+msgid "Your Crush.lu profile is complete. The last step is a short call: one of our coaches will ring you to say hello and verify your profile."
+msgstr "Dein Crush.lu-Profil ist fertig. Der letzte Schritt ist ein kurzer Anruf: Einer unserer Coaches ruft dich an, um Hallo zu sagen und dein Profil zu verifizieren."
+
+msgid "Your LuxID is connected: you're verified as soon as you submit your profile. A coach may still call you to say hello."
+msgstr "Dein LuxID ist verbunden: Du bist verifiziert, sobald du dein Profil absendest. Vielleicht ruft dich trotzdem ein Coach an, um Hallo zu sagen."
+
+msgid "Your coach call"
+msgstr "Dein Anruf vom Coach"
+
+msgid "Your privacy matters. Members are verified instantly with LuxID or personally by a Crush Coach."
+msgstr "Deine Privatsphäre ist uns wichtig. Mitglieder werden sofort mit LuxID oder persönlich von einem Crush Coach verifiziert."
+
+msgid "Your privacy matters. Members are verified personally by a Crush Coach."
+msgstr "Deine Privatsphäre ist uns wichtig. Mitglieder werden persönlich von einem Crush Coach verifiziert."
+
+msgid "Your profile is ready and you're still on our coaches' call list. If you'd rather not wait for the call, you can get verified yourself. This is our last reminder."
+msgstr "Dein Profil ist fertig und du stehst weiterhin auf der Anrufliste unserer Coaches. Wenn du nicht auf den Anruf warten möchtest, kannst du dich auch selbst verifizieren. Das ist unsere letzte Erinnerung."
+
+msgid "Your profile is ready, but other members can't see you until you're verified. A coach will call you for that. If you'd rather not wait, it takes two minutes with LuxID, or one evening at an event."
+msgstr "Dein Profil ist fertig, aber andere Mitglieder sehen dich erst, wenn du verifiziert bist. Dafür ruft dich ein Coach an. Wenn du nicht warten möchtest: Mit LuxID dauert es zwei Minuten, oder einen Abend auf einem Event."
+
+msgid "Your profile is ready. A coach will call you."
+msgstr "Dein Profil ist fertig. Ein Coach ruft dich an."
+
+msgid "≈ 12 min to set up · A coach calls you to verify your profile"
+msgstr "≈ 12 Min. zum Einrichten · Ein Coach ruft dich an, um dein Profil zu verifizieren"
+
+msgid "≈ 12 min to set up · Get verified instantly with LuxID, or on a call with a coach"
+msgstr "≈ 12 Min. zum Einrichten · Sofort verifiziert mit LuxID oder bei einem Anruf mit einem Coach"
+
+msgid "LuxID members not met yet"
+msgstr "LuxID-Mitglieder ohne Kontakt"
+
+msgid ""
+"Verified with LuxID, but never at an event and not reached on a call yet. "
+"Say hello and invite them to an event."
+msgstr ""
+"Mit LuxID verifiziert, aber noch nie bei einem Event und noch nicht "
+"telefonisch erreicht. Begrüße sie und lade sie zu einem Event ein."
+
+msgid "Already verified"
+msgstr "Schon verifiziert"
+
+msgid "Open list"
+msgstr "Liste öffnen"
+
+msgid ""
+"They are already verified, so this is a welcome call, not a check. A member "
+"leaves this list once a coach reaches them or they check in at an event."
+msgstr ""
+"Sie sind schon verifiziert. Es geht also um einen Willkommensanruf, nicht um"
+" eine Prüfung. Ein Mitglied verschwindet aus der Liste, sobald ein Coach es "
+"erreicht oder es bei einem Event eincheckt."
+
+msgid "Verified in the last 30 days"
+msgstr "In den letzten 30 Tagen verifiziert"
+
+msgid "Verified %(age)s ago"
+msgstr "Vor %(age)s verifiziert"
+
+msgid "In Crush Connect"
+msgstr "In Crush Connect"
+
+msgid "Log what happened"
+msgstr "Ergebnis eintragen"
+
+msgid "No verified phone number"
+msgstr "Keine bestätigte Telefonnummer"
+
+msgid "No member matches this view."
+msgstr "Kein Mitglied passt zu dieser Ansicht."
+
+msgid "A coach has met or called every LuxID member."
+msgstr "Alle LuxID-Mitglieder wurden schon getroffen oder angerufen."
+
+msgid "This member is no longer on the list."
+msgstr "Dieses Mitglied steht nicht mehr auf der Liste."
+
+msgid "Call with %(name)s logged. They are off this list now."
+msgstr ""
+"Anruf mit %(name)s gespeichert. Das Mitglied steht jetzt nicht mehr auf der "
+"Liste."
+
+msgid ""
+"Hi %(first_name)s, this is %(coach_name)s from Crush.lu. I'm one of our "
+"coaches and would love to say hello on a short call and tell you about our "
+"next events. When would suit you?"
+msgstr ""
+"Hallo %(first_name)s, hier ist %(coach_name)s von Crush.lu. Ich gehöre zum "
+"Coach-Team und würde dich gern bei einem kurzen Anruf kennenlernen und dir "
+"von unseren nächsten Events erzählen. Wann passt es dir?"
+
+msgid "%(n)s new in the last 30 days"
+msgid_plural "%(n)s new in the last 30 days"
+msgstr[0] "%(n)s neu in den letzten 30 Tagen"
+msgstr[1] "%(n)s neu in den letzten 30 Tagen"
+
+msgid "%(counter)s member, most recently verified first"
+msgid_plural "%(counter)s members, most recently verified first"
+msgstr[0] "%(counter)s Mitglied, zuletzt verifizierte zuerst"
+msgstr[1] "%(counter)s Mitglieder, zuletzt verifizierte zuerst"

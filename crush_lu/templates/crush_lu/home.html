@@ -46,7 +46,7 @@
             "name": "{% trans "How does Crush.lu work?" as schema_text %}{{ schema_text|escapejs }}",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "{% if luxid_offered %}{% trans "Create your profile, then get verified — come to an event and a coach verifies you in person, or connect your LuxID in seconds. Then join speed dating nights and social meetups to meet real people." as schema_text %}{{ schema_text|escapejs }}{% else %}{% trans "Create your profile, then get verified — come to an event and a coach verifies you in person. Then join speed dating nights and social meetups to meet real people." as schema_text %}{{ schema_text|escapejs }}{% endif %}"
+                "text": "{% if luxid_offered %}{% trans "Create your profile, then get verified: a coach calls you, or you connect your LuxID or meet a coach at an event. Then join speed dating nights and social meetups to meet real people." as schema_text %}{{ schema_text|escapejs }}{% else %}{% trans "Create your profile, then get verified: a coach calls you, or verifies you in person at an event. Then join speed dating nights and social meetups to meet real people." as schema_text %}{{ schema_text|escapejs }}{% endif %}"
             }
         },
         {
@@ -62,7 +62,7 @@
             "name": "{% trans "What makes Crush.lu different from other dating apps?" as schema_text %}{{ schema_text|escapejs }}",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "{% if luxid_offered %}{% trans "Crush.lu focuses on privacy-first, event-based dating. Members are verified in person at events or via LuxID, and you meet people at organized events instead of endless swiping." as schema_text %}{{ schema_text|escapejs }}{% else %}{% trans "Crush.lu focuses on privacy-first, event-based dating. Members are verified in person at events, and you meet people at organized events instead of endless swiping." as schema_text %}{{ schema_text|escapejs }}{% endif %}"
+                "text": "{% if luxid_offered %}{% trans "Crush.lu focuses on privacy-first, event-based dating. Members are verified by a coach or via LuxID, and you meet people at organized events instead of endless swiping." as schema_text %}{{ schema_text|escapejs }}{% else %}{% trans "Crush.lu focuses on privacy-first, event-based dating. Members are verified by a coach, and you meet people at organized events instead of endless swiping." as schema_text %}{{ schema_text|escapejs }}{% endif %}"
             }
         }
     ]
@@ -184,7 +184,7 @@
                 <div class="step-number" aria-hidden="true">2</div>
                 <div class="step-text">
                     <h3>{% trans "Get Verified" %}</h3>
-                    <p>{% if luxid_offered %}{% trans "Come to an event and a coach verifies you in person, or connect your LuxID in seconds." %}{% else %}{% trans "Come to an event and a coach verifies you in person." %}{% endif %}</p>
+                    <p>{% if luxid_offered %}{% trans "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event." %}{% else %}{% trans "A coach calls you to verify your profile, or verifies you in person at an event." %}{% endif %}</p>
                 </div>
             </div>
             <div class="step-item">
