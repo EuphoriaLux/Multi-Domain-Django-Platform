@@ -54836,23 +54836,23 @@ msgstr "Unsere letzte Erinnerung an dein Crush.lu-Profil"
 msgid "Profile submitted: what happens next"
 msgstr "Profil abgesendet: So geht es weiter"
 
-msgid "Questions? Just reply to this email."
-msgstr "Fragen? Antworte einfach auf diese E-Mail."
+msgid "Questions? Write to us:"
+msgstr "Fragen? Schreib uns:"
 
 msgid "Start my profile"
 msgstr "Mein Profil starten"
 
-msgid "Still nothing? Reply to this email and we'll sort it out together."
-msgstr "Immer noch nichts? Antworte auf diese E-Mail, dann finden wir gemeinsam eine Lösung."
+msgid "Still nothing? Write to us and we'll sort it out together:"
+msgstr "Immer noch nichts? Schreib uns, dann finden wir gemeinsam eine Lösung:"
 
-msgid "Still want to talk to a coach? Ask for a new call on your profile page, or reply to this email with a day and time that suits you."
-msgstr "Möchtest du trotzdem mit einem Coach sprechen? Bitte auf deiner Profilseite um einen neuen Anruf oder antworte auf diese E-Mail mit einem Tag und einer Uhrzeit, die dir passen."
+msgid "Still want to talk to a coach? Ask for a new call on your profile page, or write to us with a day and time that suits you:"
+msgstr "Möchtest du trotzdem mit einem Coach sprechen? Bitte auf deiner Profilseite um einen neuen Anruf oder schreib uns einen Tag und eine Uhrzeit, die dir passen:"
 
-msgid "Still want to talk to a coach? Reply to this email with a day and time that suits you."
-msgstr "Möchtest du trotzdem mit einem Coach sprechen? Antworte auf diese E-Mail mit einem Tag und einer Uhrzeit, die dir passen."
+msgid "Still want to talk to a coach? Write to us with a day and time that suits you:"
+msgstr "Möchtest du trotzdem mit einem Coach sprechen? Schreib uns einen Tag und eine Uhrzeit, die dir passen:"
 
-msgid "Stuck, or a question? Just reply to this email."
-msgstr "Du kommst nicht weiter oder hast eine Frage? Antworte einfach auf diese E-Mail."
+msgid "Stuck, or a question? Write to us:"
+msgstr "Du kommst nicht weiter oder hast eine Frage? Schreib uns:"
 
 msgid "Submit my profile"
 msgstr "Mein Profil absenden"
@@ -54876,8 +54876,8 @@ msgid "We tried to call you"
 msgstr "Wir haben versucht, dich anzurufen"
 
 #, python-format
-msgid "We'll call you on %(phone_hint)s. Is that number wrong? Just reply to this email."
-msgstr "Wir rufen dich unter %(phone_hint)s an. Stimmt die Nummer nicht? Antworte einfach auf diese E-Mail."
+msgid "We'll call you on %(phone_hint)s. Is that number wrong? Write to us:"
+msgstr "Wir rufen dich unter %(phone_hint)s an. Stimmt die Nummer nicht? Schreib uns:"
 
 msgid "Welcome to Crush.lu: here's what happens next"
 msgstr "Willkommen bei Crush.lu: So geht es weiter"
@@ -54959,3 +54959,6 @@ msgstr "Dein Profil ist fertig. Nur noch ein Schritt."
 
 msgid "Your profile isn't finished yet. You can already continue with it:"
 msgstr "Dein Profil ist noch nicht fertig. Du kannst schon daran weiterarbeiten:"
+
+msgid "New time for my coach call"
+msgstr "Neuer Termin für meinen Coach-Anruf"

@@ -16,11 +16,12 @@
 
 <p>{% trans "One of our coaches tried to call you to say hello and verify your profile, but couldn't reach you. No problem, it happens to all of us." %}</p>
 
+{% trans "New time for my coach call" as mail_subject %}
 {% if coach_call_available %}
-<p>{% trans "Still want to talk to a coach? Ask for a new call on your profile page, or reply to this email with a day and time that suits you." %}</p>
+<p>{% trans "Still want to talk to a coach? Ask for a new call on your profile page, or write to us with a day and time that suits you:" %} <a href="mailto:support@crush.lu?subject={{ mail_subject|urlencode }}">support@crush.lu</a></p>
 <p><a href="{{ verify_url }}">{% trans "Request a call with a Coach" %}</a></p>
 {% else %}
-<p>{% trans "Still want to talk to a coach? Reply to this email with a day and time that suits you." %}</p>
+<p>{% trans "Still want to talk to a coach? Write to us with a day and time that suits you:" %} <a href="mailto:support@crush.lu?subject={{ mail_subject|urlencode }}">support@crush.lu</a></p>
 {% endif %}
 
 {% if profile_submitted %}

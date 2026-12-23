@@ -27,7 +27,7 @@
 </div>
 
 <p>{% trans "The call can come from a number you don't know, so please pick up." %}
-{% if phone_hint %}{% blocktrans trimmed %}We'll call you on {{ phone_hint }}. Is that number wrong? Just reply to this email.{% endblocktrans %}{% endif %}</p>
+{% if phone_hint %}{% blocktrans trimmed %}We'll call you on {{ phone_hint }}. Is that number wrong? Write to us:{% endblocktrans %} <a href="mailto:support@crush.lu">support@crush.lu</a>{% endif %}</p>
 {% else %}
 <p>{% trans "Thank you, we have your profile. One step is left: get verified, so other members know you're real." %}</p>
 {% endif %}
