@@ -56,6 +56,7 @@ def _coach_call_offered(profile):
 
 def _next_step(user, profile, level):
     """One next action for the status card: (title, body, url, label)."""
+    from crush_lu.services.coach_call_expectation import coach_call_expected
     from crush_lu.services.verification_funnel import funnel_visible
 
     if profile is None or profile.verification_status == "incomplete":
@@ -71,6 +72,16 @@ def _next_step(user, profile, level):
             _("See the details and what you can do next."),
             reverse("crush_lu:profile_rejected"),
             _("View details"),
+        )
+    if not profile.is_approved and coach_call_expected(profile):
+        return (
+            _("A coach will call you"),
+            _(
+                "One of our coaches calls you to verify your profile. Don't want "
+                "to wait? Use LuxID or come to an event."
+            ),
+            reverse("crush_lu:crush_id_verify"),
+            _("See your options"),
         )
     if not profile.is_approved:
         return (

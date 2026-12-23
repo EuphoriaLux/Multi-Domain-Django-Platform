@@ -89,7 +89,7 @@ def test_footer_promises_luxid_only_when_offered(client):
 
     assert FOOTER_LUXID in offered
     assert FOOTER_LUXID not in absent
-    assert "Members are verified in person at an event." in absent
+    assert "Members are verified personally by a Crush Coach." in absent
     # allauth hides settings.hidden apps from the login page, so the footer must too
     assert FOOTER_LUXID not in hidden
 

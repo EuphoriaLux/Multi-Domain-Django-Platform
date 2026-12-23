@@ -294,12 +294,21 @@ def send_welcome_email(user, request):
     # Build how it works URL with language prefix
     how_it_works_url = get_user_language_url(user, "crush_lu:how_it_works", request)
 
+    # The email announces the coach call. A LuxID signup needs none: they are
+    # verified as soon as they submit their profile.
+    luxid_connected = False
+    try:
+        luxid_connected = user.crushprofile.has_luxid_connected
+    except Exception:
+        logger.exception("LuxID lookup failed for user pk=%s", user.pk)
+
     context = get_email_context_with_unsubscribe(
         user,
         request,
         first_name=user.first_name,
         profile_url=profile_url,
         how_it_works_url=how_it_works_url,
+        luxid_connected=luxid_connected,
     )
 
     # Render email in user's preferred language
@@ -3038,6 +3047,7 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
     from django.utils import timezone, translation
     from django.utils.translation import gettext as _
     from .models import CrushProfile, ProfileReminder, UserActivity, EmailPreference
+    from .services.coach_call_expectation import coach_call_expected
 
     # Check email preferences
     if not can_send_email(user, "profile_updates"):
@@ -3142,6 +3152,8 @@ def send_profile_incomplete_reminder(user, reminder_type, request=None):
         }
 
     context["greeting_name"] = normalize_greeting_name(user.first_name)
+    # Coaches also call members who never finished the profile steps.
+    context["coach_call_expected"] = coach_call_expected(profile)
 
     # Render email and send in user's preferred language
     # Use translation.override() for thread-safety

@@ -48,7 +48,7 @@
 
 <div class="info-box">
     <strong>{% trans "Next up:" %}</strong>
-    <p style="margin: 0;">{% trans "Add your preferences and you're all set to get verified at an event or with LuxID." %}</p>
+    <p style="margin: 0;">{% trans "Add your preferences and you're all set to get verified by a coach or with LuxID." %}</p>
 </div>
 
 {% elif completion_status == 'step4' %}
@@ -56,9 +56,13 @@
 
 <div class="info-box">
     <strong>{% trans "Almost done:" %}</strong>
-    <p style="margin: 0;">{% trans "Review your profile and hit submit — then get verified at an event or with LuxID." %}</p>
+    <p style="margin: 0;">{% trans "Review your profile and hit submit, then get verified by a coach or with LuxID." %}</p>
 </div>
 
+{% endif %}
+
+{% if coach_call_expected %}
+<p>{% trans "One of our coaches may also call you to say hello and help you finish. The call can come from a number you don't know, so please pick up." %}</p>
 {% endif %}
 
 <p style="text-align: center;">
@@ -66,7 +70,7 @@
 </p>
 
 <p style="font-size: 14px; color: #777;">
-    {% trans "Once your profile is complete, you'll be ready to get verified at an event (or with LuxID) and start meeting new people!" %}
+    {% trans "Once your profile is complete, you'll be ready to get verified by a coach (or with LuxID) and start meeting new people!" %}
 </p>
 {% endblock %}
 
