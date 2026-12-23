@@ -7,8 +7,8 @@ and never publicly or to crawlers; Crush Connect only surfaces members who
 opted in (``photo_share_consent``). The photo endpoints check neither matches
 nor shared events (Codex #1045), and /api/quiz/photo/<user_id>/ does not even
 require the viewer to be verified, so the copy may promise only "never public,
-account needed". Members are verified instantly via LuxID or in person at an
-event, with no coach review.
+account needed". Members are verified instantly via LuxID, or by a coach on a
+call or at an event.
 Some event audiences admit unverified profiles, so the copy must not promise
 that everyone is verified before meeting anyone.
 
@@ -70,8 +70,8 @@ ABOUT_PHOTO_CLAIM = (
 )
 
 FOOTER_CLAIM = (
-    "Your privacy matters. Members are verified instantly with LuxID or in "
-    "person at an event."
+    "Your privacy matters. Members are verified instantly with LuxID or "
+    "personally by a Crush Coach."
 )
 
 
@@ -114,8 +114,8 @@ class MarketingClaimsTests(TestCase):
             "Crush Connect only matches verified members — real people only", html
         )
         self.assertIn(
-            "Members are verified instantly with LuxID or in person at an event. "
-            "Every event",
+            "Members are verified instantly with LuxID or personally by a Crush "
+            "Coach. Every event",
             html,
         )
         self.assertIn("dating platform with verified profiles and real events", html)

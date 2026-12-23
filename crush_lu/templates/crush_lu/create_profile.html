@@ -1099,7 +1099,7 @@
                             <div class="w-8 h-8 bg-purple-500 text-white rounded-full flex items-center justify-center flex-shrink-0 font-semibold">2</div>
                             <div>
                                 <h4 class="text-base font-medium dark:text-white">{% trans "Get Verified" %}</h4>
-                                <p class="text-sm text-muted-fg">{% trans "Come to an event and a coach verifies you in person, or connect your LuxID in seconds — no waiting." %}</p>
+                                <p class="text-sm text-muted-fg">{% if coach_call_expected %}{% trans "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event." %}{% else %}{% trans "Come to an event and a coach verifies you in person, or connect your LuxID in seconds — no waiting." %}{% endif %}</p>
                             </div>
                         </div>
                         <div class="flex gap-4">
@@ -1118,7 +1118,7 @@
                         <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                     </svg>
                     <div>
-                        <strong>{% trans "Privacy First:" %}</strong> {% trans "Your phone number is only used to verify it's really you. It won't be shared with other members without your consent." %}
+                        <strong>{% trans "Privacy First:" %}</strong> {% trans "We use your phone number to verify it's really you, and a Crush Coach may call you on it. It won't be shared with other members without your consent." %}
                     </div>
                 </div>
 

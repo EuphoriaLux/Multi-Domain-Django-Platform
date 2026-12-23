@@ -40,10 +40,12 @@ LUXID_ON = [mock.Mock(settings={})]
 
 INSTANT_LUXID = "verified instantly with LuxID"
 ABOUT_NO_LUXID = (
-    "Members are verified in person at an event. Every event is thoughtfully "
+    "Members are verified personally by a Crush Coach. Every event is thoughtfully "
     "organized."
 )
-FOOTER_NO_LUXID = "Your privacy matters. Members are verified in person at an event."
+FOOTER_NO_LUXID = (
+    "Your privacy matters. Members are verified personally by a Crush Coach."
+)
 JOIN_FREE = "Join free, upgrade when you want your own coach. Cancel anytime."
 OLD_STRIP = ("No credit card required", "Free to join")
 
@@ -70,8 +72,8 @@ class LuxidClaimGatingTests(TestCase):
         absent = self._about([])
 
         self.assertIn(
-            "Members are verified instantly with LuxID or in person at an event. "
-            "Every event",
+            "Members are verified instantly with LuxID or personally by a Crush "
+            "Coach. Every event",
             offered,
         )
         self.assertNotIn(INSTANT_LUXID, absent)
@@ -80,16 +82,16 @@ class LuxidClaimGatingTests(TestCase):
         self.assertIn("Or instant verification with LuxID", offered)
         absent_list = absent[absent.index("about-feature-list") :]
         absent_list = absent_list[: absent_list.index("</ul>")]
-        self.assertIn("In-person verification by a coach", absent_list)
+        self.assertIn("Verification by a coach, on a call or in person", absent_list)
         self.assertNotIn("LuxID", absent_list)
 
     def test_about_no_luxid_variant_is_translated(self):
         de = self._about([], "de")
         fr = self._about([], "fr")
 
-        self.assertIn("Mitglieder werden persönlich bei einer Veranstaltung", de)
+        self.assertIn("Mitglieder werden persönlich von einem Crush Coach", de)
         self.assertNotIn("sofort mit LuxID", de)
-        self.assertIn("Les membres sont vérifiés en personne lors d'un", fr)
+        self.assertIn("Les membres sont vérifiés personnellement par un", fr)
         self.assertNotIn("instantanément avec LuxID", fr)
 
     def _edit_about(self, apps):
@@ -122,14 +124,16 @@ class LuxidClaimGatingTests(TestCase):
         offered = self._signup(LUXID_ON)
         absent = self._signup([])
 
-        self.assertIn("Get verified instantly with LuxID — or in person", offered)
+        self.assertIn(
+            "Get verified instantly with LuxID, or on a call with a coach", offered
+        )
         self.assertNotIn("instantly with LuxID", absent)
-        self.assertIn("Get verified in person at an event", absent)
+        self.assertIn("Get verified on a call with a coach", absent)
 
     def test_signup_no_luxid_variant_is_translated(self):
         po_de, po_fr = _po("de"), _po("fr")
         for po in (po_de, po_fr):
-            entry = po.find("Get verified in person at an event")
+            entry = po.find("Get verified on a call with a coach")
             self.assertIsNotNone(entry)
             self.assertTrue(entry.msgstr)
             self.assertNotIn("fuzzy", entry.flags)

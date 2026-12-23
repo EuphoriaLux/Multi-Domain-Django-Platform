@@ -1242,7 +1242,7 @@
                     {# LuxID verification is instant, with no coach review; some event audiences admit unverified profiles, so no "before meeting anyone" guarantee. Spec: ai-memory-hub/specs/2026-08-24-crush-connect-repo-product-doc.md #}
                     {# Only promise LuxID when its button is offered (same predicate as auth.html). #}
                     {% luxid_available as luxid_offered %}
-                    <p class="text-white/75">{% if luxid_offered %}{% trans "Your privacy matters. Members are verified instantly with LuxID or in person at an event." %}{% else %}{% trans "Your privacy matters. Members are verified in person at an event." %}{% endif %}</p>
+                    <p class="text-white/75">{% if luxid_offered %}{% trans "Your privacy matters. Members are verified instantly with LuxID or personally by a Crush Coach." %}{% else %}{% trans "Your privacy matters. Members are verified personally by a Crush Coach." %}{% endif %}</p>
                     {% if whatsapp_enabled and whatsapp_number %}
                     <p class="text-white/75 mt-4">
                         <a href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener noreferrer"

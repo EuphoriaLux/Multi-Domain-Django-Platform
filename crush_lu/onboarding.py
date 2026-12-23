@@ -30,6 +30,7 @@ class Chapter:
     label: str
     name: str
     color: str
+    hint: str = ""  # shown under the name when the step titles say too little
 
 
 JOURNEY_STEPS = (
@@ -47,7 +48,13 @@ STEP_REJECTED = -1
 JOURNEY_CHAPTERS = {
     1: Chapter(1, _("Chapter 1"), _("Get set up"), "#9b59b6"),
     2: Chapter(2, _("Chapter 2"), _("Build your profile"), "#c04a7e"),
-    3: Chapter(3, _("Chapter 3"), _("Get verified"), "#ff6b9d"),
+    3: Chapter(
+        3,
+        _("Chapter 3"),
+        _("Get verified"),
+        "#ff6b9d",
+        hint=_("A call with a coach, LuxID or an event"),
+    ),
 }
 
 
@@ -65,8 +72,9 @@ def get_current_step(profile) -> int:
       5. get verified     — profile submitted (pending) or verified
 
     Verification no longer goes through a pre-event coach-review queue, so the
-    journey ends at "get verified" — the user gets verified in person at an
-    event or via LuxID. Step 3 ("Meet the Coaches") is informational.
+    journey ends at "get verified": a coach calls the new member, or they use
+    LuxID or meet a coach at an event. Step 3 ("Meet the Coaches") announces
+    that call (services/coach_call_expectation.py decides who can expect it).
 
     `profile` may be None (user has no CrushProfile yet) — treat as step 1.
 

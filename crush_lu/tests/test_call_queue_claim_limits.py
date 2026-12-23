@@ -172,7 +172,13 @@ class MemberStatusPageTests(_ClaimedMember):
         # the Crush WhatsApp account (whatsapp_phone_number_id).
         self.coach.phone_number = COACH_PRIVATE_NUMBER
         self.coach.save(update_fields=["phone_number"])
+        # Signed up too long ago to be told that a coach will call.
+        self._joined(days_ago=60)
         self.client.force_login(self.member.user)
+
+    def _joined(self, days_ago):
+        self.member.user.date_joined = timezone.now() - timedelta(days=days_ago)
+        self.member.user.save(update_fields=["date_joined"])
 
     def _page(self):
         response = self.client.get(VERIFY_PATH)
@@ -234,6 +240,16 @@ class MemberStatusPageTests(_ClaimedMember):
         self.assertNotIn(COACH_PRIVATE_DIGITS, html)
         self.assertNotIn("mailto:coach@example.com", html)
         self.assertIn("Edit Profile Details", html)
+
+    def test_a_new_member_still_expects_a_call_after_a_quiet_claim(self):
+        """Back in the call queue, so a call is coming, but from any coach."""
+        self._joined(days_ago=12)
+        self._taken(10)
+        response, html = self._page()
+        self.assertTrue(response.context["claim_lapsed"])
+        self.assertIn("Your profile is ready. A coach will call you.", html)
+        self.assertNotIn("Cam will call you", html)
+        self.assertNotIn(COACH_PRIVATE_DIGITS, html)
 
     def test_a_claim_past_the_cap_reads_the_same_despite_a_recent_contact(self):
         self._taken(CLAIM_MAX_DAYS + 1)

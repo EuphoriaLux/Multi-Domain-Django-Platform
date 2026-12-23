@@ -24,7 +24,9 @@ from crush_lu.tests.test_crush_connect import _login_eligible, _make_user
 HOST = "crush.lu"
 LIST_APPS = "allauth.socialaccount.adapter.DefaultSocialAccountAdapter.list_apps"
 PAGES = ("", "how-it-works/", "crush-connect/")
-PERSONAL_VERIFICATION = "Come to an event and a coach verifies you in person."
+PERSONAL_VERIFICATION = (
+    "A coach calls you to verify your profile, or verifies you in person at an event."
+)
 CONNECT_VERIFICATION = "Attend an in-person event — real people only."
 # The home description names no verification route, so it reads the same
 # whether or not LuxID is offered.
@@ -37,33 +39,33 @@ META = {
     "": (HOME_META, HOME_META),
     "how-it-works/": (
         "Learn how Crush.lu works in 4 simple steps: Create your profile, get "
-        "verified at an event or via LuxID, browse events, and meet real people. "
+        "verified by a coach or via LuxID, browse events, and meet real people. "
         "Luxembourg's privacy-first dating platform.",
         "Learn how Crush.lu works in 4 simple steps: Create your profile, get "
-        "verified at an event, browse events, and meet real people. Luxembourg's "
+        "verified by a coach, browse events, and meet real people. Luxembourg's "
         "privacy-first dating platform.",
     ),
 }
 HOW_OG = (
     "Discover how Crush.lu helps you meet singles in Luxembourg. Create your "
-    "profile, get verified at an event or via LuxID, join events, and make "
+    "profile, get verified by a coach or via LuxID, join events, and make "
     "authentic connections. No endless swiping!",
     "Discover how Crush.lu helps you meet singles in Luxembourg. Create your "
-    "profile, get verified at an event, join events, and make authentic "
+    "profile, get verified by a coach, join events, and make authentic "
     "connections. No endless swiping!",
 )
 JSON_VERIFICATION = {
     "": (
-        "Create your profile, then get verified — come to an event and a coach "
-        "verifies you in person, or connect your LuxID in seconds. Then join "
-        "speed dating nights and social meetups to meet real people.",
-        "Create your profile, then get verified — come to an event and a coach "
-        "verifies you in person. Then join speed dating nights and social meetups "
-        "to meet real people.",
+        "Create your profile, then get verified: a coach calls you, or you connect "
+        "your LuxID or meet a coach at an event. Then join speed dating nights and "
+        "social meetups to meet real people.",
+        "Create your profile, then get verified: a coach calls you, or verifies you "
+        "in person at an event. Then join speed dating nights and social meetups to "
+        "meet real people.",
     ),
     "how-it-works/": (
-        "Come to an event and a coach verifies you in person, or connect your "
-        "LuxID in seconds — no review queue, no waiting.",
+        "A coach calls you to verify your profile. Don't want to wait? Connect "
+        "your LuxID or meet a coach at an event.",
         PERSONAL_VERIFICATION,
     ),
 }
@@ -171,8 +173,9 @@ def test_public_claims_body_metadata_and_json_follow_luxid(
             assert parsed.metadata["og:description"] == translation.gettext(
                 HOW_OG[not available]
             )
-            count, label = (2, "Ways to Verify") if available else (1, "Way to Verify")
-            assert f"{count} {translation.gettext(label)}" in body
+            # A coach call, an event, and LuxID where it is offered.
+            count = 3 if available else 2
+            assert f"{count} {translation.gettext('Ways to Verify')}" in body
         if page in JSON_VERIFICATION:
             expected = translation.gettext(JSON_VERIFICATION[page][not available])
             assert parsed.verification_answer(page) == expected

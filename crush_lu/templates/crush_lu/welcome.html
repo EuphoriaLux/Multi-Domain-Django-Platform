@@ -65,9 +65,12 @@
         <svg class="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
         {% trans "Saving…" %}
       </div>
-      <div id="intent-saved" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-        <span aria-hidden="true">✓</span>
-        {% trans "Saved" %}
+      {# The hidden class sits on a wrapper: next to flex on one element, flex wins and "Saved" showed before any answer. #}
+      <div id="intent-saved" class="hidden">
+        <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+          <span aria-hidden="true">✓</span>
+          {% trans "Saved" %}
+        </div>
       </div>
 
       <div id="intent-response" class="mt-2.5"
@@ -91,7 +94,9 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="text-[13px] font-semibold text-crush-dark dark:text-white">{{ ch.chapter.name }}</div>
-            {% if ch.steps|length != 1 or ch.steps.0.title != ch.chapter.name %}
+            {% if ch.chapter.hint %}
+            <div class="text-[10.5px] text-gray-400 dark:text-gray-500">{{ ch.chapter.hint }}</div>
+            {% elif ch.steps|length != 1 or ch.steps.0.title != ch.chapter.name %}
             <div class="truncate text-[10.5px] text-gray-400 dark:text-gray-500">
               {% for step in ch.steps %}{{ step.title }}{% if not forloop.last %} · {% endif %}{% endfor %}
             </div>
@@ -111,7 +116,7 @@
       </label>
       <div class="flex flex-col gap-2">
         {% include "crush_lu/partials/welcome_differentiator.html" with icon="calendar" title=_("Events first") body=_("Mixers, hikes, speed dating — real rooms.") %}
-        {% include "crush_lu/partials/welcome_differentiator.html" with icon="shield-check" title=_("Verified, real people") body=_("A coach verifies you in person at an event — or use LuxID.") %}
+        {% include "crush_lu/partials/welcome_differentiator.html" with icon="shield-check" title=_("Verified, real people") body=_("We check every member: on a call with a coach, with LuxID or at an event.") %}
         {% include "crush_lu/partials/welcome_differentiator.html" with icon="lock-closed" title=_("Privacy-first") body=_("No public browsing. No swiping feed. Ever.") %}
       </div>
     </section>
