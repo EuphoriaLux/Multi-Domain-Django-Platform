@@ -7,8 +7,7 @@ naming the variable, and NOT fail the invocation (which would trip the
 timer-failure alert every run). Every other timer keeps the "unset raises" rule —
 that rule is what caught the 2026-07-30 outage, and this must not weaken it.
 
-Loaded with a stubbed ``azure.functions`` (same idiom as
-azure-functions/finops-daily-sync/tests/test_function_app.py).
+Loaded with a stubbed ``azure.functions``.
 """
 
 import importlib.util

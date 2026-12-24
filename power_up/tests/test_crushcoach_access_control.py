@@ -4,7 +4,7 @@ Regression suite for the CrushCoach-vs-Power-Up-staff access-control fix.
 Background: CrushCoach(is_active=True) accounts on crush.lu are granted
 ``is_staff=True`` by ``crush_lu.signals.manage_coach_staff_status`` so they can
 reach the *crush.lu* admin panel. Power-Up's internal surfaces (CRM,
-onboarding, FinOps dashboards/APIs, the power-up.lu admin site) used to gate
+onboarding, the power-up.lu admin site) used to gate
 on that same ``is_staff`` flag, which meant every active coach could also
 reach power-up.lu's internal tooling — data that belongs to an entirely
 different business unit. The fix is ``power_up.permissions.is_power_up_staff``:
@@ -46,41 +46,6 @@ ONBOARDING_URLS = [
     "/onboarding/",
     "/onboarding/slots-partial/",
 ]
-
-# FinOps HTML dashboards (power_up/finops/urls.py, mounted at /finops/).
-# Kept to the subset that renders 200 against an empty DB — mirrors the
-# existing FINOPS_URLS_STAFF_OK convention in
-# power_up/finops/tests/test_permissions.py to avoid coupling this suite to
-# template/data availability of the heavier views.
-FINOPS_DASHBOARD_URLS = [
-    "/finops/",
-    "/finops/subscriptions/",
-    "/finops/services/",
-    "/finops/resources/",
-    "/finops/faq/",
-]
-
-# The public-facing-but-gated retail price tracker (still Power-Up staff only).
-FINOPS_PRICES_URL = "/finops/prices/"
-
-# FinOps JSON/CSV APIs — must reject anonymous/non-staff, admit staff.
-FINOPS_API_URLS_STAFF_OK = [
-    "/finops/api/costs/summary/",
-    "/finops/api/costs/by-subscription/",
-    "/finops/api/costs/by-service/",
-    "/finops/api/costs/by-resource-group/",
-    "/finops/api/costs/trend/",
-    "/finops/api/costs/export-csv/",
-    "/finops/api/anomalies/",
-    "/finops/api/exports/",
-    "/finops/api/records/",
-    "/finops/api/aggregations/",
-]
-
-# Webhook-style sync endpoint: gated by a sync token, not by a logged-in user
-# at all — separately asserted below (anonymous callers without the header
-# must be rejected, not merely "non-staff").
-FINOPS_SYNC_STATUS_URL = "/finops/api/sync/status/"
 
 # The custom Power-Up admin site (power_up/admin.py), mounted at /power-admin/.
 POWER_ADMIN_URL = "/power-admin/"
@@ -156,25 +121,6 @@ class CrushCoachCannotReachPowerUpInternalsTests(TestCase):
             with self.subTest(url=url):
                 self._assert_refused(url)
 
-    def test_finops_dashboard_urls_refuse_crushcoach(self):
-        for url in FINOPS_DASHBOARD_URLS:
-            with self.subTest(url=url):
-                self._assert_refused(url)
-
-    def test_finops_retail_prices_refuses_crushcoach(self):
-        self._assert_refused(FINOPS_PRICES_URL)
-
-    def test_finops_api_urls_refuse_crushcoach(self):
-        for url in FINOPS_API_URLS_STAFF_OK:
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertIn(
-                    response.status_code,
-                    (401, 403),
-                    f"{url} did not refuse a CrushCoach-only staff account "
-                    f"(got {response.status_code})",
-                )
-
     def test_power_admin_refuses_crushcoach(self):
         self._assert_refused(POWER_ADMIN_URL)
         self.assertFalse(
@@ -193,7 +139,7 @@ class CrushCoachCannotReachPowerUpInternalsTests(TestCase):
 
         client = Client(HTTP_HOST=POWER_UP_HOST)
         client.force_login(inactive_coach)
-        response = client.get(FINOPS_DASHBOARD_URLS[0])
+        response = client.get(CRM_URLS[0])
         self.assertIn(response.status_code, (302, 403))
 
 
@@ -222,22 +168,6 @@ class PowerUpStaffCanReachEverySurfaceTests(TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200, url)
 
-    def test_finops_dashboard_urls_allow_power_up_staff(self):
-        for url in FINOPS_DASHBOARD_URLS:
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertEqual(response.status_code, 200, url)
-
-    def test_finops_retail_prices_allows_power_up_staff(self):
-        response = self.client.get(FINOPS_PRICES_URL)
-        self.assertEqual(response.status_code, 200)
-
-    def test_finops_api_urls_allow_power_up_staff(self):
-        for url in FINOPS_API_URLS_STAFF_OK:
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertEqual(response.status_code, 200, url)
-
     def test_power_admin_allows_power_up_staff(self):
         response = self.client.get(POWER_ADMIN_URL)
         self.assertEqual(response.status_code, 200)
@@ -257,58 +187,6 @@ class PowerUpStaffCanReachEverySurfaceTests(TestCase):
         client = Client(HTTP_HOST=POWER_UP_HOST)
         client.force_login(superuser)
 
-        self.assertEqual(client.get(FINOPS_DASHBOARD_URLS[0]).status_code, 200)
         self.assertEqual(client.get(CRM_URLS[0]).status_code, 200)
         self.assertEqual(client.get(ONBOARDING_URLS[0]).status_code, 200)
         self.assertEqual(client.get(POWER_ADMIN_URL).status_code, 200)
-
-
-@override_settings(ALLOWED_HOSTS=["*"])
-class FinOpsSyncStatusAndRetailPricesEdgeCaseTests(TestCase):
-    """Endpoints called out explicitly in the acceptance criteria:
-    ``/finops/api/sync/status/`` (token-gated webhook, no user session) and
-    ``/finops/prices/`` (regular login-required, not staff-only historically —
-    now Power-Up staff only, same as the rest of FinOps)."""
-
-    def setUp(self):
-        self.client = Client(HTTP_HOST=POWER_UP_HOST)
-
-    def test_anonymous_is_rejected_from_sync_status(self):
-        with self.settings(SECRET_SYNC_TOKEN="test-sync-token"):
-            response = self.client.get(FINOPS_SYNC_STATUS_URL)
-        self.assertEqual(response.status_code, 403)
-
-    def test_sync_status_with_invalid_token_is_rejected(self):
-        with self.settings(SECRET_SYNC_TOKEN="test-sync-token"):
-            response = self.client.get(
-                FINOPS_SYNC_STATUS_URL, HTTP_X_SYNC_TOKEN="wrong-token"
-            )
-        self.assertEqual(response.status_code, 403)
-
-    def test_sync_status_with_valid_token_succeeds_without_any_user(self):
-        """Confirms the endpoint is intentionally session-independent — a
-        valid sync token alone is sufficient, no login required."""
-        with self.settings(SECRET_SYNC_TOKEN="test-sync-token"):
-            response = self.client.get(
-                FINOPS_SYNC_STATUS_URL, HTTP_X_SYNC_TOKEN="test-sync-token"
-            )
-        self.assertEqual(response.status_code, 200)
-
-    def test_non_staff_user_is_rejected_from_retail_prices(self):
-        non_staff = User.objects.create_user(
-            username="ordinary-member",
-            email="ordinary-member@example.com",
-            password="test-password",
-        )
-        self.client.force_login(non_staff)
-
-        response = self.client.get(FINOPS_PRICES_URL)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("login", response["Location"])
-
-    def test_anonymous_user_is_rejected_from_retail_prices(self):
-        response = self.client.get(FINOPS_PRICES_URL)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("login", response["Location"])

@@ -356,7 +356,6 @@ INSTALLED_APPS = [
     "core",  # Shared templates (cookie_banner, etc.) across all domains
     "crush_lu",
     "power_up",  # Corporate/investor site for power-up.lu
-    "power_up.finops",  # FinOps Hub - Azure cost analytics (submodule)
     "power_up.crm",  # CRM - Customer relationship management (submodule)
     "power_up.onboarding",  # Onboarding - Customer onboarding email builder (submodule)
     "power_up.atmos",  # Atmos - QR bar ordering prototype (submodule)
@@ -1745,9 +1744,6 @@ if AZURITE_MODE:
         "powerup_media": {
             "BACKEND": "power_up.storage.PowerUpMediaStorage",
         },
-        "powerup_finops": {
-            "BACKEND": "power_up.storage.FinOpsStorage",
-        },
         "shared_media": {
             "BACKEND": "azureproject.storage_shared.SharedMediaStorage",
         },
@@ -1841,9 +1837,6 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "powerup_media": {
-            "BACKEND": "django.core.files.storage.FileSystemStorage",
-        },
-        "powerup_finops": {
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "shared_media": {

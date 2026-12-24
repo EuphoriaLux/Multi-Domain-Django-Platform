@@ -9,7 +9,6 @@ azureproject/storage_shared.py, power_up/storage.py):
 - crush-lu-media     : Public  - Crush.lu public media (CrushMediaStorage)
 - crush-lu-private   : Private - Crush.lu profile photos (CrushProfilePhotoStorage)
 - powerup-media      : Public  - PowerUp media (PowerUpMediaStorage)
-- powerup-finops     : Private - FinOps documents (FinOpsStorage)
 - arborist-private   : Private - Arborist enquiry photos (AzurePrivateStorage)
 
 Usage:
@@ -49,7 +48,6 @@ CONTAINERS = [
     {"name": "crush-lu-media", "public_access": PublicAccess.BLOB},
     {"name": "crush-lu-private", "public_access": None},  # SAS required
     {"name": "powerup-media", "public_access": PublicAccess.BLOB},
-    {"name": "powerup-finops", "public_access": None},  # private financial docs
     {"name": "arborist-private", "public_access": None},  # enquiry photos
 ]
 

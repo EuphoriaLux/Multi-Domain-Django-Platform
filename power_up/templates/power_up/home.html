@@ -44,9 +44,9 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl mb-12">
             <h2 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">{% trans "Selected work" %}</h2>
-            <p class="text-lg text-gray-600">{% trans "Examples of client delivery, an owned product and an internal Azure tool." %}</p>
+            <p class="text-lg text-gray-600">{% trans "Examples of client delivery and an owned product." %}</p>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <article class="card p-8">
                 <span class="text-sm font-semibold text-powerup-orange uppercase">{% trans "Client delivery" %}</span>
                 <h3 class="text-2xl font-bold mt-3 mb-3">Arborist.lu</h3>
@@ -56,11 +56,6 @@
                 <span class="text-sm font-semibold text-powerup-orange uppercase">{% trans "Owned product" %}</span>
                 <h3 class="text-2xl font-bold mt-3 mb-3">Crush.lu</h3>
                 <p class="text-gray-600">{% trans "A live platform combining event registration, member verification and operational tools." %}</p>
-            </article>
-            <article class="card p-8">
-                <span class="text-sm font-semibold text-powerup-orange uppercase">{% trans "Internal tool" %}</span>
-                <h3 class="text-2xl font-bold mt-3 mb-3">Azure FinOps</h3>
-                <p class="text-gray-600">{% trans "Cost-data ingestion and reporting built for internal Azure operations." %}</p>
             </article>
         </div>
         <a href="{% url 'power_up:work' %}" class="btn-secondary inline-flex mt-10">{% trans "View our work" %}</a>

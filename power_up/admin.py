@@ -31,7 +31,7 @@ class PowerUpAdminSite(admin.AdminSite):
 
     def get_app_list(self, request, app_label=None):
         """
-        Override to group CRM and FinOps models into logical sidebar sections.
+        Override to group CRM and onboarding models into logical sidebar sections.
         """
         app_list = super().get_app_list(request, app_label)
 
@@ -78,18 +78,7 @@ class PowerUpAdminSite(admin.AdminSite):
             # GROUP 6: Onboarding
             "onboardingsession": {"order": 0, "icon": "🚀", "group": "Onboarding"},
             "onboardingemail": {"order": 1, "icon": "📧", "group": "Onboarding"},
-            # GROUP 7: FinOps Hub
-            "costexport": {"order": 0, "icon": "📊", "group": "FinOps Hub"},
-            "costrecord": {"order": 1, "icon": "💰", "group": "FinOps Hub"},
-            "costaggregation": {"order": 2, "icon": "📈", "group": "FinOps Hub"},
-            "costanomaly": {"order": 3, "icon": "⚠️", "group": "FinOps Hub"},
-            "costforecast": {"order": 4, "icon": "🔮", "group": "FinOps Hub"},
-            "reservationcost": {"order": 5, "icon": "🏷️", "group": "FinOps Hub"},
-            "costbudget": {"order": 6, "icon": "💵", "group": "FinOps Hub"},
-            "retailpricesyncrun": {"order": 7, "icon": "🔄", "group": "FinOps Hub"},
-            "retailpricerawpage": {"order": 8, "icon": "🗄️", "group": "FinOps Hub"},
-            "retailpricesnapshot": {"order": 9, "icon": "🧾", "group": "FinOps Hub"},
-            # GROUP 8: Pixel War
+            # GROUP 7: Pixel War
             "pixelcanvas": {"order": 0, "icon": "🎨", "group": "Pixel War"},
             "pixel": {"order": 1, "icon": "🔲", "group": "Pixel War"},
             "pixelhistory": {"order": 2, "icon": "📜", "group": "Pixel War"},
@@ -105,12 +94,11 @@ class PowerUpAdminSite(admin.AdminSite):
             ("👔 Account Management", "Account Management"),
             ("🎫 Support Tickets", "Support Tickets"),
             ("🚀 Onboarding", "Onboarding"),
-            ("📊 FinOps Hub", "FinOps Hub"),
             ("🎨 Pixel War", "Pixel War"),
         ]
 
         new_app_list = []
-        grouped_labels = {"crm", "finops", "onboarding", "power_up"}
+        grouped_labels = {"crm", "onboarding", "power_up"}
 
         for app in app_list:
             if app["app_label"] not in grouped_labels:
@@ -164,9 +152,8 @@ power_up_admin_site = PowerUpAdminSite(name="power_up_admin")
 # ============================================================================
 # IMPORT SUBMODULE ADMIN REGISTRATIONS
 # ============================================================================
-# Import finops admin to register models with power_up_admin_site
+# Import submodule admins to register models with power_up_admin_site
 # This must be done after power_up_admin_site is created
-from power_up.finops import admin as finops_admin  # noqa: F401, E402
 from power_up.crm import admin as crm_admin  # noqa: F401, E402
 from power_up.onboarding import admin as onboarding_admin  # noqa: F401, E402
 from power_up.atmos import admin as atmos_admin  # noqa: F401, E402
