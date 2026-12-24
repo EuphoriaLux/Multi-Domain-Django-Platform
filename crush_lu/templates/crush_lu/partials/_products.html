@@ -25,10 +25,10 @@
 <div class="mb-6">
   <div class="text-center mb-4">
     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">{% trans "Choose how you join" %}</h3>
-    <p class="text-sm text-muted-fg">{% trans "Crush Connect: deliberate weekly discovery — join the mix free, or go Premium for your own human coach." %}</p>
+    <p class="text-sm text-muted-fg">{% if premium_hidden %}{% trans "Crush Connect: deliberate weekly discovery — join the mix free." %}{% else %}{% trans "Crush Connect: deliberate weekly discovery — join the mix free, or go Premium for your own human coach." %}{% endif %}</p>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+  <div class="grid grid-cols-1 {% if premium_hidden %}md:grid-cols-2{% else %}md:grid-cols-3{% endif %} gap-4 items-stretch">
 
     {# ── 1. LuxID Verify (free) ── #}
     <div class="relative rounded-2xl border bg-white dark:bg-gray-800 flex flex-col
@@ -47,7 +47,7 @@
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "Verified profile" %}</li>
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "Browse & buy event tickets" %}</li>
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "In the Mix — discoverable in Crush Connect" %}</li>
-          <li class="flex items-center gap-2 text-muted-fg"><span>✕</span> {% trans "No personal coach" %}</li>
+          {% if not premium_hidden %}<li class="flex items-center gap-2 text-muted-fg"><span>✕</span> {% trans "No personal coach" %}</li>{% endif %}
         </ul>
 
         {% if connect_paused %}
@@ -85,7 +85,7 @@
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "Entry to one event" %}</li>
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "Meet people face-to-face" %}</li>
           <li class="flex items-center gap-2 text-gray-700 dark:text-gray-300"><span class="text-green-500">✓</span> {% trans "Post-event connections" %}</li>
-          <li class="flex items-center gap-2 text-muted-fg"><span>✕</span> {% trans "No coach, no weekly pick" %}</li>
+          {% if not premium_hidden %}<li class="flex items-center gap-2 text-muted-fg"><span>✕</span> {% trans "No coach, no weekly pick" %}</li>{% endif %}
         </ul>
 
         <a href="{% url 'crush_lu:event_list' %}" class="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-sm font-semibold hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
@@ -94,7 +94,8 @@
       </div>
     </div>
 
-    {# ── 3. Premium (paid, featured) ── #}
+    {# ── 3. Premium (paid, featured). Not in the iOS app at all: App Review rejected 1.0 (8) over this tile (3.1.1). ── #}
+    {% if not premium_hidden %}
     <div class="relative rounded-2xl flex flex-col overflow-hidden shadow-[0_8px_30px_rgba(155,89,182,0.25)]
                 {% if is_premium %}bg-gradient-to-br from-crush-purple to-crush-pink{% else %}bg-gradient-to-br from-crush-purple to-crush-pink{% endif %}">
       {# ribbon #}
@@ -151,6 +152,7 @@
         {% endif %}
       </div>
     </div>
+    {% endif %}
 
   </div>
 </div>

@@ -22,7 +22,7 @@ from django.views.decorators.http import require_POST
 
 from .connect_phase import is_event_verified_member, is_selected_beta_tester
 from .models import CrushCoach, CrushProfile, PremiumMembership
-from .ios_app_utils import ios_commerce_suppressed
+from .ios_app_utils import premium_hidden
 from .services import premium_recovery
 from .services.premium_billing import entitled_q
 
@@ -279,6 +279,15 @@ def _founder_coach_step(request, membership):
     )
 
 
+def _leave_premium(request):
+    """Where a Premium link leads in the iOS app: Events, without a word.
+
+    The app neither sells nor mentions Premium (ios_app_utils.premium_hidden),
+    so a link from an email or a notification lands on the app's start page.
+    """
+    return redirect("crush_lu:event_list")
+
+
 def premium_overview(request):
     """Public presentation of Premium: coaching, workshops, Crush Connect.
 
@@ -294,6 +303,8 @@ def premium_overview(request):
 
     from .models.crush_connect import CrushConnectWaitlist
 
+    if premium_hidden(request):
+        return _leave_premium(request)
     user = request.user
     authenticated = user.is_authenticated
     profile = getattr(user, "crushprofile", None) if authenticated else None
@@ -341,6 +352,8 @@ def premium_notify_me(request):
     """Put the member on the list that is told first when Premium opens."""
     from .models.crush_connect import CrushConnectWaitlist
 
+    if premium_hidden(request):
+        return _leave_premium(request)
     _entry, created = CrushConnectWaitlist.objects.get_or_create(user=request.user)
     if created:
         logger.info("User %s asked to be told when Premium opens", request.user.id)
@@ -355,8 +368,8 @@ def premium_choose_coach(request):
     """Show the premium coach directory."""
     from django.conf import settings as _settings
 
-    if ios_commerce_suppressed(request):
-        return render(request, "crush_lu/premium/ios_unavailable.html")
+    if premium_hidden(request):
+        return _leave_premium(request)
 
     from .services.founder_premium import waiting_for_coach
 
@@ -437,12 +450,8 @@ def premium_select_coach(request, coach_id):
     """Create a pending premium membership for the chosen coach."""
     from django.conf import settings as _settings
 
-    if ios_commerce_suppressed(request):
-        messages.info(
-            request,
-            _("Premium memberships are not available inside the iOS app yet."),
-        )
-        return redirect("crush_lu:premium_choose_coach")
+    if premium_hidden(request):
+        return _leave_premium(request)
 
     # Crush Connect beta: while the funnel is on, don't let a member start a
     # *fresh* premium request (stale directory form or a direct POST). Members

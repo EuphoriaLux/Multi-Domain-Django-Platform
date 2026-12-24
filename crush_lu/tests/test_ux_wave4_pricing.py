@@ -222,12 +222,13 @@ class PricingPageTests(TestCase):
 
     @override_settings(
         PREMIUM_REDIRECTS_TO_BETA=False,
-        IOS_NATIVE_COMMERCE_ENABLED=False,
+        ANDROID_NATIVE_COMMERCE_ENABLED=False,
         SUMUP_PREMIUM_MONTHLY_FEE="12.50",
     )
     def test_native_app_hides_price_and_buy_cta(self):
+        # Android. The iOS app has no plans here at all: test_ios_no_premium.py.
         html = self.client.get(
-            "/en/membership/", HTTP_X_CRUSH_CLIENT="ios-app"
+            "/en/membership/", HTTP_X_CRUSH_CLIENT="android-app"
         ).content.decode()
         card = _premium_card(html)
         self.assertIn("Personal coach", card)
@@ -436,12 +437,12 @@ class PricingPageMemberTests(TestCase):
 
     @override_settings(
         PREMIUM_REDIRECTS_TO_BETA=True,
-        IOS_NATIVE_COMMERCE_ENABLED=False,
+        ANDROID_NATIVE_COMMERCE_ENABLED=False,
     )
     def test_native_app_hides_pending_cta(self):
         self._pending_membership()
         html = self.client.get(
-            "/en/membership/", HTTP_X_CRUSH_CLIENT="ios-app"
+            "/en/membership/", HTTP_X_CRUSH_CLIENT="android-app"
         ).content.decode()
         card = _premium_card(html)
         self.assertNotIn("/premium/coaches/", card)
@@ -449,7 +450,6 @@ class PricingPageMemberTests(TestCase):
 
     @override_settings(
         PREMIUM_REDIRECTS_TO_BETA=True,
-        IOS_NATIVE_COMMERCE_ENABLED=False,
         ANDROID_NATIVE_COMMERCE_ENABLED=False,
     )
     def test_native_app_paid_member_still_sees_support_link(self):
@@ -458,16 +458,16 @@ class PricingPageMemberTests(TestCase):
         # not the "Available outside the mobile app" dead end.
         self._waitlist(selected=True)
         self._paid_transaction(self._pending_membership())
-        for header in ("ios-app", "android-app"):
-            html = self.client.get(
-                "/en/membership/", HTTP_X_CRUSH_CLIENT=header
-            ).content.decode()
-            card = _premium_card(html)
-            links = _links(card)
-            self.assertEqual(len(links), 1, header)
-            self.assertEqual(links[0]["href"], "/en/support/")
-            self.assertNotIn('data-testid="premium-outside-app"', card)
-            self.assertNotIn("/premium/coaches/", card)
+        # (The iOS app's half is in test_ios_no_premium.py.)
+        html = self.client.get(
+            "/en/membership/", HTTP_X_CRUSH_CLIENT="android-app"
+        ).content.decode()
+        card = _premium_card(html)
+        links = _links(card)
+        self.assertEqual(len(links), 1)
+        self.assertEqual(links[0]["href"], "/en/support/")
+        self.assertNotIn('data-testid="premium-outside-app"', card)
+        self.assertNotIn("/premium/coaches/", card)
 
 
 class PricingEntryPointTests(TestCase):

@@ -62,6 +62,7 @@ from .services.credits import (
     paid_amount_cents,
     settle_pending_resale_credit,
 )
+from .ios_app_utils import premium_hidden
 from .email_helpers import (
     send_event_payment_pending_notification,
     send_event_registration_confirmation,
@@ -1905,7 +1906,9 @@ def event_register(request, event_id):
     if event.event_type == COACHING_WORKSHOP and not can_join_coaching_workshops(
         request.user
     ):
-        messages.error(request, _("Coaching workshops are part of Crush Premium."))
+        # The iOS app does not mention Premium (App Review 3.1.1).
+        if not premium_hidden(request):
+            messages.error(request, _("Coaching workshops are part of Crush Premium."))
         return redirect("crush_lu:coaching")
 
     # FOR PRIVATE INVITATION EVENTS: Bypass normal profile approval flow

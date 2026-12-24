@@ -721,7 +721,7 @@
                                 <span class="text-lg leading-none">✦</span>
                                 <div class="flex-1">
                                     <p class="font-semibold text-sm text-amber-900 dark:text-amber-200 mb-0.5">{% trans "A seat is reserved for you" %}</p>
-                                    <p class="text-xs text-amber-700/90 dark:text-amber-400 mb-0">{% trans "This event is full for general members, but your premium membership keeps a seat available." %}</p>
+                                    {% if not premium_hidden %}<p class="text-xs text-amber-700/90 dark:text-amber-400 mb-0">{% trans "This event is full for general members, but your premium membership keeps a seat available." %}</p>{% endif %}
                                 </div>
                             </div>
                         </div>

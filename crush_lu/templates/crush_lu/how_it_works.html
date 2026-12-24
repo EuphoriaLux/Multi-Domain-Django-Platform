@@ -248,7 +248,7 @@
     </a>
     <div class="mt-6">
         <small class="text-gray-500 dark:text-gray-400">
-            {% trans "Free account" %} · {% trans "Events from €0" %} · {% trans "Premium optional" %}
+            {% trans "Free account" %} · {% trans "Events from €0" %}{% if not premium_hidden %} · {% trans "Premium optional" %}{% endif %}
         </small>
     </div>
 </div>

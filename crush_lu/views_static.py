@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Q
+from .ios_app_utils import premium_active_here
 from .models import MeetupEvent
 from .models.crush_connect import CrushConnectWaitlist
 from .models.events import EventRegistration
@@ -407,7 +408,7 @@ def crush_connect_teaser(request):
 
         _profile = getattr(request.user, "crushprofile", None)
         context["profile_approved"] = bool(_profile and _profile.is_approved)
-        context["is_premium"] = bool(_profile and _profile.has_active_premium)
+        context["is_premium"] = premium_active_here(request, _profile)
         context["has_luxid_connected"] = bool(_profile and _profile.has_luxid_connected)
         context["has_attended_event"] = bool(_profile and _profile.has_attended_event)
         context["is_identity_verified"] = bool(

@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from crush_lu.decorators import crush_login_required
+from crush_lu.ios_app_utils import premium_active_here
 from crush_lu.models import CoachChangeRequest, CrushProfile, ProfileSubmission
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ def coach_change_request(request):
             "open_request": open_request,
             "reasons": reasons,
             "error": error,
-            "is_premium": bool(profile and profile.has_active_premium),
+            "is_premium": premium_active_here(request, profile),
         },
     )
 
