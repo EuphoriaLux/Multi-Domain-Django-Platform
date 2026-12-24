@@ -80,7 +80,7 @@ def test_private_page_sends_only_the_redacted_address():
     assert "s3cr3t" not in html
     assert html.index(location) < html.index("gtag('config'")
     assert "fbevents.js" not in html
-    assert "js.monitor.azure.com" not in html
+    assert "ai.3.gbl.min.js" not in html
 
 
 @pytest.mark.django_db
@@ -88,7 +88,7 @@ def test_ordinary_page_keeps_all_trackers():
     html = _render("/en/events/")
     assert "page_location" not in html
     assert "fbevents.js" in html
-    assert "js.monitor.azure.com" in html
+    assert "ai.3.gbl.min.js" in html
 
 
 @pytest.mark.django_db
