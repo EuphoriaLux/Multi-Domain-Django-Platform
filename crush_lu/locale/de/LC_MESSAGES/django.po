@@ -54747,3 +54747,218 @@ msgid "%(counter)s member, most recently verified first"
 msgid_plural "%(counter)s members, most recently verified first"
 msgstr[0] "%(counter)s Mitglied, zuletzt verifizierte zuerst"
 msgstr[1] "%(counter)s Mitglieder, zuletzt verifizierte zuerst"
+
+msgid "A coach called and got no answer"
+msgstr "Ein Coach hat angerufen und niemanden erreicht"
+
+msgid "A coach calls you."
+msgstr "Ein Coach ruft dich an."
+
+msgid "After that you can join our events and meet people in real life."
+msgstr "Danach kannst du bei unseren Events mitmachen und Menschen im echten Leben treffen."
+
+msgid "Check the country code in front of your number, for example +352 for Luxembourg."
+msgstr "Prüfe die Ländervorwahl vor deiner Nummer, zum Beispiel +352 für Luxemburg."
+
+msgid "Coming up"
+msgstr "Demnächst"
+
+msgid "Continue my profile"
+msgstr "Mein Profil fortsetzen"
+
+msgid "Don't want to wait for the call?"
+msgstr "Du möchtest nicht auf den Anruf warten?"
+
+msgid "Everything we need is there. Look it over once more and submit it: then only the verification is left."
+msgstr "Alles, was wir brauchen, ist da. Schau noch einmal drüber und sende es ab, dann fehlt nur noch die Verifizierung."
+
+msgid "If you'd like to continue, the next step is your phone number. It takes about a minute, with a code or with LuxID."
+msgstr "Wenn du weitermachen möchtest: Der nächste Schritt ist deine Telefonnummer. Das dauert etwa eine Minute, per Code oder mit LuxID."
+
+msgid "If you'd like to continue, the next step is your profile. What you've filled in so far is saved."
+msgstr "Wenn du weitermachen möchtest: Der nächste Schritt ist dein Profil. Was du bisher ausgefüllt hast, ist gespeichert."
+
+msgid "If you'd like to continue, there is one thing left to do: submit your profile."
+msgstr "Wenn du weitermachen möchtest, fehlt nur noch eins: Sende dein Profil ab."
+
+msgid "It takes about 8 minutes. You can stop and continue later."
+msgstr "Das dauert etwa 8 Minuten. Du kannst jederzeit aufhören und später weitermachen."
+
+msgid "It's a short, friendly call to say hello and verify your profile. The call can come from a number you don't know, so please pick up."
+msgstr "Ein kurzes, lockeres Gespräch, um Hallo zu sagen und dein Profil zu verifizieren. Der Anruf kann von einer Nummer kommen, die du nicht kennst. Geh bitte trotzdem ran."
+
+msgid "It's good to have you here. This is what happens next:"
+msgstr "Schön, dass du da bist. So geht es weiter:"
+
+msgid "LuxID confirmed that it's you. A coach may still call you to say hello, from a number you may not know."
+msgstr "LuxID hat bestätigt, dass du es bist. Vielleicht ruft dich trotzdem noch ein Coach an, um Hallo zu sagen, möglicherweise von einer Nummer, die du nicht kennst."
+
+msgid "Need a hand?"
+msgstr "Brauchst du Hilfe?"
+
+msgid "Next step: verify your phone number"
+msgstr "Nächster Schritt: Telefonnummer verifizieren"
+
+msgid "Next step: your Crush.lu profile"
+msgstr "Nächster Schritt: dein Crush.lu-Profil"
+
+msgid "Next step: your phone number"
+msgstr "Nächster Schritt: deine Telefonnummer"
+
+msgid "Next step: your profile"
+msgstr "Nächster Schritt: dein Profil"
+
+#, python-format
+msgid "No answer from %(name)s logged. We emailed them that you tried to call."
+msgstr "Keine Antwort von %(name)s erfasst. Das Mitglied hat eine E-Mail bekommen, dass du angerufen hast."
+
+msgid "No code yet? Here's how to continue"
+msgstr "Noch kein Code? So geht es weiter"
+
+msgid "Not sure about sharing your number? Only our team sees it. Other members never do."
+msgstr "Du bist unsicher, ob du deine Nummer angeben möchtest? Nur unser Team sieht sie, andere Mitglieder nie."
+
+msgid "Once you've submitted your profile, a coach verifies you on a short call. With LuxID it works without one."
+msgstr "Sobald du dein Profil abgesendet hast, verifiziert dich ein Coach bei einem kurzen Anruf. Mit LuxID geht es auch ohne."
+
+msgid "One of our coaches tried to call you to say hello and verify your profile, but couldn't reach you. No problem, it happens to all of us."
+msgstr "Einer unserer Coaches wollte dich anrufen, um Hallo zu sagen und dein Profil zu verifizieren, hat dich aber nicht erreicht. Kein Problem, das passiert uns allen."
+
+msgid "One step left: submit your Crush.lu profile"
+msgstr "Nur noch ein Schritt: Sende dein Crush.lu-Profil ab"
+
+msgid "Our last reminder"
+msgstr "Unsere letzte Erinnerung"
+
+msgid "Our last reminder about your Crush.lu profile"
+msgstr "Unsere letzte Erinnerung an dein Crush.lu-Profil"
+
+msgid "Profile submitted: what happens next"
+msgstr "Profil abgesendet: So geht es weiter"
+
+msgid "Questions? Write to us:"
+msgstr "Fragen? Schreib uns:"
+
+msgid "Start my profile"
+msgstr "Mein Profil starten"
+
+msgid "Still nothing? Write to us and we'll sort it out together:"
+msgstr "Immer noch nichts? Schreib uns, dann finden wir gemeinsam eine Lösung:"
+
+msgid "Still want to talk to a coach? Ask for a new call on your profile page, or write to us with a day and time that suits you:"
+msgstr "Möchtest du trotzdem mit einem Coach sprechen? Bitte auf deiner Profilseite um einen neuen Anruf oder schreib uns einen Tag und eine Uhrzeit, die dir passen:"
+
+msgid "Still want to talk to a coach? Write to us with a day and time that suits you:"
+msgstr "Möchtest du trotzdem mit einem Coach sprechen? Schreib uns einen Tag und eine Uhrzeit, die dir passen:"
+
+msgid "Stuck, or a question? Write to us:"
+msgstr "Du kommst nicht weiter oder hast eine Frage? Schreib uns:"
+
+msgid "Submit my profile"
+msgstr "Mein Profil absenden"
+
+msgid "Thank you, we have your profile. One step is left: get verified, so other members know you're real."
+msgstr "Danke, dein Profil ist bei uns angekommen. Ein Schritt fehlt noch: Lass dich verifizieren, damit andere Mitglieder wissen, dass du echt bist."
+
+msgid "Thank you, we have your profile. The last step is a short call: one of our coaches rings you to say hello and verify your profile. It's a friendly chat of about 15 minutes, not an interview."
+msgstr "Danke, dein Profil ist bei uns angekommen. Der letzte Schritt ist ein kurzer Anruf: Einer unserer Coaches ruft dich an, um Hallo zu sagen und dein Profil zu verifizieren. Es ist ein lockeres Gespräch von etwa 15 Minuten, kein Interview."
+
+msgid "This is the last time we remind you about your profile. If now isn't the right moment, that's fine: your account stays, and you can continue whenever you like."
+msgstr "Das ist das letzte Mal, dass wir dich an dein Profil erinnern. Wenn es gerade nicht passt, ist das völlig in Ordnung: Dein Konto bleibt bestehen und du kannst jederzeit weitermachen."
+
+msgid "Use LuxID instead. It confirms your number without a code, in Luxembourg or abroad."
+msgstr "Nutze stattdessen LuxID. Damit wird deine Nummer ohne Code bestätigt, in Luxemburg oder im Ausland."
+
+msgid "Verify my number"
+msgstr "Meine Nummer verifizieren"
+
+msgid "We tried to call you"
+msgstr "Wir haben versucht, dich anzurufen"
+
+#, python-format
+msgid "We'll call you on %(phone_hint)s. Is that number wrong? Write to us:"
+msgstr "Wir rufen dich unter %(phone_hint)s an. Stimmt die Nummer nicht? Schreib uns:"
+
+msgid "Welcome to Crush.lu: here's what happens next"
+msgstr "Willkommen bei Crush.lu: So geht es weiter"
+
+msgid "Why we ask for it"
+msgstr "Warum wir danach fragen"
+
+msgid "With LuxID you're verified as soon as you submit your profile. You can also meet a coach at one of our events."
+msgstr "Mit LuxID bist du verifiziert, sobald du dein Profil absendest. Du kannst auch einen Coach bei einem unserer Events treffen."
+
+msgid "With a code or with LuxID, in about a minute."
+msgstr "Per Code oder mit LuxID, in etwa einer Minute."
+
+msgid "You can also get verified without a call:"
+msgstr "Du kannst dich auch ohne Anruf verifizieren lassen:"
+
+msgid "You can join these events as soon as you've submitted your profile. A coach verifies you there."
+msgstr "Bei diesen Events kannst du mitmachen, sobald du dein Profil abgesendet hast. Ein Coach verifiziert dich vor Ort."
+
+msgid "You decide what others see. For example, you can show only your first name."
+msgstr "Du entscheidest, was andere sehen. Du kannst zum Beispiel nur deinen Vornamen anzeigen."
+
+msgid "You fill in your profile."
+msgstr "Du füllst dein Profil aus."
+
+msgid "You verify your phone number."
+msgstr "Du verifizierst deine Telefonnummer."
+
+msgid "You're signed up for Crush.lu. To continue, verify your phone number with a code or with LuxID. It takes about a minute."
+msgstr "Du bist bei Crush.lu angemeldet. Um weiterzumachen, verifiziere deine Telefonnummer per Code oder mit LuxID. Das dauert etwa eine Minute."
+
+msgid "You're verified!"
+msgstr "Du bist verifiziert!"
+
+msgid "You're verified."
+msgstr "Du bist verifiziert."
+
+msgid "You're verified. Welcome to Crush.lu!"
+msgstr "Du bist verifiziert. Willkommen bei Crush.lu!"
+
+msgid "Your Crush.lu account is ready, but your phone number isn't verified yet. If the code didn't arrive, this usually helps:"
+msgstr "Dein Crush.lu-Konto ist bereit, aber deine Telefonnummer ist noch nicht verifiziert. Wenn der Code nicht angekommen ist, hilft meistens das hier:"
+
+msgid "Your Crush.lu profile is ready to submit"
+msgstr "Dein Crush.lu-Profil kann abgesendet werden"
+
+msgid "Your LuxID is connected, so that happens as soon as you submit your profile. A coach may still call you to say hello."
+msgstr "Dein LuxID ist verbunden, deshalb passiert das, sobald du dein Profil absendest. Vielleicht ruft dich trotzdem noch ein Coach an, um Hallo zu sagen."
+
+msgid "Your coach verified you in person at our event. Thank you for coming."
+msgstr "Dein Coach hat dich persönlich bei unserem Event verifiziert. Danke, dass du da warst."
+
+msgid "Your coach verified you on the phone. Thank you for taking the call."
+msgstr "Dein Coach hat dich am Telefon verifiziert. Danke für das Gespräch."
+
+msgid "Your next step"
+msgstr "Dein nächster Schritt"
+
+msgid "Your phone number is verified, so the next step is your profile. It takes about 8 minutes, and what you've filled in so far is saved."
+msgstr "Deine Telefonnummer ist verifiziert, der nächste Schritt ist also dein Profil. Das dauert etwa 8 Minuten, und was du bisher ausgefüllt hast, ist gespeichert."
+
+msgid "Your profile doesn't have to be perfect"
+msgstr "Dein Profil muss nicht perfekt sein"
+
+msgid "Your profile doesn't have to be perfect. Two honest sentences and one clear photo are plenty to start with, and you can change both later."
+msgstr "Dein Profil muss nicht perfekt sein. Zwei ehrliche Sätze und ein klares Foto reichen für den Anfang völlig, und beides kannst du später ändern."
+
+msgid "Your profile is filled in"
+msgstr "Dein Profil ist ausgefüllt"
+
+msgid "Your profile is filled in, you just haven't submitted it yet. Other members can't see it until you do and get verified."
+msgstr "Dein Profil ist ausgefüllt, du hast es nur noch nicht abgesendet. Andere Mitglieder sehen es erst, wenn du es abgesendet hast und verifiziert bist."
+
+msgid "Your profile is ready"
+msgstr "Dein Profil ist fertig"
+
+msgid "Your profile is ready. One step left."
+msgstr "Dein Profil ist fertig. Nur noch ein Schritt."
+
+msgid "Your profile isn't finished yet. You can already continue with it:"
+msgstr "Dein Profil ist noch nicht fertig. Du kannst schon daran weiterarbeiten:"
+
+msgid "New time for my coach call"
+msgstr "Neuer Termin für meinen Coach-Anruf"

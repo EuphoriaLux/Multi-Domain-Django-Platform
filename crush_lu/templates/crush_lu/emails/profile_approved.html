@@ -1,9 +1,9 @@
 {% extends "crush_lu/emails/base_email.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Profile Approved" %} - Crush.lu{% endblock %}
+{% block title %}{% trans "You're verified" %} - Crush.lu{% endblock %}
 
-{% block header_title %}{% trans "You're Officially In!" %} 🎉{% endblock %}
+{% block header_title %}{% trans "You're verified!" %} 🎉{% endblock %}
 
 {% block content %}
 <h2>{% blocktrans with first_name=first_name %}Congratulations, {{ first_name }}!{% endblocktrans %}</h2>
@@ -13,12 +13,16 @@
     {% trans "Taking the step to put yourself out there for real, authentic connections in Luxembourg takes courage — we are genuinely excited to welcome you into our community." %}
 </p>
 
-{% if coach_name %}
+{% if verification_method == "luxid" %}
+<p>{% trans "LuxID confirmed that it's you. A coach may still call you to say hello, from a number you may not know." %}</p>
+{% elif coach_name %}
 <div class="info-box">
     <strong>{% blocktrans with coach_name=coach_name %}Personally welcomed by Coach {{ coach_name }}{% endblocktrans %}</strong>
-    <p style="margin-bottom: 0;">
-        {% trans "Your coach reviewed your profile and framed your photos so you make a warm, authentic first impression across Crush.lu." %}
-    </p>
+    {% if verification_method == "coach_call" %}
+    <p style="margin-bottom: 0;">{% trans "Your coach verified you on the phone. Thank you for taking the call." %}</p>
+    {% elif verification_method == "coach_event" %}
+    <p style="margin-bottom: 0;">{% trans "Your coach verified you in person at our event. Thank you for coming." %}</p>
+    {% endif %}
 </div>
 {% endif %}
 

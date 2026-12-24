@@ -892,18 +892,19 @@ def crush_admin_dashboard(request):
     # PROFILE REMINDER METRICS
     # ============================================================================
 
+    reminders = ProfileReminder.objects.exclude(
+        reminder_type__in=ProfileReminder.EVENT_TYPES
+    )
     reminder_metrics = {
-        "total_reminders": ProfileReminder.objects.count(),
+        "total_reminders": reminders.count(),
         "reminders_24h": ProfileReminder.objects.filter(reminder_type="24h").count(),
         "reminders_72h": ProfileReminder.objects.filter(reminder_type="72h").count(),
         "reminders_7d": ProfileReminder.objects.filter(reminder_type="7d").count(),
-        "recent_reminders": ProfileReminder.objects.filter(
-            sent_at__gte=thirty_days_ago
-        ).count(),
+        "recent_reminders": reminders.filter(sent_at__gte=thirty_days_ago).count(),
     }
 
     # Check effectiveness: users who received reminders and completed profile
-    users_with_reminders = ProfileReminder.objects.values("user_id").distinct()
+    users_with_reminders = reminders.values("user_id").distinct()
     completed_after_reminder = CrushProfile.objects.filter(
         user_id__in=users_with_reminders, completion_status__in=["step4", "submitted"]
     ).count()
@@ -1946,6 +1947,27 @@ def _has_email_template_access(user):
         return False
 
 
+def _onboarding_email_context(user, profile):
+    """What the onboarding emails branch on, as their real senders compute it.
+
+    The manager also sends what it previews, so a member stuck at the phone
+    number must not get the text for a finished profile.
+    """
+    from .email_helpers import get_user_preferred_language
+    from .onboarding import unfinished_stage
+    from .services.verification_nudges import build_context
+
+    coach = profile.assigned_coach
+    return {
+        **build_context(user, profile, get_user_preferred_language(user=user)),
+        "stage": unfinished_stage(profile),
+        "luxid_connected": profile.has_luxid_connected,
+        "phone_verified": profile.phone_verified,
+        "verification_method": profile.verification_method,
+        "coach_name": coach.user.first_name if coach else "",
+    }
+
+
 def _build_template_context(request, template_meta, user_id):
     """
     Build context dictionary for rendering email template.
@@ -1985,6 +2007,7 @@ def _build_template_context(request, template_meta, user_id):
         if user and hasattr(user, "crushprofile"):
             context["profile"] = user.crushprofile
             context["completion_status"] = user.crushprofile.completion_status
+            context.update(_onboarding_email_context(user, user.crushprofile))
 
     # Handle profile submission context
     if "submission" in required:

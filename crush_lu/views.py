@@ -57,6 +57,7 @@ from .utils.i18n import is_valid_language
 from .services.premium_coach_contact import premium_coach_whatsapp
 from .services.call_invites import member_invite
 from .services.coach_call_expectation import coach_call_expected
+from .services.verification_nudges import send_profile_ready
 
 # =============================================================================
 # Re-export all views from split modules so urls.py continues to work
@@ -1198,6 +1199,10 @@ def create_profile(request):
                     )
                 except Exception as e:
                     logger.warning(f"Failed to broadcast channel notification: {e}")
+
+            # Says what happens next. A LuxID member gets none: the page they
+            # land on verifies them.
+            send_profile_ready(request.user)
 
             # No "Profile submitted" toast: the profile_submitted page already
             # explains the verification next step, and on the LuxID path this

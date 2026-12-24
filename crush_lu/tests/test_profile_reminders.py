@@ -227,10 +227,9 @@ class SendProfileIncompleteReminderTests(TestCase):
             ProfileReminder.objects.filter(user=user, reminder_type="24h").exists()
         )
 
-    def test_de_72h_heading_is_grammatical(self):
-        """The 72h heading concatenates "Your profile is" + a fragment; the DE
-        fragment must read as a complement of "ist" ("noch nicht erstellt"),
-        not as a second conjugated verb ("ist warten/wartet darauf ...")."""
+    def test_de_72h_is_german(self):
+        """The 72h email used to glue "Your profile is" to a fragment, which
+        read wrong in German. It is made of whole sentences now."""
         user = make_incomplete_user(
             "german",
             created_hours_ago=80,
@@ -241,9 +240,8 @@ class SendProfileIncompleteReminderTests(TestCase):
 
         self.assertTrue(send_profile_incomplete_reminder(user, "72h", request=None))
         body = mail.outbox[0].body
-        self.assertIn("Dein Profil ist noch nicht erstellt", body)
-        self.assertNotIn("ist warten", body)
-        self.assertNotIn("ist wartet", body)
+        self.assertIn("deine Telefonnummer ist noch nicht verifiziert", body)
+        self.assertNotIn("your phone number", body)
 
     def test_existing_reminder_row_blocks_duplicate(self):
         """The admin panel calls this helper directly, so it must skip a

@@ -1,48 +1,36 @@
 {% extends "crush_lu/emails/base_email.html" %}
 {% load i18n %}
+{% comment %}
+  Sent right after the member submits the profile, once.
+  Sender: crush_lu/services/verification_nudges.send_profile_ready.
+  Never name a date or a deadline for the coach call: the promise is only that
+  a coach calls.
+{% endcomment %}
 
-{% block title %}{% trans "Profile Submitted" %} - Crush.lu{% endblock %}
+{% block title %}{% trans "Your profile is ready" %} - Crush.lu{% endblock %}
 
-{% block header_title %}{% trans "Profile Complete!" %} 🎉{% endblock %}
+{% block header_title %}{% trans "Your profile is ready" %}{% endblock %}
 
 {% block content %}
-<h2>{% blocktrans with first_name=first_name %}Hey {{ first_name }}!{% endblocktrans %}</h2>
+<p>{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %},</p>
 
-<p>{% trans "Your Crush.lu profile is complete! We're excited to have you join our community." %}</p>
-
-{# Intent-aware line, set on /welcome/ (step 1 of the onboarding journey). #}
-{% if intent_probe == "events" %}
-<p>{% trans "You told us you want to meet people at real events — so do we. Come to one and a coach verifies you in person, right there." %}</p>
-{% elif intent_probe == "online" %}
-<p>{% trans "You mentioned online dating is your priority. Heads up: Crush.lu is event-first — you get verified in person at an event (or instantly with LuxID)." %}</p>
-{% elif intent_probe == "curious" %}
-<p>{% trans "Curiosity is a great starting point. Come to an event to meet the community and get verified in person — no commitment needed." %}</p>
-{% elif intent_probe == "friend" %}
-<p>{% trans "Glad a friend pointed you our way — tell them thanks from us. Come to an event and a coach will verify you in person, just like they did." %}</p>
-{% endif %}
+{% if coach_call_expected %}
+<p>{% trans "Thank you, we have your profile. The last step is a short call: one of our coaches rings you to say hello and verify your profile. It's a friendly chat of about 15 minutes, not an interview." %}</p>
 
 <div class="info-box">
-    <strong>{% trans "What happens next?" %}</strong>
+    <strong>{% trans "What happens on the call" %}</strong>
     <ul>
-        <li>{% trans "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event." %}</li>
-        <li>{% trans "Browse and register for events any time" %}</li>
+        <li>{% trans "The coach checks that it's really you" %}</li>
+        <li>{% trans "You tell them who you'd like to meet" %}</li>
+        <li>{% trans "You're verified, and you can join our events and Crush Connect" %}</li>
     </ul>
 </div>
 
-<p>{% trans "We verify every member — with LuxID or by a Crush Coach — to keep our community authentic and respectful. This helps create a safe, quality experience for everyone." %}</p>
+<p>{% trans "The call can come from a number you don't know, so please pick up." %}
+{% if phone_hint %}{% blocktrans trimmed %}We'll call you on {{ phone_hint }}. Is that number wrong? Write to us:{% endblocktrans %} <a href="mailto:support@crush.lu">support@crush.lu</a>{% endif %}</p>
+{% else %}
+<p>{% trans "Thank you, we have your profile. One step is left: get verified, so other members know you're real." %}</p>
+{% endif %}
 
-<p><strong>{% trans "Good next steps:" %}</strong></p>
-<ul>
-    <li>{% trans "Check out our" %} <a href="{{ events_url }}" style="color: #9B59B6;">{% trans "upcoming events" %}</a></li>
-    <li>{% trans "Read our" %} <a href="{{ how_it_works_url }}" style="color: #9B59B6;">{% trans "how it works" %}</a> {% trans "guide" %}</li>
-    <li>{% trans "Follow us on social media for updates" %}</li>
-</ul>
-
-{# Never name a date or a deadline for the coach call: the promise is only that a coach calls. #}
-<p>{% trans "See you at an event!" %}</p>
-
-<p>
-    {% trans "Best," %}<br>
-    <strong>{% trans "The Crush.lu Team" %}</strong>
-</p>
+{% include "crush_lu/emails/_verify_options.html" %}
 {% endblock %}
