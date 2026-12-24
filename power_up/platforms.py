@@ -65,23 +65,6 @@ PLATFORMS = [
         ],
     },
     {
-        "slug": "finops-hub",
-        "name": "FinOps Hub",
-        "tagline": _("Azure cost management & analytics"),
-        "description": _(
-            "An internal tool for importing and reviewing Azure cost data."
-        ),
-        "url": "/finops/",
-        "icon": "chart",
-        "status": "internal",
-        "status_label": _("Internal tool · Restricted access"),
-        "group": "featured",
-        "launched": "2025",
-        "highlights": [
-            _("Cost data imports and reporting"),
-        ],
-    },
-    {
         "slug": "tableau-lu",
         "name": "Tableau.lu",
         "tagline": _("AI-generated art e-commerce"),

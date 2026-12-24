@@ -2,11 +2,8 @@
 
 Utility scripts for development, translation, deployment, and maintenance tasks.
 
-## FinOps / Deployment
+## Deployment
 
-- `deploy-finops-function.sh` - Azure Function deployment for daily cost sync
-- `sync_costs.sh` - Manual cost sync trigger
-- `upload_cost_exports_to_local.py` - Upload cost exports for local dev
 - `verify-timer-triggers.ps1` - Verify Azure Function timer triggers
 
 ## Translation

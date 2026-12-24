@@ -46,8 +46,8 @@ def work(request):
         {
             "page_title": _("Selected Software Work | Power-Up"),
             "meta_description": _(
-                "Explore Power-Up's client delivery, owned products and internal "
-                "Azure tools, with clear project status."
+                "Explore Power-Up's client delivery and owned products, with "
+                "clear project status."
             ),
             "platforms": PLATFORMS,
         },
@@ -106,8 +106,8 @@ def platforms(request):
         "platforms": PLATFORMS,
         "page_title": _("Our Platforms - Power-Up"),
         "meta_description": _(
-            "Explore Power-Up's client work, owned products, internal tools "
-            "and concepts with their current status."
+            "Explore Power-Up's client work, owned products and concepts "
+            "with their current status."
         ),
     }
     return render(request, "power_up/platforms.html", context)

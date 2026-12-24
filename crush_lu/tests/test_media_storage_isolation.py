@@ -24,17 +24,11 @@ from storages.backends.azure_storage import AzureStorage
 from azureproject.storage_shared import SharedMediaStorage, get_shared_media_storage
 from crush_lu.models import MeetupEvent
 from crush_lu.storage import CrushMediaStorage, get_crush_media_storage
-from power_up.storage import (
-    FinOpsStorage,
-    PowerUpMediaStorage,
-    get_finops_storage,
-    get_powerup_media_storage,
-)
+from power_up.storage import PowerUpMediaStorage, get_powerup_media_storage
 
 FACTORIES = [
     pytest.param(get_crush_media_storage, CrushMediaStorage, id="crush_media"),
     pytest.param(get_powerup_media_storage, PowerUpMediaStorage, id="powerup_media"),
-    pytest.param(get_finops_storage, FinOpsStorage, id="powerup_finops"),
     pytest.param(get_shared_media_storage, SharedMediaStorage, id="shared_media"),
 ]
 

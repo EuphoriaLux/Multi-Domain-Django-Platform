@@ -197,9 +197,6 @@ STORAGES = {
     "powerup_media": {
         "BACKEND": "power_up.storage.PowerUpMediaStorage",
     },
-    "powerup_finops": {
-        "BACKEND": "power_up.storage.FinOpsStorage",
-    },
     "shared_media": {
         "BACKEND": "azureproject.storage_shared.SharedMediaStorage",
     },

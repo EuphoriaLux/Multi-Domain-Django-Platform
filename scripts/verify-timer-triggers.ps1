@@ -27,7 +27,7 @@ Write-Host ""
 $query = @"
 traces
 | where timestamp > ago($($Hours)h)
-| where cloud_RoleName in ('crush-contact-sync', 'finops-daily-sync')
+| where cloud_RoleName in ('crush-contact-sync')
 | where message contains 'Starting' or message contains 'Initiating'
 | project timestamp, cloud_RoleName, message
 | order by timestamp desc
@@ -48,7 +48,6 @@ try {
         Write-Host ""
         Write-Host "Expected to see:" -ForegroundColor Yellow
         Write-Host "  • crush-contact-sync at ~03:00 UTC"
-        Write-Host "  • finops-daily-sync at ~03:00 UTC"
         Write-Host ""
         Write-Host "If it's before 3:15 AM UTC today, this is expected." -ForegroundColor Gray
         Write-Host "Timer triggers are scheduled for 3:00 AM UTC daily." -ForegroundColor Gray
@@ -60,8 +59,7 @@ try {
         $functionName = $row[1]
         $message = $row[2]
 
-        $icon = if ($functionName -eq "crush-contact-sync") { "📧" } else { "💰" }
-        Write-Host "$icon $functionName" -ForegroundColor Green
+        Write-Host "📧 $functionName" -ForegroundColor Green
         Write-Host "   Time: $($timestamp.ToString('yyyy-MM-dd HH:mm:ss')) UTC"
         Write-Host "   Msg:  $message"
         Write-Host ""
@@ -77,7 +75,7 @@ try {
         $detailQuery = @"
 traces
 | where timestamp > ago(10m)
-| where cloud_RoleName in ('crush-contact-sync', 'finops-daily-sync')
+| where cloud_RoleName in ('crush-contact-sync')
 | project timestamp, cloud_RoleName, severityLevel, message
 | order by timestamp desc
 | take 20
@@ -103,8 +101,7 @@ Write-Host "📁 Timer State Files:" -ForegroundColor Yellow
 Write-Host "--------------------"
 
 $shares = @(
-    @{name="crush-contact-sync-content"; path="data/Functions/DailyContactSync"},
-    @{name="finops-daily-sync-content"; path="data/Functions/finops_daily_sync"}
+    @{name="crush-contact-sync-content"; path="data/Functions/DailyContactSync"}
 )
 
 foreach ($share in $shares) {

@@ -259,22 +259,12 @@ def test_every_timer_url_resolves_to_a_real_django_route():
 # ---------------------------------------------------------------------------
 # Inventory guard: EVERY env var each Function App reads, not just the
 # DJANGO_*_URL ones above. ADMIN_API_KEY, the *_ENABLED kill switches and the
-# finops/contact-sync apps were outside the checks above, so a variable added
+# contact-sync app were outside the checks above, so a variable added
 # to a function_app.py could be missing from the example settings and
 # provisioning with no test failing - the timer then just logs and returns.
 # ---------------------------------------------------------------------------
 
 FUNCTIONS_ROOT = FUNCTION_APP_DIR.parent
-DEPLOY_FINOPS_SH = FUNCTIONS_ROOT.parent / "scripts" / "deploy-finops-function.sh"
-
-# Known gap, deliberately recorded rather than hidden: the finops deploy script
-# predates the retail-price timer and never sets these two, so re-running it
-# leaves that timer dormant (RETAIL_PRICE_SYNC_ENABLED defaults to false). They
-# are set by hand. Remove an entry here when the script learns to set it.
-FINOPS_DEPLOY_SCRIPT_KNOWN_GAPS = {
-    "DJANGO_RETAIL_PRICE_WEBHOOK_URL",
-    "RETAIL_PRICE_SYNC_ENABLED",
-}
 
 
 def _env_vars_read(function_app_py: Path) -> set[str]:
@@ -325,9 +315,7 @@ def _example_keys(app_dir: Path) -> set[str]:
     return set(json.loads(path.read_text(encoding="utf-8"))["Values"])
 
 
-@pytest.mark.parametrize(
-    "app", ["hybrid-maintenance", "contact-sync", "finops-daily-sync"]
-)
+@pytest.mark.parametrize("app", ["hybrid-maintenance", "contact-sync"])
 def test_every_env_var_a_function_reads_is_in_its_example_settings(app):
     app_dir = FUNCTIONS_ROOT / app
     read = _env_vars_read(app_dir / "function_app.py")
@@ -354,13 +342,3 @@ def test_hybrid_provisioning_sets_the_non_url_settings_too():
     for path in (PROVISION_PS1, PROVISION_SH):
         missing = non_url - _assigned_setting_names(path)
         assert not missing, f"{path.name} never assigns {sorted(missing)}"
-
-
-def test_finops_deploy_script_sets_every_setting_except_known_gaps():
-    read = _env_vars_read(FUNCTIONS_ROOT / "finops-daily-sync" / "function_app.py")
-    missing = read - _assigned_setting_names(DEPLOY_FINOPS_SH)
-    assert missing == FINOPS_DEPLOY_SCRIPT_KNOWN_GAPS, (
-        f"deploy-finops-function.sh misses {sorted(missing)}; recorded known "
-        f"gaps are {sorted(FINOPS_DEPLOY_SCRIPT_KNOWN_GAPS)}. Update the script "
-        "or the allow-list so the two agree."
-    )
