@@ -26,7 +26,7 @@
 </div>
 
 {% if cash_refund_available %}
-<p>{% trans "Because Crush.lu cancelled the event, you may ask for a cash refund instead. Reply to this email and we will arrange it. If you spend any of the credit, the cash option closes." %}</p>
+<p>{% trans "Because Crush.lu cancelled the event, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:" %} {% include "crush_lu/emails/_payment_support_link.html" %}</p>
 {% elif cash_refund_option_closed %}
 <p>{% trans "The cash-refund option has closed because some or all of the cancellation credit has already been used." %}</p>
 {% endif %}

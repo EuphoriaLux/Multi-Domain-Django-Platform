@@ -38874,14 +38874,8 @@ msgstr ""
 msgid "%(amount)s EUR, valid until %(expiry)s"
 msgstr "%(amount)s EUR, gültig bis %(expiry)s"
 
-msgid ""
-"Because Crush.lu cancelled the event, you may ask for a cash refund instead."
-" Reply to this email and we will arrange it. If you spend any of the credit,"
-" the cash option closes."
-msgstr ""
-"Da Crush.lu das Event abgesagt hat, kannst du stattdessen eine Rückzahlung "
-"verlangen. Antworte auf diese E-Mail, damit wir sie veranlassen. Sobald du "
-"einen Teil des Guthabens verwendest, entfällt die Rückzahlungsoption."
+msgid "Because Crush.lu cancelled the event, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:"
+msgstr "Da Crush.lu das Event abgesagt hat, kannst du stattdessen eine Rückzahlung verlangen. Sobald du einen Teil des Guthabens verwendest, entfällt die Rückzahlungsoption. Für die Rückzahlung schreib uns:"
 
 msgid ""
 "This booking was paid with Crush Credit, so its original value has been "
@@ -40099,8 +40093,8 @@ msgstr "Als deine Zahlung für <strong>%(title)s</strong> abgeschlossen wurde, k
 msgid "We've immediately returned %(amount)s EUR in Crush Credit to your account."
 msgstr "Wir haben deinem Konto sofort %(amount)s EUR als Crush Credit zurückgegeben."
 
-msgid "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. Reply to this email and we will arrange it. If you spend any of the credit, the cash option closes."
-msgstr "Da wir den ausgewählten Platz, für den du bezahlt hast, nicht bereitstellen konnten, kannst du stattdessen eine Rückzahlung verlangen. Antworte auf diese E-Mail, damit wir sie veranlassen. Sobald du einen Teil des Guthabens verwendest, entfällt die Rückzahlungsoption."
+msgid "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:"
+msgstr "Da wir den ausgewählten Platz, für den du bezahlt hast, nicht bereitstellen konnten, kannst du stattdessen eine Rückzahlung verlangen. Sobald du einen Teil des Guthabens verwendest, entfällt die Rückzahlungsoption. Für die Rückzahlung schreib uns:"
 
 msgid "The cash-refund option has closed because some or all of this credit has already been used."
 msgstr "Die Rückzahlungsoption ist entfallen, weil dieses Guthaben bereits teilweise oder vollständig verwendet wurde."
@@ -40108,8 +40102,8 @@ msgstr "Die Rückzahlungsoption ist entfallen, weil dieses Guthaben bereits teil
 msgid "This booking was paid with Crush Credit, so its original value has been restored on its original expiry dates."
 msgstr "Diese Buchung wurde mit Crush Credit bezahlt. Deshalb wurde der ursprüngliche Wert mit den ursprünglichen Ablaufdaten wiederhergestellt."
 
-msgid "The full value was returned as Crush Credit. Reply to this email if you need us to review the original payment method."
-msgstr "Der volle Wert wurde als Crush Credit zurückgegeben. Antworte auf diese E-Mail, wenn wir die ursprüngliche Zahlungsmethode prüfen sollen."
+msgid "The full value was returned as Crush Credit. If you need us to review the original payment method, write to us:"
+msgstr "Der volle Wert wurde als Crush Credit zurückgegeben. Wenn wir die ursprüngliche Zahlungsmethode prüfen sollen, schreib uns:"
 
 msgid "Your application remains in the pool. We will contact you if a new viable group is selected; you will not be charged again automatically."
 msgstr "Deine Bewerbung bleibt im Pool. Wir kontaktieren dich, wenn eine neue tragfähige Gruppe ausgewählt wird; dir wird nicht automatisch erneut etwas berechnet."
@@ -48558,8 +48552,8 @@ msgstr "Deine Zahlung ist jetzt Crush Credit"
 msgid "Your payment for <strong>%(title)s</strong> arrived after we had released your unpaid seat, and the event filled up in the meantime."
 msgstr "Deine Zahlung für <strong>%(title)s</strong> ist erst eingegangen, nachdem wir deinen unbezahlten Platz freigegeben hatten, und das Event ist inzwischen voll."
 
-msgid "Would you rather have your money back? Reply to this email and we will refund it to the payment method you used."
-msgstr "Hättest du lieber dein Geld zurück? Antworte auf diese E-Mail und wir erstatten es auf das Zahlungsmittel, das du verwendet hast."
+msgid "Would you rather have your money back? Write to us and we will refund it to the payment method you used:"
+msgstr "Hättest du lieber dein Geld zurück? Schreib uns und wir erstatten es auf das Zahlungsmittel, das du verwendet hast:"
 
 msgid "Paid after the unpaid seat was released"
 msgstr "Bezahlt, nachdem der unbezahlte Platz freigegeben wurde"
@@ -54962,3 +54956,7 @@ msgstr "Dein Profil ist noch nicht fertig. Du kannst schon daran weiterarbeiten:
 
 msgid "New time for my coach call"
 msgstr "Neuer Termin für meinen Coach-Anruf"
+
+#, python-format
+msgid "My payment for %(title)s"
+msgstr "Meine Zahlung für %(title)s"

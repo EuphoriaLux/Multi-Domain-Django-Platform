@@ -14,7 +14,7 @@
 <p>{% trans "It is ready to use on any Crush.lu event and keeps the applicable credit expiry." %}</p>
 
 {% if cash_refund_eligible %}
-<p>{% trans "Would you rather have your money back? Reply to this email and we will refund it to the payment method you used." %}</p>
+<p>{% trans "Would you rather have your money back? Write to us and we will refund it to the payment method you used:" %} {% include "crush_lu/emails/_payment_support_link.html" %}</p>
 {% endif %}
 
 <a href="{{ events_url }}" class="button">{% trans "Browse Upcoming Events" %}</a>
