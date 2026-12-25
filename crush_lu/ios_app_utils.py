@@ -76,6 +76,30 @@ def ios_commerce_suppressed(request):
     )
 
 
+def premium_hidden(request):
+    """True where Premium must not exist at all: the iOS app while it sells nothing.
+
+    App Review rejected 1.0 (8) on 2026-12-23 (guideline 3.1.1): an app may only
+    give access to a paid package bought elsewhere when the same package can be
+    bought inside the app (3.1.3(b)). Hiding the buy button is not enough, so
+    until the app sells Premium through Apple it neither mentions Premium nor
+    unlocks anything Premium pays for. Android keeps its own, looser rule
+    (``android_commerce_suppressed``): Google allows apps that only use what was
+    bought elsewhere.
+    """
+    return ios_commerce_suppressed(request)
+
+
+def premium_active_here(request, profile):
+    """Is ``profile`` Premium *in this client*? Use it wherever a page decides.
+
+    ``CrushProfile.has_active_premium`` stays the entitlement itself; this adds
+    ``premium_hidden``. Real-world perks (a reserved seat at an event) are not
+    digital goods and keep reading the entitlement directly.
+    """
+    return bool(profile and not premium_hidden(request) and profile.has_active_premium)
+
+
 def android_commerce_suppressed(request):
     return is_android_native_request(request) and not getattr(
         settings, "ANDROID_NATIVE_COMMERCE_ENABLED", False

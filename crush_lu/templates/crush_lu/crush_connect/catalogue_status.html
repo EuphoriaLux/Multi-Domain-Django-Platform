@@ -130,7 +130,7 @@
         </span>
     </div>
     {% endif %}
-    {% else %}
+    {% elif not premium_hidden %}
     {% comment %}
        Premium upsell. Before the public launch, Premium is invite-only: the
        beta gate reads CrushConnectWaitlist.selected_as_tester, so the CTA

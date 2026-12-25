@@ -24,6 +24,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
 from crush_lu.decorators import crush_login_required
+from crush_lu.ios_app_utils import premium_active_here, premium_hidden
 
 
 def identity_confirmed(user, profile):
@@ -275,11 +276,13 @@ def crush_id_hub(request):
     # Connect Week access granted by a legacy approval (views_crush_connect).
     unlock = connect_unlock_card(user, profile)
     membership = getattr(user, "crush_connect_membership", None)
-    is_premium = bool(profile and profile.has_active_premium)
+    is_premium = premium_active_here(request, profile)
     method_labels = {
         "luxid": _("LuxID"),
         "coach_event": _("Coach at event"),
-        "premium_coach": _("Premium coach"),
+        "premium_coach": (
+            _("Your Crush Coach") if premium_hidden(request) else _("Premium coach")
+        ),
         "coach_call": _("Coach call"),
         "admin": _("Crush.lu"),
         # Approvals from before methods were recorded: the team's own.
@@ -401,17 +404,20 @@ def _has_active_premium(user):
     return bool(profile and profile.has_active_premium)
 
 
-def coaching_access(user):
+def coaching_access(user, *, hide_premium=False):
     """Who sees what on /coaching/ (Tom, 2026-11-29/30).
 
     - "offers": staff always (preview), Premium members once
       COACHING_OFFERS_ENABLED is on.
     - "premium_only": switched on, but not Premium: Coaching is part of
       Crush Premium, so the offers stay hidden.
-    - "soon": switched off: the "coming in 2027" teaser.
+    - "soon": switched off: the "coming in 2027" teaser. Always so in the iOS
+      app (``hide_premium``), where Premium does not exist: App Review 3.1.1.
     """
     from django.conf import settings
 
+    if hide_premium:
+        return "soon"
     if user.is_authenticated and user.is_staff:
         return "offers"
     if not getattr(settings, "COACHING_OFFERS_ENABLED", False):
@@ -473,7 +479,7 @@ def _staff_preview(user):
 def coaching_coming_soon(request):
     """/coaching/: the offers for Premium members, otherwise a teaser."""
 
-    access = coaching_access(request.user)
+    access = coaching_access(request.user, hide_premium=premium_hidden(request))
     if access == "soon":
         return render(request, "crush_lu/crush_id/coaching_soon.html")
     if access == "premium_only":
@@ -499,7 +505,7 @@ def coaching_offer_detail(request, offer_id):
     """
     from django.http import Http404
 
-    if coaching_access(request.user) != "offers":
+    if coaching_access(request.user, hide_premium=premium_hidden(request)) != "offers":
         return redirect("crush_lu:coaching")
     offer = _visible_offers_with_coaches().filter(pk=offer_id).first()
     if offer is None:

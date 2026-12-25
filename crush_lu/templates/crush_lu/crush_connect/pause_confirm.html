@@ -17,7 +17,7 @@
 
         <ul class="space-y-3 text-sm text-gray-700 dark:text-gray-300 mb-6">
             <li class="flex gap-2"><span class="text-crush-purple" aria-hidden="true">✓</span><span>{% trans "Your card is removed from new Connect Weeks, requests, and Event Lobbies." %}</span></li>
-            <li class="flex gap-2"><span class="text-crush-purple" aria-hidden="true">✓</span><span>{% trans "Your answers, preferences, Premium membership, and event access stay unchanged." %}</span></li>
+            <li class="flex gap-2"><span class="text-crush-purple" aria-hidden="true">✓</span><span>{% if premium_hidden %}{% trans "Your answers, preferences and event access stay unchanged." %}{% else %}{% trans "Your answers, preferences, Premium membership, and event access stay unchanged." %}{% endif %}</span></li>
             <li class="flex gap-2"><span class="text-crush-purple" aria-hidden="true">✓</span><span>{% trans "You can reactivate instantly whenever you are ready." %}</span></li>
             {% if has_non_closed_chat %}
             <li class="flex gap-2"><span class="text-crush-purple" aria-hidden="true">✓</span><span>{% trans "Your existing temporary chats remain available until their normal expiry." %}</span></li>

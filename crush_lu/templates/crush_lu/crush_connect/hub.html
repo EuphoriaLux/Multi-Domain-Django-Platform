@@ -18,7 +18,7 @@
             {% trans "Your Connect profile is paused" %}
         </h1>
         <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-300 mb-5">
-            {% trans "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your Crush.lu account, events, Premium membership, profile answers, and existing chats are unchanged." %}
+            {% if premium_hidden %}{% trans "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your Crush.lu account, events, profile answers, and existing chats are unchanged." %}{% else %}{% trans "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your Crush.lu account, events, Premium membership, profile answers, and existing chats are unchanged." %}{% endif %}
         </p>
 
         <form method="post" action="{% url 'crush_lu:crush_connect_reactivate' %}">

@@ -54960,3 +54960,36 @@ msgstr "Neuer Termin für meinen Coach-Anruf"
 #, python-format
 msgid "My payment for %(title)s"
 msgstr "Meine Zahlung für %(title)s"
+
+msgid "This coach welcomed you at an event and is your contact for questions about Crush.lu."
+msgstr "Dieser Coach hat dich bei einem Event begrüßt und ist dein Kontakt für Fragen zu Crush.lu."
+
+msgid "This coach is your contact for questions about Crush.lu."
+msgstr "Dieser Coach ist deine Ansprechperson für Fragen zu Crush.lu."
+
+msgid "Crush Connect: deliberate weekly discovery — join the mix free."
+msgstr "Crush Connect: bewusste wöchentliche Entdeckungen – steig kostenlos in den Mix ein."
+
+msgid "When it's mutual, a private chat opens so you can plan a coffee together."
+msgstr "Wenn es beidseitig ist, öffnet sich ein privater Chat, in dem ihr gemeinsam einen Kaffee plant."
+
+msgid "Crush Connect is live across Luxembourg. Join free with verified identity."
+msgstr "Crush Connect ist in ganz Luxemburg live. Nimm kostenlos mit verifizierter Identität teil."
+
+msgid "Your first photo needs coach approval before discovery. You can complete your Connect preferences, questions and consent alongside verification."
+msgstr "Ihr erstes Foto muss vor der Entdeckung von einem Coach freigegeben werden. Ihre Connect-Präferenzen, Fragen und Einwilligung können Sie parallel zur Verifizierung ausfüllen."
+
+msgid "Your answers, preferences and event access stay unchanged."
+msgstr "Deine Antworten, Präferenzen und dein Event-Zugang bleiben unverändert."
+
+msgid "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your Crush.lu account, events, profile answers, and existing chats are unchanged."
+msgstr "Du bist für neue Connect-Week-Karten, Anfragen und Event Lobbies verborgen. Dein Crush.lu-Konto, Events, Profilantworten und bestehende Chats bleiben unverändert."
+
+msgid "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue."
+msgstr "Verifiziere dich einmal mit LuxID oder durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar."
+
+msgid "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue."
+msgstr "Verifiziere dich einmal durch Event-Teilnahme, beantworte deine 3 Fragen und werde in der Connect Week und im vom Coach kuratierten Katalog sichtbar."
+
+msgid "The two experiences"
+msgstr "Die zwei Erlebnisse"

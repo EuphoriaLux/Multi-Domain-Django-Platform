@@ -19,6 +19,7 @@ from crush_lu.connect_phase import (
 )
 from crush_lu.decorators import coach_required, crush_login_required
 from crush_lu.email_helpers import send_crush_connect_catalogue_welcome
+from crush_lu.ios_app_utils import premium_active_here, premium_hidden
 from crush_lu.models import CrushConnectMembership, CrushProfile, EventRegistration
 from crush_lu.services import funnel_events
 from crush_lu.services.premium_billing import entitled_q
@@ -1047,7 +1048,7 @@ def crush_connect_catalogue_status(request):
             "connect_launched": connect_launched,
             "is_visible": is_visible,
             "blocking_step": None if is_visible else blocking_step,
-            "has_premium": bool(profile and profile.has_active_premium),
+            "has_premium": premium_active_here(request, profile),
             "premium_coach": _active_assigned_coach(profile),
             **waitlist_context,
         },
@@ -1111,7 +1112,11 @@ def crush_connect_hub(request):
     # The week access blocker fully bypasses onboarding for staff, so keep an
     # explicit preview link for an unonboarded staff account.
     cycle_staff_preview = bool(user.is_staff and not cycle_access)
-    coach_pick = get_active_coach_pick(user, include_accepted=True)
+    coach_pick = (
+        None
+        if premium_hidden(request)
+        else get_active_coach_pick(user, include_accepted=True)
+    )
 
     # Event Lobby hub card (spec §2 Navigation): shown only while the member
     # is an eligible participant of a currently-live event lobby. People I've
@@ -1167,14 +1172,16 @@ def crush_connect_hub(request):
         "active_lobby": get_active_live_lobby(user) if event_lobby_enabled else None,
         "event_lobby_enabled": event_lobby_enabled,
         "people_ive_met_count": people_ive_met_count,
-        "has_premium": bool(profile and profile.has_active_premium),
+        "has_premium": premium_active_here(request, profile),
         # Naming the coach is most of the point: it is the thing being sold, and
         # the hub never told the member who theirs is. Only link the name when
         # Coach's Pick will actually admit them — otherwise it redirects
         # straight back here, a dead loop (UX Wave 3 review).
         "premium_coach": _active_assigned_coach(profile),
         "premium_coach_pick_ready": is_premium_connect_eligible(user),
-        "coach_whatsapp": premium_coach_whatsapp(user),
+        "coach_whatsapp": (
+            None if premium_hidden(request) else premium_coach_whatsapp(user)
+        ),
         "connect_readiness": readiness,
         "connect_unlock": connect_unlock_card(user, profile),
         "blocking_step": blocking_step,
@@ -1251,6 +1258,8 @@ def crush_connect_legacy_spark_redirect(request, **_kwargs):
 @crush_login_required
 def crush_connect_coach_pick(request):
     """Show the active human-curated Premium pick, if one is available."""
+    if premium_hidden(request):
+        return redirect("crush_lu:crush_connect_hub")
     blocker = _hub_access_blocker(request.user)
     if blocker is not None:
         return blocker
@@ -1432,7 +1441,7 @@ def crush_connect_pick_respond(request, pick_id: int):
     from crush_lu.models import ConnectCoachPick
     from crush_lu.services.crush_connect import respond_to_coach_pick
 
-    if request.method != "POST":
+    if request.method != "POST" or premium_hidden(request):
         return redirect("crush_lu:crush_connect_coach_pick")
 
     pick = get_object_or_404(
@@ -1491,6 +1500,14 @@ def crush_connect_experience(request, slug):
     """One experience explainer page (name, description, how it works, CTA)."""
     if slug not in CONNECT_EXPERIENCES:
         raise Http404
+    # Your Coach's Pick is a Premium feature, so the iOS app doesn't have it.
+    experiences = {
+        s: exp
+        for s, exp in CONNECT_EXPERIENCES.items()
+        if s != "coach-pick" or not premium_hidden(request)
+    }
+    if slug not in experiences:
+        return redirect("crush_lu:crush_connect_teaser")
 
     if not request.user.is_staff and not candidate_access_open():
         return redirect("crush_lu:crush_connect_teaser")
@@ -1498,10 +1515,11 @@ def crush_connect_experience(request, slug):
     membership = getattr(request.user, "crush_connect_membership", None)
     context = {
         "experience": CONNECT_EXPERIENCES[slug],
-        "has_premium": _user_has_connect_premium(request.user),
+        "has_premium": not premium_hidden(request)
+        and _user_has_connect_premium(request.user),
         "is_onboarded": membership is not None and membership.onboarded_at is not None,
         "other_experiences": [
-            {"slug": s, **exp} for s, exp in CONNECT_EXPERIENCES.items() if s != slug
+            {"slug": s, **exp} for s, exp in experiences.items() if s != slug
         ],
     }
     return render(request, f"crush_lu/crush_connect/experiences/{slug}.html", context)

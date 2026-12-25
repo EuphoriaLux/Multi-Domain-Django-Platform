@@ -31,6 +31,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from crush_lu.decorators import crush_login_required
+from crush_lu.ios_app_utils import premium_hidden
 from crush_lu.models.founders import (
     FounderCampaign,
     FounderContribution,
@@ -98,6 +99,9 @@ def _tier_cards(campaign, now):
 
 
 def founders_campaign(request):
+    # Every tier unlocks Premium, which the iOS app must not offer or mention.
+    if premium_hidden(request):
+        raise Http404
     campaign = visible_campaign(request.user)
     if campaign is None:
         raise Http404

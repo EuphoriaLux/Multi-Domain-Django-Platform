@@ -54,6 +54,7 @@ from .coach_notifications import (
     broadcast_new_submission_to_channel,
 )
 from .utils.i18n import is_valid_language
+from .ios_app_utils import premium_active_here, premium_hidden
 from .services.premium_coach_contact import premium_coach_whatsapp
 from .services.call_invites import member_invite
 from .services.coach_call_expectation import coach_call_expected
@@ -327,7 +328,7 @@ def _build_dashboard_verifier(profile, review_coach, is_premium, met_coach=None)
     return None
 
 
-def _verification_path_context(profile, user):
+def _verification_path_context(profile, user, *, hide_premium=False):
     """Detect which verification path a *pending* user has chosen.
 
     Lets the pending-state UI speak to the user's actual choice instead of a
@@ -341,6 +342,9 @@ def _verification_path_context(profile, user):
     ``chosen_path``, ``premium_path_recovery_case`` and ``path_locked`` (premium
     can only be one coach at a
     time, so it locks the options grid against accidental re-selection).
+
+    ``hide_premium`` (the iOS app, ``ios_app_utils.premium_hidden``) skips the
+    Premium path, so the member sees the event/LuxID options there.
     """
     from .models import PremiumMembership
 
@@ -350,7 +354,9 @@ def _verification_path_context(profile, user):
         return {"chosen_path": "", "premium_pending": None, "path_locked": False}
 
     premium_pending = (
-        PremiumMembership.objects.filter(user=user, status="pending")
+        None
+        if hide_premium
+        else PremiumMembership.objects.filter(user=user, status="pending")
         .select_related("coach__user")
         .first()
     )
@@ -588,7 +594,8 @@ def dashboard(request):
         # RECEIVING Crush Connect Drops; LuxID unlocks APPEARING in the
         # catalogue. A coach assigned without a membership (backfill,
         # attendance auto-assign) is a service relationship, not Premium.
-        is_premium = profile.has_active_premium
+        # premium_active_here: never Premium inside the iOS app (App Review 3.1.1).
+        is_premium = premium_active_here(request, profile)
 
         # LuxID upgrade prompt: verified members without LuxID can link it
         # to enter the Crush Connect catalogue (asymmetric model).
@@ -824,7 +831,9 @@ def dashboard(request):
                 profile.verification_status == "pending"
                 and coach_call_expected(profile)
             ),
-            **_verification_path_context(profile, request.user),
+            **_verification_path_context(
+                profile, request.user, hide_premium=premium_hidden(request)
+            ),
         }
     except CrushProfile.DoesNotExist:
         # #925: a capture can fail exactly because the profile is missing;
@@ -2638,7 +2647,9 @@ def profile_submitted(request):
         "call_invite": (
             member_invite(request.user, submission=submission) if submission else None
         ),
-        **_verification_path_context(profile, request.user),
+        **_verification_path_context(
+            profile, request.user, hide_premium=premium_hidden(request)
+        ),
         # A third way to get verified: ask a coach for a call (flag-gated).
         # Pointless next to "a coach will call you".
         "coach_call_available": not call_expected and can_request_coach_call(profile),
@@ -2899,7 +2910,7 @@ def membership(request):
         # #925: blocked without a notice (staff-only case): no "Go Premium".
         "premium_purchase_blocked": request.user.is_authenticated
         and blocks_new_charge(request.user),
-        "is_premium": bool(profile and profile.has_active_premium),
+        "is_premium": premium_active_here(request, profile),
         # The entitled membership, for its renewal date and cancel/resume.
         "active_premium_membership": active_premium_membership(request.user),
         "referral_url": referral_url,

@@ -1,12 +1,13 @@
 {% extends 'crush_lu/base.html' %}
 {% load static i18n %}
 
-{% block title %}{% trans "Crush.lu Pricing: Free Account, Events & Premium" %}{% endblock %}
+{# premium_hidden (iOS app): this page is the rewards page only, no plans and no Premium. #}
+{% block title %}{% if premium_hidden %}{% trans "Crush.lu Membership" %}{% else %}{% trans "Crush.lu Pricing: Free Account, Events & Premium" %}{% endif %}{% endblock %}
 
-{% block og_title %}{% trans "Crush.lu Pricing: Free Account, Events & Premium" %}{% endblock %}
-{% block og_description %}{% trans "Free account, events from €0. Premium adds a personal coach and reserved seats." %}{% endblock %}
+{% block og_title %}{% if premium_hidden %}{% trans "Crush.lu Membership" %}{% else %}{% trans "Crush.lu Pricing: Free Account, Events & Premium" %}{% endif %}{% endblock %}
+{% block og_description %}{% if not premium_hidden %}{% trans "Free account, events from €0. Premium adds a personal coach and reserved seats." %}{% endif %}{% endblock %}
 
-{% block meta_description %}{% trans "Free account, events from €0. Premium adds a personal coach and reserved seats." %}{% endblock %}
+{% block meta_description %}{% if not premium_hidden %}{% trans "Free account, events from €0. Premium adds a personal coach and reserved seats." %}{% endif %}{% endblock %}
 {% block meta_keywords %}{% trans "crush.lu membership, dating rewards, referral program, membership card, pwa app" %}{% endblock %}
 
 {% block content %}
@@ -20,7 +21,7 @@
             {% trans "Crush.lu Membership" %}
         </h1>
         <p class="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            {% trans "Start free. Go Premium when you want a personal coach." %}
+            {% if not premium_hidden %}{% trans "Start free. Go Premium when you want a personal coach." %}{% endif %}
         </p>
     </div>
 
@@ -32,6 +33,14 @@
     free). Native shells
     that may not sell (suppress_native_commerce) get neither price nor CTA.
     {% endcomment %}
+    {% if premium_hidden %}
+    {# A payment already taken on the website is not commerce: its member still finds help here (#1099). #}
+    {% if premium_recovery_case %}
+    <div class="mb-12">{% include "crush_lu/partials/_premium_recovery_notice.html" %}</div>
+    {% elif pending_premium_state == "paid" %}
+    <p class="mb-12 text-center"><a href="{% url 'crush_lu:support' %}" class="btn-crush-outline" data-testid="payment-support">{% trans "Contact support" %}</a></p>
+    {% endif %}
+    {% else %}
     <section id="pricing" class="mb-12" aria-labelledby="pricing-heading">
         <h2 id="pricing-heading" class="text-center text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">{% trans "Free vs Premium" %}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
@@ -124,6 +133,8 @@
             </div>
         </div>
     </section>
+
+    {% endif %}{# premium_hidden #}
 
     <section id="rewards" aria-labelledby="rewards-heading">
     <div class="text-center mb-8">
