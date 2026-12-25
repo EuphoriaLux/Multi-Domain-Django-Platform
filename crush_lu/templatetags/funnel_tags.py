@@ -20,6 +20,7 @@ from django.utils.safestring import mark_safe
 
 from azureproject.templatetags.analytics import (
     _json_default,
+    _on_private_url,
     _tracking_suppressed,
     fb_track_js,
 )
@@ -111,6 +112,9 @@ def funnel_events(context):
     request = context.get("request")
     user = getattr(request, "user", None)
     if not getattr(user, "is_authenticated", False):
+        return ""
+    # No Pixel on these pages: keep the events for the member's next page.
+    if _on_private_url(context):
         return ""
     entries = funnel.claim(request, user.pk)
     if not entries or _tracking_suppressed(context):
