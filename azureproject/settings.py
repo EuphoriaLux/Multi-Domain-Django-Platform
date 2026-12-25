@@ -405,6 +405,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",  # Django 6.0 native CSP
     "azureproject.csp_middleware.PermissionsPolicyMiddleware",  # Browser feature restrictions
+    "azureproject.private_urls.PrivateUrlReferrerMiddleware",  # Origin-only referrer from pages with a code in the URL
     "django.middleware.gzip.GZipMiddleware",  # Compress dynamic responses (static files served at ASGI level)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "azureproject.middleware.DomainURLRoutingMiddleware",  # Multi-domain routing - MUST be before LocaleMiddleware
