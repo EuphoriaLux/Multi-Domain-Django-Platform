@@ -1,7 +1,12 @@
 import 'package:crush_app/src/links.dart';
 import 'package:crush_app/src/screens/chat_page.dart';
 import 'package:crush_app/src/screens/connect_page.dart';
+import 'package:crush_app/src/screens/crush_id_page.dart';
 import 'package:crush_app/src/screens/event_page.dart';
+import 'package:crush_app/src/screens/events_page.dart';
+import 'package:crush_app/src/screens/identity_page.dart';
+import 'package:crush_app/src/screens/photos_page.dart';
+import 'package:crush_app/src/screens/profile_page.dart';
 import 'package:crush_app/src/screens/review_page.dart';
 import 'package:crush_app/src/screens/ticket_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,11 +74,17 @@ void main() {
       isA<TicketPage>(),
     );
     expect(screen('/en/events/7/register/'), isNull);
-    expect(screen('/en/events/'), isNull);
+    expect(screen('/en/events/'), isA<EventsPage>());
   });
 
-  test('Connect links open the app screens, for members only', () {
+  test('links for members open the app screens', () {
     for (final (path, screen) in [
+      ('/de/id/#unlock-connect', isA<CrushIdPage>()),
+      ('/en/id/privacy/', isA<PrivacyPage>()),
+      ('/en/id/profile/', isA<ProfilePage>()),
+      ('/fr/id/profile/?section=photos&next=/fr/id/', isA<PhotosPage>()),
+      ('/en/profile/edit/?section=event_identity', isA<IdentityPage>()),
+      ('/en/id/profile/?section=contact', isA<ContactPage>()),
       ('/fr/crush-connect/week/chats/12/', isA<ChatPage>()),
       ('/en/crush-connect/week/chats/', isA<ConnectSectionPage>()),
       ('/de/crush-connect/week/inbox/', isA<ConnectSectionPage>()),
@@ -84,6 +95,13 @@ void main() {
       expect(screenFor(path, signedIn: true), screen, reason: path);
       expect(screenFor(path, signedIn: false), isNull, reason: path);
     }
-    expect(screenFor('/en/crush-connect/pause/', signedIn: true), isNull);
+    for (final path in [
+      '/en/crush-connect/pause/',
+      '/en/id/profile/?section=account',
+      '/en/id/account/',
+      '/en/id/verify/',
+    ]) {
+      expect(screenFor(path, signedIn: true), isNull, reason: path);
+    }
   });
 }

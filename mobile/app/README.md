@@ -4,9 +4,10 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events, tickets and Crush Connect with its chats are the app's
-own screens. Everything else opens as a crush.lu page inside the app, already
-signed in. The website stays the place to join, book and pay.
+Sign-in, home, events, tickets, Crush Connect with its chats, Crush ID and the
+profile are the app's own screens. Everything else opens as a crush.lu page
+inside the app, already signed in. The website stays the place to join, book
+and pay.
 
 ## Run it
 
@@ -32,8 +33,8 @@ the Xcode project.
 ## The server side
 
 The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
-`crush_lu/api_member_app_connect.py`). It answers 404
-unless `MEMBER_APP_API_ENABLED` is on. `MEMBER_APP_MIN_SUPPORTED_VERSION` makes
+`crush_lu/api_member_app_connect.py`, Crush ID and the profile in
+`crush_lu/api_member_app_id.py`). It answers 404 unless `MEMBER_APP_API_ENABLED` is on. `MEMBER_APP_MIN_SUPPORTED_VERSION` makes
 older apps ask for an update.
 
 Sign-in happens in the phone's browser and hands a one-time code back to the
@@ -46,11 +47,17 @@ member to another page first, for example to add a photo, the server answers
 `open_page` with that page and the app shows it. Nothing about other members is
 saved on the phone. An open chat asks for new messages every four seconds.
 
+Crush ID and the profile use the same functions as the website's pages, so the
+texts, limits and photo review are the same in both. Changes save themselves
+after a short pause (`lib/src/autosave.dart`); one that could not be sent goes
+along with the next. Sign-up, verification, account and login, and "My data"
+stay website pages.
+
 `test/fixtures/` holds example answers. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_connect.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_id.py
 ```
 
 ## Notifications

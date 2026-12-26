@@ -16,6 +16,7 @@ dependencies:
   flutter_web_auth_2: ^6.1.0
   http: ^1.7.0
   image_picker_android: ^0.8.13+26
+  image_picker_ios: ^0.8.13+16
   image_picker_platform_interface: ^2.11.2
   intl: ^0.20.3
   material_ui: ^1.1.0

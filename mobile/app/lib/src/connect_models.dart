@@ -1,14 +1,7 @@
-import 'api.dart' show Json;
+import 'api.dart' show Json, listOf, maybe;
 import 'models.dart' show EventTime;
 
 /// The JSON of `crush_lu/api_member_app_connect.py`.
-
-List<T> _list<T>(Object? items, T Function(Json) parse) => [
-  for (final item in items! as List) parse(item as Json),
-];
-
-T? _maybe<T>(Object? json, T Function(Json) parse) =>
-    json == null ? null : parse(json as Json);
 
 EventTime? _time(Object? text) =>
     text == null ? null : EventTime.parse(text as String);
@@ -35,24 +28,23 @@ class ConnectHome {
       requests = json['requests'] as int,
       chats = json['chats'] as int,
       unreadChats = json['unreadChats'] as int,
-      week = _maybe(json['week'], WeekProgress.fromJson),
-      photoStep = _maybe(json['photoStep'], ConnectStep.fromJson),
-      nextStep = _maybe(json['nextStep'], ConnectStep.fromJson),
-      verification = _maybe(json['verification'], ConnectStep.fromJson),
-      coachCall = _maybe(json['coachCall'], (call) => call['path'] as String),
-      coach = _maybe<String?>(
+      week = maybe(json['week'], WeekProgress.fromJson),
+      photoStep = maybe(json['photoStep'], ConnectStep.fromJson),
+      nextStep = maybe(json['nextStep'], ConnectStep.fromJson),
+      verification = maybe(json['verification'], ConnectStep.fromJson),
+      coachCall = maybe(json['coachCall'], (call) => call['path'] as String),
+      coach = maybe<String?>(
         json['coachCall'],
         (call) => call['coach'] as String?,
       ),
       coachNote = json['coachNote'] as String?,
-      coachPick = _maybe(json['coachPick'], (pick) => pick['path'] as String),
+      coachPick = maybe(json['coachPick'], (pick) => pick['path'] as String),
       coachPickAccepted =
-          _maybe(json['coachPick'], (pick) => pick['accepted'] as bool) ??
-          false,
-      lobby = _maybe(json['lobby'], ConnectStep.fromJson),
+          maybe(json['coachPick'], (pick) => pick['accepted'] as bool) ?? false,
+      lobby = maybe(json['lobby'], ConnectStep.fromJson),
       lobbyIsRecap =
-          _maybe(json['lobby'], (lobby) => lobby['recap'] as bool) ?? false,
-      peopleMetPath = _maybe(
+          maybe(json['lobby'], (lobby) => lobby['recap'] as bool) ?? false,
+      peopleMetPath = maybe(
         json['peopleMet'],
         (people) => people['path'] as String,
       ),
@@ -151,9 +143,9 @@ class ConnectMember {
     : id = json['id'] as int,
       name = json['name'] as String,
       ageRange = json['ageRange'] as String?,
-      photos = _list(json['photos'], MemberPhoto.fromJson),
+      photos = listOf(json['photos'], MemberPhoto.fromJson),
       photoReviewed = json['photoReviewed'] as bool,
-      badge = _maybe(json['badge'], MemberBadge.fromJson),
+      badge = maybe(json['badge'], MemberBadge.fromJson),
       languages = (json['languages'] as List? ?? const []).cast<String>(),
       interests = (json['interests'] as List? ?? const []).cast<String>();
 
@@ -181,7 +173,7 @@ class WeekCard {
     : id = json['id'] as int,
       done = json['done'] as bool,
       member = ConnectMember.fromJson(json['member'] as Json),
-      questions = _list(json['questions'], WeekQuestion.fromJson);
+      questions = listOf(json['questions'], WeekQuestion.fromJson);
 
   final int id;
   final bool done;
@@ -198,7 +190,7 @@ class Choice {
   final String label;
 
   static List<Choice> listFromJson(Json json) =>
-      _list(json['items'], Choice.fromJson);
+      listOf(json['items'], Choice.fromJson);
 }
 
 /// Today's cards. Null when the five days are over and the review is open.
@@ -206,12 +198,12 @@ class WeekToday {
   WeekToday.fromJson(Json json)
     : day = json['day'] as int,
       days = json['days'] as int,
-      cards = _list(json['cards'], WeekCard.fromJson),
-      feedback = _maybe(
+      cards = listOf(json['cards'], WeekCard.fromJson),
+      feedback = maybe(
         json['feedback'],
         (feedback) => (
-          sentiments: _list(feedback['sentiments'], Choice.fromJson),
-          fits: _list(feedback['fits'], Choice.fromJson),
+          sentiments: listOf(feedback['sentiments'], Choice.fromJson),
+          fits: listOf(feedback['fits'], Choice.fromJson),
         ),
       );
 
@@ -233,7 +225,7 @@ class ReviewCard {
     : id = json['id'] as int,
       member = ConnectMember.fromJson(json['member'] as Json),
       suggested = json['suggested'] as bool,
-      guesses = _list(
+      guesses = listOf(
         json['guesses'],
         (guess) =>
             (text: guess['text'] as String, yes: guess['guess'] as bool?),
@@ -264,8 +256,8 @@ class WeekReview {
   WeekReview.fromJson(Json json)
     : open = json['open'] as bool,
       closesAt = _time(json['closesAt']),
-      sent = _maybe(json['sent'], SentRequest.fromJson),
-      cards = _list(json['cards'], ReviewCard.fromJson);
+      sent = maybe(json['sent'], SentRequest.fromJson),
+      cards = listOf(json['cards'], ReviewCard.fromJson);
 
   final bool open;
   final EventTime? closesAt;
@@ -284,25 +276,25 @@ class ConnectRequest {
   final EventTime? answerUntil;
 
   static List<ConnectRequest> listFromJson(Json json) =>
-      _list(json['items'], ConnectRequest.fromJson);
+      listOf(json['items'], ConnectRequest.fromJson);
 }
 
 class ChatSummary {
   ChatSummary.fromJson(Json json)
     : id = json['id'] as int,
       name = json['name'] as String,
-      photo = _maybe(json['photo'], MemberPhoto.fromJson),
+      photo = maybe(json['photo'], MemberPhoto.fromJson),
       status = json['status'] as String,
       closesAt = _time(json['closesAt']),
       unread = json['unread'] as int,
-      lastText = _maybe(
+      lastText = maybe(
         json['lastMessage'],
         (message) => message['text'] as String,
       ),
       lastIsMine =
-          _maybe(json['lastMessage'], (message) => message['mine'] as bool) ??
+          maybe(json['lastMessage'], (message) => message['mine'] as bool) ??
           false,
-      lastAt = _maybe(
+      lastAt = maybe(
         json['lastMessage'],
         (message) => DateTime.parse(message['sentAt'] as String),
       );
@@ -322,7 +314,7 @@ class ChatSummary {
   final DateTime? lastAt;
 
   static List<ChatSummary> listFromJson(Json json) =>
-      _list(json['items'], ChatSummary.fromJson);
+      listOf(json['items'], ChatSummary.fromJson);
 }
 
 class ChatMessage {
@@ -385,8 +377,8 @@ class ChatPageData {
   ChatPageData.fromJson(Json json)
     : isOpen = json['is_open'] as bool,
       closesLabel = json['closes_label'] as String? ?? '',
-      messages = _list(json['messages'], ChatMessage.fromJson),
-      plan = _maybe(json['plan'], CoffeePlan.fromJson),
+      messages = listOf(json['messages'], ChatMessage.fromJson),
+      plan = maybe(json['plan'], CoffeePlan.fromJson),
       hasOlder = json['has_older'] as bool? ?? false,
       hasMore = json['has_more'] as bool? ?? false;
 
@@ -405,7 +397,7 @@ class ConnectChat extends ChatPageData {
     : id = json['id'] as int,
       status = json['status'] as String,
       partner = ConnectMember.fromJson(json['partner'] as Json),
-      venues = _list(json['venues'], Venue.fromJson),
+      venues = listOf(json['venues'], Venue.fromJson),
       today = DateTime.parse(json['today'] as String),
       maxLength = json['maxLength'] as int,
       safetyPath = json['safetyPath'] as String,

@@ -138,7 +138,7 @@ def crush_id(request):
     state = crush_id_state(request)
     profile, next_step = state["crush_profile"], state["next_step"]
     badge = state["public_badge"]
-    method = state["verification_method_label"]
+    method, coach = state["verification_method_label"], state["premium_coach_name"]
     return JsonResponse(
         {
             "verified": state["level"] >= 2,
@@ -162,7 +162,11 @@ def crush_id(request):
             "founder": state["is_founder"],
             "premium": (
                 {
-                    "coach": state["premium_coach_name"] or None,
+                    "title": _("You are Premium"),
+                    "text": _joined(
+                        coach and _("Your personal coach: %(name)s") % {"name": coach},
+                        _("Your coach is on your dashboard."),
+                    ),
                     "path": reverse("crush_lu:dashboard"),
                 }
                 if state["is_premium"]
