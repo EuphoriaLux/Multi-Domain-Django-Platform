@@ -118,9 +118,9 @@ pilot flag. Both default to off. No database or OAuth changes are required.
    test.maxlooking.lu appear only with this switch.
 3. Visit https://test-id.power-up.lu/account/ with a synthetic member.
    Use the verified primary address and shared password. A social-only user
-   can set a password via email. Staff, playground accounts and accounts
-   without a verified primary address cannot use this pilot. There is no
-   registration, shared cookie or automatic session transfer.
+   with ordinary member access can set a password via email. Playground
+   accounts and accounts without a verified primary address cannot sign in.
+   There is no registration, shared cookie or automatic session transfer.
 4. Verify the 15-minute limit, password prompts, sign-out and password reset.
    A password change invalidates other Django browser sessions. It does not
    revoke independent API tokens. A password reset affects all products.
@@ -138,6 +138,20 @@ Facebook, Apple or Microsoft with proof of a working password, and edit their
 name when no dating profile or protected identity controls it. LuxID stays
 under the existing service's verification rules. New email verification,
 MFA enrollment, session inventory and cross-domain SSO are outside this pilot.
+
+### Staff and superusers
+
+Verified, active staff and superusers can view only their own dashboard with
+their password or an already linked Google, Microsoft or Facebook identity.
+After allauth completes its login stages, the adapter creates a fresh session
+bound to the portal and owner for at most 15 minutes. Django continues to see
+an anonymous visitor. Service links require the service's own login. No admin
+role, product session or membership is granted.
+
+The portal does not edit these accounts or recover their passwords. Test
+both role flags independently. Verify sign-out, expiry, loss of eligibility,
+credential changes and provider unlinking invalidate the view. Withdrawing
+this release also removes support for the view-only session marker.
 
 ## Milestone 4A · Progressive sign-in on staging
 
