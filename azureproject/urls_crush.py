@@ -62,6 +62,7 @@ from crush_lu import (
     api_coach_push,
     api_pwa,
     api_ios_app,
+    api_member_app,
     api_android_app,
     views_oauth_popup,
     api_journey,
@@ -300,6 +301,38 @@ urlpatterns = (
             name="api_pwa_register_installation",
         ),
         # Native iOS app API (WKWebView shell + APNS)
+        # Member app (Flutter): 404 unless MEMBER_APP_API_ENABLED.
+        path("api/app/v1/config/", api_member_app.config, name="api_app_config"),
+        path(
+            "api/app/v1/auth/exchange/",
+            api_member_app.exchange,
+            name="api_app_auth_exchange",
+        ),
+        path(
+            "api/app/v1/auth/sign-out/",
+            api_member_app.sign_out,
+            name="api_app_auth_sign_out",
+        ),
+        path(
+            "api/app/v1/auth/web-session/",
+            api_member_app.web_session,
+            name="api_app_auth_web_session",
+        ),
+        path("api/app/v1/home/", api_member_app.home, name="api_app_home"),
+        path("api/app/v1/events/", api_member_app.events, name="api_app_events"),
+        path(
+            "api/app/v1/events/<int:event_id>/",
+            api_member_app.event_detail,
+            name="api_app_event_detail",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/ticket/",
+            api_member_app.ticket,
+            name="api_app_ticket",
+        ),
+        path(
+            "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"
+        ),
         path(
             "api/mobile/ios/config/",
             api_ios_app.ios_app_config,

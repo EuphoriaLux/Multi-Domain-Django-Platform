@@ -67,6 +67,7 @@ from django.contrib.auth import login
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import native_staging
 from .mobile_auth import handoff_url
@@ -170,11 +171,31 @@ def disable_session_devices(request, user):
         IOSAppDevice.objects.filter(pk=device_pk, user=user).update(enabled=False)
 
 
-def complete_native_auth(request, platform, code):
-    """Trade a one-time code for a session in the app's WebView."""
+def _landing(request, platform):
+    """The dashboard, or the local page a member-app bridge URL asks for."""
+    target = request.GET.get("next", "")
+    if target.startswith("/") and url_has_allowed_host_and_scheme(
+        target, allowed_hosts=None
+    ):
+        return target
+    return f"/en/dashboard/?source={_PLATFORMS[platform]['source']}"
+
+
+def complete_native_auth(request, platform, code, *, code_verifier=None, respond=None):
+    """Trade a one-time code for a session in the app.
+
+    The WebView shells navigate here and are redirected to a page. The member
+    app calls it from ``api_member_app`` with its PKCE verifier and a
+    ``respond`` callable that answers the signed-in request with JSON; every
+    check in between is the same.
+    """
     config = _PLATFORMS[platform]
-    landing = f"/en/dashboard/?source={config['source']}"
-    result = IOSNativeAuthCode.redeem(code)
+    if respond is None:
+
+        def respond(request):
+            return redirect(_landing(request, platform))
+
+    result = IOSNativeAuthCode.redeem(code, code_verifier)
 
     # iOS and Android share a code table. Check the issued callback, not the
     # caller's query string, and recheck the account before changing any session.
@@ -214,7 +235,7 @@ def complete_native_auth(request, platform, code):
             platform,
             result.user.pk,
         )
-        return redirect(landing)
+        return respond(request)
 
     viewer_id = request.user.pk if request.user.is_authenticated else None
     code_user_id = result.record.user_id if result.record else None
@@ -231,7 +252,7 @@ def complete_native_auth(request, platform, code):
             viewer_id,
             int(age.total_seconds()),
         )
-        return redirect(landing)
+        return respond(request)
 
     if result.reason == AUTH_CODE_REPLAYED and viewer_id is None:
         # Anonymous, so we cannot tell the two populations apart: this is both

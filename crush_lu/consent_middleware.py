@@ -104,6 +104,11 @@ class CrushConsentMiddleware:
         "/api/admin/",
         "/api/analytics/",
         "/api/mobile/",
+        # Member app: config, sign-in, sign-out and the bridge that opens a
+        # crush.lu page in the app. That page then answers for itself (banned
+        # page, consent page). Inherited by the consent list below.
+        "/api/app/v1/config/",
+        "/api/app/v1/auth/",
         "/api/csrf-token/",
         "/api/push/vapid-public-key/",
         "/api/webhooks/",

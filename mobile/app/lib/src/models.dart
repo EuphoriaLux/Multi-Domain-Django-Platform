@@ -1,0 +1,188 @@
+import 'api.dart' show Json;
+
+/// The JSON of `crush_lu/api_member_app.py`.
+
+class Member {
+  Member.fromJson(Json json)
+    : firstName = json['firstName'] as String? ?? '',
+      displayName = json['displayName'] as String? ?? '',
+      verificationStatus = json['verificationStatus'] as String?;
+
+  final String firstName;
+  final String displayName;
+
+  /// Null until the member has created a profile.
+  final String? verificationStatus;
+
+  bool get hasUnfinishedProfile =>
+      verificationStatus == null || verificationStatus == 'incomplete';
+}
+
+class BookingStatus {
+  BookingStatus.fromJson(Json json)
+    : code = json['code'] as String,
+      tone = json['tone'] as String,
+      label = json['label'] as String;
+
+  final String code;
+  final String tone;
+  final String label;
+}
+
+/// A moment in Luxembourg. The server writes it with the local offset.
+class EventTime {
+  EventTime.parse(String text)
+    : instant = DateTime.parse(text),
+      // The first 19 characters are the date and the time on the clock there.
+      clock = DateTime.parse('${text.substring(0, 19)}Z');
+
+  final DateTime instant;
+
+  /// What the clock in Luxembourg shows: for display only.
+  final DateTime clock;
+
+  bool get isPast => instant.isBefore(DateTime.now());
+}
+
+class CrushEvent {
+  CrushEvent.fromJson(Json json)
+    : id = json['id'] as int,
+      title = json['title'] as String,
+      type = json['type'] as String,
+      typeLabel = json['typeLabel'] as String,
+      startsAt = EventTime.parse(json['startsAt'] as String),
+      endsAt = EventTime.parse(json['endsAt'] as String),
+      imageUrl = json['imageUrl'] as String?,
+      placeName = (json['place'] as Json)['name'] as String,
+      address = (json['place'] as Json)['address'] as String?,
+      price = json['price'] as String?,
+      isCancelled = json['isCancelled'] as bool,
+      availability = json['availability'] as String,
+      spotsLeft = json['spotsLeft'] as int?,
+      booking = json['booking'] == null
+          ? null
+          : BookingStatus.fromJson(json['booking'] as Json),
+      webPath = json['webPath'] as String;
+
+  final int id;
+  final String title;
+  final String type;
+  final String typeLabel;
+  final EventTime startsAt;
+  final EventTime endsAt;
+  final String? imageUrl;
+  final String placeName;
+  final String? address;
+
+  /// Null for a free event.
+  final String? price;
+  final bool isCancelled;
+
+  /// "open", "waitlist", "apply" (curated evening) or "closed".
+  final String availability;
+  final int? spotsLeft;
+  final BookingStatus? booking;
+  final String webPath;
+
+  static List<CrushEvent> listFromJson(Json json) => [
+    for (final item in json['items'] as List) CrushEvent.fromJson(item as Json),
+  ];
+}
+
+class CrushEventDetail {
+  CrushEventDetail.fromJson(Json json)
+    : event = CrushEvent.fromJson(json),
+      description = json['description'] as String,
+      minAge = json['minAge'] as int,
+      maxAge = json['maxAge'] as int,
+      languages = (json['languages'] as List).cast<String>(),
+      bookPath = json['bookPath'] as String,
+      hasTicket = json['hasTicket'] as bool;
+
+  final CrushEvent event;
+  final String description;
+  final int minAge;
+  final int maxAge;
+  final List<String> languages;
+  final String bookPath;
+  final bool hasTicket;
+
+  /// 18 to 99 is the form's default and says nothing about the event.
+  bool get hasAgeRange => minAge > 18 || maxAge < 99;
+}
+
+class Booking {
+  Booking.fromJson(Json json)
+    : event = CrushEvent.fromJson(json['event'] as Json),
+      hasTicket = json['hasTicket'] as bool,
+      paymentState = json['paymentState'] as String?;
+
+  final CrushEvent event;
+  final bool hasTicket;
+  final String? paymentState;
+}
+
+class Bookings {
+  Bookings.fromJson(Json json)
+    : upcoming = _list(json['upcoming']),
+      past = _list(json['past']);
+
+  final List<Booking> upcoming;
+  final List<Booking> past;
+
+  static List<Booking> _list(Object? items) => [
+    for (final item in items! as List) Booking.fromJson(item as Json),
+  ];
+}
+
+class Ticket {
+  Ticket.fromJson(Json json)
+    : event = CrushEvent.fromJson(json['event'] as Json),
+      number = json['number'] as String,
+      name = json['name'] as String,
+      checkinUrl = json['checkinUrl'] as String,
+      checkedIn = json['checkedIn'] as bool,
+      table = json['table'] as int?,
+      paymentDue = json['paymentDue'] as bool;
+
+  final CrushEvent event;
+  final String number;
+  final String name;
+
+  /// The signed address in the QR code; a coach scans it at the door.
+  final String checkinUrl;
+  final bool checkedIn;
+  final int? table;
+  final bool paymentDue;
+}
+
+/// Pages of the website that are tabs in the app.
+class WebTabs {
+  WebTabs.fromJson(Json json)
+    : connect = json['connect'] as String,
+      coaching = json['coaching'] as String,
+      crushId = json['crushId'] as String,
+      notifications = json['notifications'] as String,
+      dashboard = json['dashboard'] as String;
+
+  final String connect;
+  final String coaching;
+  final String crushId;
+  final String notifications;
+  final String dashboard;
+}
+
+class Home {
+  Home.fromJson(Json json)
+    : member = Member.fromJson(json['member'] as Json),
+      tabs = WebTabs.fromJson(json['tabs'] as Json),
+      unreadNotifications = json['unreadNotifications'] as int,
+      nextBooking = json['nextBooking'] == null
+          ? null
+          : Booking.fromJson(json['nextBooking'] as Json);
+
+  final Member member;
+  final WebTabs tabs;
+  final int unreadNotifications;
+  final Booking? nextBooking;
+}

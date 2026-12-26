@@ -1,0 +1,47 @@
+name: crush_app
+description: "The Crush.lu app for Android and iPhone."
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^6.1.0
+  http: ^1.7.0
+  image_picker_android: ^0.8.13+26
+  image_picker_platform_interface: ^2.11.2
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+  package_info_plus: ^10.2.2
+  permission_handler_android: ^14.2.1
+  permission_handler_platform_interface: ^4.5.0
+  qr_flutter: ^4.1.0
+  url_launcher: ^6.3.3
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # Without --flavor the app is the private test app, never the real one.
+  default-flavor: staging
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/logo.png
+    - assets/fonts/Fraunces-OFL.txt
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf

@@ -125,6 +125,28 @@ class VerifyStagingTests(unittest.TestCase):
                 with self.assertRaises(verifier.InvalidConfig):
                     verifier.check_dex(apk)
 
+    def test_flutter_code_targets_staging_for_every_processor(self):
+        with tempfile.TemporaryDirectory() as work:
+            apk = Path(work) / "app.apk"
+
+            def check(**code):
+                with ZipFile(apk, "w") as archive:
+                    archive.writestr("lib/arm64-v8a/libflutter.so", b"engine")
+                    for processor, content in code.items():
+                        archive.writestr(f"lib/{processor}/libapp.so", content)
+                verifier.check_flutter(apk)
+
+            good = b"\0https://test.crush.lu\0"
+            check(arm64=good, arm=good)
+            for bad in (
+                {},
+                {"arm64": good, "arm": b""},
+                {"arm64": good, "arm": good + b"https://crush.lu"},
+                {"arm64": good + b"http://10.0.2.2:8000"},
+            ):
+                with self.assertRaises(verifier.InvalidConfig):
+                    check(**bad)
+
     @patch.object(verifier, "build_tools", return_value=ANDROID)
     @patch.object(verifier, "run", side_effect=ValueError("test-secret"))
     def test_sdk_errors_are_redacted(self, run, tools):

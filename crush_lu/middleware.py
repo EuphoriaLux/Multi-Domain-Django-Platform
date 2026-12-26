@@ -23,6 +23,7 @@ SKIP_PATHS = (
     "/service-worker.js",
     "/api/",  # API calls shouldn't count as page visits
 )
+MEMBER_APP_API_PREFIX = "/api/app/"
 
 # Minimum seconds between activity updates (to avoid DB write on every request)
 ACTIVITY_UPDATE_INTERVAL = 300  # 5 minutes
@@ -102,7 +103,10 @@ class UserActivityMiddleware:
 
         # Skip certain paths BEFORE checking auth - avoids unnecessary DB connections
         path = request.path
-        if any(path.startswith(skip) for skip in SKIP_PATHS):
+        # The member app's own screens are visits, although they are /api/ calls.
+        if any(path.startswith(skip) for skip in SKIP_PATHS) and not path.startswith(
+            MEMBER_APP_API_PREFIX
+        ):
             return response
 
         # Only track authenticated users on Crush.lu domain
@@ -471,6 +475,9 @@ class PlaygroundSSOFreshnessMiddleware:
                 # the handoff view had a chance to remember the return path.
                 from .mobile_auth import stash_mobile_handoff
 
-                stash_mobile_handoff(request, app.platform, app.callback)
+                _base, challenge = native_staging.split_challenge(
+                    request.get_full_path()
+                )
+                stash_mobile_handoff(request, app.platform, app.callback, challenge)
             return redirect(sso.sign_in_again_url(request, start))
         return redirect(start)

@@ -11,6 +11,14 @@ on:
       - 'mobile/android/CrushLU/*.py'
       - '.github/workflows/android-staging.yml'
   workflow_dispatch:
+    inputs:
+      app:
+        description: >-
+          Which app the private testers get. Both have the same id, so the new
+          one replaces the other on their phones.
+        type: choice
+        options: [current, flutter]
+        default: current
 
 permissions:
   contents: read
@@ -36,9 +44,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: '17'
+          # Android's lint tool fails on 17 with the Flutter app.
+          java-version: ${{ inputs.app == 'flutter' && '21' || '17' }}
 
       - name: Build and verify the private staging APK
+        if: inputs.app != 'flutter'
         env:
           STORE_BASE64: ${{ secrets.STAGING_SIGNING_STORE_BASE64 }}
           FIREBASE_CONFIG: ${{ secrets.STAGING_GOOGLE_SERVICES_JSON }}
@@ -58,6 +68,41 @@ jobs:
           ./gradlew --no-daemon -Pandroid.useAndroidX=true -PCRUSH_ENV=staging -PCRUSH_VERSION_CODE="$VERSION_CODE" assembleRelease
           python3 verify_staging.py app/build/outputs/apk/release/app-release.apk --version-code "$VERSION_CODE"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APK=$PWD/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+
+      - name: Install Flutter
+        if: inputs.app == 'flutter'
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          flutter/bin/flutter config --no-analytics
+
+      - name: Build and verify the private staging APK of the Flutter app
+        if: inputs.app == 'flutter'
+        working-directory: mobile/app
+        env:
+          STORE_BASE64: ${{ secrets.STAGING_SIGNING_STORE_BASE64 }}
+          FIREBASE_CONFIG: ${{ secrets.STAGING_GOOGLE_SERVICES_JSON }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_FILE: ${{ runner.temp }}/stage.jks
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_ALIAS: crush-staging
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_PASSWORD: ${{ secrets.STAGING_SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_PASSWORD: ${{ secrets.STAGING_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          firebase=android/app/src/staging/google-services.json
+          trap 'rm -f "$RUNNER_TEMP/stage.jks" "$firebase"' EXIT
+          printf '%s' "${STORE_BASE64:?}" | base64 --decode > "$RUNNER_TEMP/stage.jks"
+          printf '%s' "${FIREBASE_CONFIG:?}" > "$firebase"
+          VERSION_CODE=$(( $(date +%s) - 1704067200 ))
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --flavor staging --build-number "$VERSION_CODE" \
+            --target-platform android-arm,android-arm64
+          APK="$PWD/build/app/outputs/flutter-apk/app-staging-release.apk"
+          python3 ../android/CrushLU/verify_staging.py "$APK" --version-code "$VERSION_CODE" --flutter
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APK=$APK" >> "$GITHUB_ENV"
 
       - name: Wait for staging to advertise the private Android package
         timeout-minutes: 15
@@ -87,4 +132,4 @@ jobs:
       - name: Distribute only to the private Firebase staging group
         env:
           FIREBASE_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: python3 distribute_staging.py app/build/outputs/apk/release/app-release.apk --version-code "$VERSION_CODE"
+        run: python3 distribute_staging.py "$APK" --version-code "$VERSION_CODE"

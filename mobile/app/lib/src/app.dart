@@ -1,0 +1,146 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_localizations.dart';
+import 'links.dart';
+import 'scope.dart';
+import 'screens/shell.dart';
+import 'screens/sign_in_page.dart';
+import 'session.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+class CrushApp extends StatefulWidget {
+  const CrushApp({super.key, required this.session});
+
+  final Session session;
+
+  @override
+  State<CrushApp> createState() => _CrushAppState();
+}
+
+class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
+  late SessionPhase _shown = widget.session.phase;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session.addListener(_onSession);
+    _useLanguage();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    final link = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    await widget.session.start();
+    _openLink(Uri.parse(link));
+    final push = widget.session.push;
+    if (push == null) return;
+    push.onOpened = _openNotification;
+    final opened = await push.openedLink();
+    if (opened != null) _openNotification(opened);
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSession);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _onSession() {
+    if (_shown == widget.session.phase) return;
+    setState(() => _shown = widget.session.phase);
+    // Whatever was open belonged to the previous state.
+    if (_shown == SessionPhase.signedOut) {
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => _useLanguage();
+
+  void _useLanguage() {
+    final locale = basicLocaleListResolution(
+      WidgetsBinding.instance.platformDispatcher.locales,
+      L10n.supportedLocales,
+    );
+    widget.session.api.language = locale.languageCode;
+  }
+
+  /// A crush.lu link that Android or the iPhone handed to the running app.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation information) async {
+    _openLink(information.uri);
+    return true;
+  }
+
+  void _openNotification(String link) {
+    final uri = Uri.tryParse(link);
+    if (uri != null) _openLink(uri);
+  }
+
+  void _openLink(Uri link) {
+    final navigator = _navigator.currentState;
+    // "/" is a plain start. Everything under /api/ is sign-in plumbing.
+    if (navigator == null ||
+        (link.hasAuthority &&
+            '${link.scheme}://${link.authority}' !=
+                widget.session.api.origin) ||
+        link.path.length < 2 ||
+        link.path.startsWith('/api/')) {
+      return;
+    }
+    openCrushPath(
+      navigator,
+      Uri(path: link.path, query: link.hasQuery ? link.query : null).toString(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SessionScope(
+    session: widget.session,
+    child: MaterialApp(
+      title: 'Crush.lu',
+      navigatorKey: _navigator,
+      debugShowCheckedModeBanner: false,
+      theme: crushTheme(Brightness.light),
+      darkTheme: crushTheme(Brightness.dark),
+      supportedLocales: L10n.supportedLocales,
+      localizationsDelegates: [
+        L10n.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      // Links arrive through didPushRouteInformation, not as a first route.
+      initialRoute: '/',
+      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const _Start(),
+      ),
+    ),
+  );
+}
+
+class _Start extends StatelessWidget {
+  const _Start();
+
+  @override
+  Widget build(BuildContext context) =>
+      switch (SessionScope.of(context).phase) {
+        SessionPhase.starting => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+        SessionPhase.signedOut => const SignInPage(),
+        SessionPhase.signedIn => const Shell(),
+        SessionPhase.updateRequired => Scaffold(
+          body: Notice(
+            icon: Icons.system_update,
+            title: context.l10n.updateTitle,
+            text: context.l10n.updateText,
+          ),
+        ),
+      };
+}

@@ -16,6 +16,9 @@ PROJECT = "project-2dcadfa2-93e4-4d72-8a8"
 APP_ID = "1:297130634516:android:82e4a162a68a458a9ca601"
 SIGNER = "86ba49d8e765bee4bc6f78cc8510733b139df375d526dad4b8f4d1157304de9e"
 CONFIG = Path(__file__).parent / "app/src/release/google-services.json"
+FLUTTER_CONFIG = (
+    Path(__file__).parents[2] / "app/android/app/src/staging/google-services.json"
+)
 AAPT = "aapt2.exe" if os.name == "nt" else "aapt2"
 
 
@@ -84,8 +87,8 @@ def check_manifest(badging, tree, code):
         raise InvalidConfig("Unexpected app link or authentication callback.")
 
 
-def check_firebase(resources):
-    values = firebase_values(CONFIG, PROJECT, package=PACKAGE)
+def check_firebase(resources, config=CONFIG):
+    values = firebase_values(config, PROJECT, package=PACKAGE)
     if values[2] != APP_ID:
         raise InvalidConfig("Wrong staging Firebase app.")
     names = ("project_id", "gcm_defaultSenderId", "google_app_id", "google_api_key")
@@ -118,10 +121,30 @@ def check_dex(apk):
         raise InvalidConfig("APK does not exclusively target staging.")
 
 
+def check_flutter(apk):
+    # Dart code is not in the DEX files. The compiler leaves out the servers of
+    # the other flavors (mobile/app/lib/src/config.dart).
+    with ZipFile(apk) as archive:
+        code = [
+            archive.read(name)
+            for name in archive.namelist()
+            if re.fullmatch(r"lib/[^/]+/libapp\.so", name)
+        ]
+    if not code or any(
+        not re.search(rb"https://test\.crush\.lu", part)
+        or re.search(rb"https?://(?:crush\.lu|10\.0\.2\.2)", part)
+        for part in code
+    ):
+        raise InvalidConfig("APK does not exclusively target staging.")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--version-code", required=True)
+    parser.add_argument(
+        "--flutter", action="store_true", help="the APK is built from mobile/app"
+    )
     args = parser.parse_args(argv)
     apk = args.apk.resolve()
     try:
@@ -135,8 +158,14 @@ def main(argv=None):
             run(tools / AAPT, "dump", "xmltree", "--file", "AndroidManifest.xml", apk),
             args.version_code,
         )
-        check_firebase(run(tools / AAPT, "dump", "resources", apk))
-        check_dex(apk)
+        check_firebase(
+            run(tools / AAPT, "dump", "resources", apk),
+            FLUTTER_CONFIG if args.flutter else CONFIG,
+        )
+        if args.flutter:
+            check_flutter(apk)
+        else:
+            check_dex(apk)
         digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     except InvalidConfig as error:
         sys.exit(str(error))

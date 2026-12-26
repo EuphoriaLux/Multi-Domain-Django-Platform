@@ -218,6 +218,10 @@
         html.dark .btn-hero-secondary{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.6)}
         @media(max-width:767px){.hero-section{padding:3rem 1rem}.hero-cta{flex-direction:column}.hero-cta .btn-hero-primary,.hero-cta .btn-hero-secondary{width:100%;max-width:300px;text-align:center}}
     </style>
+    {% if is_member_app %}
+    {# Flutter app: it draws its own title bar and tabs around the page. #}
+    <style>:root{--bottom-nav-height:0px!important}.top-bar-mobile,.crush-navbar,.bottom-nav,body>footer{display:none!important}</style>
+    {% endif %}
 
     <!-- Tailwind CSS (all styles bundled) -->
     {% if assets_dev %}
