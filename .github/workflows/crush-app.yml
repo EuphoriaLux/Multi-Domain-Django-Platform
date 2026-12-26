@@ -67,16 +67,22 @@ jobs:
       - name: Check the names, addresses and permissions inside
         run: |
           aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          absent() {
+            if grep -qaF -- "$1" "$2"; then echo "$1 does not belong in $2"; exit 1; fi
+          }
           check() {
             local apk="build/app/outputs/flutter-apk/app-$1-release.apk"
             "$aapt2" dump badging "$apk" | tee badging.txt | grep -E "^(package|application-label:|targetSdk|uses-permission)"
             "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+            unzip -p "$apk" lib/arm64-v8a/libapp.so > libapp.so
             grep -q "^package: name='$2' " badging.txt
             grep -q "^application-label:'$3'" badging.txt
-            grep -q "\"$4\"" manifest.txt
-            grep -q "\"$5\"" manifest.txt
-            # The store entry and the private test app must never mix.
-            ! grep -q "\"$6\"" manifest.txt
+            grep -qF "\"$4\"" manifest.txt
+            grep -qF "\"$5\"" manifest.txt
+            grep -qaF "https://$4" libapp.so
+            # The store app and the private test app must never mix.
+            absent "\"$6\"" manifest.txt
+            absent "https://$6" libapp.so
           }
           check staging lu.crush.app.staging 'Crush (Staging)' test.crush.lu crushlustaging crush.lu
           check production lu.crush.app 'Crush.lu' crush.lu crushlu test.crush.lu

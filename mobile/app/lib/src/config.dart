@@ -22,11 +22,13 @@ enum CrushEnvironment {
   /// The staging apps for Android and iPhone use different ones.
   String get callbackScheme => Platform.isIOS ? _iosScheme ?? _scheme : _scheme;
 
-  static CrushEnvironment get current => switch (appFlavor) {
-    'production' => production,
-    'local' => local,
-    _ => staging,
-  };
+  /// Decided while compiling, so the other addresses are not even part of the
+  /// finished app. `crush-app.yml` checks that.
+  static const current = appFlavor == 'production'
+      ? production
+      : appFlavor == 'local'
+      ? local
+      : staging;
 }
 
 /// "ios" or "android", as the server names them.
