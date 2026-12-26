@@ -1,6 +1,7 @@
 """Separate tester groups and sign-in callbacks for our two staging apps."""
 
 import hashlib
+import re
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -13,6 +14,20 @@ from django.utils.translation import gettext as _
 
 from .ios_app_utils import is_android_native_request, is_ios_native_request
 from .mobile_auth import handoff_url, peek_mobile_handoff_url
+
+# The one optional argument a staging handoff may carry: the member app's PKCE
+# challenge, always last (mobile_auth.handoff_url).
+_CHALLENGE_SUFFIX_RE = re.compile(r"&code_challenge=([A-Za-z0-9_-]{43})$")
+
+
+def split_challenge(candidate):
+    """``(handoff without challenge, challenge or "")``."""
+    if not isinstance(candidate, str):
+        return candidate, ""
+    match = _CHALLENGE_SUFFIX_RE.search(candidate)
+    if match is None:
+        return candidate, ""
+    return candidate[: match.start()], match.group(1)
 
 
 def enabled():
@@ -38,8 +53,10 @@ class StagingApp:
 
     def matches_handoff(self, candidate):
         # URLComponents may leave "://" unescaped. Accept exactly the raw
-        # and percent-encoded forms, never an arbitrary next or extra argument.
-        return candidate in (
+        # and percent-encoded forms, never an arbitrary next or extra argument
+        # beyond a well-formed PKCE challenge.
+        base, _challenge = split_challenge(candidate)
+        return base in (
             self.handoff,
             f"/api/mobile/{self.platform}/auth/handoff/?redirect_uri={self.callback}",
         ) and self.callback in getattr(
@@ -109,7 +126,12 @@ def handoff_app(candidate):
 def is_pending_handoff(request, candidate):
     """Keep only the exact staging return path started in this browser."""
     app = handoff_app(candidate)
-    return app is not None and app.handoff == peek_mobile_handoff_url(request)
+    if app is None:
+        return False
+    _base, challenge = split_challenge(candidate)
+    return handoff_url(
+        app.platform, app.callback, challenge
+    ) == peek_mobile_handoff_url(request)
 
 
 class NativeStagingAccessMiddleware(MiddlewareMixin):

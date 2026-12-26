@@ -9,6 +9,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from crush_lu.mobile_auth import challenge_for_verifier
+
 # Why a redemption was refused. These are logged verbatim so the three causes
 # are separable in App Insights: before they existed, "code never issued",
 # "code already used" and "code timed out" all arrived as the same opaque 400
@@ -17,6 +19,9 @@ AUTH_CODE_OK = "ok"
 AUTH_CODE_UNKNOWN = "unknown"
 AUTH_CODE_REPLAYED = "replayed"
 AUTH_CODE_EXPIRED = "expired"
+# Bound to a PKCE challenge and presented without the matching verifier, or the
+# other way round.
+AUTH_CODE_UNVERIFIED = "unverified"
 
 #: ``user`` is set only when this call is the one that claimed the code.
 #: ``record`` is the row when one exists, so callers can compare its owner
@@ -156,6 +161,11 @@ class IOSNativeAuthCode(models.Model):
     )
     code_hash = models.CharField(max_length=64, unique=True, db_index=True)
     redirect_uri = models.URLField(max_length=500)
+    # PKCE S256 challenge; empty for the WebView shells, which send none.
+    # db_default: the previous release still inserts rows during a swap.
+    code_challenge = models.CharField(
+        max_length=64, blank=True, default="", db_default=""
+    )
     expires_at = models.DateTimeField(db_index=True)
     consumed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -176,13 +186,14 @@ class IOSNativeAuthCode(models.Model):
         return timezone.now() >= self.expires_at
 
     @classmethod
-    def issue(cls, user, redirect_uri, request=None):
+    def issue(cls, user, redirect_uri, request=None, code_challenge=""):
         code = secrets.token_urlsafe(32)
         ttl_seconds = getattr(settings, "IOS_AUTH_CODE_TTL_SECONDS", 300)
         cls.objects.create(
             user=user,
             code_hash=_hash_native_auth_code(code),
             redirect_uri=redirect_uri,
+            code_challenge=code_challenge,
             expires_at=timezone.now() + timedelta(seconds=ttl_seconds),
             user_agent=(request.META.get("HTTP_USER_AGENT", "") if request else "")[
                 :500
@@ -192,8 +203,13 @@ class IOSNativeAuthCode(models.Model):
         return code
 
     @classmethod
-    def redeem(cls, code):
+    def redeem(cls, code, code_verifier=None):
         """Atomically claim `code`, or say why it could not be claimed.
+
+        A code issued with a PKCE challenge is claimable only with its
+        verifier, and one issued without only without. The check is part of
+        the claiming UPDATE, and a failed one leaves the code unspent, so an
+        app that intercepted the callback can neither use nor burn it.
 
         The claim is a single conditional UPDATE, so the database serialises
         it and exactly one caller can ever see ``claimed``. The obvious
@@ -211,14 +227,21 @@ class IOSNativeAuthCode(models.Model):
         """
         now = timezone.now()
         candidate_hashes = _candidate_auth_code_hashes(code)
+        # A malformed verifier has no challenge and can claim nothing.
+        challenge = (
+            "" if code_verifier is None else challenge_for_verifier(code_verifier)
+        )
         claimed = (
             cls.objects.order_by()
             .filter(
                 code_hash__in=candidate_hashes,
+                code_challenge=challenge,
                 consumed_at__isnull=True,
                 expires_at__gt=now,
             )
             .update(consumed_at=now)
+            if challenge is not None
+            else 0
         )
         record = (
             cls.objects.select_related("user")
@@ -232,6 +255,8 @@ class IOSNativeAuthCode(models.Model):
             return RedeemedCode(None, AUTH_CODE_UNKNOWN, None)
         if record.consumed_at is not None:
             return RedeemedCode(None, AUTH_CODE_REPLAYED, record)
+        if record.expires_at > now:
+            return RedeemedCode(None, AUTH_CODE_UNVERIFIED, record)
         return RedeemedCode(None, AUTH_CODE_EXPIRED, record)
 
     @classmethod

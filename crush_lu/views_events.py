@@ -618,9 +618,13 @@ def next_visible_event(user, now):
     return next((event for event in live if event.id in visible_ids), None)
 
 
-def event_list(request):
-    """List of upcoming and past events"""
-    now = timezone.now()
+def visible_upcoming_events(request, now):
+    """The upcoming events this viewer may see, soonest first.
+
+    One definition for the website's list and the member app's
+    (api_member_app), so neither can show an event the other hides.
+    """
+    from .ios_app_utils import ios_cache_suppressed
 
     # Fetch published, non-cancelled events and split into upcoming/past
     # in Python using the model's end_time property. This avoids
@@ -639,7 +643,19 @@ def event_list(request):
         )
         .order_by("date_time")
     )
-    upcoming_events = [e for e in upcoming_events if e.end_time >= now]
+    visible = _filter_private_events(
+        [e for e in upcoming_events if e.end_time >= now], request.user
+    )
+    if ios_cache_suppressed(request):
+        visible = [e for e in visible if e.event_type != "crush_cache"]
+    return visible
+
+
+def event_list(request):
+    """List of upcoming and past events"""
+    now = timezone.now()
+    generous_cutoff = MeetupEvent.live_lookback_cutoff(now)
+    visible_upcoming = visible_upcoming_events(request, now)
 
     boundary_past = [
         event
@@ -664,15 +680,11 @@ def event_list(request):
     )
     past_events = (boundary_past + older_past)[:10]
 
-    visible_upcoming = _filter_private_events(upcoming_events, request.user)
     visible_past = _filter_private_events(past_events, request.user)
 
     from .ios_app_utils import ios_cache_suppressed
 
     if ios_cache_suppressed(request):
-        visible_upcoming = [
-            e for e in visible_upcoming if e.event_type != "crush_cache"
-        ]
         visible_past = [e for e in visible_past if e.event_type != "crush_cache"]
 
     # "See entry events" (#1082): an entry event is one that only asks for a

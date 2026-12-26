@@ -765,6 +765,22 @@ ANDROID_APP_SHA256_CERT_FINGERPRINTS = [
     if fingerprint.strip()
 ]
 
+# Member app (Flutter, mobile/app): JSON API under /api/app/v1/. Off, every
+# route answers 404. On by default only outside Azure and on the staging slot,
+# so production needs an explicit setting.
+MEMBER_APP_API_ENABLED = _env_bool(
+    "MEMBER_APP_API_ENABLED",
+    default=not os.getenv("WEBSITE_HOSTNAME") or os.getenv("DJANGO_ENV") == "staging",
+)
+MEMBER_APP_MIN_SUPPORTED_VERSION = os.getenv(
+    "MEMBER_APP_MIN_SUPPORTED_VERSION", "0.0.0"
+)
+# Sliding, like the website's session, but longer: a ticket has to open at the
+# door after weeks without a visit.
+MEMBER_APP_SESSION_AGE = int(
+    os.getenv("MEMBER_APP_SESSION_AGE", str(90 * 24 * 60 * 60))
+)
+
 # Wallet settings (Apple PassKit / Google Wallet)
 WALLET_APPLE_PASS_TYPE_IDENTIFIER = os.getenv("WALLET_APPLE_PASS_TYPE_IDENTIFIER", "")
 WALLET_APPLE_TEAM_IDENTIFIER = os.getenv("WALLET_APPLE_TEAM_IDENTIFIER", "")
