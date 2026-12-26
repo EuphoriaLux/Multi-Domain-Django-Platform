@@ -38,6 +38,8 @@ Environment Variables Required:
     - DJANGO_EVENT_RECAPS_URL: e.g. https://crush.lu/api/admin/event-recaps/
     - DJANGO_EVENT_FEEDBACK_URL: e.g. https://crush.lu/api/admin/event-feedback/
     - DJANGO_ECHO_SYNC_URL: e.g. https://crush.lu/api/admin/echo-sync/
+    - DJANGO_MAXLOOKING_DELETIONS_URL: e.g. https://test.crush.lu/api/admin/maxlooking-deletions/
+      (dormant until configured by hand on the intended Function App)
     - DJANGO_SUMUP_RECONCILIATION_URL: e.g. https://crush.lu/api/admin/sumup-reconciliation/
       (the one exception to "unset raises": SumUpReconciliation ships dormant,
       so while this is unset it logs a WARNING and returns. Deliberately NOT in
@@ -723,6 +725,25 @@ def swipe_campaign_messages(timer: func.TimerRequest) -> None:
     _call_admin_endpoint(
         "SwipeCampaignMessages",
         "DJANGO_SWIPE_CAMPAIGN_URL",
+        timeout=110,
+        dormant_if_unset=True,
+    )
+
+
+@app.function_name(name="MaxLookingDeletions")
+@app.timer_trigger(
+    schedule="30 */5 * * * *",
+    arg_name="timer",
+    run_on_startup=False,
+    use_monitor=True,
+)
+def maxlooking_deletions(timer: func.TimerRequest) -> None:
+    """Retry due private photo removals, including interrupted uploads."""
+    if timer.past_due:
+        logging.warning("MaxLookingDeletions: timer past due")
+    _call_admin_endpoint(
+        "MaxLookingDeletions",
+        "DJANGO_MAXLOOKING_DELETIONS_URL",
         timeout=110,
         dormant_if_unset=True,
     )
