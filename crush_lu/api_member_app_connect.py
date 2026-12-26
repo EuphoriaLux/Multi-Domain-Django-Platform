@@ -11,7 +11,6 @@ still pages.
 """
 
 from datetime import datetime, time
-from functools import wraps
 
 from django.contrib.auth import get_user_model
 from django.http import JsonResponse
@@ -20,10 +19,16 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import pgettext
-from django.views.decorators.http import require_GET, require_POST
 
 from . import member_app_push
-from .api_member_app import _error, _json_object, _tabs, member_app_api, signed_in
+from .api_member_app import (
+    _error,
+    _open_page,
+    _refused,
+    _tabs,
+    member_get,
+    member_post,
+)
 from .decorators import ratelimit
 from .models import UserReport
 from .services.connect_chat import (
@@ -37,33 +42,6 @@ from .services.connect_chat import (
 )
 
 User = get_user_model()
-
-
-def member_get(view):
-    return member_app_api(signed_in(require_GET(view)))
-
-
-def member_post(view):
-    """A signed-in POST; the view gets the JSON object as ``data``."""
-
-    @wraps(view)
-    def wrapper(request, *args, **kwargs):
-        data = _json_object(request)
-        if data is None:
-            return _error("invalid_request", 400)
-        return view(request, data, *args, **kwargs)
-
-    return member_app_api(signed_in(require_POST(wrapper)))
-
-
-def _open_page(path, text=""):
-    return JsonResponse(
-        {"code": "open_page", "path": path, "message": str(text)}, status=409
-    )
-
-
-def _refused(code, text):
-    return JsonResponse({"code": code, "message": str(text)}, status=409)
 
 
 def _text(data, key):

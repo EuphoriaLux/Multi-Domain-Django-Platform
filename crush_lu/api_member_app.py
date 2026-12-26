@@ -95,6 +95,33 @@ def _json_object(request):
     return data if isinstance(data, dict) else None
 
 
+def member_get(view):
+    return member_app_api(signed_in(require_GET(view)))
+
+
+def member_post(view):
+    """A signed-in POST; the view gets the JSON object as ``data``."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        data = _json_object(request)
+        if data is None:
+            return _error("invalid_request", 400)
+        return view(request, data, *args, **kwargs)
+
+    return member_app_api(signed_in(require_POST(wrapper)))
+
+
+def _open_page(path, text=""):
+    return JsonResponse(
+        {"code": "open_page", "path": path, "message": str(text)}, status=409
+    )
+
+
+def _refused(code, text):
+    return JsonResponse({"code": code, "message": str(text)}, status=409)
+
+
 # --------------------------------------------------------------------------
 # Config and sign-in
 # --------------------------------------------------------------------------
@@ -448,7 +475,8 @@ def ticket(request, event_id):
 
 
 def _tabs(user):
-    """The website's phone tabs that open as pages in the app."""
+    """The website's phone tabs and the pages above them. Which of them the app
+    still opens as pages depends on its version."""
     from .templatetags.crush_connect_tags import (
         crush_connect_locked_url,
         crush_connect_nav_visible,

@@ -1973,6 +1973,51 @@ def _profile_autosave_values(profile):
     }
 
 
+def save_profile_section(profile, section, payload):
+    """Save one section of an approved member's profile.
+
+    Returns ``(saved_fields, form)``, with ``form.errors`` when nothing was
+    saved, or ``None`` for an unknown section. The "about" (bio/interests),
+    "traits" and "event_languages" sections were merged into "event_identity"
+    by the 2026 redesign (spec §6.2/§8.3), so they are unknown now.
+    """
+    if section == "event_identity":
+        form_class = CrushProfileEventIdentityForm
+        allowed_fields = {
+            "interests_new",
+            "ask_me_about",
+            "event_vibe",
+            "qualities_ids",
+            "defects_ids",
+            "event_languages",
+        }
+    elif section == "contact":
+        form_class = CrushProfileContactForm
+        allowed_fields = {"phone_number", "date_of_birth", "gender", "location"}
+    elif section == "privacy":
+        form_class = CrushProfileForm
+        allowed_fields = AUTOSAVE_PRIVACY_FIELDS
+    else:
+        return None
+
+    data = _merge_autosave_payload(
+        _get_profile_form_initial_data(profile), payload, allowed_fields
+    )
+    form = form_class(data, instance=profile)
+    if section == "event_identity":
+        # Only approved members get here. One of them must not save an empty
+        # language list and lock themselves out of every language-specific
+        # event.
+        form.require_event_languages = True
+    if form.is_valid():
+        form.save()
+        if section != "privacy":
+            from .matching import update_match_scores_for_user
+
+            transaction.on_commit(lambda: update_match_scores_for_user(profile.user))
+    return sorted(allowed_fields & set(payload)), form
+
+
 @crush_login_required
 @require_http_methods(["POST"])
 def api_profile_settings_autosave(request):
@@ -1999,56 +2044,11 @@ def api_profile_settings_autosave(request):
         return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
 
     section = payload.get("section", "")
-
-    # --- Map each section to its specialised form + allowed fields ---
-    # The "about" (bio/interests), "traits", and "event_languages" sections were
-    # merged into "event_identity" by the 2026 redesign (spec §6.2/§8.3). A
-    # direct {"section": "about", ...} POST now falls through to "Invalid
-    # section." below and writes nothing.
-    _section_config = {
-        "event_identity": (
-            CrushProfileEventIdentityForm,
-            {
-                "interests_new",
-                "ask_me_about",
-                "event_vibe",
-                "qualities_ids",
-                "defects_ids",
-                "event_languages",
-            },
-        ),
-        "contact": (
-            CrushProfileContactForm,
-            {"phone_number", "date_of_birth", "gender", "location"},
-        ),
-    }
-
-    if section in _section_config:
-        form_class, allowed_fields = _section_config[section]
-        data = _merge_autosave_payload(
-            _get_profile_form_initial_data(profile),
-            payload,
-            allowed_fields,
-        )
-        form = form_class(data, instance=profile)
-        if section == "event_identity":
-            # This endpoint is approved-only (checked above), so an approved
-            # member must not autosave an empty language list and lock
-            # themselves out of every language-specific event.
-            form.require_event_languages = True
-        if form.is_valid():
-            updated_profile = form.save()
-            from .matching import update_match_scores_for_user
-
-            transaction.on_commit(lambda: update_match_scores_for_user(request.user))
-            return JsonResponse(
-                {
-                    "success": True,
-                    "saved_fields": sorted(allowed_fields & set(payload.keys())),
-                    "values": _profile_autosave_values(updated_profile),
-                }
-            )
-
+    saved = save_profile_section(profile, section, payload)
+    if saved is None:
+        return JsonResponse({"success": False, "error": "Invalid section."}, status=400)
+    saved_fields, form = saved
+    if form.errors:
         return JsonResponse(
             {
                 "success": False,
@@ -2057,39 +2057,61 @@ def api_profile_settings_autosave(request):
             },
             status=400,
         )
-
-    if section == "privacy":
-        data = _merge_autosave_payload(
-            _get_profile_form_initial_data(profile),
-            payload,
-            AUTOSAVE_PRIVACY_FIELDS,
-        )
-        form = CrushProfileForm(data, instance=profile)
-        if form.is_valid():
-            updated_profile = form.save()
-            return JsonResponse(
+    return JsonResponse(
+        {
+            "success": True,
+            "saved_fields": saved_fields,
+            "values": (
                 {
-                    "success": True,
-                    "saved_fields": sorted(
-                        AUTOSAVE_PRIVACY_FIELDS & set(payload.keys())
-                    ),
-                    "values": {
-                        "show_full_name": bool(updated_profile.show_full_name),
-                        "show_exact_age": bool(updated_profile.show_exact_age),
-                    },
+                    "show_full_name": bool(profile.show_full_name),
+                    "show_exact_age": bool(profile.show_exact_age),
                 }
-            )
+                if section == "privacy"
+                else _profile_autosave_values(profile)
+            ),
+        }
+    )
 
-        return JsonResponse(
-            {
-                "success": False,
-                "errors": _normalize_form_errors(form.errors),
-                "non_field_errors": [str(error) for error in form.non_field_errors()],
-            },
-            status=400,
+
+def profile_edit_blocker(profile, section=""):
+    """Why a member may not edit this section of their profile yet.
+
+    ``None`` when they may, else ``(url_name, message)``: the page that comes
+    first, and what to tell them there. A verified member edits everything, a
+    pending one only their photos.
+    """
+    if profile is None:
+        return "crush_lu:create_profile", _("You need to create a profile first.")
+    if profile.verification_status == "pending":
+        # New users have no ProfileSubmission; only legacy in-flight
+        # submissions still carry revision/rejected/recontact states.
+        submission = (
+            ProfileSubmission.objects.filter(profile=profile)
+            .order_by("-submitted_at")
+            .first()
         )
-
-    return JsonResponse({"success": False, "error": "Invalid section."}, status=400)
+        if submission and submission.status == "rejected":
+            return "crush_lu:profile_rejected", ""
+        # Photos stay editable before verification. Coaches review a pending
+        # member's photos like anyone's, and the replace-your-photo email, the
+        # in-app notice and the Connect/lobby photo gates all link here.
+        # Without this the member landed on the status page with no editor.
+        if section == "photos":
+            return None
+        if submission and submission.status == "revision":
+            return "crush_lu:create_profile", _(
+                "Your profile needs updates. Please review the coach feedback below."
+            )
+        # Generic pending (new flow) or legacy pending/recontact → status page.
+        return "crush_lu:profile_submitted", ""
+    if profile.verification_status == "incomplete":
+        return "crush_lu:create_profile", _("Please complete your profile to continue.")
+    if profile.verification_status == "rejected":
+        # Terminal. The fallback form in edit_profile must not flip it back to
+        # "pending" (which would also re-open the pending-only LuxID
+        # self-verify path).
+        return "crush_lu:profile_rejected", ""
+    return None
 
 
 @crush_login_required
@@ -2104,56 +2126,23 @@ def edit_profile(request):
             request, CrushProfile.objects.filter(user=request.user).first()
         )
 
-    try:
-        profile = CrushProfile.objects.get(user=request.user)
-    except CrushProfile.DoesNotExist:
-        messages.info(request, _("You need to create a profile first."))
-        return redirect("crush_lu:create_profile")
-
-    # 1. If profile is verified → use simple single-page edit
+    profile = CrushProfile.objects.filter(user=request.user).first()
+    blocker = profile_edit_blocker(profile, request.GET.get("section"))
+    if blocker:
+        url_name, message = blocker
+        if message:
+            # A pending member is only told something when a coach asked for
+            # changes.
+            pending = profile is not None and profile.verification_status == "pending"
+            level = messages.WARNING if pending else messages.INFO
+            messages.add_message(request, level, message)
+        return redirect(url_name)
     if profile.verification_status == "verified":
         return _render_edit_profile_form(request)
-
-    # 2. If profile is pending (submitted, awaiting verification) → send to the
-    #    get-verified page. New users have no ProfileSubmission; only legacy
-    #    in-flight submissions still carry revision/rejected/recontact states.
     if profile.verification_status == "pending":
-        submission = (
-            ProfileSubmission.objects.filter(profile=profile)
-            .order_by("-submitted_at")
-            .first()
-        )
-        if submission and submission.status == "rejected":
-            return redirect("crush_lu:profile_rejected")
-        # Photos stay editable before verification. Coaches review a pending
-        # member's photos like anyone's, and the replace-your-photo email, the
-        # in-app notice and the Connect/lobby photo gates all link here.
-        # Without this the member landed on the status page with no editor.
-        if request.GET.get("section") == "photos":
-            return _edit_section_photos(request, profile)
-        if submission and submission.status == "revision":
-            messages.warning(
-                request,
-                _(
-                    "Your profile needs updates. Please review the coach feedback below."
-                ),
-            )
-            return redirect("crush_lu:create_profile")
-        # Generic pending (new flow) or legacy pending/recontact → status page.
-        return redirect("crush_lu:profile_submitted")
+        return _edit_section_photos(request, profile)
 
-    # 3. Profile is incomplete → redirect to create_profile
-    if profile.verification_status == "incomplete":
-        messages.info(request, _("Please complete your profile to continue."))
-        return redirect("crush_lu:create_profile")
-
-    # 4. Profile is rejected → terminal. Do not let the fallback form below
-    #    flip it back to "pending" (which would also re-open the pending-only
-    #    LuxID self-verify path). Send the user to the rejection page.
-    if profile.verification_status == "rejected":
-        return redirect("crush_lu:profile_rejected")
-
-    # 5. Default: Use multi-step form for any other edge cases
+    # Default: the multi-step form for any other edge case.
     if request.method == "POST":
         # Mirror the email-verification gate from create_profile and
         # complete_profile_submission so this edge-case resubmission path

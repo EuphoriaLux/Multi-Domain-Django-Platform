@@ -1,0 +1,635 @@
+{
+  "photos": [
+    {
+      "slot": 1,
+      "photo": {
+        "url": "http://testserver/en/media/profile/1/photo_1/?v=d4ee3b8b",
+        "focus": null
+      },
+      "review": {
+        "replace": false,
+        "title": "In review",
+        "text": "Other members will see this photo once a coach approves it.",
+        "note": ""
+      }
+    },
+    {
+      "slot": 2,
+      "photo": null,
+      "review": null
+    },
+    {
+      "slot": 3,
+      "photo": null,
+      "review": null
+    }
+  ],
+  "missing": [],
+  "identity": {
+    "qualities": [
+      1,
+      2
+    ],
+    "defects": [],
+    "interests": [
+      21,
+      22,
+      23
+    ],
+    "askMeAbout": [
+      21
+    ],
+    "vibe": "",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "choices": {
+      "qualities": [
+        {
+          "label": "Social",
+          "options": [
+            {
+              "value": 2,
+              "label": "Funny"
+            },
+            {
+              "value": 13,
+              "label": "Sociable"
+            },
+            {
+              "value": 19,
+              "label": "Confident"
+            }
+          ]
+        },
+        {
+          "label": "Emotional",
+          "options": [
+            {
+              "value": 1,
+              "label": "Patient"
+            },
+            {
+              "value": 8,
+              "label": "Kind-hearted"
+            },
+            {
+              "value": 11,
+              "label": "Calm"
+            },
+            {
+              "value": 18,
+              "label": "Empathetic"
+            }
+          ]
+        },
+        {
+          "label": "Mindset",
+          "options": [
+            {
+              "value": 3,
+              "label": "Ambitious"
+            },
+            {
+              "value": 6,
+              "label": "Creative"
+            },
+            {
+              "value": 9,
+              "label": "Curious"
+            },
+            {
+              "value": 12,
+              "label": "Optimistic"
+            }
+          ]
+        },
+        {
+          "label": "Relational",
+          "options": [
+            {
+              "value": 4,
+              "label": "Generous"
+            },
+            {
+              "value": 10,
+              "label": "Loyal"
+            },
+            {
+              "value": 14,
+              "label": "Honest"
+            },
+            {
+              "value": 15,
+              "label": "Caring"
+            },
+            {
+              "value": 20,
+              "label": "Romantic"
+            }
+          ]
+        },
+        {
+          "label": "Energy",
+          "options": [
+            {
+              "value": 5,
+              "label": "Adventurous"
+            },
+            {
+              "value": 7,
+              "label": "Independent"
+            },
+            {
+              "value": 16,
+              "label": "Organized"
+            },
+            {
+              "value": 17,
+              "label": "Spontaneous"
+            }
+          ]
+        }
+      ],
+      "defects": [
+        {
+          "label": "Social",
+          "options": [
+            {
+              "value": 30,
+              "label": "Talkative"
+            },
+            {
+              "value": 31,
+              "label": "Reserved"
+            },
+            {
+              "value": 33,
+              "label": "Sarcastic"
+            },
+            {
+              "value": 36,
+              "label": "Clumsy"
+            }
+          ]
+        },
+        {
+          "label": "Emotional",
+          "options": [
+            {
+              "value": 23,
+              "label": "Impatient"
+            },
+            {
+              "value": 27,
+              "label": "Anxious"
+            },
+            {
+              "value": 28,
+              "label": "Sensitive"
+            }
+          ]
+        },
+        {
+          "label": "Mindset",
+          "options": [
+            {
+              "value": 21,
+              "label": "Stubborn"
+            },
+            {
+              "value": 25,
+              "label": "Absent-minded"
+            },
+            {
+              "value": 26,
+              "label": "Perfectionist"
+            },
+            {
+              "value": 32,
+              "label": "Indecisive"
+            },
+            {
+              "value": 37,
+              "label": "Cynical"
+            }
+          ]
+        },
+        {
+          "label": "Relational",
+          "options": [
+            {
+              "value": 24,
+              "label": "Jealous"
+            },
+            {
+              "value": 35,
+              "label": "Possessive"
+            },
+            {
+              "value": 39,
+              "label": "Bossy"
+            }
+          ]
+        },
+        {
+          "label": "Energy",
+          "options": [
+            {
+              "value": 22,
+              "label": "Messy"
+            },
+            {
+              "value": 29,
+              "label": "Homebody"
+            },
+            {
+              "value": 34,
+              "label": "Workaholic"
+            },
+            {
+              "value": 38,
+              "label": "Spender"
+            },
+            {
+              "value": 40,
+              "label": "Always late"
+            }
+          ]
+        }
+      ],
+      "interests": [
+        {
+          "label": "Arts & Culture",
+          "options": [
+            {
+              "value": 21,
+              "label": "Cinema"
+            },
+            {
+              "value": 22,
+              "label": "Reading"
+            },
+            {
+              "value": 23,
+              "label": "Museums"
+            },
+            {
+              "value": 24,
+              "label": "Photography"
+            },
+            {
+              "value": 25,
+              "label": "Theatre"
+            },
+            {
+              "value": 26,
+              "label": "Painting & drawing"
+            },
+            {
+              "value": 44,
+              "label": "Anime & manga"
+            },
+            {
+              "value": 47,
+              "label": "Languages"
+            },
+            {
+              "value": 49,
+              "label": "DIY & crafts"
+            }
+          ]
+        },
+        {
+          "label": "Food & Drink",
+          "options": [
+            {
+              "value": 16,
+              "label": "Cooking"
+            },
+            {
+              "value": 17,
+              "label": "Dining out"
+            },
+            {
+              "value": 18,
+              "label": "Wine"
+            },
+            {
+              "value": 19,
+              "label": "Coffee"
+            },
+            {
+              "value": 20,
+              "label": "Baking"
+            }
+          ]
+        },
+        {
+          "label": "Games",
+          "options": [
+            {
+              "value": 31,
+              "label": "Board games"
+            },
+            {
+              "value": 32,
+              "label": "Video games"
+            },
+            {
+              "value": 33,
+              "label": "Chess"
+            },
+            {
+              "value": 34,
+              "label": "Esports"
+            },
+            {
+              "value": 50,
+              "label": "Tech"
+            }
+          ]
+        },
+        {
+          "label": "Music",
+          "options": [
+            {
+              "value": 7,
+              "label": "Live music"
+            },
+            {
+              "value": 8,
+              "label": "Electronic"
+            },
+            {
+              "value": 9,
+              "label": "Classical"
+            },
+            {
+              "value": 10,
+              "label": "Playing an instrument"
+            },
+            {
+              "value": 11,
+              "label": "Singing"
+            },
+            {
+              "value": 39,
+              "label": "Dancing"
+            },
+            {
+              "value": 45,
+              "label": "Nightlife & going out"
+            }
+          ]
+        },
+        {
+          "label": "Outdoors",
+          "options": [
+            {
+              "value": 27,
+              "label": "Hiking"
+            },
+            {
+              "value": 28,
+              "label": "Camping"
+            },
+            {
+              "value": 29,
+              "label": "Gardening"
+            },
+            {
+              "value": 30,
+              "label": "Climbing"
+            },
+            {
+              "value": 42,
+              "label": "Animals & pets"
+            }
+          ]
+        },
+        {
+          "label": "Sports",
+          "options": [
+            {
+              "value": 1,
+              "label": "Football"
+            },
+            {
+              "value": 2,
+              "label": "Running"
+            },
+            {
+              "value": 3,
+              "label": "Cycling"
+            },
+            {
+              "value": 4,
+              "label": "Swimming"
+            },
+            {
+              "value": 5,
+              "label": "Tennis"
+            },
+            {
+              "value": 6,
+              "label": "Fitness & gym"
+            },
+            {
+              "value": 40,
+              "label": "Ball & racket sports"
+            },
+            {
+              "value": 41,
+              "label": "Water sports"
+            },
+            {
+              "value": 43,
+              "label": "Cars & motorcycles"
+            },
+            {
+              "value": 46,
+              "label": "Winter sports"
+            }
+          ]
+        },
+        {
+          "label": "Travel",
+          "options": [
+            {
+              "value": 12,
+              "label": "City trips"
+            },
+            {
+              "value": 13,
+              "label": "Backpacking"
+            },
+            {
+              "value": 14,
+              "label": "Beach holidays"
+            },
+            {
+              "value": 15,
+              "label": "Road trips"
+            }
+          ]
+        },
+        {
+          "label": "Wellness",
+          "options": [
+            {
+              "value": 35,
+              "label": "Yoga"
+            },
+            {
+              "value": 36,
+              "label": "Meditation"
+            },
+            {
+              "value": 37,
+              "label": "Spa & wellness"
+            },
+            {
+              "value": 38,
+              "label": "Mindfulness"
+            },
+            {
+              "value": 48,
+              "label": "Self-development"
+            }
+          ]
+        }
+      ],
+      "vibes": [
+        {
+          "value": "dance_floor",
+          "label": "First one on the dance floor"
+        },
+        {
+          "value": "quiet_corner",
+          "label": "Quiet corner conversations"
+        },
+        {
+          "value": "meet_everyone",
+          "label": "Here to meet everyone"
+        },
+        {
+          "value": "dragged_along",
+          "label": "Dragged along by friends"
+        },
+        {
+          "value": "at_the_bar",
+          "label": "I'll be at the bar — come say hi"
+        }
+      ],
+      "languages": [
+        {
+          "value": "en",
+          "label": "English"
+        },
+        {
+          "value": "de",
+          "label": "Deutsch"
+        },
+        {
+          "value": "fr",
+          "label": "Français"
+        },
+        {
+          "value": "lu",
+          "label": "Lëtzebuergesch"
+        }
+      ]
+    },
+    "limits": {
+      "traits": 5,
+      "interests": 8,
+      "askMeAbout": 3
+    }
+  },
+  "contact": {
+    "phone": "+352621000001",
+    "phoneConfirmed": true,
+    "birthDate": "05/15/1995",
+    "gender": "Female",
+    "region": "Luxembourg City",
+    "regions": [
+      {
+        "label": "Luxembourg Cantons",
+        "options": [
+          {
+            "value": "canton-capellen",
+            "label": "Capellen"
+          },
+          {
+            "value": "canton-clervaux",
+            "label": "Clervaux"
+          },
+          {
+            "value": "canton-diekirch",
+            "label": "Diekirch"
+          },
+          {
+            "value": "canton-echternach",
+            "label": "Echternach"
+          },
+          {
+            "value": "canton-esch",
+            "label": "Esch-sur-Alzette"
+          },
+          {
+            "value": "canton-grevenmacher",
+            "label": "Grevenmacher"
+          },
+          {
+            "value": "canton-luxembourg",
+            "label": "Luxembourg"
+          },
+          {
+            "value": "canton-mersch",
+            "label": "Mersch"
+          },
+          {
+            "value": "canton-redange",
+            "label": "Redange"
+          },
+          {
+            "value": "canton-remich",
+            "label": "Remich"
+          },
+          {
+            "value": "canton-vianden",
+            "label": "Vianden"
+          },
+          {
+            "value": "canton-wiltz",
+            "label": "Wiltz"
+          }
+        ]
+      },
+      {
+        "label": "Border Regions",
+        "options": [
+          {
+            "value": "border-belgium",
+            "label": "Belgium (Arlon area)"
+          },
+          {
+            "value": "border-germany",
+            "label": "Germany (Trier/Saarland area)"
+          },
+          {
+            "value": "border-france",
+            "label": "France (Thionville/Metz area)"
+          }
+        ]
+      }
+    ],
+    "path": "/en/id/profile/?section=contact"
+  },
+  "privacy": {
+    "fullName": false,
+    "exactAge": true
+  }
+}

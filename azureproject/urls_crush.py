@@ -64,6 +64,7 @@ from crush_lu import (
     api_ios_app,
     api_member_app,
     api_member_app_connect,
+    api_member_app_id,
     api_android_app,
     views_oauth_popup,
     api_journey,
@@ -433,6 +434,25 @@ urlpatterns = (
             "api/app/v1/report-reasons/",
             api_member_app_connect.report_reasons,
             name="api_app_report_reasons",
+        ),
+        path("api/app/v1/id/", api_member_app_id.crush_id, name="api_app_crush_id"),
+        path(
+            "api/app/v1/id/profile/", api_member_app_id.profile, name="api_app_profile"
+        ),
+        path(
+            "api/app/v1/id/profile/<str:section>/",
+            api_member_app_id.profile_save,
+            name="api_app_profile_save",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/",
+            api_member_app_id.photo_upload,
+            name="api_app_photo_upload",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/remove/",
+            api_member_app_id.photo_remove,
+            name="api_app_photo_remove",
         ),
         path(
             "api/mobile/ios/config/",
