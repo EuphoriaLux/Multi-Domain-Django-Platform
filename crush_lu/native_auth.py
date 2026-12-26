@@ -72,6 +72,7 @@ from . import native_staging
 from .mobile_auth import handoff_url
 from .models.android_app import AndroidAppDevice
 from .models.ios_app import AUTH_CODE_REPLAYED, IOSAppDevice, IOSNativeAuthCode
+from .native_sign_out import link_issuer
 
 logger = logging.getLogger(__name__)
 
@@ -204,6 +205,7 @@ def complete_native_auth(request, platform, code):
         if request.user.is_authenticated and request.user.pk != result.user.pk:
             disable_session_devices(request, request.user)
         login(request, result.user, backend="django.contrib.auth.backends.ModelBackend")
+        link_issuer(request, code)
         request.session[config["session_flag"]] = True
         if coach_sign_in is not None:
             request.session[sso.SIGNED_IN_AT_SESSION_KEY] = coach_sign_in
