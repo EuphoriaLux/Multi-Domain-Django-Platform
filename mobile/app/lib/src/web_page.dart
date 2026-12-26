@@ -232,7 +232,9 @@ class CrushWebViewState extends State<CrushWebView> {
 
   Future<void> _signInAgain(Uri login) async {
     if (!_session.api.hasSession) {
-      // The app shows its sign-in screen by itself once the session is gone.
+      // A page for members, opened by a visitor from a link. The sign-in
+      // screen is the first one.
+      Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
     // A page that sends a signed-in member to the login page would otherwise

@@ -2,4 +2,5 @@
 <resources>
     <!-- Behind the icon and the start screen. -->
     <color name="crush_background">#2B0F3A</color>
+    <color name="crush_accent">#9B59B6</color>
 </resources>

@@ -29,6 +29,7 @@ class HomePage extends StatefulWidget {
 class HomePageState extends State<HomePage> {
   final _page = GlobalKey<DataPageState<Home>>();
   Home? _home;
+  bool _offerPush = false;
 
   Future<void> reload() async => _page.currentState?.reload();
 
@@ -36,7 +37,13 @@ class HomePageState extends State<HomePage> {
     final session = context.session;
     final home = await session.api.load('/api/app/v1/home/', Home.fromJson);
     if (!home.saved) session.keepTickets([?home.value.nextBooking]);
-    if (mounted) setState(() => _home = home.value);
+    final offerPush = await session.push?.shouldOffer() ?? false;
+    if (mounted) {
+      setState(() {
+        _home = home.value;
+        _offerPush = offerPush;
+      });
+    }
     widget.onHome(home.value);
     return home;
   }
@@ -44,6 +51,11 @@ class HomePageState extends State<HomePage> {
   Future<void> _openWeb(String path) async {
     await openWebPage(context, path);
     await reload();
+  }
+
+  Future<void> _answerPush(Future<void> Function() answer) async {
+    setState(() => _offerPush = false);
+    await answer();
   }
 
   @override
@@ -72,6 +84,7 @@ class HomePageState extends State<HomePage> {
     final l10n = context.l10n;
     final name = home.member.firstName;
     final booking = home.nextBooking;
+    final session = context.session;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(20),
@@ -121,6 +134,16 @@ class HomePageState extends State<HomePage> {
             onPressed: () => _openWeb(home.tabs.dashboard),
           ),
         ],
+        if (session.push case final push? when _offerPush) ...[
+          const SizedBox(height: 20),
+          _PromptCard(
+            title: l10n.pushTitle,
+            text: l10n.pushText,
+            button: l10n.turnOn,
+            onPressed: () => _answerPush(push.ask),
+            onLater: () => _answerPush(push.later),
+          ),
+        ],
         const SizedBox(height: 12),
         TextButton(
           onPressed: () => _openWeb(home.tabs.dashboard),
@@ -137,12 +160,14 @@ class _PromptCard extends StatelessWidget {
     required this.text,
     required this.button,
     required this.onPressed,
+    this.onLater,
   });
 
   final String title;
   final String text;
   final String button;
   final VoidCallback onPressed;
+  final VoidCallback? onLater;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -155,6 +180,8 @@ class _PromptCard extends StatelessWidget {
           Text(title, style: context.headline(22)),
           Text(text, style: TextStyle(color: context.crush.muted)),
           FilledButton(onPressed: onPressed, child: Text(button)),
+          if (onLater != null)
+            TextButton(onPressed: onLater, child: Text(context.l10n.notNow)),
         ],
       ),
     ),

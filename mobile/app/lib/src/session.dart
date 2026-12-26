@@ -4,6 +4,7 @@ import 'api.dart';
 import 'config.dart';
 import 'models.dart';
 import 'pkce.dart';
+import 'push.dart';
 
 enum SessionPhase { starting, signedOut, signedIn, updateRequired }
 
@@ -23,6 +24,7 @@ class Session extends ChangeNotifier {
     required this.appVersion,
     required this._openSignIn,
     this._clearPages,
+    this.push,
   }) {
     api.onSignedOut = _sessionEnded;
   }
@@ -34,6 +36,9 @@ class Session extends ChangeNotifier {
 
   /// Removes the web view's own session.
   final Future<void> Function()? _clearPages;
+
+  /// Null where there are no notifications, as in most tests.
+  final Push? push;
 
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
@@ -127,6 +132,7 @@ class Session extends ChangeNotifier {
     if (_phase == phase) return;
     _phase = phase;
     notifyListeners();
+    if (phase == SessionPhase.signedIn) push?.register();
   }
 }
 

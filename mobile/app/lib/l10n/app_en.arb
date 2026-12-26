@@ -70,6 +70,10 @@
     }
   },
   "addressAfterSignIn": "Sign in to see the venue",
+  "pushTitle": "Turn on notifications",
+  "pushText": "Event reminders, new messages and news about your profile, straight to this phone.",
+  "turnOn": "Turn on",
+  "notNow": "Not now",
   "openMap": "Open the map",
   "ticketTitle": "Event ticket",
   "ticketShow": "Show this QR code to the coach at the entrance",

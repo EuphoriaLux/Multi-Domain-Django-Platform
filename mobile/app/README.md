@@ -10,7 +10,7 @@ the place to join, book and pay.
 
 ## Run it
 
-Flutter 3.50 or newer.
+Flutter 3.50 or newer, and Java 21 for Android.
 
 ```sh
 flutter run                      # test.crush.lu, "Crush (Staging)"
@@ -46,6 +46,14 @@ answer no longer has the same shape. To write them again:
 ```sh
 WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py
 ```
+
+## Notifications
+
+`lib/src/push.dart` registers the phone with crush.lu once the member turned
+notifications on. Android uses Firebase, the iPhone talks to Apple directly.
+`android/app/google-services.json` is a placeholder so that the app compiles;
+a build that should receive messages needs the real file in
+`android/app/src/staging/` or `src/production/`. Git ignores it there.
 
 ## Texts
 

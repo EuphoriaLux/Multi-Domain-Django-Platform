@@ -285,6 +285,8 @@ mobile/android/**/gradle.properties
 mobile/android/**/app/keystores/
 mobile/android/**/app/build/
 mobile/android/CrushLU/app/src/release/google-services.json
+# The real Firebase files; android/app/google-services.json is a placeholder.
+mobile/app/android/app/src/**/google-services.json
 build-artifacts/
 *.jks
 project-*.json

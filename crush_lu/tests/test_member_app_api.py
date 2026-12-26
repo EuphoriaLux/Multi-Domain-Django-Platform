@@ -20,8 +20,10 @@ from django.utils import timezone
 
 from crush_lu.mobile_auth import challenge_for_verifier, handoff_url
 from crush_lu.models import (
+    AndroidAppDevice,
     CrushProfile,
     EventRegistration,
+    IOSAppDevice,
     IOSNativeAuthCode,
     MeetupEvent,
 )
@@ -660,3 +662,46 @@ def test_the_apps_test_data_looks_like_real_answers(app, member):
         if os.getenv("WRITE_APP_FIXTURES"):
             file.write_text(json.dumps(answer, indent=2, ensure_ascii=False) + "\n")
         assert _shape(json.loads(file.read_text())) == _shape(answer), name
+
+
+@pytest.mark.parametrize(
+    "platform, model, address",
+    [
+        (
+            "android",
+            AndroidAppDevice,
+            {"registrationToken": "token-1", "packageName": "lu.crush.app"},
+        ),
+        (
+            "ios",
+            IOSAppDevice,
+            {
+                "deviceToken": "token-1",
+                "bundleId": "lu.crush.app",
+                "environment": "production",
+            },
+        ),
+    ],
+)
+def test_the_phone_gets_pushes_until_the_member_signs_out(
+    member, platform, model, address
+):
+    """What `mobile/app/lib/src/push.dart` sends, with the CSRF check on."""
+    app = Client(HTTP_USER_AGENT=UA[platform], enforce_csrf_checks=True)
+    app.force_login(member)
+    app.cookies["csrftoken"] = "c" * 32
+    headers = {"X-CSRFToken": "c" * 32}
+
+    response = app.post(
+        f"/api/mobile/{platform}/devices/register/",
+        {**address, "appVersion": "2.0.0", "appBuild": "7"},
+        content_type="application/json",
+        headers=headers,
+    )
+    assert response.status_code == 200, response.content
+    device = model.objects.get(user=member)
+    assert (device.enabled, device.app_build) == (True, "7")
+
+    assert app.post(f"{API}/auth/sign-out/", headers=headers).status_code == 200
+    device.refresh_from_db()
+    assert not device.enabled

@@ -37,6 +37,11 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
     final link = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
     await widget.session.start();
     _openLink(Uri.parse(link));
+    final push = widget.session.push;
+    if (push == null) return;
+    push.onOpened = _openNotification;
+    final opened = await push.openedLink();
+    if (opened != null) _openNotification(opened);
   }
 
   @override
@@ -73,10 +78,18 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
     return true;
   }
 
+  void _openNotification(String link) {
+    final uri = Uri.tryParse(link);
+    if (uri != null) _openLink(uri);
+  }
+
   void _openLink(Uri link) {
     final navigator = _navigator.currentState;
     // "/" is a plain start. Everything under /api/ is sign-in plumbing.
     if (navigator == null ||
+        (link.hasAuthority &&
+            '${link.scheme}://${link.authority}' !=
+                widget.session.api.origin) ||
         link.path.length < 2 ||
         link.path.startsWith('/api/')) {
       return;

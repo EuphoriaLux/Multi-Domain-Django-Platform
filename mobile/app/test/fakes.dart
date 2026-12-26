@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/config.dart';
+import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class MemoryStore implements KeyValueStore {
   final values = <String, String>{};
@@ -66,30 +68,41 @@ const signedInCookies =
   bool signedIn = false,
   OpenSignIn? openSignIn,
   Future<void> Function()? clearPages,
+  String platform = 'android',
+  bool withPush = false,
+  MemoryStore? store,
 }) {
   final server = FakeServer()
     ..serve('/api/app/v1/config/', {'minSupportedVersion': '0.0.0'});
-  final store = MemoryStore();
+  store ??= MemoryStore();
   if (signedIn) {
     store.values['session'] = jsonEncode({
       'sessionid': 'session-1',
       'csrftoken': 'csrf-1',
     });
   }
+  final api = CrushApi(
+    origin: 'https://test.crush.lu',
+    platform: platform,
+    userAgent: 'CrushLUAndroid/2.0.0',
+    store: store,
+    client: server.client,
+  );
+  final package = PackageInfo(
+    appName: 'Crush (Staging)',
+    packageName: 'lu.crush.app.staging',
+    version: '2.0.0',
+    buildNumber: '7',
+  );
   final session = Session(
     environment: CrushEnvironment.staging,
     appVersion: '2.0.0',
-    api: CrushApi(
-      origin: 'https://test.crush.lu',
-      platform: 'android',
-      userAgent: 'CrushLUAndroid/2.0.0',
-      store: store,
-      client: server.client,
-    ),
+    api: api,
     openSignIn:
         openSignIn ??
         (_, _, {fresh = false}) async => throw StateError('no browser here'),
     clearPages: clearPages,
+    push: withPush ? Push(api, store, package) : null,
   );
   return (session: session, server: server, store: store);
 }
