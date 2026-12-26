@@ -1,0 +1,104 @@
+name: Crush app (Flutter)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/app/**'
+      - '.github/workflows/crush-app.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobile/app/**'
+      - '.github/workflows/crush-app.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crush-app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+defaults:
+  run:
+    working-directory: mobile/app
+    shell: bash
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - &flutter
+        name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          flutter/bin/flutter config --no-analytics
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - *flutter
+      - run: flutter pub get --enforce-lockfile
+      - name: Build the staging and production apps without signing
+        run: |
+          flutter build apk --release --flavor staging
+          flutter build apk --release --flavor production
+      - name: Check the names, addresses and permissions inside
+        run: |
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          check() {
+            local apk="build/app/outputs/flutter-apk/app-$1-release.apk"
+            "$aapt2" dump badging "$apk" | tee badging.txt | grep -E "^(package|application-label:|targetSdk|uses-permission)"
+            "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+            grep -q "^package: name='$2' " badging.txt
+            grep -q "^application-label:'$3'" badging.txt
+            grep -q "\"$4\"" manifest.txt
+            grep -q "\"$5\"" manifest.txt
+            # The store entry and the private test app must never mix.
+            ! grep -q "\"$6\"" manifest.txt
+          }
+          check staging lu.crush.app.staging 'Crush (Staging)' test.crush.lu crushlustaging crush.lu
+          check production lu.crush.app 'Crush.lu' crush.lu crushlu test.crush.lu
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - *flutter
+      - run: flutter pub get --enforce-lockfile
+      - name: Build the staging app without signing
+        run: |
+          flutter build ios --release --no-codesign --flavor staging
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = lu.crush.app.staging
+          test "$(plutil -extract CFBundleDisplayName raw "$plist")" = 'Crush (Staging)'
+      - name: Build the production app without signing
+        run: |
+          flutter build ios --release --no-codesign --flavor production
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = lu.crush.app
+          test "$(plutil -extract CFBundleDisplayName raw "$plist")" = 'Crush.lu'
