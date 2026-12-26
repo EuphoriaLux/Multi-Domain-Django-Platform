@@ -111,6 +111,7 @@ const signedInCookies =
 }
 
 const connectPath = '/api/app/v1/connect';
+const crushIdPath = '/api/app/v1/id';
 final chatPath = '$connectPath/chats/${fixture('connect_chat')['id']}';
 
 void serveEverything(FakeServer server) {
@@ -122,6 +123,8 @@ void serveEverything(FakeServer server) {
     ..serve('/api/app/v1/events/${event['id']}/', event)
     ..serve('/api/app/v1/events/${event['id']}/ticket/', fixture('ticket'))
     ..serve('/api/app/v1/report-reasons/', fixture('report_reasons'))
+    ..serve('$crushIdPath/', fixture('crush_id'))
+    ..serve('$crushIdPath/profile/', fixture('profile'))
     ..serve('$connectPath/', fixture('connect'))
     ..serve('$connectPath/week/', fixture('connect_week'))
     ..serve('$connectPath/review/', fixture('connect_review'))

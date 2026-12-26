@@ -55,6 +55,23 @@ class MemberPhotoView extends StatelessWidget {
   }
 }
 
+/// The empty place of a photo the member can add.
+class PhotoPlaceholder extends StatelessWidget {
+  const PhotoPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.crush.accent.withValues(alpha: 0.08),
+    child: Center(
+      child: Icon(
+        Icons.add_a_photo_outlined,
+        size: 32,
+        color: context.crush.accent,
+      ),
+    ),
+  );
+}
+
 class MemberAvatar extends StatelessWidget {
   const MemberAvatar(this.photo, {super.key, this.size = 48});
 

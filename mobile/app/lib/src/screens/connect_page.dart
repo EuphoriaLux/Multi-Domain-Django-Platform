@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../connect_models.dart';
 import '../connect_widgets.dart';
+import '../links.dart';
+import '../profile_models.dart';
 import '../scope.dart';
 import '../theme.dart';
 import '../web_page.dart';
 import '../widgets.dart';
 import 'chats_page.dart';
+import 'crush_id_page.dart';
 import 'requests_page.dart';
 import 'review_page.dart';
 import 'today_page.dart';
@@ -15,7 +18,7 @@ import 'today_page.dart';
 enum ConnectSection { home, today, requests, chats }
 
 /// Crush Connect: home, today's cards, requests and chats. A member who is
-/// still preparing sees the website's page with the steps instead.
+/// still preparing sees the steps instead, or the page crush.lu names.
 class ConnectPage extends StatefulWidget {
   const ConnectPage({super.key, this.onBadge, this.onFindEvent});
 
@@ -136,7 +139,9 @@ class ConnectPageState extends State<ConnectPage>
     final error = _error;
     return CrushScaffold(
       title: l10n.tabConnect,
-      body: path != null
+      body: path != null && isCrushId(path)
+          ? _StepsToConnect(onOpenConnect: reload)
+          : path != null
           ? CrushWebView(key: _web, path: path, handlesBack: false)
           : home != null
           ? _sectionsView(home)
@@ -258,7 +263,7 @@ class ConnectPageState extends State<ConnectPage>
     leading: Icon(icon, color: context.crush.accent),
     title: Text(label),
     trailing: const Icon(Icons.chevron_right),
-    onTap: () => openWebPage(context, path),
+    onTap: () => openPath(context, path),
   );
 
   Widget _paused(ConnectHome home) => PromptCard(
@@ -294,7 +299,7 @@ class ConnectPageState extends State<ConnectPage>
           title: l10n.almostReady,
           text: step.text,
           button: step.button,
-          onPressed: () => openWebPage(context, step.path),
+          onPressed: () => openPath(context, step.path),
         )
       else if (week != null && week.reviewOpen)
         PromptCard(
@@ -335,7 +340,7 @@ class ConnectPageState extends State<ConnectPage>
             null => null,
           },
           button: l10n.openPage,
-          onPressed: () => openWebPage(context, path),
+          onPressed: () => openPath(context, path),
         ),
       if (home.coachNote case final note?)
         PromptCard(title: l10n.tabConnect, text: note),
@@ -345,24 +350,50 @@ class ConnectPageState extends State<ConnectPage>
               ? l10n.coachPickAccepted
               : l10n.coachPickNew,
           button: l10n.openPage,
-          onPressed: () => openWebPage(context, path),
+          onPressed: () => openPath(context, path),
         ),
       if (home.lobby case final lobby?)
         PromptCard(
           title: home.lobbyIsRecap ? l10n.lobbyRecap : l10n.lobbyLive,
           text: lobby.title,
           button: l10n.openPage,
-          onPressed: () => openWebPage(context, lobby.path),
+          onPressed: () => openPath(context, lobby.path),
         ),
       if (home.nextStep ?? home.verification case final step?)
         PromptCard(
           title: step.title,
           text: step.text,
           button: step.button.isEmpty ? l10n.openPage : step.button,
-          onPressed: () => openWebPage(context, step.path),
+          onPressed: () => openPath(context, step.path),
         ),
     ];
   }
+}
+
+/// What is left to do before Connect opens.
+class _StepsToConnect extends StatelessWidget {
+  const _StepsToConnect({required this.onOpenConnect});
+
+  final VoidCallback onOpenConnect;
+
+  @override
+  Widget build(BuildContext context) => DataPage<CrushId>(
+    load: () => loadCrushId(context.session.api),
+    builder: (context, id) => ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (id.connect case final unlock?)
+          UnlockConnectCard(unlock, onOpenConnect: onOpenConnect)
+        else
+          LinkTile(
+            Icons.verified_user_outlined,
+            context.l10n.tabCrushId,
+            onTap: () => openScreen(context, const CrushIdPage()),
+          ),
+      ],
+    ),
+  );
 }
 
 /// One of the lists as a page of its own, opened from a notification.

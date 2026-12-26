@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'dates.dart';
+import 'links.dart';
 import 'models.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -339,7 +340,7 @@ class ErrorNotice extends StatelessWidget {
         actions: [
           FilledButton(
             onPressed: () async {
-              await openWebPage(context, path);
+              await openPath(context, path);
               onRetry();
             },
             child: Text(l10n.openPage),
@@ -400,6 +401,28 @@ class PromptCard extends StatelessWidget {
   );
 }
 
+/// A row that leads somewhere.
+class LinkTile extends StatelessWidget {
+  const LinkTile(this.icon, this.label, {super.key, this.text, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final String? text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon, color: context.crush.accent),
+    title: Text(label),
+    subtitle: text == null
+        ? null
+        : Text(text!, style: TextStyle(color: context.crush.muted)),
+    trailing: const Icon(Icons.chevron_right),
+    minVerticalPadding: 12,
+    onTap: onTap,
+  );
+}
+
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -413,7 +436,7 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() action) async {
   } on ApiException catch (error) {
     if (!context.mounted) return null;
     if (error.path case final path?) {
-      await openWebPage(context, path);
+      await openPath(context, path);
     } else {
       showMessage(context, error.message ?? context.l10n.somethingWrong);
     }

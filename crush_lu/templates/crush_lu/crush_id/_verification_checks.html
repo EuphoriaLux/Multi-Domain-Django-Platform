@@ -4,7 +4,7 @@
     <h3 id="crush-id-checks" class="font-semibold text-gray-900 dark:text-white">{% trans "Your verification checks" %}</h3>
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{% trans "You don’t need to complete all four checks. Each one is optional and adds trust." %}</p>
     <ul class="mt-2 text-sm" aria-labelledby="crush-id-checks">
-        {% for row in check_details %}{% with key=row.key complete=row.complete %}
+        {% for row in checks %}{% with key=row.key complete=row.complete %}
         <li data-crush-id-check="{{ key }}" data-complete="{{ complete|yesno:'true,false' }}"
             class="py-3 {% if key == 'met' and complete %}mt-1 rounded-xl border border-amber-300 bg-amber-50 px-3 dark:border-amber-600 dark:bg-amber-950/40{% elif key != 'met' %}border-b border-gray-100 dark:border-gray-700{% endif %}">
             <div class="flex items-center gap-3">
@@ -20,12 +20,7 @@
                     {% if key == 'met' and complete %}
                     {% include "crush_lu/components/coach_verified_badge.html" with profile=crush_profile variant="inline" verification=public_badge.verification %}
                     {% else %}
-                    <span class="font-semibold text-gray-900 dark:text-white">
-                        {% if key == 'luxid' %}{% trans "LuxID identity" %}
-                        {% elif key == 'voice' %}{% trans "Coach verification call" %}
-                        {% elif key == 'video' %}{% trans "Video verification" %}
-                        {% else %}{% trans "Met in person" %}{% endif %}
-                    </span>
+                    <span class="font-semibold text-gray-900 dark:text-white">{{ row.title }}</span>
                     {% endif %}
                     {% if complete %}
                     <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">

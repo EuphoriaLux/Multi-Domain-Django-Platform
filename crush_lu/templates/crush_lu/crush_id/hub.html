@@ -29,10 +29,7 @@
             </span>
             <div>
                 <h2 id="crush-id-status" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">
-                    {% if level >= 2 %}{% trans "Verified and approved" %}
-                    {% elif crush_profile and crush_profile.verification_status == "rejected" %}{% trans "Not approved" %}
-                    {% elif crush_profile and crush_profile.verification_status != "incomplete" %}{% trans "Profile submitted, not verified yet" %}
-                    {% else %}{% trans "Profile not finished" %}{% endif %}
+                    {{ status_title }}
                 </h2>
                 {% if verification_method_label %}
                 <p class="text-sm text-gray-600 dark:text-gray-300">{% blocktrans with method=verification_method_label %}Verified by: {{ method }}{% endblocktrans %}{% if crush_profile.approved_at %} · {{ crush_profile.approved_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
@@ -97,23 +94,8 @@
             </span>
             {% endif %}
         </div>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
-            {% if public_badge.kind == "met" %}
-                {% trans "A Crush Coach met you at an event. Your gold badge stays when you change your main photo." %}
-                {% if crush_profile.is_photo_verified %}{% trans "Your current main photo was also checked in person." %}
-                {% else %}{% trans "A coach can check your current main photo at your next event." %}{% endif %}
-            {% elif public_badge.kind == "identity" %}{% trans "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge." %}
-            {% elif public_badge.kind == "in_person" %}{% trans "A coach checked your photo at an event. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
-            {% elif public_badge.kind == "video" %}{% trans "A coach compared you with your photo on a video call. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
-            {% else %}{% trans "A coach spoke with you on a call. Other members see this badge on your Crush Connect card, in event recaps and on your matches." %}{% endif %}
-        </p>
-        {% elif public_badge.state == "hidden" %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "A coach confirmed you on a call. Badges from calls are not shown to other members yet. Check in with a coach at an event to earn the gold badge." %}</p>
-        {% elif public_badge.state == "photo_changed" %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "You changed your main photo after a coach checked it, so your badge is paused. Check in with a coach at your next event to get it back." %}</p>
-        {% else %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge." %}</p>
         {% endif %}
+        <p class="text-sm text-gray-600 dark:text-gray-300">{{ public_badge.text }}</p>
         <p class="text-xs text-gray-500 dark:text-gray-400" data-crush-id-badge-privacy>{% trans "Other members only see your badge. They never see your dates, events, calls or which coach verified you." %}</p>
         {% if public_badge.action %}
         <a href="{{ public_badge.action.1 }}" class="self-start inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-crush-id-badge-action>{{ public_badge.action.0 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>

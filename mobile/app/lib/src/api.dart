@@ -42,6 +42,13 @@ class Loaded<T> {
 
 typedef Json = Map<String, dynamic>;
 
+List<T> listOf<T>(Object? items, T Function(Json) parse) => [
+  for (final item in items! as List) parse(item as Json),
+];
+
+T? maybe<T>(Object? json, T Function(Json) parse) =>
+    json == null ? null : parse(json as Json);
+
 /// Talks to crush.lu with the member's Django session.
 ///
 /// The session cookie lives in the phone's secure storage and is sent only to
@@ -131,9 +138,35 @@ class CrushApi {
     return Loaded(parse(jsonDecode(text) as Json), saved: true);
   }
 
-  Future<Json> _send(String method, String path, [Json? body]) async {
+  /// POSTs a file as the form field [field].
+  Future<Json> upload(
+    String path,
+    String field,
+    List<int> bytes, {
+    required String filename,
+  }) => _exchange(
+    http.MultipartRequest('POST', Uri.parse('$origin$path'))
+      ..files.add(
+        http.MultipartFile.fromBytes(field, bytes, filename: filename),
+      ),
+    timeout: const Duration(minutes: 2),
+  );
+
+  Future<Json> _send(String method, String path, [Json? body]) {
+    final request = http.Request(method, Uri.parse('$origin$path'));
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    return _exchange(request);
+  }
+
+  Future<Json> _exchange(
+    http.BaseRequest request, {
+    Duration timeout = _timeout,
+  }) async {
     final hadSession = hasSession;
-    final request = http.Request(method, Uri.parse('$origin$path'))
+    request
       ..followRedirects = false
       ..headers.addAll({
         'Accept': 'application/json',
@@ -141,22 +174,18 @@ class CrushApi {
         'User-Agent': userAgent,
         'X-Crush-Client': '$platform-app',
         if (_cookies.isNotEmpty) 'Cookie': _cookieHeader,
-      });
-    if (body != null) {
-      request.headers.addAll({
-        'Content-Type': 'application/json',
         // Django checks both on every signed-in POST over https.
-        'Referer': '$origin/',
-        'X-CSRFToken': ?_cookies['csrftoken'],
+        if (request.method != 'GET') ...{
+          'Referer': '$origin/',
+          'X-CSRFToken': ?_cookies['csrftoken'],
+        },
       });
-      request.body = jsonEncode(body);
-    }
 
     final http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _client.send(request).timeout(_timeout),
-      ).timeout(_timeout);
+        await _client.send(request).timeout(timeout),
+      ).timeout(timeout);
     } on TimeoutException {
       throw const OfflineException();
     } on SocketException {

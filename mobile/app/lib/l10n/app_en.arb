@@ -411,5 +411,100 @@
         "type": "String"
       }
     }
-  }
+  },
+  "joinNow": "Join",
+  "liveTitle": "Your coach wants to show you who you could meet",
+  "phoneConfirmed": "Phone number confirmed",
+  "phoneNotConfirmed": "Phone number not confirmed",
+  "checksTitle": "Your verification checks",
+  "checksText": "You don’t need to complete all four checks. Each one is optional and adds trust.",
+  "checkDone": "Completed",
+  "checkOpen": "Not completed",
+  "founder": "Crush.lu founder",
+  "founderText": "You helped found Crush.lu. Thank you!",
+  "unlockTitle": "Unlock Crush Connect",
+  "unlockText": "Complete these steps to receive up to 2 new profiles each day.",
+  "unlocked": "Crush Connect unlocked",
+  "openConnect": "Open Connect",
+  "showSteps": "Show all steps",
+  "badgeTitle": "What other members see",
+  "badgePrivacy": "Other members only see your badge. They never see your dates, events, calls or which coach verified you.",
+  "myProfile": "My profile",
+  "myProfileText": "Photos, event identity, contact and region",
+  "editPhotos": "Edit photos",
+  "connectProfile": "Crush Connect Profile",
+  "connectProfileText": "Story, lifestyle, ideal match",
+  "privacy": "Privacy and visibility",
+  "privacyText": "Name visibility and age display",
+  "myData": "My data",
+  "myDataText": "Take a break, blocked members, download or delete your data",
+  "account": "Account and login",
+  "accountText": "Email, linked accounts, password, notifications",
+  "missingTitle": "Your profile is incomplete",
+  "missingText": "Please fill in the following required fields:",
+  "photos": "Photos",
+  "photosText": "Up to 3. Your main photo is shown first.",
+  "photosOnlyText": "You can change the rest of your profile once you are verified.",
+  "mainPhoto": "Main photo",
+  "photoNumber": "Photo {number}",
+  "@photoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAdd": "Add a photo",
+  "photoChange": "Change photo",
+  "photoRemove": "Remove photo",
+  "photoRemoveQuestion": "Remove this photo?",
+  "photoRemoveText": "Other members will no longer see it.",
+  "photoTake": "Take a photo",
+  "photoPick": "Choose from your photos",
+  "photoUploading": "Uploading…",
+  "cameraDenied": "Crush.lu may not use the camera. You can allow it in this phone's settings.",
+  "identity": "Your Event Identity",
+  "identityText": "This is what people will discover about you at our events. No long bio needed.",
+  "vibeTitle": "Your vibe",
+  "vibeText": "Pick up to 5 qualities and up to 5 things you own up to.",
+  "qualities": "My qualities",
+  "defects": "My defects",
+  "interests": "Your interests",
+  "interestsText": "Pick up to 8. They appear as chips at events.",
+  "askMe": "Ask me about…",
+  "askMeText": "Highlight up to 3 of your interests as conversation starters.",
+  "askMeEmpty": "Select some interests above first.",
+  "eventVibe": "My event vibe",
+  "eventVibeText": "Pick the one that sounds most like you at an event.",
+  "skipForNow": "Skip for now",
+  "languages": "How you'll talk at events",
+  "languagesText": "You can only sign up for events in the languages you pick here. Open Format events are for everyone.",
+  "pickedOf": "{count}/{max}",
+  "@pickedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "savesItself": "Changes are saved automatically.",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "notSaved": "Not saved yet: no connection.",
+  "contact": "Contact & location",
+  "region": "Your region",
+  "regionPick": "Select your region",
+  "phoneNumber": "Phone number",
+  "phoneLocked": "Verified phone numbers cannot be changed. Contact support if you need to update it.",
+  "phoneVerify": "Verify your phone number",
+  "birthDate": "Date of birth",
+  "gender": "Gender",
+  "detailsLocked": "These fields are locked after approval. Contact support to request changes.",
+  "fullName": "Show my full name",
+  "fullNameText": "Otherwise only your first name is shown",
+  "exactAge": "Show my exact age",
+  "exactAgeText": "Otherwise show age range (e.g., 25-29)"
 }

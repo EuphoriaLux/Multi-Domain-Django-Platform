@@ -1186,6 +1186,60 @@ def import_social_photo(request):
         )
 
 
+PHOTO_SLOTS = (1, 2, 3)
+
+
+def save_profile_photo(profile, slot, photo_file):
+    """Put an upload into one photo slot.
+
+    Returns why it was refused, in the member's language, or "".
+    """
+    from .services.photo_publication import photo_upload_refusal
+
+    photo_field = f"photo_{slot}"
+    refusal = photo_upload_refusal(profile, photo_field)
+    if refusal:
+        return refusal
+    try:
+        photo = process_uploaded_image(photo_file, filename=photo_file.name)
+        setattr(profile, photo_field, photo)
+        profile.save(update_fields=[photo_field])
+    except ValidationError as e:
+        logger.warning(f"Photo validation failed: {e}")
+        return " ".join(e.messages)
+    except Exception as e:
+        logger.warning(f"Photo validation failed: {e}", exc_info=True)
+        return _("Photo validation failed. Please try a different image.")
+    logger.info(f"Photo {slot} uploaded for user {profile.user_id}")
+    return ""
+
+
+def remove_profile_photo(profile, slot):
+    """Empty one photo slot."""
+    photo_field = f"photo_{slot}"
+    if not getattr(profile, photo_field):
+        return
+    # Clear the field. CrushProfile.save() deletes the file, and keeps one
+    # other members still see until the save has succeeded
+    # (services/photo_publication.py), so never delete it here first.
+    setattr(profile, photo_field, None)
+    profile.save(update_fields=[photo_field])
+    logger.info(f"Photo {slot} deleted for user {profile.user_id}")
+
+
+def _photo_card(request, slot, photo=None, **extra):
+    from .social_photos import get_all_social_photos
+
+    context = {
+        "slot": slot,
+        "photo": photo,
+        "is_main": slot == 1,
+        "social_photos": get_all_social_photos(request.user),
+        **extra,
+    }
+    return render(request, "crush_lu/partials/photo_card.html", context)
+
+
 @crush_login_required
 @require_http_methods(["POST"])
 def upload_profile_photo(request, slot):
@@ -1196,24 +1250,8 @@ def upload_profile_photo(request, slot):
     POST /api/profile/upload-photo/<slot>/
     Files: photo_<slot>
     """
-    from .forms import CrushProfileForm
-    from .social_photos import get_all_social_photos
-
-    social_photos = get_all_social_photos(request.user)
-
-    # Validate slot
-    if slot not in [1, 2, 3]:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Invalid photo slot"),
-                "social_photos": social_photos,
-            },
-        )
+    if slot not in PHOTO_SLOTS:
+        return _photo_card(request, slot, error=_("Invalid photo slot"))
 
     try:
         # Use get_or_create to support photo uploads during profile creation
@@ -1224,125 +1262,20 @@ def upload_profile_photo(request, slot):
                 f"Created new profile for user {request.user.id} during photo upload"
             )
 
-        # Get uploaded file
         photo_file = request.FILES.get(f"photo_{slot}")
-        if not photo_file:
-            return render(
-                request,
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": slot,
-                    "photo": getattr(profile, f"photo_{slot}"),
-                    "is_main": slot == 1,
-                    "error": _("No file provided"),
-                    "social_photos": social_photos,
-                },
-            )
-
-        from .services.photo_publication import photo_upload_refusal
-
-        refusal = photo_upload_refusal(profile, f"photo_{slot}")
-        if refusal:
-            return render(
-                request,
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": slot,
-                    "photo": getattr(profile, f"photo_{slot}"),
-                    "is_main": slot == 1,
-                    "error": refusal,
-                    "social_photos": social_photos,
-                },
-            )
-
-        # Validate photo using form validation
-        temp_form = CrushProfileForm(
-            data={}, files={f"photo_{slot}": photo_file}, instance=profile
+        error = (
+            save_profile_photo(profile, slot, photo_file)
+            if photo_file
+            else _("No file provided")
         )
-
-        # Check if the photo field is valid
-        photo_field_name = f"photo_{slot}"
-        if temp_form.fields.get(photo_field_name):
-            try:
-                from .utils.image_processing import process_uploaded_image
-
-                processed_photo = process_uploaded_image(
-                    photo_file, filename=photo_file.name
-                )
-                setattr(profile, photo_field_name, processed_photo)
-                profile.save(update_fields=[photo_field_name])
-
-                logger.info(f"Photo {slot} uploaded for user {request.user.id}")
-
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "just_uploaded": True,
-                        "social_photos": social_photos,
-                    },
-                )
-            except ValidationError as e:
-                logger.warning(f"Photo validation failed: {e}")
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "error": (
-                            " ".join(e.messages) if hasattr(e, "messages") else str(e)
-                        ),
-                        "social_photos": social_photos,
-                    },
-                )
-            except Exception as e:
-                logger.warning(f"Photo validation failed: {e}", exc_info=True)
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "error": _(
-                            "Photo validation failed. Please try a different image."
-                        ),
-                        "social_photos": social_photos,
-                    },
-                )
-
-        # No valid form field found for this slot -- reject the upload
-        logger.error(f"No form field found for photo slot {slot}")
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": getattr(profile, photo_field_name),
-                "is_main": slot == 1,
-                "error": _("Unable to process photo upload. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        photo = getattr(profile, f"photo_{slot}")
+        if error:
+            return _photo_card(request, slot, photo, error=error)
+        return _photo_card(request, slot, photo, just_uploaded=True)
 
     except Exception as e:
         logger.error(f"Error uploading photo {slot}: {str(e)}", exc_info=True)
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Upload failed. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        return _photo_card(request, slot, error=_("Upload failed. Please try again."))
 
 
 @crush_login_required
@@ -1354,72 +1287,17 @@ def delete_profile_photo(request, slot):
 
     DELETE /api/profile/delete-photo/<slot>/
     """
-    from .social_photos import get_all_social_photos
-
-    social_photos = get_all_social_photos(request.user)
-
-    # Validate slot
-    if slot not in [1, 2, 3]:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Invalid photo slot"),
-                "social_photos": social_photos,
-            },
-        )
+    if slot not in PHOTO_SLOTS:
+        return _photo_card(request, slot, error=_("Invalid photo slot"))
 
     try:
-        profile = CrushProfile.objects.get(user=request.user)
-        photo_field_name = f"photo_{slot}"
-        photo_field = getattr(profile, photo_field_name)
-
-        if photo_field:
-            # Clear the field. CrushProfile.save() deletes the file, and keeps
-            # one other members still see until the save has succeeded
-            # (services/photo_publication.py), so never delete it here first.
-            setattr(profile, photo_field_name, None)
-            profile.save(update_fields=[photo_field_name])
-            logger.info(f"Photo {slot} deleted for user {request.user.id}")
-
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "social_photos": social_photos,
-            },
-        )
-
-    except CrushProfile.DoesNotExist:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "social_photos": social_photos,
-            },
-        )
+        profile = CrushProfile.objects.filter(user=request.user).first()
+        if profile is not None:
+            remove_profile_photo(profile, slot)
+        return _photo_card(request, slot)
     except Exception as e:
         logger.error(f"Error deleting photo {slot}: {str(e)}", exc_info=True)
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Delete failed. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        return _photo_card(request, slot, error=_("Delete failed. Please try again."))
 
 
 @require_http_methods(["GET"])

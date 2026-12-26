@@ -5,11 +5,12 @@ import '../scope.dart';
 import '../web_page.dart';
 import '../widgets.dart';
 import 'connect_page.dart';
+import 'crush_id_page.dart';
 import 'events_page.dart';
 import 'home_page.dart';
 
-/// The signed-in app: the website's five phone tabs. Coaching and Crush ID
-/// are crush.lu pages for now.
+/// The signed-in app: the website's five phone tabs. Coaching is a crush.lu
+/// page for now.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -18,10 +19,14 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  static const _home = 0, _events = 1, _connect = 2, _firstWebTab = 3;
+  static const _home = 0,
+      _events = 1,
+      _connect = 2,
+      _coaching = 3,
+      _crushId = 4;
 
   final _connectPage = GlobalKey<ConnectPageState>();
-  final _webTabs = List.generate(2, (_) => GlobalKey<CrushWebViewState>());
+  final _coachingPage = GlobalKey<CrushWebViewState>();
   final _opened = <int>{_home};
   int _tab = _home;
   WebTabs? _tabs;
@@ -30,9 +35,7 @@ class _ShellState extends State<Shell> {
   void _select(int tab) {
     if (tab == _tab) {
       if (tab == _connect) _connectPage.currentState?.goToStart();
-      if (tab >= _firstWebTab) {
-        _webTabs[tab - _firstWebTab].currentState?.goToStart();
-      }
+      if (tab == _coaching) _coachingPage.currentState?.goToStart();
     }
     setState(() {
       _tab = tab;
@@ -100,8 +103,11 @@ class _ShellState extends State<Shell> {
                 onFindEvent: () => _select(_events),
               ),
             ),
-            _web(3, l10n.tabCoaching, (tabs) => tabs.coaching),
-            _web(4, l10n.tabCrushId, (tabs) => tabs.crushId),
+            _lazy(_coaching, _coachingTab),
+            _lazy(
+              _crushId,
+              () => CrushIdPage(onOpenConnect: () => _select(_connect)),
+            ),
           ],
         ),
       ),
@@ -111,7 +117,7 @@ class _ShellState extends State<Shell> {
   bool _tabWentBack() =>
       switch (_tab) {
         _connect => _connectPage.currentState?.goBack(),
-        >= _firstWebTab => _webTabs[_tab - _firstWebTab].currentState?.goBack(),
+        _coaching => _coachingPage.currentState?.goBack(),
         _ => false,
       } ??
       false;
@@ -120,18 +126,15 @@ class _ShellState extends State<Shell> {
   Widget _lazy(int tab, Widget Function() build) =>
       _opened.contains(tab) ? build() : const SizedBox.shrink();
 
-  Widget _web(int tab, String title, String Function(WebTabs) path) =>
-      _lazy(tab, () {
-        final tabs = _tabs;
-        return CrushScaffold(
-          title: title,
-          body: tabs == null
-              ? const Center(child: CircularProgressIndicator())
-              : CrushWebView(
-                  key: _webTabs[tab - _firstWebTab],
-                  path: path(tabs),
-                  handlesBack: false,
-                ),
-        );
-      });
+  Widget _coachingTab() => CrushScaffold(
+    title: context.l10n.tabCoaching,
+    body: switch (_tabs) {
+      null => const Center(child: CircularProgressIndicator()),
+      final tabs => CrushWebView(
+        key: _coachingPage,
+        path: tabs.coaching,
+        handlesBack: false,
+      ),
+    },
+  );
 }

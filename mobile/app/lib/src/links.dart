@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'scope.dart';
 import 'screens/chat_page.dart';
 import 'screens/connect_page.dart';
+import 'screens/crush_id_page.dart';
 import 'screens/event_page.dart';
+import 'screens/events_page.dart';
+import 'screens/profile_page.dart';
 import 'screens/review_page.dart';
 import 'screens/ticket_page.dart';
 import 'web_page.dart';
@@ -53,22 +56,43 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 
 final _eventPath = RegExp(r'^/events/(\d+)/(ticket/)?$');
 
+/// Crush ID, which is also where a member without Connect finds the steps.
+bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
+
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
 
+/// The parts of the profile editor that are screens. The others (account,
+/// notifications) are pages.
+const _profileSections = {
+  null,
+  'photos',
+  'event_identity',
+  'contact',
+  'privacy',
+};
+
 /// The app's own screen for a crush.lu path, or null when it has none yet.
-/// Connect is for members only: a visitor gets the page, which asks them to
-/// sign in.
+/// Connect and Crush ID are for members only: a visitor gets the page, which
+/// asks them to sign in.
 Widget? screenFor(String path, {required bool signedIn}) {
-  final plain = _withoutLanguage(Uri.parse(path).path);
+  final uri = Uri.parse(path);
+  final plain = _withoutLanguage(uri.path);
   if (_eventPath.firstMatch(plain) case final match?) {
     final id = int.parse(match[1]!);
     return match[2] == null ? EventPage(id) : TicketPage(id);
   }
+  if (plain == '/events/') return const EventsPage();
   if (!signedIn) return null;
   if (_chatPath.firstMatch(plain) case final match?) {
     return ChatPage(int.parse(match[1]!));
   }
+  final section = uri.queryParameters['section'];
   return switch (plain) {
+    '/id/' => const CrushIdPage(),
+    '/id/privacy/' => const PrivacyPage(),
+    '/id/profile/' || '/profile/edit/'
+        when _profileSections.contains(section) =>
+      sectionPage(section),
     '/crush-connect/home/' => const ConnectPage(),
     '/crush-connect/week/' => const ConnectSectionPage(ConnectSection.today),
     '/crush-connect/week/review/' => const ReviewPage(),
@@ -81,6 +105,13 @@ Widget? screenFor(String path, {required bool signedIn}) {
     _ => null,
   };
 }
+
+Future<void> openScreen(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+/// Opens a crush.lu path as the app's own screen, or as a page.
+Future<void> openPath(BuildContext context, String path) =>
+    openCrushPath(Navigator.of(context), path);
 
 /// Opens a crush.lu path from outside a page: a link into the app or a
 /// notification.

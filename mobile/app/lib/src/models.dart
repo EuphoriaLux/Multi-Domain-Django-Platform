@@ -156,18 +156,14 @@ class Ticket {
   final bool paymentDue;
 }
 
-/// Pages of the website that are tabs in the app.
+/// Pages of the website that the app opens itself.
 class WebTabs {
   WebTabs.fromJson(Json json)
-    : connect = json['connect'] as String,
-      coaching = json['coaching'] as String,
-      crushId = json['crushId'] as String,
+    : coaching = json['coaching'] as String,
       notifications = json['notifications'] as String,
       dashboard = json['dashboard'] as String;
 
-  final String connect;
   final String coaching;
-  final String crushId;
   final String notifications;
   final String dashboard;
 }

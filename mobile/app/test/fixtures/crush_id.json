@@ -1,0 +1,115 @@
+{
+  "verified": true,
+  "title": "Verified and approved",
+  "verifiedBy": "Verified by: LuxID · 12/26/2026",
+  "phoneConfirmed": true,
+  "nextStep": {
+    "title": "Confirm your identity",
+    "text": "Check in with a coach at a Crush.lu event to earn the gold badge and open Connect Week.",
+    "button": "Browse events",
+    "path": "/en/events/"
+  },
+  "checks": [
+    {
+      "key": "luxid",
+      "title": "LuxID identity",
+      "complete": true,
+      "text": "Digital identity check, not an in-person meeting · 12/26/2026",
+      "action": null
+    },
+    {
+      "key": "voice",
+      "title": "Coach verification call",
+      "complete": false,
+      "text": "",
+      "action": null
+    },
+    {
+      "key": "video",
+      "title": "Video verification",
+      "complete": false,
+      "text": "",
+      "action": null
+    },
+    {
+      "key": "met",
+      "title": "Met in person",
+      "complete": false,
+      "text": "",
+      "action": null
+    }
+  ],
+  "founder": false,
+  "premium": null,
+  "livePath": null,
+  "connect": {
+    "done": 1,
+    "total": 4,
+    "complete": false,
+    "trust": {
+      "title": "Verified with LuxID",
+      "text": "LuxID confirms your identity. Taking part in a Crush event unlocks the active Connect journey and up to two new profiles a day, once the other steps are complete."
+    },
+    "parts": [
+      {
+        "title": "Part 1 · Become visible in Connect",
+        "steps": [
+          {
+            "title": "Verified profile and identity",
+            "text": "",
+            "complete": true,
+            "action": null
+          },
+          {
+            "title": "Profile photo review",
+            "text": "A coach is checking your photo. Connect opens for you as soon as it is approved.",
+            "complete": false,
+            "action": {
+              "button": "View my photos",
+              "path": "/en/id/profile/?section=photos"
+            }
+          },
+          {
+            "title": "Connect onboarding",
+            "text": "Set your preferences, confirm photo consent and pick 3 yes/no questions about you. Members who get your profile guess your answers.",
+            "complete": false,
+            "action": null
+          }
+        ],
+        "milestone": "Milestone: you're visible in Connect",
+        "reached": false
+      },
+      {
+        "title": "Part 2 · Open Connect Week",
+        "steps": [
+          {
+            "title": "Crush event verification",
+            "text": "A confirmed participation at a Crush event unlocks the active journey with up to two new profiles per day.",
+            "complete": false,
+            "action": null
+          }
+        ],
+        "milestone": "Connect Week: up to 2 new profiles a day",
+        "reached": false
+      }
+    ]
+  },
+  "badge": {
+    "shown": {
+      "kind": "identity",
+      "label": "Identity verified",
+      "text": "This member verified their identity with LuxID.",
+      "more": []
+    },
+    "text": "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge.",
+    "action": {
+      "button": "Browse events",
+      "path": "/en/events/"
+    }
+  },
+  "editable": "all",
+  "profilePath": "/en/id/profile/",
+  "connectProfilePath": null,
+  "dataPath": "/en/id/data/",
+  "accountPath": "/en/id/account/"
+}
