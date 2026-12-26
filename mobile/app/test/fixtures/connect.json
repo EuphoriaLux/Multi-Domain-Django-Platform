@@ -1,0 +1,35 @@
+{
+  "paused": false,
+  "visible": true,
+  "requests": 1,
+  "chats": 1,
+  "unreadChats": 1,
+  "week": {
+    "reviewOpen": false,
+    "step": 1,
+    "next": "opens",
+    "nextAt": "2026-12-31T00:00:00+01:00",
+    "day": 1,
+    "days": 5,
+    "done": 0,
+    "total": 1
+  },
+  "photoStep": null,
+  "nextStep": {
+    "done": 4,
+    "total": 5,
+    "title": "Your three Connect questions",
+    "text": "Pick 3 yes/no questions about you. Members who get your profile guess your answers. Without them, your profile isn't shown in Connect Week.",
+    "button": "Choose my questions",
+    "path": "/en/id/connect/profile/?section=questions"
+  },
+  "verification": null,
+  "coachCall": null,
+  "coachNote": null,
+  "coachPick": null,
+  "lobby": null,
+  "peopleMet": null,
+  "mixPath": "/en/crush-connect/catalogue/",
+  "profilePath": "/en/id/connect/profile/",
+  "pausePath": "/en/crush-connect/pause/"
+}

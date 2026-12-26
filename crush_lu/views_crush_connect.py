@@ -1080,13 +1080,9 @@ def _gate_stat_rows(user, membership):
     return rows
 
 
-@crush_login_required
-def crush_connect_hub(request):
-    """Crush Connect home — the member's hub that aggregates every Connect
-    surface (Connect Week, catalogue, Coach's Pick, and profile) with quick
-    links and status badges, and explains preparation before opt-in.
-    The dedicated nav menu and the mobile bottom-nav 'Connect' tab point here.
-    """
+def connect_hub_state(request):
+    """What the Connect home shows a member who may open it. Shared with the
+    member app (``api_member_app_connect``)."""
     from crush_lu.services.connect_chat import user_has_non_closed_chat
     from crush_lu.services.crush_connect import (
         get_active_coach_pick,
@@ -1096,10 +1092,6 @@ def crush_connect_hub(request):
 
     user = request.user
     profile = getattr(user, "crushprofile", None)
-    blocker = _hub_access_blocker(user)
-    if blocker is not None:
-        return blocker
-
     membership = getattr(user, "crush_connect_membership", None)
     coach = getattr(user, "crushcoach", None)
 
@@ -1162,7 +1154,7 @@ def crush_connect_hub(request):
         else None
     )
 
-    context = {
+    return {
         "membership": membership,
         "is_visible": is_catalogue_eligible(user),
         "cycle_access": cycle_access,
@@ -1191,7 +1183,21 @@ def crush_connect_hub(request):
             None if real_person_call else _real_person_check_note(user, profile)
         ),
     }
-    return render(request, "crush_lu/crush_connect/hub.html", context)
+
+
+@crush_login_required
+def crush_connect_hub(request):
+    """Crush Connect home — the member's hub that aggregates every Connect
+    surface (Connect Week, catalogue, Coach's Pick, and profile) with quick
+    links and status badges, and explains preparation before opt-in.
+    The dedicated nav menu and the mobile bottom-nav 'Connect' tab point here.
+    """
+    blocker = _hub_access_blocker(request.user)
+    if blocker is not None:
+        return blocker
+    return render(
+        request, "crush_lu/crush_connect/hub.html", connect_hub_state(request)
+    )
 
 
 @crush_login_required

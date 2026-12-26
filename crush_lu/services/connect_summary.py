@@ -110,15 +110,18 @@ def _pending_request_count(user):
     ).count()
 
 
+def connect_badge_count(user):
+    """Pending requests + unread chats. Two COUNTs; never the full summary."""
+    return _pending_request_count(user) + _unread_chat_count(_open_chats(user), user)
+
+
 def connect_nav_badge_count(user):
-    """Pending requests + unread chats for the desktop Connect link, cached
-    per user for a minute. Two COUNTs on a miss; never the full summary."""
+    """``connect_badge_count`` for the desktop Connect link, on every page:
+    cached per user for a minute."""
     key = f"crush_lu:connect_nav_badge:{user.pk}"
     count = cache.get(key)
     if count is None:
-        count = _pending_request_count(user) + _unread_chat_count(
-            _open_chats(user), user
-        )
+        count = connect_badge_count(user)
         cache.set(key, count, NAV_BADGE_CACHE_SECONDS)
     return count
 

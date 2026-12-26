@@ -8,6 +8,7 @@ import jwt
 from django.conf import settings
 
 from . import native_staging
+from .ios_app_utils import MEMBER_APP_TOKEN
 from .models import IOSAppDevice
 
 logger = logging.getLogger(__name__)
@@ -79,7 +80,10 @@ def _build_apns_jwt(config):
     )
 
 
-def send_ios_push_to_device(device, title, body, url="/en/dashboard/", tag="crush-ios"):
+def send_ios_push_to_device(
+    device, title, body, url="/en/dashboard/", tag="crush-ios", *, replace=False
+):
+    """``replace``: take the place of an earlier alert with the same ``tag``."""
     # A registration may since have been disabled or moved to another user.
     # Check again here so a direct single-device send has the same safeguards.
     if (
@@ -100,6 +104,8 @@ def send_ios_push_to_device(device, title, body, url="/en/dashboard/", tag="crus
         "apns-push-type": "alert",
         "apns-priority": "10",
     }
+    if replace:
+        headers["apns-collapse-id"] = tag[:64]
     payload = {
         "aps": {
             "alert": {
@@ -150,8 +156,12 @@ def send_native_push_notification(
     url="/en/dashboard/",
     tag="crush-ios",
     preference_key=None,
+    member_app_only=False,
 ):
+    """``member_app_only``: leave out the App Store app (``member_app_push``)."""
     devices = eligible_devices(user.pk)
+    if member_app_only:
+        devices = devices.filter(user_agent__contains=MEMBER_APP_TOKEN)
     if preference_key:
         devices = devices.filter(**{f"notify_{preference_key}": True})
 
@@ -181,7 +191,9 @@ def send_native_push_notification(
         if time.monotonic() >= deadline:
             break
         attempted += 1
-        if send_ios_push_to_device(device, title, body, url=url, tag=tag):
+        if send_ios_push_to_device(
+            device, title, body, url=url, tag=tag, replace=member_app_only
+        ):
             success_count += 1
         else:
             failed_count += 1

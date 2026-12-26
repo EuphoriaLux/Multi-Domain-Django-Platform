@@ -1,0 +1,32 @@
+{
+  "is_open": true,
+  "messages": [
+    {
+      "id": 1,
+      "text": "Hello Marc!",
+      "mine": true,
+      "sent_at": "2026-12-26T14:30:28.149884+00:00"
+    },
+    {
+      "id": 2,
+      "text": "Hi Lea, coffee this week?",
+      "mine": false,
+      "sent_at": "2026-12-26T14:30:28.155872+00:00"
+    }
+  ],
+  "has_older": false,
+  "has_more": false,
+  "expires_at": "2027-01-02T14:30:28.155980+00:00",
+  "closes_label": "Closes Sat 15:30",
+  "plan": {
+    "status": "proposed",
+    "mine": false,
+    "venueId": 1,
+    "place": "Café de Paris",
+    "city": "Luxembourg",
+    "address": "Place d'Armes 1",
+    "date": "2026-12-29",
+    "time": "18:30",
+    "confirmedByMe": false
+  }
+}

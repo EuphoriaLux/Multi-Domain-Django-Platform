@@ -13,6 +13,7 @@
     "dashboard": "/en/dashboard/"
   },
   "unreadNotifications": 0,
+  "connectBadge": 2,
   "nextBooking": {
     "event": {
       "id": 1,

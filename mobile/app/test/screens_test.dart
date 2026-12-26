@@ -1,35 +1,10 @@
 import 'package:crush_app/src/api.dart';
-import 'package:crush_app/src/app.dart';
 import 'package:crush_app/src/screens/shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'fakes.dart';
-
-void serveEverything(FakeServer server) {
-  final event = fixture('event');
-  server
-    ..serve('/api/app/v1/home/', fixture('home'))
-    ..serve('/api/app/v1/events/', fixture('events'))
-    ..serve('/api/app/v1/bookings/', fixture('bookings'))
-    ..serve('/api/app/v1/events/${event['id']}/', event)
-    ..serve('/api/app/v1/events/${event['id']}/ticket/', fixture('ticket'));
-}
-
-Future<void> openApp(
-  WidgetTester tester,
-  ({dynamic session, FakeServer server, MemoryStore store}) fake, {
-  Locale locale = const Locale('en'),
-}) async {
-  tester.view.physicalSize = const Size(1170, 2532);
-  tester.view.devicePixelRatio = 3;
-  tester.platformDispatcher.localesTestValue = [locale];
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  await tester.pumpWidget(CrushApp(session: fake.session));
-  await tester.pumpAndSettle();
-}
 
 void main() {
   testWidgets('a visitor can look at events and is asked to sign in to book', (
@@ -73,6 +48,44 @@ void main() {
     expect(find.byType(QrImageView), findsOneWidget);
     // Booked, but the 15 euros are still open.
     expect(find.text('Pay now'), findsOneWidget);
+  });
+
+  testWidgets('a screen is fresh again whenever it comes back', (tester) async {
+    final fake = fakeSession(signedIn: true);
+    serveEverything(fake.server);
+    await openApp(tester, fake);
+    int loads() => fake.server.requests
+        .where((request) => request.url.path == '/api/app/v1/home/')
+        .length;
+    expect(loads(), 1);
+
+    // Another tab, and back.
+    await tester.tap(find.text('Events'));
+    await tester.pumpAndSettle();
+    expect(loads(), 1);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(loads(), 2);
+
+    // Another page, and back.
+    await tester.tap(find.text('View ticket'));
+    await tester.pumpAndSettle();
+    expect(loads(), 2);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(loads(), 3);
+
+    // Another app, and back.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(loads(), 4);
   });
 
   testWidgets('offline, the app starts with the saved ticket', (tester) async {

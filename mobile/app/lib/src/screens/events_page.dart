@@ -10,9 +10,7 @@ import 'ticket_page.dart';
 
 /// Coming events for everyone, and the member's own bookings.
 class EventsPage extends StatelessWidget {
-  const EventsPage({super.key, this.bottom});
-
-  final Widget? bottom;
+  const EventsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +22,6 @@ class EventsPage extends StatelessWidget {
       length: 2,
       child: CrushScaffold(
         title: l10n.tabEvents,
-        bottom: bottom,
         body: Column(
           children: [
             Material(
@@ -62,7 +59,6 @@ class _UpcomingList extends StatefulWidget {
 
 class _UpcomingListState extends State<_UpcomingList>
     with AutomaticKeepAliveClientMixin {
-  final _page = GlobalKey<DataPageState<List<CrushEvent>>>();
   String? _type;
 
   @override
@@ -72,7 +68,6 @@ class _UpcomingListState extends State<_UpcomingList>
   Widget build(BuildContext context) {
     super.build(context);
     return DataPage<List<CrushEvent>>(
-      key: _page,
       load: () => context.session.api.load(
         '/api/app/v1/events/',
         CrushEvent.listFromJson,
@@ -124,13 +119,7 @@ class _UpcomingListState extends State<_UpcomingList>
         for (final event in shown)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: EventCard(
-              event,
-              onTap: () async {
-                await _openEvent(context, event);
-                await _page.currentState?.reload();
-              },
-            ),
+            child: EventCard(event, onTap: () => _openEvent(context, event)),
           ),
       ],
     );
@@ -145,8 +134,6 @@ class _MyEventsList extends StatefulWidget {
 }
 
 class _MyEventsListState extends State<_MyEventsList> {
-  final _page = GlobalKey<DataPageState<Bookings>>();
-
   Future<Loaded<Bookings>> _load() async {
     final session = context.session;
     final bookings = await session.api.load(
@@ -159,7 +146,6 @@ class _MyEventsListState extends State<_MyEventsList> {
 
   @override
   Widget build(BuildContext context) => DataPage<Bookings>(
-    key: _page,
     load: _load,
     builder: (context, bookings) {
       final l10n = context.l10n;
@@ -186,10 +172,7 @@ class _MyEventsListState extends State<_MyEventsList> {
     padding: const EdgeInsets.only(bottom: 16),
     child: EventCard(
       booking.event,
-      onTap: () async {
-        await _openEvent(context, booking.event);
-        await _page.currentState?.reload();
-      },
+      onTap: () => _openEvent(context, booking.event),
       action: booking.hasTicket && !booking.event.endsAt.isPast
           ? TicketButton(booking.event.id)
           : null,

@@ -12,6 +12,7 @@ import google.auth.exceptions
 import google.auth.transport.requests
 
 from . import android_staging
+from .ios_app_utils import MEMBER_APP_TOKEN
 
 logger = logging.getLogger(__name__)
 
@@ -226,9 +227,13 @@ def send_native_android_push_notification(
     url="/en/dashboard/",
     tag="crush-android",
     preference_key=None,
+    member_app_only=False,
 ):
     """
     Send a native FCM notification to all active Android devices of a user.
+
+    ``member_app_only`` leaves out the Play Store app (``member_app_push``);
+    such an alert takes the place of an earlier one with the same ``tag``.
     """
     from .models import AndroidAppDevice
 
@@ -240,6 +245,8 @@ def send_native_android_push_notification(
             user__is_active=True,
             user__groups__name=android_staging.TESTER_GROUP,
         )
+    if member_app_only:
+        devices = devices.filter(user_agent__contains=MEMBER_APP_TOKEN)
     if preference_key:
         devices = devices.filter(**{f"notify_{preference_key}": True})
 
@@ -301,6 +308,8 @@ def send_native_android_push_notification(
         }
         if data_payload:
             payload["message"]["data"] = data_payload
+        if member_app_only:
+            payload["message"]["android"] = {"notification": {"tag": tag}}
 
         try:
             response = requests.post(fcm_url, json=payload, headers=headers, timeout=10)

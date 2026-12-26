@@ -57,6 +57,10 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
     // Whatever was open belonged to the previous state.
     if (_shown == SessionPhase.signedOut) {
       _navigator.currentState?.popUntil((route) => route.isFirst);
+      // Members' photos stay in memory otherwise.
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
     }
   }
 

@@ -8012,6 +8012,11 @@ msgstr "Öffne deine Verbindungen, um zu chatten."
 msgid "It's a mutual match"
 msgstr "Es ist ein beidseitiges Match"
 
+#: member_app_push.py:75
+#, python-format
+msgid "%(name)s said yes. Your chat is open."
+msgstr "%(name)s hat Ja gesagt. Euer Chat ist offen."
+
 #: notification_service.py:364
 msgid "You both said yes — say hi."
 msgstr "Ihr habt beide Ja gesagt – sag Hallo."

@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": 5,
+      "member": {
+        "id": 13,
+        "name": "Ben",
+        "ageRange": "30-34",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/13/photo_1/",
+            "focus": null
+          }
+        ],
+        "photoReviewed": true,
+        "badge": {
+          "kind": "identity",
+          "label": "Identity verified",
+          "text": "This member verified their identity with LuxID.",
+          "more": []
+        },
+        "languages": [],
+        "interests": []
+      },
+      "answerUntil": "2026-12-27T15:30:28.135394+01:00"
+    }
+  ]
+}

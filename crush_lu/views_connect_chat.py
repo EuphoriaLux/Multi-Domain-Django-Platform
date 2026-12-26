@@ -35,6 +35,29 @@ from crush_lu.services.connect_chat import (
     sync_chat_state,
 )
 
+# What a refusal of ``services.connect_chat`` says to the member, here and in
+# the member app (``api_member_app_connect``).
+SEND_REFUSALS = {
+    "chat_closed": _("This conversation has ended."),
+    "empty_message": _("Write something first."),
+}
+PLAN_REFUSALS = {
+    "chat_closed": _("This conversation has ended."),
+    "already_confirmed": _(
+        "This meeting is already confirmed — the plan can't change now."
+    ),
+    "missing_venue": _("Choose a partner venue or enter your own."),
+    "invalid_date": _("Please pick a valid date."),
+}
+PLAN_ANSWER_REFUSALS = {"chat_closed": _("This conversation has ended.")}
+MEETING_REFUSALS = {
+    "chat_closed": _("This conversation has ended."),
+    "already_confirmed": _("Already confirmed — thanks!"),
+    "not_accepted": _(
+        "Confirm the plan with your match before marking the meeting as done."
+    ),
+}
+
 
 def _get_participant_chat(user, chat_id):
     """A chat the user is actually a participant of, or 404 — a stranger
@@ -107,8 +130,7 @@ def _may_view_partner_photo(user, partner):
     )
 
 
-@crush_login_required
-def connect_week_chats(request):
+def member_chats(user):
     """The member's Connect Cycle temp chats, most recent first.
 
     ``get_other_participant`` takes an argument the template layer can't
@@ -116,7 +138,6 @@ def connect_week_chats(request):
     is resolved here into ``chat.partner`` for the template to read as a
     plain attribute.
     """
-    user = request.user
     chats = []
     for chat in (
         ConnectTemporaryChat.objects.filter(
@@ -152,14 +173,21 @@ def connect_week_chats(request):
         if hasattr(chat.partner, "crushprofile")
     ]
     prefetch_related_objects(partner_profiles, "photo_framings")
-    return render(request, "crush_lu/crush_connect/week_chats.html", {"chats": chats})
+    return chats
 
 
 @crush_login_required
-def connect_week_chat_detail(request, chat_id: int):
-    """One chat: message thread, venue picker / coffee-date plan, post-meeting
-    confirmation loop, and the 1-click block form."""
-    user = request.user
+def connect_week_chats(request):
+    return render(
+        request,
+        "crush_lu/crush_connect/week_chats.html",
+        {"chats": member_chats(request.user)},
+    )
+
+
+def chat_state(user, chat_id: int):
+    """One chat with its latest messages, which this marks as read, the
+    partner and the coffee-date plan."""
     # The partner's header may show their coach-verified badge. Loaded by
     # ``sync_chat_state``: its row refresh replaces the participants fetched above.
     chat = sync_chat_state(_get_participant_chat(user, chat_id), with_badges=True)
@@ -200,7 +228,7 @@ def connect_week_chat_detail(request, chat_id: int):
                 read_at=timezone.now()
             )
 
-    context = {
+    return {
         "chat": chat,
         "partner": partner,
         "partner_photo_hidden": partner_photo_hidden,
@@ -227,7 +255,32 @@ def connect_week_chat_detail(request, chat_id: int):
         "message_max_length": CHAT_MESSAGE_MAX_LENGTH,
         "today": timezone.localdate(),
     }
-    return render(request, "crush_lu/crush_connect/chat_detail.html", context)
+
+
+@crush_login_required
+def connect_week_chat_detail(request, chat_id: int):
+    """One chat: message thread, venue picker / coffee-date plan, post-meeting
+    confirmation loop, and the 1-click block form."""
+    return render(
+        request,
+        "crush_lu/crush_connect/chat_detail.html",
+        chat_state(request.user, chat_id),
+    )
+
+
+def post_message(chat, user, text, raw_submission_id):
+    """Send a message; returns it with the chat's new deadline as JSON.
+
+    ``raw_submission_id`` is the client's UUID for this message, so sending it
+    again after a lost answer does not post it twice. Raises ``ValueError``.
+    """
+    try:
+        submission_id = UUID(raw_submission_id) if raw_submission_id else None
+    except (AttributeError, TypeError, ValueError):
+        raise ValueError("invalid_submission_id") from None
+    message = send_message(chat, user, text, submission_id)
+    chat.refresh_from_db()
+    return {"message": _message_json(message, user), **_chat_expiry_json(chat)}
 
 
 @crush_login_required
@@ -239,25 +292,16 @@ def connect_week_chat_send(request, chat_id: int):
     user = request.user
     chat = _get_participant_chat(user, chat_id)
     try:
-        raw_id = request.POST.get("client_submission_id")
-        try:
-            submission_id = UUID(raw_id) if raw_id else None
-        except (ValueError, TypeError):
-            raise ValueError("invalid_submission_id") from None
-        message = send_message(
-            chat, user, request.POST.get("message", ""), submission_id
+        sent = post_message(
+            chat,
+            user,
+            request.POST.get("message", ""),
+            request.POST.get("client_submission_id"),
         )
         if request.headers.get("Accept") == "application/json":
-            chat.refresh_from_db()
-            return JsonResponse(
-                {"message": _message_json(message, user), **_chat_expiry_json(chat)}
-            )
+            return JsonResponse(sent)
     except ValueError as exc:
-        reasons = {
-            "chat_closed": _("This conversation has ended."),
-            "empty_message": _("Write something first."),
-        }
-        error = reasons.get(str(exc), _("Couldn't send that message."))
+        error = SEND_REFUSALS.get(str(exc), _("Couldn't send that message."))
         if request.headers.get("Accept") == "application/json":
             return JsonResponse({"error": str(error)}, status=409)
         messages.info(request, error)
@@ -284,15 +328,9 @@ def connect_week_chat_venue(request, chat_id: int):
             proposed_time_slot=request.POST.get("proposed_time_slot", ""),
         )
     except ValueError as exc:
-        reasons = {
-            "chat_closed": _("This conversation has ended."),
-            "already_confirmed": _(
-                "This meeting is already confirmed — the plan can't change now."
-            ),
-            "missing_venue": _("Choose a partner venue or enter your own."),
-            "invalid_date": _("Please pick a valid date."),
-        }
-        messages.info(request, reasons.get(str(exc), _("Couldn't save that plan.")))
+        messages.info(
+            request, PLAN_REFUSALS.get(str(exc), _("Couldn't save that plan."))
+        )
     else:
         messages.success(request, _("Coffee date plan saved."))
     return redirect("crush_lu:connect_week_chat_detail", chat_id=chat_id)
@@ -319,9 +357,11 @@ def connect_week_chat_venue_respond(request, chat_id: int):
             cancel_venue(coffee_date, user)
             messages.info(request, _("Plan cancelled."))
     except ValueError as exc:
-        reasons = {"chat_closed": _("This conversation has ended.")}
         messages.info(
-            request, reasons.get(str(exc), _("That plan can't be changed right now."))
+            request,
+            PLAN_ANSWER_REFUSALS.get(
+                str(exc), _("That plan can't be changed right now.")
+            ),
         )
     return redirect("crush_lu:connect_week_chat_detail", chat_id=chat_id)
 
@@ -341,14 +381,9 @@ def connect_week_chat_confirm(request, chat_id: int):
     try:
         confirm_meeting(chat, coffee_date, user)
     except ValueError as exc:
-        reasons = {
-            "chat_closed": _("This conversation has ended."),
-            "already_confirmed": _("Already confirmed — thanks!"),
-            "not_accepted": _(
-                "Confirm the plan with your match before marking the meeting as done."
-            ),
-        }
-        messages.info(request, reasons.get(str(exc), _("Couldn't record that.")))
+        messages.info(
+            request, MEETING_REFUSALS.get(str(exc), _("Couldn't record that."))
+        )
     else:
         messages.success(request, _("Thanks — recorded. Hope it was a great coffee!"))
     return redirect("crush_lu:connect_week_chat_detail", chat_id=chat_id)
@@ -415,19 +450,13 @@ def _message_json(message, user):
     }
 
 
-@crush_login_required
-@require_GET
-def connect_chat_messages(request, chat_id):
-    chat = sync_chat_state(_get_participant_chat(request.user, chat_id))
-    # Preserve participants' read-only history after closure. Sending and read
-    # acknowledgements keep their separate open-chat gates.
-    try:
-        after = int(request.GET.get("after", 0))
-        before = int(request.GET.get("before", 0))
-        if min(after, before) < 0 or (after and before):
-            raise ValueError
-    except ValueError:
-        return JsonResponse({"error": "invalid_cursor"}, status=400)
+def message_page(chat, user, query):
+    """Up to 50 messages as JSON: the newest ones, or those ``after`` or
+    ``before`` a message id. Raises ``ValueError`` for a bad cursor."""
+    after = int(query.get("after", 0))
+    before = int(query.get("before", 0))
+    if min(after, before) < 0 or (after and before):
+        raise ValueError
     queryset = chat.messages.all()
     if after:
         rows = list(queryset.filter(pk__gt=after).order_by("pk")[:50])
@@ -435,21 +464,37 @@ def connect_chat_messages(request, chat_id):
         if before:
             queryset = queryset.filter(pk__lt=before)
         rows = list(reversed(list(queryset.order_by("-pk")[:50])))
-    return JsonResponse(
-        {
-            "is_open": chat_is_open(chat),
-            "messages": [_message_json(row, request.user) for row in rows],
-            "has_older": bool(
-                rows and chat.messages.filter(pk__lt=rows[0].pk).exists()
-            ),
-            "has_more": bool(
-                rows and chat.messages.filter(pk__gt=rows[-1].pk).exists()
-            ),
-            # The OTHER participant's sends also roll expires_at forward, so
-            # the poll (not just this participant's own send) must refresh
-            # the header chip — see _chat_expiry_json.
-            **_chat_expiry_json(chat),
-        }
+    return {
+        "is_open": chat_is_open(chat),
+        "messages": [_message_json(row, user) for row in rows],
+        "has_older": bool(rows and chat.messages.filter(pk__lt=rows[0].pk).exists()),
+        "has_more": bool(rows and chat.messages.filter(pk__gt=rows[-1].pk).exists()),
+        # The OTHER participant's sends also roll expires_at forward, so
+        # the poll (not just this participant's own send) must refresh
+        # the header chip — see _chat_expiry_json.
+        **_chat_expiry_json(chat),
+    }
+
+
+@crush_login_required
+@require_GET
+def connect_chat_messages(request, chat_id):
+    chat = sync_chat_state(_get_participant_chat(request.user, chat_id))
+    # Preserve participants' read-only history after closure. Sending and read
+    # acknowledgements keep their separate open-chat gates.
+    try:
+        return JsonResponse(message_page(chat, request.user, request.GET))
+    except ValueError:
+        return JsonResponse({"error": "invalid_cursor"}, status=400)
+
+
+def mark_read(chat, user, message_ids):
+    """Mark the partner's messages as read. Raises ``ValueError``."""
+    ids = [int(value) for value in message_ids]
+    if len(ids) > 100 or any(value < 1 for value in ids):
+        raise ValueError
+    chat.messages.filter(pk__in=ids, read_at__isnull=True).exclude(sender=user).update(
+        read_at=timezone.now()
     )
 
 
@@ -462,14 +507,9 @@ def connect_chat_read(request, chat_id):
             {"error": str(_("This conversation has ended."))}, status=410
         )
     try:
-        ids = [int(value) for value in request.POST.getlist("message_ids")]
-        if len(ids) > 100 or any(value < 1 for value in ids):
-            raise ValueError
+        mark_read(chat, request.user, request.POST.getlist("message_ids"))
     except ValueError:
         return JsonResponse({"error": "invalid_message_ids"}, status=400)
-    chat.messages.filter(pk__in=ids, read_at__isnull=True).exclude(
-        sender=request.user
-    ).update(read_at=timezone.now())
     return JsonResponse({"ok": True})
 
 

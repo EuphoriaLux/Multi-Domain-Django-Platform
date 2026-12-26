@@ -59,13 +59,16 @@ def _error(code, status):
 
 
 def member_app_api(view):
-    """404 while the app API is switched off; never cached."""
+    """404 while the app API is switched off, errors as JSON, never cached."""
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not settings.MEMBER_APP_API_ENABLED:
             return _error("not_available", 404)
-        return view(request, *args, **kwargs)
+        try:
+            return view(request, *args, **kwargs)
+        except Http404:
+            return _error("not_found", 404)
 
     return never_cache(wrapper)
 
@@ -324,11 +327,7 @@ def _visible_event(request, event_id):
 def event_detail(request, event_id):
     from .views_events import _registration_outlook
 
-    try:
-        event, registration = _visible_event(request, event_id)
-    except Http404:
-        return _error("not_found", 404)
-
+    event, registration = _visible_event(request, event_id)
     profile = None
     if request.user.is_authenticated:
         profile = CrushProfile.objects.filter(user=request.user).first()
@@ -473,6 +472,7 @@ def _tabs(user):
 @require_GET
 def home(request):
     from .services import booking_status
+    from .services.connect_summary import connect_badge_count
 
     upcoming, _past = _my_registrations(request.user, timezone.now())
     next_booking = upcoming[:1]
@@ -483,6 +483,8 @@ def home(request):
             "language": get_language(),
             "tabs": _tabs(request.user),
             "unreadNotifications": Notification.unread_count_for(request.user),
+            # Requests to answer and unread chats, for the Connect tab.
+            "connectBadge": connect_badge_count(request.user),
             "nextBooking": next(
                 (_booking_json(request, r, statuses.get(r.pk)) for r in next_booking),
                 None,

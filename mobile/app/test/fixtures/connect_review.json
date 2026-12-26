@@ -1,0 +1,45 @@
+{
+  "open": true,
+  "closesAt": "2026-12-27T15:30:28.379451+01:00",
+  "sent": null,
+  "cards": [
+    {
+      "id": 6,
+      "member": {
+        "id": 12,
+        "name": "Paul",
+        "ageRange": "30-34",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/12/photo_1/",
+            "focus": null
+          }
+        ],
+        "photoReviewed": true,
+        "badge": {
+          "kind": "identity",
+          "label": "Identity verified",
+          "text": "This member verified their identity with LuxID.",
+          "more": []
+        },
+        "languages": [],
+        "interests": []
+      },
+      "suggested": true,
+      "guesses": [
+        {
+          "text": "Do I wear a suit to work?",
+          "guess": true
+        },
+        {
+          "text": "Would I text first after a great date?",
+          "guess": true
+        },
+        {
+          "text": "Do I think pineapple belongs on pizza?",
+          "guess": true
+        }
+      ]
+    }
+  ]
+}

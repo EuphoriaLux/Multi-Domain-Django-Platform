@@ -14,9 +14,15 @@ abstract interface class KeyValueStore {
 
 /// The server answered with an error. [code] is the machine-readable reason.
 class ApiException implements Exception {
-  const ApiException(this.status, this.code);
+  const ApiException(this.status, this.code, {this.message, this.path});
   final int status;
   final String code;
+
+  /// The reason in the member's language, where the server gives one.
+  final String? message;
+
+  /// With the code `open_page`: the crush.lu page that comes first.
+  final String? path;
 
   @override
   String toString() => 'ApiException($status, $code)';
@@ -84,6 +90,15 @@ class CrushApi {
     await _store.clear();
   }
 
+  /// Members' photos are only served with the session.
+  Map<String, String> photoHeaders(String url) => {
+    'User-Agent': userAgent,
+    if (url.startsWith('$origin/')) 'Cookie': _cookieHeader,
+  };
+
+  String get _cookieHeader =>
+      _cookies.entries.map((c) => '${c.key}=${c.value}').join('; ');
+
   Future<Json> get(String path) => _send('GET', path);
 
   Future<Json> post(String path, [Json body = const {}]) =>
@@ -105,6 +120,10 @@ class CrushApi {
     }
   }
 
+  /// GET without a copy on the phone, for what shows other members.
+  Future<Loaded<T>> fetch<T>(String path, T Function(Json) parse) async =>
+      Loaded(parse(await get(path)));
+
   /// The copy of an earlier [load], if there is one.
   Future<Loaded<T>?> saved<T>(String path, T Function(Json) parse) async {
     final text = await _store.read('$_savedPrefix$path');
@@ -121,10 +140,7 @@ class CrushApi {
         'Accept-Language': language,
         'User-Agent': userAgent,
         'X-Crush-Client': '$platform-app',
-        if (_cookies.isNotEmpty)
-          'Cookie': _cookies.entries
-              .map((c) => '${c.key}=${c.value}')
-              .join('; '),
+        if (_cookies.isNotEmpty) 'Cookie': _cookieHeader,
       });
     if (body != null) {
       request.headers.addAll({
@@ -158,7 +174,14 @@ class CrushApi {
 
     final code = data?['code'] ?? data?['error_code'] ?? data?['error'];
     if (response.statusCode == 401 && hadSession) onSignedOut?.call();
-    throw ApiException(response.statusCode, code is String ? code : 'unknown');
+    final message = data?['message'];
+    final page = data?['path'];
+    throw ApiException(
+      response.statusCode,
+      code is String ? code : 'unknown',
+      message: message is String && message.isNotEmpty ? message : null,
+      path: page is String ? page : null,
+    );
   }
 
   static Json? _json(http.Response response) {

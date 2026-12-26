@@ -4,9 +4,9 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events and tickets are the app's own screens. Everything else
-opens as a crush.lu page inside the app, already signed in. The website stays
-the place to join, book and pay.
+Sign-in, home, events, tickets and Crush Connect with its chats are the app's
+own screens. Everything else opens as a crush.lu page inside the app, already
+signed in. The website stays the place to join, book and pay.
 
 ## Run it
 
@@ -31,7 +31,8 @@ the Xcode project.
 
 ## The server side
 
-The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`). It answers 404
+The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
+`crush_lu/api_member_app_connect.py`). It answers 404
 unless `MEMBER_APP_API_ENABLED` is on. `MEMBER_APP_MIN_SUPPORTED_VERSION` makes
 older apps ask for an update.
 
@@ -40,17 +41,24 @@ app, which swaps it for a session together with a secret only it knows (PKCE).
 On staging the account must be in the Django group for private testers of that
 platform (see the README files of the two shells).
 
+Connect shares its rules with the website's pages. Where the website sends a
+member to another page first, for example to add a photo, the server answers
+`open_page` with that page and the app shows it. Nothing about other members is
+saved on the phone. An open chat asks for new messages every four seconds.
+
 `test/fixtures/` holds example answers. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_connect.py
 ```
 
 ## Notifications
 
 `lib/src/push.dart` registers the phone with crush.lu once the member turned
 notifications on. Android uses Firebase, the iPhone talks to Apple directly.
+Chat messages and accepted requests only alert this app, not the older ones
+(`crush_lu/member_app_push.py`). A chat that is on the screen stays quiet.
 `android/app/google-services.json` is a placeholder so that the app compiles;
 a build that should receive messages needs the real file in
 `android/app/src/staging/` or `src/production/`. Git ignores it there.

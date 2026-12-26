@@ -108,8 +108,7 @@ class CrushWebViewState extends State<CrushWebView> {
   Future<void> _start() async {
     final agent = await _controller.getUserAgent();
     await _controller.setUserAgent(
-      '${agent ?? ''} ${crushUserAgent(_session.appVersion, page: true)}'
-          .trim(),
+      '${agent ?? ''} ${crushUserAgent(_session.appVersion)}'.trim(),
     );
     await _open(widget.path);
   }

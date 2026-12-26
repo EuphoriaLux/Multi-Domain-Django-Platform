@@ -1,7 +1,11 @@
 import 'package:crush_app/src/links.dart';
+import 'package:crush_app/src/screens/chat_page.dart';
+import 'package:crush_app/src/screens/connect_page.dart';
 import 'package:crush_app/src/screens/event_page.dart';
+import 'package:crush_app/src/screens/review_page.dart';
 import 'package:crush_app/src/screens/ticket_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final origin = Uri.parse('https://crush.lu');
@@ -58,12 +62,28 @@ void main() {
   });
 
   test('event and ticket links open the app screens', () {
-    expect(screenFor('/en/events/7/'), isA<EventPage>());
+    Widget? screen(String path) => screenFor(path, signedIn: false);
+    expect(screen('/en/events/7/'), isA<EventPage>());
     expect(
-      screenFor('https://crush.lu/fr/events/7/ticket/?x=1'),
+      screen('https://crush.lu/fr/events/7/ticket/?x=1'),
       isA<TicketPage>(),
     );
-    expect(screenFor('/en/events/7/register/'), isNull);
-    expect(screenFor('/en/events/'), isNull);
+    expect(screen('/en/events/7/register/'), isNull);
+    expect(screen('/en/events/'), isNull);
+  });
+
+  test('Connect links open the app screens, for members only', () {
+    for (final (path, screen) in [
+      ('/fr/crush-connect/week/chats/12/', isA<ChatPage>()),
+      ('/en/crush-connect/week/chats/', isA<ConnectSectionPage>()),
+      ('/de/crush-connect/week/inbox/', isA<ConnectSectionPage>()),
+      ('/en/crush-connect/week/', isA<ConnectSectionPage>()),
+      ('/en/crush-connect/week/review/', isA<ReviewPage>()),
+      ('/en/crush-connect/home/', isA<ConnectPage>()),
+    ]) {
+      expect(screenFor(path, signedIn: true), screen, reason: path);
+      expect(screenFor(path, signedIn: false), isNull, reason: path);
+    }
+    expect(screenFor('/en/crush-connect/pause/', signedIn: true), isNull);
   });
 }
