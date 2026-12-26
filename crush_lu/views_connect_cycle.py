@@ -345,6 +345,13 @@ def connect_week_review(request):
     return render(request, "crush_lu/crush_connect/week_review.html", context)
 
 
+def refusal(error, texts, otherwise):
+    """The code and the text for a service's ``ValueError``. Only codes listed
+    in ``texts`` are passed on, never the text of an unexpected error."""
+    code = next((code for code in texts if code == str(error)), "refused")
+    return code, texts.get(code, otherwise)
+
+
 def request_reviewed_member(user, card_id: int, request):
     """Send the week's single request to the member on ``card_id``. Returns
     ``("", text)`` once sent, else the reason and the text for the member."""
@@ -370,8 +377,7 @@ def request_reviewed_member(user, card_id: int, request):
             "blocked": _("This member isn't available right now."),
             "excluded": _("This member isn't available right now."),
         }
-        reason = str(exc)
-        return reason, reasons.get(reason, _("That request isn't possible right now."))
+        return refusal(exc, reasons, _("That request isn't possible right now."))
     return "", _("Request sent. They have 24 hours to respond.")
 
 

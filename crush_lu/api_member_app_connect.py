@@ -647,6 +647,7 @@ def chat_messages(request, chat_id):
 @ratelimit(key="user", rate="60/m", method="POST")
 def chat_send(request, data, chat_id):
     from .views_connect_chat import SEND_REFUSALS, _get_participant_chat, post_message
+    from .views_connect_cycle import refusal
 
     try:
         return JsonResponse(
@@ -658,8 +659,9 @@ def chat_send(request, data, chat_id):
             )
         )
     except ValueError as reason:
-        code = str(reason)
-        return _refused(code, SEND_REFUSALS.get(code, _("Couldn't send that message.")))
+        return _refused(
+            *refusal(reason, SEND_REFUSALS, _("Couldn't send that message."))
+        )
 
 
 @member_post
@@ -682,6 +684,7 @@ def chat_read(request, data, chat_id):
 def chat_plan(request, data, chat_id):
     """Suggest a coffee date, or change the one there is."""
     from .views_connect_chat import PLAN_REFUSALS, _get_participant_chat
+    from .views_connect_cycle import refusal
 
     venue_id = data.get("venueId")
     try:
@@ -695,8 +698,7 @@ def chat_plan(request, data, chat_id):
             proposed_time_slot=_text(data, "time"),
         )
     except ValueError as reason:
-        code = str(reason)
-        return _refused(code, PLAN_REFUSALS.get(code, _("Couldn't save that plan.")))
+        return _refused(*refusal(reason, PLAN_REFUSALS, _("Couldn't save that plan.")))
     return _chat_response(request, chat_id)
 
 
@@ -708,6 +710,7 @@ def chat_plan_answer(request, data, chat_id):
         PLAN_ANSWER_REFUSALS,
         _get_participant_chat,
     )
+    from .views_connect_cycle import refusal
 
     participant_chat = _get_participant_chat(request.user, chat_id)
     plan = getattr(participant_chat, "coffee_date", None)
@@ -722,14 +725,13 @@ def chat_plan_answer(request, data, chat_id):
         else:
             confirm_meeting(participant_chat, plan, request.user)
     except ValueError as reason:
-        code = str(reason)
         if action == "met":
-            text = MEETING_REFUSALS.get(code, _("Couldn't record that."))
+            answer = refusal(reason, MEETING_REFUSALS, _("Couldn't record that."))
         else:
-            text = PLAN_ANSWER_REFUSALS.get(
-                code, _("That plan can't be changed right now.")
+            answer = refusal(
+                reason, PLAN_ANSWER_REFUSALS, _("That plan can't be changed right now.")
             )
-        return _refused(code, text)
+        return _refused(*answer)
     return _chat_response(request, chat_id)
 
 

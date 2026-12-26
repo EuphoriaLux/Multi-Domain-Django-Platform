@@ -429,7 +429,7 @@ def test_planning_a_coffee(app, lea, marc, chat):
     assert (plan["place"], plan["date"], plan["mine"]) == ("Café de Paris", day, True)
     # Agreeing is the other person's step.
     own = _post(app, f"{url}/plan/answer/", {"action": "accept"})
-    assert own.json()["code"] == "cannot_self_accept"
+    assert own.json()["code"] == "refused"
 
     plan = _post(his, f"{url}/plan/answer/", {"action": "accept"}).json()["plan"]
     assert (plan["status"], plan["mine"]) == ("accepted", False)
