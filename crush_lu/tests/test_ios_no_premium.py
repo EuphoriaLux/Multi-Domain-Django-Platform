@@ -11,6 +11,7 @@ the default urlconf, not the host-selected one).
 """
 
 import re
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 from html.parser import HTMLParser
@@ -20,6 +21,7 @@ from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from crush_lu.mobile_auth import SESSION_KEY as MOBILE_HANDOFF_SESSION_KEY
 from crush_lu.models import (
     ConnectCoachPick,
     CrushCoach,
@@ -297,6 +299,39 @@ class IosNoPremiumTests(TestCase):
         )
         response = self._client(user).get("/en/membership/")
         self.assertContains(response, 'data-testid="payment-support"')
+
+    # ── The login sheet is a plain browser, marked by the handoff only ──
+
+    def _login_sheet(self, platform="ios"):
+        """Open the app's login window the way the app does."""
+        client = self._client(app=None)
+        response = client.get(
+            f"/api/mobile/{platform}/auth/handoff/", {"redirect_uri": "crushlu://auth"}
+        )
+        self.assertEqual(response.status_code, 302)
+        return client
+
+    def test_login_sheet_pages(self):
+        client = self._login_sheet()
+        self._assert_no_premium(client, PUBLIC_PAGES, ("en", "de", "fr"))
+        self.assertRedirects(
+            client.get("/en/premium/"), "/en/events/", fetch_redirect_response=False
+        )
+        self.assertEqual(client.get("/en/founders/").status_code, 404)
+
+    def test_login_sheet_of_android_still_shows_premium(self):
+        response = self._login_sheet("android").get("/en/membership/")
+        self.assertNotEqual(_forbidden_in(response), [])
+
+    def test_premium_returns_to_safari_after_an_abandoned_sheet(self):
+        client = self._login_sheet()
+        session = client.session
+        session[MOBILE_HANDOFF_SESSION_KEY] = {
+            **session[MOBILE_HANDOFF_SESSION_KEY],
+            "expires": time.time() - 1,
+        }
+        session.save()
+        self.assertNotEqual(_forbidden_in(client.get("/en/membership/")), [])
 
     # ── Everyone else keeps Premium ─────────────────────────────────────
 

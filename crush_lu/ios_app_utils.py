@@ -19,22 +19,27 @@ def is_ios_native_request(request, *, include_source=True):
     return False
 
 
+def is_ios_login_sheet(request):
+    """Return True while the iOS app's login sheet may be the one asking.
+
+    The sheet (ASWebAuthenticationSession) is a plain browser request until
+    login completes, marked only by the handoff's session flag. It shares
+    Safari's cookies, so after an abandoned sheet Safari carries the flag too,
+    for up to 10 minutes. That is why this stays out of is_ios_native_request.
+    """
+    if peek_mobile_handoff_url(request) is None:
+        return False
+    return request.session[MOBILE_HANDOFF_SESSION_KEY].get("platform") == "ios"
+
+
 def is_ios_tracking_suppressed(request):
     """Return True when no tracking tags or consent UI may be served to iOS.
 
     App Review (guideline 5.1.2) treats GA4, the Meta Pixel and App Insights as
     tracking that needs App Tracking Transparency; the app does not track.
-    Beyond the native shell this covers the login sheet
-    (ASWebAuthenticationSession): a plain browser request until login
-    completes, marked only by the handoff's session flag. Kept out of
-    is_ios_native_request so commerce stays visible in Safari after an
-    abandoned sheet; the flag expires after 10 minutes.
+    Covers the native shell and its login sheet.
     """
-    if is_ios_native_request(request):
-        return True
-    if peek_mobile_handoff_url(request) is None:
-        return False
-    return request.session[MOBILE_HANDOFF_SESSION_KEY].get("platform") == "ios"
+    return is_ios_native_request(request) or is_ios_login_sheet(request)
 
 
 def is_android_native_request(request, *, include_source=True):
@@ -86,8 +91,13 @@ def premium_hidden(request):
     unlocks anything Premium pays for. Android keeps its own, looser rule
     (``android_commerce_suppressed``): Google allows apps that only use what was
     bought elsewhere.
+
+    The login sheet counts as the app: its footer links to pages that name
+    Premium, so a reviewer could reach the plans from there.
     """
-    return ios_commerce_suppressed(request)
+    return not getattr(settings, "IOS_NATIVE_COMMERCE_ENABLED", False) and (
+        is_ios_native_request(request) or is_ios_login_sheet(request)
+    )
 
 
 def premium_active_here(request, profile):
