@@ -27,12 +27,6 @@ class EventPage extends StatefulWidget {
 class _EventPageState extends State<EventPage> {
   final _page = GlobalKey<DataPageState<CrushEventDetail>>();
 
-  Future<void> _openWeb(String path) async {
-    await openWebPage(context, path);
-    // The member may have booked, paid or cancelled there.
-    await _page.currentState?.reload();
-  }
-
   Future<void> _signIn() async {
     if (await startSignIn(context)) await _page.currentState?.reload();
   }
@@ -147,7 +141,7 @@ class _EventPageState extends State<EventPage> {
             child: Text(l10n.viewTicket),
           ),
         OutlinedButton(
-          onPressed: () => _openWeb(event.webPath),
+          onPressed: () => openWebPage(context, event.webPath),
           child: Text(l10n.manageBooking),
         ),
       ];
@@ -156,7 +150,7 @@ class _EventPageState extends State<EventPage> {
     } else if (SessionScope.of(context).api.hasSession) {
       buttons = [
         FilledButton(
-          onPressed: () => _openWeb(detail.bookPath),
+          onPressed: () => openWebPage(context, detail.bookPath),
           child: Text(bookLabel),
         ),
       ];

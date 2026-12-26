@@ -12,15 +12,17 @@ class CrushScaffold extends StatelessWidget {
   const CrushScaffold({
     super.key,
     this.title,
+    this.heading,
     this.actions,
-    this.bottom,
     required this.body,
   });
 
   /// Without a title the bar shows the logo.
   final String? title;
+
+  /// More than text in place of the title.
+  final Widget? heading;
   final List<Widget>? actions;
-  final Widget? bottom;
   final Widget body;
 
   @override
@@ -33,16 +35,13 @@ class CrushScaffold extends StatelessWidget {
         child: const SizedBox.expand(),
       ),
       centerTitle: false,
-      title: title == null
-          ? const _Brand()
-          : Text(
-              title!,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
+      title: DefaultTextStyle.merge(
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        child: heading ?? (title == null ? const _Brand() : Text(title!)),
+      ),
       actions: actions,
     ),
     body: body,
-    bottomNavigationBar: bottom,
   );
 }
 
@@ -64,28 +63,45 @@ class _Brand extends StatelessWidget {
 }
 
 class Pill extends StatelessWidget {
-  const Pill(this.label, {super.key, this.color, this.filled = false});
+  const Pill(
+    this.label, {
+    super.key,
+    this.icon,
+    this.color,
+    this.filled = false,
+  });
 
   final String label;
+  final IconData? icon;
   final Color? color;
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
     final tint = color ?? context.crush.accent;
+    final foreground = filled ? Colors.white : tint;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),
         color: filled ? tint : tint.withValues(alpha: 0.12),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: filled ? Colors.white : tint,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          if (icon != null) Icon(icon, size: 14, color: foreground),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -316,12 +332,154 @@ class ErrorNotice extends StatelessWidget {
           ),
         ],
       ),
+      // Something has to be settled on a page of the website first.
+      ApiException(:final path?, :final message) => Notice(
+        title: l10n.needsAnswer,
+        text: message,
+        actions: [
+          FilledButton(
+            onPressed: () async {
+              await openWebPage(context, path);
+              onRetry();
+            },
+            child: Text(l10n.openPage),
+          ),
+        ],
+      ),
       _ => Notice(
         icon: Icons.error_outline,
         title: l10n.somethingWrong,
         actions: [retry],
       ),
     };
+  }
+}
+
+/// A headline, a line of text and a button on a card.
+class PromptCard extends StatelessWidget {
+  const PromptCard({
+    super.key,
+    required this.title,
+    this.text,
+    this.child,
+    this.button,
+    this.onPressed,
+    this.later,
+    this.onLater,
+  });
+
+  final String title;
+  final String? text;
+  final Widget? child;
+  final String? button;
+  final VoidCallback? onPressed;
+
+  /// The quiet second button.
+  final String? later;
+  final VoidCallback? onLater;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          Text(title, style: context.headline(22)),
+          if (text != null)
+            Text(text!, style: TextStyle(color: context.crush.muted)),
+          ?child,
+          if (button != null)
+            FilledButton(onPressed: onPressed, child: Text(button!)),
+          if (later != null)
+            TextButton(onPressed: onLater, child: Text(later!)),
+        ],
+      ),
+    ),
+  );
+}
+
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+
+/// Runs something the member asked for. When it fails, says why and returns
+/// null.
+Future<T?> attempt<T>(BuildContext context, Future<T> Function() action) async {
+  try {
+    return await action();
+  } on ApiException catch (error) {
+    if (!context.mounted) return null;
+    if (error.path case final path?) {
+      await openWebPage(context, path);
+    } else {
+      showMessage(context, error.message ?? context.l10n.somethingWrong);
+    }
+  } on OfflineException {
+    if (context.mounted) showMessage(context, context.l10n.offlineTitle);
+  }
+  return null;
+}
+
+/// A question before something that cannot be undone.
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String yes,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(yes),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// Calls [reload] when the widget first shows, and whenever it is back on the
+/// screen: from another page or tab, or from another app.
+mixin ReloadsWhenShown<T extends StatefulWidget> on State<T> {
+  late final AppLifecycleListener _lifecycle;
+  bool _isShown = false;
+
+  Future<void> reload();
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onShow: () {
+        if (_isShown) reload();
+      },
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isShown =
+        (ModalRoute.isCurrentOf(context) ?? true) && Visibility.of(context);
+    if (isShown && !_isShown) reload();
+    _isShown = isShown;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 }
 
@@ -345,27 +503,27 @@ class DataPage<T> extends StatefulWidget {
   State<DataPage<T>> createState() => DataPageState<T>();
 }
 
-class DataPageState<T> extends State<DataPage<T>> {
+class DataPageState<T> extends State<DataPage<T>>
+    with ReloadsWhenShown<DataPage<T>> {
   Loaded<T>? _data;
   Object? _error;
+  int _reloads = 0;
 
   @override
-  void initState() {
-    super.initState();
-    reload();
-  }
-
   Future<void> reload() async {
+    final number = ++_reloads;
+    // A slow answer must not replace a newer one.
+    bool isLatest() => mounted && number == _reloads;
     try {
       final data = await widget.load();
-      if (mounted) {
+      if (isLatest()) {
         setState(() {
           _data = data;
           _error = null;
         });
       }
     } on Exception catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (isLatest()) setState(() => _error = error);
     }
   }
 

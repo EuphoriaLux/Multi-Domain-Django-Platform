@@ -13,12 +13,10 @@ import 'events_page.dart';
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
-    this.bottom,
     required this.onHome,
     required this.onBrowseEvents,
   });
 
-  final Widget? bottom;
   final ValueChanged<Home> onHome;
   final VoidCallback onBrowseEvents;
 
@@ -27,11 +25,8 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> {
-  final _page = GlobalKey<DataPageState<Home>>();
   Home? _home;
   bool _offerPush = false;
-
-  Future<void> reload() async => _page.currentState?.reload();
 
   Future<Loaded<Home>> _load() async {
     final session = context.session;
@@ -48,11 +43,6 @@ class HomePageState extends State<HomePage> {
     return home;
   }
 
-  Future<void> _openWeb(String path) async {
-    await openWebPage(context, path);
-    await reload();
-  }
-
   Future<void> _answerPush(Future<void> Function() answer) async {
     setState(() => _offerPush = false);
     await answer();
@@ -63,12 +53,11 @@ class HomePageState extends State<HomePage> {
     final home = _home;
     final unread = home?.unreadNotifications ?? 0;
     return CrushScaffold(
-      bottom: widget.bottom,
       actions: [
         if (home != null)
           IconButton(
             tooltip: context.l10n.notifications,
-            onPressed: () => _openWeb(home.tabs.notifications),
+            onPressed: () => openWebPage(context, home.tabs.notifications),
             icon: Badge(
               isLabelVisible: unread > 0,
               label: Text(unread > 99 ? '99+' : '$unread'),
@@ -76,7 +65,7 @@ class HomePageState extends State<HomePage> {
             ),
           ),
       ],
-      body: DataPage<Home>(key: _page, load: _load, builder: _content),
+      body: DataPage<Home>(load: _load, builder: _content),
     );
   }
 
@@ -95,7 +84,7 @@ class HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 20),
         if (booking == null)
-          _PromptCard(
+          PromptCard(
             title: l10n.noNextEvent,
             text: l10n.noNextEventText,
             button: l10n.browseEvents,
@@ -109,14 +98,11 @@ class HomePageState extends State<HomePage> {
           const SizedBox(height: 10),
           EventCard(
             booking.event,
-            onTap: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EventPage(booking.event.id),
-                ),
-              );
-              await reload();
-            },
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EventPage(booking.event.id),
+              ),
+            ),
             action: booking.hasTicket ? TicketButton(booking.event.id) : null,
           ),
           const SizedBox(height: 16),
@@ -127,63 +113,30 @@ class HomePageState extends State<HomePage> {
         ],
         if (home.member.hasUnfinishedProfile) ...[
           const SizedBox(height: 20),
-          _PromptCard(
+          PromptCard(
             title: l10n.finishProfile,
             text: l10n.finishProfileText,
             button: l10n.finishProfile,
-            onPressed: () => _openWeb(home.tabs.dashboard),
+            onPressed: () => openWebPage(context, home.tabs.dashboard),
           ),
         ],
         if (session.push case final push? when _offerPush) ...[
           const SizedBox(height: 20),
-          _PromptCard(
+          PromptCard(
             title: l10n.pushTitle,
             text: l10n.pushText,
             button: l10n.turnOn,
             onPressed: () => _answerPush(push.ask),
+            later: l10n.notNow,
             onLater: () => _answerPush(push.later),
           ),
         ],
         const SizedBox(height: 12),
         TextButton(
-          onPressed: () => _openWeb(home.tabs.dashboard),
+          onPressed: () => openWebPage(context, home.tabs.dashboard),
           child: Text(l10n.moreOnDashboard),
         ),
       ],
     );
   }
-}
-
-class _PromptCard extends StatelessWidget {
-  const _PromptCard({
-    required this.title,
-    required this.text,
-    required this.button,
-    required this.onPressed,
-    this.onLater,
-  });
-
-  final String title;
-  final String text;
-  final String button;
-  final VoidCallback onPressed;
-  final VoidCallback? onLater;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
-        children: [
-          Text(title, style: context.headline(22)),
-          Text(text, style: TextStyle(color: context.crush.muted)),
-          FilledButton(onPressed: onPressed, child: Text(button)),
-          if (onLater != null)
-            TextButton(onPressed: onLater, child: Text(context.l10n.notNow)),
-        ],
-      ),
-    ),
-  );
 }

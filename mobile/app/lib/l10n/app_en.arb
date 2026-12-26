@@ -104,5 +104,312 @@
   "needsAnswerText": "Your account needs your attention before you can go on.",
   "openPage": "Open the page",
   "updateTitle": "Please update the app",
-  "updateText": "This version is too old to work with Crush.lu."
+  "updateText": "This version is too old to work with Crush.lu.",
+  "today": "Today",
+  "requests": "Requests",
+  "chats": "Chats",
+  "close": "Close",
+  "yes": "Yes",
+  "no": "No",
+  "back": "Back",
+  "connectVisible": "Your Connect profile is visible to eligible members.",
+  "connectHidden": "Your Connect profile is hidden right now.",
+  "connectPaused": "Your Connect profile is paused",
+  "connectPausedText": "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your account, events, profile answers, and existing chats are unchanged.",
+  "connectReactivate": "Reactivate Crush Connect",
+  "requestsWaiting": "{count, plural, one{Someone chose you} other{{count} people chose you}}",
+  "@requestsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestsWaitingText": "They are waiting for your answer.",
+  "seeRequests": "See the requests",
+  "unreadMessages": "{count, plural, one{A new message} other{New messages in {count} chats}}",
+  "@unreadMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unreadMessagesText": "Continue your conversations.",
+  "openChats": "Open the chats",
+  "weekTitle": "Your Connect Week",
+  "weekIdle": "Open Today to see your available introductions.",
+  "dayOf": "Day {day} of {days}",
+  "@dayOf": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "doneOf": "{done} of {total} done",
+  "@doneOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "openToday": "Open Today",
+  "stepDiscover": "Discover",
+  "stepReview": "Review",
+  "stepRequest": "One request",
+  "stepChat": "Chat",
+  "stepCoffee": "Coffee",
+  "reviewOpens": "Review opens {when}",
+  "@reviewOpens": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCloses": "Review closes {when}",
+  "@reviewCloses": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingUntil": "Waiting for their answer until {when}",
+  "@waitingUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "canReceive": "You can receive requests",
+  "canReceiveText": "Taking part in a Crush event unlocks daily discovery during the beta.",
+  "findEvent": "Find an event",
+  "almostReady": "Almost ready for today's suggestions",
+  "coachCallTitle": "A real-person call is open for you",
+  "coachCallText": "{coach} is waiting for you.",
+  "@coachCallText": {
+    "placeholders": {
+      "coach": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPickNew": "Your coach picked a match",
+  "coachPickAccepted": "Your coach is confirming interest",
+  "lobbyLive": "Event Lobby is live",
+  "lobbyRecap": "Event recap is ready",
+  "myMix": "How you appear in the mix",
+  "editConnectProfile": "Edit my Connect profile",
+  "peopleMet": "People I've met",
+  "pauseConnect": "Pause Crush Connect",
+  "noBrowsing": "No public browsing. No one can search for you.",
+  "todayText": "Your guesses stay private.",
+  "todayDone": "All done for today. Come back tomorrow.",
+  "todayExpires": "Unanswered cards expire at the end of each day.",
+  "todayEmpty": "No cards for today",
+  "todayEmptyText": "We didn't find anyone new to introduce you to today. Come back tomorrow.",
+  "cardToDo": "To do",
+  "cardDone": "Done",
+  "guessTitle": "Guess {name}'s answers from their photo",
+  "@guessTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guessHow": "Swipe right for yes, left for no.",
+  "guessCheck": "Your guesses",
+  "guessCheckText": "Tap one to change it.",
+  "guessSave": "Save my guesses",
+  "guessPrivate": "Your guesses stay private. They help you choose during the 24-hour review.",
+  "guessDone": "You've read {name} today.",
+  "@guessDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noQuestions": "This member hasn't set up their questions yet.",
+  "photoReviewed": "Coach-reviewed photo",
+  "photoOf": "Photo of {name}",
+  "@photoOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackTitle": "How was your Connect Week?",
+  "feedbackText": "Your answer is private and goes to the Crush.lu team only.",
+  "feedbackFit": "Did the daily profiles feel like a fit?",
+  "feedbackMore": "Anything else? (optional)",
+  "feedbackSend": "Send feedback",
+  "feedbackNever": "No thanks",
+  "feedbackThanks": "Thank you!",
+  "reviewTitle": "Your weekly review",
+  "reviewReady": "Your weekly review is ready",
+  "reviewReadyText": "You have 24 hours to send one request, or none.",
+  "reviewOpen": "Review your week",
+  "reviewText": "Everyone you completed a card for this week. Send exactly one request, or none.",
+  "reviewGuesses": "These are your guesses, not their answers.",
+  "reviewClosed": "This review has closed. Your next Connect Week starts fresh.",
+  "reviewEmpty": "No completed cards this week",
+  "reviewEmptyText": "Your next Connect Week starts fresh.",
+  "suggested": "Suggested connection",
+  "choose": "Choose {name}",
+  "@choose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseQuestion": "Send your one weekly request to {name}?",
+  "@chooseQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseText": "You cannot choose someone else this week after sending.",
+  "chooseSend": "Send request",
+  "requestSent": "Request sent",
+  "sentTo": "You asked to get to know {name}.",
+  "@sentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sentPending": "Waiting for their answer. They have 24 hours to respond.",
+  "sentAccepted": "It's mutual! Your chat is open.",
+  "sentDeclined": "They weren't able to connect right now.",
+  "sentExpired": "This request expired without a response.",
+  "openChat": "Open chat",
+  "requestTitle": "{name} chose you",
+  "@requestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestText": "After a full week of new encounters, they picked you. No pressure either way.",
+  "answerUntil": "Answer until {when}",
+  "@answerUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "requestYes": "Yes, let's chat",
+  "requestNo": "Decline request",
+  "requestNoQuestion": "Decline this request?",
+  "requestNoText": "You two won't be shown to each other in Connect Week again. This cannot be undone. {name} is not told.",
+  "@requestNoText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noRequests": "No requests right now",
+  "noRequestsText": "When someone completes their Connect Week and chooses you, it'll show up here.",
+  "noChats": "No chats yet",
+  "noChatsText": "When a weekly request becomes mutual, the chat opens here.",
+  "chatEnds": "Ends {when}",
+  "@chatEnds": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPlanned": "Coffee date planned",
+  "chatMet": "Met, chat closes soon",
+  "chatClosed": "Closed",
+  "you": "You: {text}",
+  "@you": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "sayHello": "No messages yet. Say hello!",
+  "typeMessage": "Type a message…",
+  "sendMessage": "Send message",
+  "sending": "Sending…",
+  "notSent": "Not sent. Tap to try again.",
+  "chatReconnecting": "Connection interrupted. Retrying…",
+  "newMessages": "New messages",
+  "chatEnded": "This conversation has ended.",
+  "chatNotFound": "This chat is not available any more.",
+  "planCoffee": "Plan a coffee",
+  "planTitle": "Coffee date plan",
+  "planWaiting": "Waiting for their response",
+  "planSuggested": "{name} suggests",
+  "@planSuggested": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planAgreed": "Both agreed. Enjoy your coffee!",
+  "planMet": "You both confirmed you met.",
+  "planAccept": "Accept",
+  "planDecline": "Not this one",
+  "planCancel": "Cancel this plan",
+  "planChange": "Change the plan",
+  "planWeMet": "We met",
+  "planYouConfirmed": "You confirmed you met. Waiting for them.",
+  "partnerVenue": "Partner venue",
+  "otherVenue": "Somewhere else",
+  "venueName": "Venue name",
+  "venueAddress": "Address (optional)",
+  "planTime": "Time (optional)",
+  "planSave": "Save plan",
+  "meetSafely": "Meeting safely",
+  "safety": "Safety options",
+  "report": "Report this member",
+  "reportDetails": "Anything we should know? (optional)",
+  "reportBlock": "Also block them",
+  "reportSend": "Submit report",
+  "reportThanks": "Thank you. Our team will look at it.",
+  "block": "Block this member",
+  "blockQuestion": "Block {name}?",
+  "@blockQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockText": "They won't be able to reach you, and you won't be matched again. An open chat closes. This can't be undone.",
+  "blockTellCoach": "Also let a Crush Coach know",
+  "blockYes": "Yes, block",
+  "blocked": "You blocked {name}.",
+  "@blocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

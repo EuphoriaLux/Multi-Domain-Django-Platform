@@ -1,0 +1,76 @@
+{
+  "reviewOpen": false,
+  "day": 1,
+  "days": 5,
+  "reviewOn": "2026-12-31",
+  "cards": [
+    {
+      "id": 6,
+      "done": false,
+      "member": {
+        "id": 12,
+        "name": "Paul",
+        "ageRange": "30-34",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/12/photo_1/",
+            "focus": null
+          }
+        ],
+        "photoReviewed": true,
+        "badge": {
+          "kind": "identity",
+          "label": "Identity verified",
+          "text": "This member verified their identity with LuxID.",
+          "more": []
+        },
+        "languages": [],
+        "interests": []
+      },
+      "questions": [
+        {
+          "id": 4,
+          "text": "Do I wear a suit to work?"
+        },
+        {
+          "id": 24,
+          "text": "Would I text first after a great date?"
+        },
+        {
+          "id": 25,
+          "text": "Do I think pineapple belongs on pizza?"
+        }
+      ]
+    }
+  ],
+  "feedback": {
+    "sentiments": [
+      {
+        "value": "good",
+        "label": "Good week"
+      },
+      {
+        "value": "mixed",
+        "label": "Mixed"
+      },
+      {
+        "value": "poor",
+        "label": "Not for me"
+      }
+    ],
+    "fits": [
+      {
+        "value": "good",
+        "label": "Good fit"
+      },
+      {
+        "value": "mixed",
+        "label": "Mixed"
+      },
+      {
+        "value": "poor",
+        "label": "Not really"
+      }
+    ]
+  }
+}

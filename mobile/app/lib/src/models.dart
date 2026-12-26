@@ -177,6 +177,7 @@ class Home {
     : member = Member.fromJson(json['member'] as Json),
       tabs = WebTabs.fromJson(json['tabs'] as Json),
       unreadNotifications = json['unreadNotifications'] as int,
+      connectBadge = json['connectBadge'] as int? ?? 0,
       nextBooking = json['nextBooking'] == null
           ? null
           : Booking.fromJson(json['nextBooking'] as Json);
@@ -184,5 +185,8 @@ class Home {
   final Member member;
   final WebTabs tabs;
   final int unreadNotifications;
+
+  /// Connect requests to answer and chats with new messages.
+  final int connectBadge;
   final Booking? nextBooking;
 }

@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crush_app/src/api.dart';
+import 'package:crush_app/src/app.dart';
 import 'package:crush_app/src/config.dart';
 import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class MemoryStore implements KeyValueStore {
@@ -105,4 +108,43 @@ const signedInCookies =
     push: withPush ? Push(api, store, package) : null,
   );
   return (session: session, server: server, store: store);
+}
+
+const connectPath = '/api/app/v1/connect';
+final chatPath = '$connectPath/chats/${fixture('connect_chat')['id']}';
+
+void serveEverything(FakeServer server) {
+  final event = fixture('event');
+  server
+    ..serve('/api/app/v1/home/', fixture('home'))
+    ..serve('/api/app/v1/events/', fixture('events'))
+    ..serve('/api/app/v1/bookings/', fixture('bookings'))
+    ..serve('/api/app/v1/events/${event['id']}/', event)
+    ..serve('/api/app/v1/events/${event['id']}/ticket/', fixture('ticket'))
+    ..serve('/api/app/v1/report-reasons/', fixture('report_reasons'))
+    ..serve('$connectPath/', fixture('connect'))
+    ..serve('$connectPath/week/', fixture('connect_week'))
+    ..serve('$connectPath/review/', fixture('connect_review'))
+    ..serve('$connectPath/requests/', fixture('connect_requests'))
+    ..serve('$connectPath/chats/', fixture('connect_chats'))
+    ..serve('$chatPath/', fixture('connect_chat'))
+    ..serve('$chatPath/messages/', {
+      ...fixture('connect_messages'),
+      'messages': <Json>[],
+    })
+    ..serve('$chatPath/read/', {'ok': true});
+}
+
+Future<void> openApp(
+  WidgetTester tester,
+  ({dynamic session, FakeServer server, MemoryStore store}) fake, {
+  Locale locale = const Locale('en'),
+}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.localesTestValue = [locale];
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+  await tester.pumpWidget(CrushApp(session: fake.session));
+  await tester.pumpAndSettle();
 }

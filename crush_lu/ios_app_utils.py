@@ -5,6 +5,9 @@ from django.conf import settings
 from .mobile_auth import SESSION_KEY as MOBILE_HANDOFF_SESSION_KEY
 from .mobile_auth import peek_mobile_handoff_url
 
+# In every request of the Flutter app (``mobile/app``), and in no other app's.
+MEMBER_APP_TOKEN = "CrushMember/"
+
 
 def is_ios_native_request(request, *, include_source=True):
     """Return True when a request is coming from the native iOS shell."""
@@ -65,7 +68,7 @@ def is_member_app_request(request):
     Its WebView also sends the ``CrushLUApp/`` or ``CrushLUAndroid/`` token, so
     everything that holds for the native shells holds for it too.
     """
-    return "CrushMember/" in request.META.get("HTTP_USER_AGENT", "")
+    return MEMBER_APP_TOKEN in request.META.get("HTTP_USER_AGENT", "")
 
 
 def is_ios_device(request):

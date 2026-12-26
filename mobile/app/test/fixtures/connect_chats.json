@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "id": 2,
+      "name": "Marc",
+      "photo": {
+        "url": "http://testserver/en/media/profile/11/photo_1/",
+        "focus": null
+      },
+      "status": "meeting_scheduled",
+      "closesAt": "2027-01-02T15:30:28.155980+01:00",
+      "unread": 1,
+      "lastMessage": {
+        "text": "Hi Lea, coffee this week?",
+        "mine": false,
+        "sentAt": "2026-12-26T14:30:28.155872+00:00"
+      }
+    }
+  ]
+}

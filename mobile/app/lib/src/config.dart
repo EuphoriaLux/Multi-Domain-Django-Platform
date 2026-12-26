@@ -35,9 +35,10 @@ enum CrushEnvironment {
 String get crushPlatform => Platform.isIOS ? 'ios' : 'android';
 
 /// Tokens the server reads to treat a request as coming from the app
-/// (`crush_lu/ios_app_utils.py`). [page] marks pages shown inside the app,
-/// which then leave out the website's own bars.
-String crushUserAgent(String version, {bool page = false}) {
+/// (`crush_lu/ios_app_utils.py`). `CrushMember` tells it apart from the older
+/// apps, which only show the website: pages leave out their own bars, and the
+/// phone gets chat alerts.
+String crushUserAgent(String version) {
   final shell = Platform.isIOS ? 'CrushLUApp' : 'CrushLUAndroid';
-  return '$shell/$version${page ? ' CrushMember/$version' : ''}';
+  return '$shell/$version CrushMember/$version';
 }

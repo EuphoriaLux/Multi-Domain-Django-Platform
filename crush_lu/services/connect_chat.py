@@ -51,6 +51,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from crush_lu import member_app_push
+
 CHAT_INACTIVITY_WINDOW_DAYS = 7
 CHAT_MESSAGE_MAX_LENGTH = 1000
 VENUE_NAME_MAX_LENGTH = 255
@@ -246,6 +248,8 @@ def send_message(chat, sender, text, client_submission_id=None):
                 days=CHAT_INACTIVITY_WINDOW_DAYS
             )
             chat.save(update_fields=["expires_at"])
+    # Only a new message gets here: a retry returned the stored one above.
+    transaction.on_commit(lambda: member_app_push.alert_chat_message(message))
     return message
 
 

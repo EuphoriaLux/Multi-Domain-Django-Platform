@@ -193,22 +193,29 @@ def profile_photo(
     }
 
 
-def _served_photo_position(context, profile, photo_field):
-    """``object-position`` of the coach-set focus for the file the photo
-    route serves this viewer (live or published), or ``""``."""
+def served_photo_focus(context, profile, photo_field):
+    """The coach-set focus ``(x, y)`` for the file the photo route serves this
+    viewer (live or published), or ``None``."""
     if isinstance(photo_field, int):
         photo_field = f"photo_{photo_field}"
     photo = getattr(profile, photo_field, None) if profile else None
     if not photo:
-        return ""
-    from crush_lu.services.photo_framing import get_focus, object_position
+        return None
+    from crush_lu.services.photo_framing import get_focus
     from crush_lu.services.photo_publication import get_public_photo_key
 
     if _viewer_sees_live_photo(context, profile):
         served_key = photo.name
     else:
         served_key = get_public_photo_key(profile, photo_field)
-    return object_position(get_focus(profile, served_key))
+    return get_focus(profile, served_key)
+
+
+def _served_photo_position(context, profile, photo_field):
+    """The same focus as an ``object-position`` value, or ``""``."""
+    from crush_lu.services.photo_framing import object_position
+
+    return object_position(served_photo_focus(context, profile, photo_field))
 
 
 @register.simple_tag(takes_context=True)

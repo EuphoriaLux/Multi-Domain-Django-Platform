@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'scope.dart';
+import 'screens/chat_page.dart';
+import 'screens/connect_page.dart';
 import 'screens/event_page.dart';
+import 'screens/review_page.dart';
 import 'screens/ticket_page.dart';
 import 'web_page.dart';
 
@@ -49,17 +53,39 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 
 final _eventPath = RegExp(r'^/events/(\d+)/(ticket/)?$');
 
+final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
+
 /// The app's own screen for a crush.lu path, or null when it has none yet.
-Widget? screenFor(String path) {
-  final match = _eventPath.firstMatch(_withoutLanguage(Uri.parse(path).path));
-  if (match == null) return null;
-  final id = int.parse(match[1]!);
-  return match[2] == null ? EventPage(id) : TicketPage(id);
+/// Connect is for members only: a visitor gets the page, which asks them to
+/// sign in.
+Widget? screenFor(String path, {required bool signedIn}) {
+  final plain = _withoutLanguage(Uri.parse(path).path);
+  if (_eventPath.firstMatch(plain) case final match?) {
+    final id = int.parse(match[1]!);
+    return match[2] == null ? EventPage(id) : TicketPage(id);
+  }
+  if (!signedIn) return null;
+  if (_chatPath.firstMatch(plain) case final match?) {
+    return ChatPage(int.parse(match[1]!));
+  }
+  return switch (plain) {
+    '/crush-connect/home/' => const ConnectPage(),
+    '/crush-connect/week/' => const ConnectSectionPage(ConnectSection.today),
+    '/crush-connect/week/review/' => const ReviewPage(),
+    '/crush-connect/week/inbox/' => const ConnectSectionPage(
+      ConnectSection.requests,
+    ),
+    '/crush-connect/week/chats/' => const ConnectSectionPage(
+      ConnectSection.chats,
+    ),
+    _ => null,
+  };
 }
 
 /// Opens a crush.lu path from outside a page: a link into the app or a
 /// notification.
 Future<void> openCrushPath(NavigatorState navigator, String path) {
-  final screen = screenFor(path) ?? WebPage(path);
+  final signedIn = navigator.context.session.api.hasSession;
+  final screen = screenFor(path, signedIn: signedIn) ?? WebPage(path);
   return navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
 }

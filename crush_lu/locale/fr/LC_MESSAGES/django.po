@@ -8057,6 +8057,11 @@ msgstr "Ouvrez vos connexions pour commencer à discuter."
 msgid "It's a mutual match"
 msgstr "C’est un match réciproque"
 
+#: member_app_push.py:75
+#, python-format
+msgid "%(name)s said yes. Your chat is open."
+msgstr "%(name)s a dit oui. Votre conversation est ouverte."
+
 #: notification_service.py:364
 msgid "You both said yes — say hi."
 msgstr "Vous avez tous les deux dit oui — dites bonjour."

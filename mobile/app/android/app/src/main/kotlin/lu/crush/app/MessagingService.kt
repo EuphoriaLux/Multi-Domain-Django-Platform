@@ -17,7 +17,10 @@ class MessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val content = message.notification ?: return
         // A number of its own, or a new message would replace the last one.
-        val id = System.currentTimeMillis().toInt()
+        // With a tag that is wanted: one notification per chat. Android itself
+        // uses 0 with a tag, when the app is in the background.
+        val number = System.currentTimeMillis().toInt()
+        val id = if (content.tag == null) number else 0
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(LINK, message.data[LINK])
@@ -29,10 +32,10 @@ class MessagingService : FirebaseMessagingService() {
             .setStyle(Notification.BigTextStyle().bigText(content.body))
             .setAutoCancel(true)
             .setContentIntent(
-                PendingIntent.getActivity(this, id, open, PendingIntent.FLAG_IMMUTABLE)
+                PendingIntent.getActivity(this, number, open, PendingIntent.FLAG_IMMUTABLE)
             )
             .build()
-        getSystemService(NotificationManager::class.java).notify(id, notification)
+        getSystemService(NotificationManager::class.java).notify(content.tag, id, notification)
     }
 
     companion object {

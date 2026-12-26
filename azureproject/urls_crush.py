@@ -63,6 +63,7 @@ from crush_lu import (
     api_pwa,
     api_ios_app,
     api_member_app,
+    api_member_app_connect,
     api_android_app,
     views_oauth_popup,
     api_journey,
@@ -332,6 +333,106 @@ urlpatterns = (
         ),
         path(
             "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"
+        ),
+        path(
+            "api/app/v1/connect/",
+            api_member_app_connect.connect,
+            name="api_app_connect",
+        ),
+        path(
+            "api/app/v1/connect/reactivate/",
+            api_member_app_connect.connect_reactivate,
+            name="api_app_connect_reactivate",
+        ),
+        path(
+            "api/app/v1/connect/week/",
+            api_member_app_connect.week,
+            name="api_app_connect_week",
+        ),
+        path(
+            "api/app/v1/connect/week/cards/<int:card_id>/answer/",
+            api_member_app_connect.week_card_answer,
+            name="api_app_connect_card_answer",
+        ),
+        path(
+            "api/app/v1/connect/week/feedback/",
+            api_member_app_connect.week_feedback,
+            name="api_app_connect_week_feedback",
+        ),
+        path(
+            "api/app/v1/connect/review/",
+            api_member_app_connect.review,
+            name="api_app_connect_review",
+        ),
+        path(
+            "api/app/v1/connect/review/<int:card_id>/request/",
+            api_member_app_connect.review_request,
+            name="api_app_connect_review_request",
+        ),
+        path(
+            "api/app/v1/connect/requests/",
+            api_member_app_connect.requests,
+            name="api_app_connect_requests",
+        ),
+        path(
+            "api/app/v1/connect/requests/<int:request_id>/answer/",
+            api_member_app_connect.request_answer,
+            name="api_app_connect_request_answer",
+        ),
+        path(
+            "api/app/v1/connect/chats/",
+            api_member_app_connect.chats,
+            name="api_app_connect_chats",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/",
+            api_member_app_connect.chat,
+            name="api_app_connect_chat",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/messages/",
+            api_member_app_connect.chat_messages,
+            name="api_app_connect_chat_messages",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/send/",
+            api_member_app_connect.chat_send,
+            name="api_app_connect_chat_send",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/read/",
+            api_member_app_connect.chat_read,
+            name="api_app_connect_chat_read",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/plan/",
+            api_member_app_connect.chat_plan,
+            name="api_app_connect_chat_plan",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/plan/answer/",
+            api_member_app_connect.chat_plan_answer,
+            name="api_app_connect_chat_plan_answer",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/block/",
+            api_member_app_connect.chat_block,
+            name="api_app_connect_chat_block",
+        ),
+        path(
+            "api/app/v1/members/<int:user_id>/block/",
+            api_member_app_connect.member_block,
+            name="api_app_member_block",
+        ),
+        path(
+            "api/app/v1/members/<int:user_id>/report/",
+            api_member_app_connect.member_report,
+            name="api_app_member_report",
+        ),
+        path(
+            "api/app/v1/report-reasons/",
+            api_member_app_connect.report_reasons,
+            name="api_app_report_reasons",
         ),
         path(
             "api/mobile/ios/config/",
