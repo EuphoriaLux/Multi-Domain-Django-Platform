@@ -131,9 +131,8 @@ def check_flutter(apk):
             if re.fullmatch(r"lib/[^/]+/libapp\.so", name)
         ]
     if not code or any(
-        b"https://test.crush.lu" not in part
-        or b"https://crush.lu" in part
-        or b"http://10.0.2.2" in part
+        not re.search(rb"https://test\.crush\.lu", part)
+        or re.search(rb"https?://(?:crush\.lu|10\.0\.2\.2)", part)
         for part in code
     ):
         raise InvalidConfig("APK does not exclusively target staging.")
