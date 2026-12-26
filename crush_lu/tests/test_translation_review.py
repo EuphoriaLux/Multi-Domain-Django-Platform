@@ -52,6 +52,14 @@ def test_public_copy_and_cancellation_percentages(lang):
         assert "Comment gagner des points" in page("membership")
 
 
+def test_german_progress_labels_say_what_happens():
+    # All three once read "Sparen...", which means saving money.
+    with translation.override("de"):
+        assert translation.gettext("Saving...") == "Speichern..."
+        assert translation.gettext("Sending...") == "Wird gesendet..."
+        assert translation.gettext("Checking...") == "Wird geprüft..."
+
+
 def test_coach_note_label_agrees_with_inserted_text(lang):
     decision = render_to_string(
         "crush_lu/_decision_tab.html",
