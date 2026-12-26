@@ -54,6 +54,15 @@ def is_native_app_request(request):
     return is_ios_native_request(request) or is_android_native_request(request)
 
 
+def is_member_app_request(request):
+    """A page shown inside the Flutter app, which draws its own bars and tabs.
+
+    Its WebView also sends the ``CrushLUApp/`` or ``CrushLUAndroid/`` token, so
+    everything that holds for the native shells holds for it too.
+    """
+    return "CrushMember/" in request.META.get("HTTP_USER_AGENT", "")
+
+
 def is_ios_device(request):
     """Return True if the user is on an iOS device (native app or browser)."""
     if is_ios_native_request(request):

@@ -213,7 +213,25 @@ def _status_json(registration):
     return {"code": registration.status, "tone": tone, "label": str(label)}
 
 
+def _spots_left(event, spots):
+    """The count behind "Only N spots left", or None.
+
+    ``spots`` is already None while an event is too empty to say so
+    (``public_spots_left``); a big number is not urgent either, as on the
+    website's event card.
+    """
+    if (
+        spots is None
+        or spots > 10
+        or event.uses_curated_registration
+        or not event.is_registration_accepting
+    ):
+        return None
+    return spots
+
+
 def _event_json(request, event, registration=None, *, full=None):
+    from .templatetags.crush_price import price
     from .views_events import _EVENT_TYPE_FILTER_LABELS
 
     # Signed-out visitors learn the canton only, as on the website.
@@ -226,8 +244,10 @@ def _event_json(request, event, registration=None, *, full=None):
         "typeLabel": str(
             _EVENT_TYPE_FILTER_LABELS.get(event.event_type, event.event_type)
         ),
-        "startsAt": event.date_time.isoformat(),
-        "endsAt": event.end_time.isoformat(),
+        # With Luxembourg's offset: the app shows the time as written here,
+        # wherever the phone is.
+        "startsAt": timezone.localtime(event.date_time).isoformat(),
+        "endsAt": timezone.localtime(event.end_time).isoformat(),
         "imageUrl": (
             request.build_absolute_uri(event.image.url) if event.image else None
         ),
@@ -236,15 +256,15 @@ def _event_json(request, event, registration=None, *, full=None):
             "address": event.full_address if exact else None,
             "canton": canton,
         },
-        "price": f"{event.registration_fee:.2f}",
+        # Formatted for the language; None for a free event.
+        "price": (
+            price(event.registration_fee) if event.registration_fee > 0 else None
+        ),
         "isCancelled": event.is_cancelled,
         "availability": _availability(
             event, full=event.is_full if full is None else full
         ),
-        # None below the public threshold: a low count is never shown.
-        "spotsLeft": (
-            None if event.uses_curated_registration else event.public_spots_remaining
-        ),
+        "spotsLeft": _spots_left(event, event.public_spots_remaining),
         "booking": _status_json(registration) if registration else None,
         "webPath": reverse("crush_lu:event_detail", args=[event.pk]),
     }
@@ -312,19 +332,21 @@ def event_detail(request, event_id):
     profile = None
     if request.user.is_authenticated:
         profile = CrushProfile.objects.filter(user=request.user).first()
-    _pools, _pool, waitlisted, _reason, remaining = _registration_outlook(
-        event, profile
-    )
+    pools, _pool, waitlisted, _reason, remaining = _registration_outlook(event, profile)
     data = _event_json(request, event, registration, full=waitlisted)
-    if remaining is not None:
-        data["spotsLeft"] = event.public_spots_left(remaining)
+    # With places per gender one total would mislead, so the page shows none.
+    data["spotsLeft"] = (
+        None if pools else _spots_left(event, event.public_spots_left(remaining))
+    )
     data.update(
         {
             "description": event.description,
             "minAge": event.min_age,
             "maxAge": event.max_age,
             "languages": [item["name"] for item in event.get_languages_display],
-            "bookingClosesAt": event.registration_deadline.isoformat(),
+            "bookingClosesAt": timezone.localtime(
+                event.registration_deadline
+            ).isoformat(),
             "bookPath": reverse("crush_lu:event_register", args=[event.pk]),
             "hasTicket": _has_ticket(registration),
         }
@@ -421,10 +443,29 @@ def ticket(request, event_id):
             "checkinUrl": build_checkin_url(request, registration),
             "checkedIn": checked_in,
             "table": quiz_table_number(event, request.user) if checked_in else None,
-            "paymentDue": registration.status == "pending"
-            and registration_is_payable(registration, event),
+            "paymentDue": registration_is_payable(registration, event),
         }
     )
+
+
+def _tabs(user):
+    """The website's phone tabs that open as pages in the app."""
+    from .templatetags.crush_connect_tags import (
+        crush_connect_locked_url,
+        crush_connect_nav_visible,
+    )
+
+    return {
+        "connect": (
+            reverse("crush_lu:crush_connect_hub")
+            if crush_connect_nav_visible(user)
+            else crush_connect_locked_url(user)
+        ),
+        "coaching": reverse("crush_lu:coaching"),
+        "crushId": reverse("crush_lu:crush_id"),
+        "notifications": reverse("crush_lu:notifications"),
+        "dashboard": reverse("crush_lu:dashboard"),
+    }
 
 
 @member_app_api
@@ -440,6 +481,7 @@ def home(request):
         {
             "member": _member_json(request.user),
             "language": get_language(),
+            "tabs": _tabs(request.user),
             "unreadNotifications": Notification.unread_count_for(request.user),
             "nextBooking": next(
                 (_booking_json(request, r, statuses.get(r.pk)) for r in next_booking),

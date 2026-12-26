@@ -2,11 +2,16 @@
 
 import base64
 import hashlib
-from datetime import timedelta
+import json
+import os
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
@@ -381,6 +386,31 @@ def test_the_bridge_needs_a_signed_in_app(client):
     assert response.status_code == 401
 
 
+def test_pages_in_the_app_leave_the_bars_to_the_app(member):
+    browser, webview = (
+        Client(HTTP_USER_AGENT=agent)
+        for agent in (UA["android"], UA["android"] + " CrushMember/2.0")
+    )
+    hidden = ".bottom-nav,body>footer{display:none!important}"
+    for client, expected in ((browser, False), (webview, True)):
+        client.force_login(member)
+        html = client.get("/en/events/", HTTP_HOST="crush.lu").content.decode()
+        assert (hidden in html) is expected
+
+
+def test_tabs_open_real_pages(app):
+    tabs = app.get(f"{API}/home/").json()["tabs"]
+    assert set(tabs) == {
+        "connect",
+        "coaching",
+        "crushId",
+        "notifications",
+        "dashboard",
+    }
+    for path in tabs.values():
+        assert app.get(path).status_code in (200, 302), path
+
+
 # --------------------------------------------------------------------------
 # Bans and consent come from the website's middleware
 # --------------------------------------------------------------------------
@@ -439,6 +469,16 @@ def test_member_sees_address_booking_and_open_seats(app, member):
     assert data["hasTicket"] is True
 
 
+def test_times_are_luxembourg_times(app):
+    event = _event(
+        date_time=datetime(2027, 7, 1, 17, 0, tzinfo=dt_timezone.utc),
+        registration_deadline=datetime(2027, 1, 18, 11, 0, tzinfo=dt_timezone.utc),
+    )
+    data = app.get(f"{API}/events/{event.pk}/").json()
+    assert data["startsAt"] == "2027-07-01T19:00:00+02:00"
+    assert data["bookingClosesAt"] == "2027-01-18T12:00:00+01:00"
+
+
 def test_availability_follows_the_website(app, member):
     full = _event(title="Full", max_participants=1)
     _book(_member("tom2"), full)
@@ -454,6 +494,22 @@ def test_low_bookings_are_never_shown(app):
     event = _event(max_participants=20)
     assert app.get(f"{API}/events/{event.pk}/").json()["spotsLeft"] is None
     assert app.get(f"{API}/events/").json()["items"][0]["spotsLeft"] is None
+
+
+def test_last_seats_are_shown(app):
+    event = _event(max_participants=4)
+    for number in range(3):
+        _book(_member(f"guest{number}"), event)
+    assert app.get(f"{API}/events/{event.pk}/").json()["spotsLeft"] == 1
+    assert app.get(f"{API}/events/").json()["items"][0]["spotsLeft"] == 1
+
+
+def test_price_is_formatted_for_the_language(app):
+    paid, free = _event(registration_fee=15), _event(registration_fee=0)
+    path = f"{API}/events/{paid.pk}/"
+    assert app.get(path, HTTP_ACCEPT_LANGUAGE="en").json()["price"] == "€15"
+    assert app.get(path, HTTP_ACCEPT_LANGUAGE="de").json()["price"] == "15 €"
+    assert app.get(f"{API}/events/{free.pk}/").json()["price"] is None
 
 
 def test_private_event_is_for_invited_members(app, member, client):
@@ -522,6 +578,16 @@ def test_bookings_split_into_upcoming_and_past(app, member):
     assert home["unreadNotifications"] == 0
 
 
+def test_ticket_says_when_payment_is_due(app, member):
+    event = _event(registration_fee=15)
+    registration = _book(member, event, "pending")
+    path = f"{API}/events/{event.pk}/ticket/"
+    assert app.get(path).json()["paymentDue"] is True
+    registration.payment_confirmed = True
+    registration.save()
+    assert app.get(path).json()["paymentDue"] is False
+
+
 def test_ticket_carries_the_code_a_coach_scans(app, member):
     event = _event()
     registration = _book(member, event)
@@ -547,3 +613,50 @@ def test_ticket_of_someone_else_is_not_served(app):
     event = _event()
     _book(_member("other"), event)
     assert app.get(f"{API}/events/{event.pk}/ticket/").status_code == 404
+
+
+# --------------------------------------------------------------------------
+# Contract with the app
+# --------------------------------------------------------------------------
+
+APP_FIXTURES = Path(settings.BASE_DIR) / "mobile" / "app" / "test" / "fixtures"
+
+
+def _shape(value):
+    """Keys and JSON types, without the values."""
+    if isinstance(value, dict):
+        return {key: _shape(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_shape(item) for item in value]
+    return type(value).__name__
+
+
+def test_the_apps_test_data_looks_like_real_answers(app, member):
+    """The app's own tests run on these files. If this fails, the API changed:
+    old versions of the app still read the old shape, so add fields rather
+    than rename them, and update the files with the new ones."""
+    start = timezone.now() + timedelta(days=7)
+    booked = _event(date_time=start, registration_fee=15, languages=["en", "fr"])
+    _event(
+        title="Mixer",
+        event_type="mixer",
+        date_time=start + timedelta(days=1),
+        max_participants=4,
+    )
+    _book(member, booked)
+    _book(_member("other"), booked)
+    past = _event(title="Past", date_time=timezone.now() - timedelta(days=9))
+    _book(member, past, "attended")
+
+    for name, path in {
+        "home": "/home/",
+        "events": "/events/",
+        "event": f"/events/{booked.pk}/",
+        "bookings": "/bookings/",
+        "ticket": f"/events/{booked.pk}/ticket/",
+    }.items():
+        answer = app.get(API + path).json()
+        file = APP_FIXTURES / f"{name}.json"
+        if os.getenv("WRITE_APP_FIXTURES"):
+            file.write_text(json.dumps(answer, indent=2, ensure_ascii=False) + "\n")
+        assert _shape(json.loads(file.read_text())) == _shape(answer), name
