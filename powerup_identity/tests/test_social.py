@@ -154,18 +154,18 @@ def test_linked_member(portal_client, key, monkeypatch, member):
 
 
 @pytest.mark.parametrize(
-    "reason", ["unknown", "staff", "unverified", "inactive", "other_app"]
+    "reason", ["unknown", "staff_unlinked", "unverified", "inactive", "other_app"]
 )
 def test_no_signup_link_or_account_switch(portal_client, member, monkeypatch, reason):
     key = "facebook" if reason == "other_app" else "google"
     configure(key)
-    if reason != "unknown":
+    if reason not in ("unknown", "staff_unlinked"):
         link = SocialAccount.objects.create(user=member, provider=key, uid="123")
         if reason == "other_app":
             SocialToken.objects.create(
                 account=link, app=configure(key, "test.crush.lu"), token="fixture"
             )
-    if reason == "staff":
+    if reason == "staff_unlinked":
         member.is_staff = True
     if reason == "inactive":
         member.is_active = False
@@ -177,7 +177,47 @@ def test_no_signup_link_or_account_switch(portal_client, member, monkeypatch, re
     assert response.url == LOGIN
     assert "_auth_user_id" not in portal_client.session
     assert type(member).objects.count() == count
-    assert SocialAccount.objects.filter(user=member).exists() == (reason != "unknown")
+    assert SocialAccount.objects.filter(user=member).exists() == (
+        reason not in ("unknown", "staff_unlinked")
+    )
+
+
+@pytest.mark.parametrize("role", ["is_staff", "is_superuser"])
+@pytest.mark.parametrize(
+    "change",
+    ["unlink", "reassign_uid", "disable", "withdraw_app", "client_change", "logout"],
+)
+def test_staff_social_view(portal_client, member, monkeypatch, settings, role, change):
+    setattr(member, role, True)
+    member.save(update_fields=[role])
+    app = configure("google")
+    link = SocialAccount.objects.create(user=member, provider="google", uid="123")
+    state = begin(portal_client, "google")
+    response = finish(portal_client, "google", monkeypatch, state)
+    assert response.url == "/account/"
+    assert "_auth_user_id" not in portal_client.session
+    assert portal_client.session.get_expiry_age() == 900
+    page = portal_client.get(response.url, secure=True)
+    assert page.status_code == 200 and member.email.encode() in page.content
+    assert page.wsgi_request.user.is_anonymous
+    assert b"/account/disconnect/" not in page.content
+    assert portal_client.post(START, secure=True).status_code == 404
+    if change == "unlink":
+        link.delete()
+    elif change == "reassign_uid":
+        link.uid = "changed"
+        link.save(update_fields=["uid"])
+    elif change == "disable":
+        settings.POWERUP_ID_SOCIAL_PROVIDERS = set()
+    elif change == "withdraw_app":
+        app.sites.clear()
+    elif change == "client_change":
+        app.client_id = "replacement"
+        app.save(update_fields=["client_id"])
+    else:
+        assert portal_client.post("/accounts/logout/", secure=True).url == LOGIN
+    assert portal_client.get("/account/", secure=True).url == LOGIN
+    assert "_auth_user_id" not in portal_client.session
 
 
 def test_progressive_buttons(portal_client, settings):
