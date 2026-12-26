@@ -200,6 +200,11 @@ class IOSNativeAuthCode(models.Model):
             ],
             ip_address=(request.META.get("REMOTE_ADDR") if request else None),
         )
+        if request is not None:
+            # Signing out of the app also has to end this session.
+            from crush_lu.native_sign_out import remember_issuer
+
+            remember_issuer(request, code, timeout=ttl_seconds)
         return code
 
     @classmethod

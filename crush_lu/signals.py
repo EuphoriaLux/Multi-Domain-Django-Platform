@@ -1789,6 +1789,17 @@ def disable_native_push_on_logout(sender, request, user, **kwargs):
 
 
 @receiver(user_logged_out)
+def end_app_login_session_on_logout(sender, request, user, **kwargs):
+    from .native_sign_out import end_issuing_sessions
+
+    try:
+        end_issuing_sessions(request, user)
+    except Exception:
+        # The member's own sign-out must go through whatever happens here.
+        logger.exception("[NATIVE-AUTH] Could not end the app's login session")
+
+
+@receiver(user_logged_out)
 def revoke_oauth_result_on_logout(sender, request, **kwargs):
     from .oauth_recovery import revoke_callback_recovery
 
