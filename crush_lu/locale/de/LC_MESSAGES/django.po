@@ -14087,7 +14087,7 @@ msgstr "Mon"
 #: templates/crush_lu/partials/edit_account_notifications.html:138
 #: templates/crush_lu/pwa_debug.html:208 templates/crush_lu/pwa_debug.html:237
 msgid "Checking..."
-msgstr "Sparen..."
+msgstr "Wird geprüft..."
 
 #: templates/crush_lu/account_settings.html:532
 #: templates/crush_lu/partials/edit_account_notifications.html:139
@@ -19742,7 +19742,7 @@ msgstr "Bitte behebe die folgenden Fehler:"
 #: templates/crush_lu/partials/edit_event_identity.html:38
 #: templates/crush_lu/partials/edit_privacy.html:14
 msgid "Saving..."
-msgstr "Sparen..."
+msgstr "Speichern..."
 
 #: templates/crush_lu/create_profile.html:257
 msgid "Basic Information"
@@ -26175,7 +26175,7 @@ msgstr "Signal ausgeben"
 #: templates/crush_lu/event_lobby/lobby.html:281
 #: templates/crush_lu/profile_submitted.html:544
 msgid "Sending..."
-msgstr "Sparen..."
+msgstr "Wird gesendet..."
 
 #: templates/crush_lu/event_lobby/lobby_closed.html:19
 msgid "The live lobby has ended"
