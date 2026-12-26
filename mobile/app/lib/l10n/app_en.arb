@@ -1,0 +1,104 @@
+{
+  "@@locale": "en",
+  "tabHome": "Home",
+  "tabEvents": "Events",
+  "tabConnect": "Connect",
+  "tabCoaching": "Coaching",
+  "tabCrushId": "Crush ID",
+  "signInTitle": "Meet people in real life",
+  "signInText": "Speed dating, quiz nights and mixers in Luxembourg. Sign in or create your account in your browser, then you come straight back here.",
+  "signIn": "Sign in or join",
+  "signInShort": "Sign in",
+  "lookAtEvents": "Look at the events first",
+  "signInFailed": "Signing in did not work. Please try again.",
+  "signInNotTester": "This test app is only open to invited testers.",
+  "signOut": "Sign out",
+  "signOutQuestion": "Sign out of Crush.lu on this phone?",
+  "signOutText": "Saved tickets are removed from this phone.",
+  "cancel": "Cancel",
+  "hello": "Hello {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloPlain": "Hello",
+  "nextEvent": "Your next event",
+  "noNextEvent": "Nothing booked yet",
+  "noNextEventText": "Pick an evening and meet people in person.",
+  "browseEvents": "See the events",
+  "finishProfile": "Finish your profile",
+  "finishProfileText": "Complete your profile so you can book events.",
+  "moreOnDashboard": "Open my dashboard",
+  "notifications": "Notifications",
+  "upcoming": "Upcoming",
+  "myEvents": "My events",
+  "pastEvents": "Past events",
+  "allTypes": "All types",
+  "noEvents": "The ghosts are planning something",
+  "noEventsText": "No upcoming events right now. Check back soon.",
+  "free": "Free",
+  "spotsLeft": "{count, plural, =1{Only 1 spot left} other{Only {count} spots left}}",
+  "@spotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "full": "Full",
+  "bookingClosed": "Booking closed",
+  "viewTicket": "View ticket",
+  "viewDetails": "View details",
+  "book": "Book my place",
+  "joinWaitlist": "Join the waitlist",
+  "applyNow": "Apply for this evening",
+  "signInToBook": "Sign in to book",
+  "manageBooking": "Manage my booking",
+  "payNow": "Pay now",
+  "ages": "Ages {min} to {max}",
+  "@ages": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "addressAfterSignIn": "Sign in to see the venue",
+  "openMap": "Open the map",
+  "ticketTitle": "Event ticket",
+  "ticketShow": "Show this QR code to the coach at the entrance",
+  "ticketNumber": "Ticket number",
+  "ticketQr": "QR code for check-in",
+  "checkedIn": "You're checked in!",
+  "table": "Table {number}",
+  "@table": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentDue": "This ticket holds your place, but we have not received the payment yet.",
+  "date": "Date",
+  "time": "Time",
+  "location": "Location",
+  "eventCancelled": "This event is cancelled",
+  "savedCopy": "No connection. You see the last saved version.",
+  "offlineTitle": "No connection",
+  "offlineText": "Crush.lu can't be reached right now. Check your internet connection and try again.",
+  "notFound": "This event is not available any more.",
+  "ticketNotFound": "There is no ticket for this event.",
+  "somethingWrong": "Something went wrong. Please try again.",
+  "tryAgain": "Try again",
+  "needsAnswer": "One more step on Crush.lu",
+  "needsAnswerText": "Your account needs your attention before you can go on.",
+  "openPage": "Open the page",
+  "updateTitle": "Please update the app",
+  "updateText": "This version is too old to work with Crush.lu."
+}

@@ -1,0 +1,194 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+/// Where the app keeps the session and the copies for offline use.
+abstract interface class KeyValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+  Future<void> clear();
+}
+
+/// The server answered with an error. [code] is the machine-readable reason.
+class ApiException implements Exception {
+  const ApiException(this.status, this.code);
+  final int status;
+  final String code;
+
+  @override
+  String toString() => 'ApiException($status, $code)';
+}
+
+/// No answer from the server: no network, a timeout, or an outage.
+class OfflineException implements Exception {
+  const OfflineException();
+}
+
+/// What a screen shows: the data, and whether it is a saved copy.
+class Loaded<T> {
+  const Loaded(this.value, {this.saved = false});
+  final T value;
+  final bool saved;
+}
+
+typedef Json = Map<String, dynamic>;
+
+/// Talks to crush.lu with the member's Django session.
+///
+/// The session cookie lives in the phone's secure storage and is sent only to
+/// [origin].
+class CrushApi {
+  CrushApi({
+    required this.origin,
+    required this.platform,
+    required this.userAgent,
+    required this._store,
+    http.Client? client,
+    this.onSignedOut,
+  }) : _client = client ?? http.Client();
+
+  static const _sessionKey = 'session';
+  static const _savedPrefix = 'saved:';
+  static const _keptCookies = {'sessionid', 'csrftoken'};
+  static const _timeout = Duration(seconds: 20);
+
+  final String origin;
+  final String platform;
+  final String userAgent;
+  final KeyValueStore _store;
+  final http.Client _client;
+
+  /// Called when the server no longer accepts the session.
+  void Function()? onSignedOut;
+
+  /// Sent as Accept-Language: labels and page paths come back in it.
+  String language = 'en';
+
+  Map<String, String> _cookies = {};
+
+  bool get hasSession => _cookies.containsKey('sessionid');
+
+  Future<void> restore() async {
+    final saved = await _store.read(_sessionKey);
+    if (saved != null) {
+      _cookies = Map<String, String>.from(jsonDecode(saved) as Map);
+    }
+  }
+
+  /// Forget the member: the session and every saved copy.
+  Future<void> forget() async {
+    _cookies = {};
+    await _store.clear();
+  }
+
+  Future<Json> get(String path) => _send('GET', path);
+
+  Future<Json> post(String path, [Json body = const {}]) =>
+      _send('POST', path, body);
+
+  /// GET that keeps a copy on the phone and falls back to it when offline.
+  Future<Loaded<T>> load<T>(String path, T Function(Json) parse) async {
+    try {
+      final data = await get(path);
+      final value = parse(data);
+      if (hasSession) {
+        await _store.write('$_savedPrefix$path', jsonEncode(data));
+      }
+      return Loaded(value);
+    } on OfflineException {
+      final copy = await saved(path, parse);
+      if (copy == null) rethrow;
+      return copy;
+    }
+  }
+
+  /// The copy of an earlier [load], if there is one.
+  Future<Loaded<T>?> saved<T>(String path, T Function(Json) parse) async {
+    final text = await _store.read('$_savedPrefix$path');
+    if (text == null) return null;
+    return Loaded(parse(jsonDecode(text) as Json), saved: true);
+  }
+
+  Future<Json> _send(String method, String path, [Json? body]) async {
+    final hadSession = hasSession;
+    final request = http.Request(method, Uri.parse('$origin$path'))
+      ..followRedirects = false
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Accept-Language': language,
+        'User-Agent': userAgent,
+        'X-Crush-Client': '$platform-app',
+        if (_cookies.isNotEmpty)
+          'Cookie': _cookies.entries
+              .map((c) => '${c.key}=${c.value}')
+              .join('; '),
+      });
+    if (body != null) {
+      request.headers.addAll({
+        'Content-Type': 'application/json',
+        // Django checks both on every signed-in POST over https.
+        'Referer': '$origin/',
+        'X-CSRFToken': ?_cookies['csrftoken'],
+      });
+      request.body = jsonEncode(body);
+    }
+
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(
+        await _client.send(request).timeout(_timeout),
+      ).timeout(_timeout);
+    } on TimeoutException {
+      throw const OfflineException();
+    } on SocketException {
+      throw const OfflineException();
+    } on HttpException {
+      throw const OfflineException();
+    } on http.ClientException {
+      throw const OfflineException();
+    }
+    await _keepCookies(response);
+
+    if (response.statusCode >= 500) throw const OfflineException();
+    final data = _json(response);
+    if (response.statusCode == 200 && data != null) return data;
+
+    final code = data?['code'] ?? data?['error_code'] ?? data?['error'];
+    if (response.statusCode == 401 && hadSession) onSignedOut?.call();
+    throw ApiException(response.statusCode, code is String ? code : 'unknown');
+  }
+
+  static Json? _json(http.Response response) {
+    try {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return data is Json ? data : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> _keepCookies(http.Response response) async {
+    var changed = false;
+    for (final header
+        in response.headersSplitValues['set-cookie'] ?? const []) {
+      final Cookie cookie;
+      try {
+        cookie = Cookie.fromSetCookieValue(header);
+      } on Exception {
+        continue;
+      }
+      if (!_keptCookies.contains(cookie.name)) continue;
+      final expired = cookie.value.isEmpty || (cookie.maxAge ?? 1) <= 0;
+      if (expired) {
+        changed = _cookies.remove(cookie.name) != null || changed;
+      } else if (_cookies[cookie.name] != cookie.value) {
+        _cookies[cookie.name] = cookie.value;
+        changed = true;
+      }
+    }
+    if (changed) await _store.write(_sessionKey, jsonEncode(_cookies));
+  }
+}

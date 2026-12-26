@@ -1,0 +1,377 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+
+import 'api.dart';
+import 'config.dart';
+import 'links.dart';
+import 'scope.dart';
+import 'session.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Opens a crush.lu page above the current screen.
+Future<void> openWebPage(BuildContext context, String path) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => WebPage(path)));
+
+/// The page view's session. It is separate from the app's (see
+/// `web_session` in `crush_lu/api_member_app.py`) and shared by all page
+/// views, so one signed-in address per app start is enough.
+class PageSession {
+  static bool _open = false;
+
+  static Future<Uri> addressFor(
+    Session session,
+    String path, {
+    bool renew = false,
+  }) async {
+    final plain = Uri.parse('${session.api.origin}$path');
+    if (!session.api.hasSession || (_open && !renew)) return plain;
+    final address = await session.signedInPage(path);
+    _open = true;
+    return address;
+  }
+
+  static Future<void> clear() async {
+    _open = false;
+    await WebViewCookieManager().clearCookies();
+  }
+}
+
+/// A crush.lu page as a screen of its own, titled like the page.
+class WebPage extends StatefulWidget {
+  const WebPage(this.path, {super.key});
+
+  final String path;
+
+  @override
+  State<WebPage> createState() => _WebPageState();
+}
+
+class _WebPageState extends State<WebPage> {
+  String _title = '';
+
+  @override
+  Widget build(BuildContext context) => CrushScaffold(
+    title: _title,
+    body: CrushWebView(
+      path: widget.path,
+      onTitle: (title) => setState(() => _title = title),
+    ),
+  );
+}
+
+/// Shows crush.lu pages. Other sites open in the phone's browser.
+class CrushWebView extends StatefulWidget {
+  const CrushWebView({
+    super.key,
+    required this.path,
+    this.onTitle,
+    this.handlesBack = true,
+  });
+
+  final String path;
+  final ValueChanged<String>? onTitle;
+
+  /// Whether Back goes through the page history here. In a tab the shell
+  /// decides, because only the tab on screen may take it.
+  final bool handlesBack;
+
+  @override
+  State<CrushWebView> createState() => CrushWebViewState();
+}
+
+class CrushWebViewState extends State<CrushWebView> {
+  late final Session _session = context.session;
+  late final WebViewController _controller = _newController();
+  late final Uri _origin = Uri.parse(_session.api.origin);
+  double _progress = 0;
+  bool _canGoBack = false;
+  Object? _error;
+  String? _currentPath;
+  DateTime? _renewedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    final agent = await _controller.getUserAgent();
+    await _controller.setUserAgent(
+      '${agent ?? ''} ${crushUserAgent(_session.appVersion, page: true)}'
+          .trim(),
+    );
+    await _open(widget.path);
+  }
+
+  /// Back to the page this view started with.
+  Future<void> goToStart() => _open(widget.path);
+
+  /// One page back. False when there is none.
+  bool goBack() {
+    if (!_canGoBack || _error != null) return false;
+    _controller.goBack();
+    return true;
+  }
+
+  Future<void> _open(String path, {bool renew = false}) async {
+    _currentPath = path;
+    if (mounted) setState(() => _error = null);
+    try {
+      final address = await PageSession.addressFor(
+        _session,
+        path,
+        renew: renew,
+      );
+      await _controller.loadRequest(
+        address,
+        headers: {'X-Crush-Client': '$crushPlatform-app'},
+      );
+    } on Exception catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
+  WebViewController _newController() {
+    final controller = WebViewController.fromPlatformCreationParams(
+      Platform.isIOS
+          ? WebKitWebViewControllerCreationParams(
+              allowsInlineMediaPlayback: true,
+              mediaTypesRequiringUserAction: const {},
+            )
+          : const PlatformWebViewControllerCreationParams(),
+      onPermissionRequest: _onPermissionRequest,
+    );
+    controller
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setOnJavaScriptAlertDialog((request) => _dialog(request.message))
+      ..setOnJavaScriptConfirmDialog(
+        (request) => _dialog(request.message, confirm: true),
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: _onNavigation,
+          onProgress: (value) => setState(() => _progress = value / 100),
+          onPageFinished: _onPageFinished,
+          onUrlChange: (_) => _updateBack(),
+          onWebResourceError: (error) {
+            if (error.isForMainFrame ?? false) _showOffline();
+          },
+          onHttpError: (error) {
+            final uri = error.request?.uri ?? error.response?.uri;
+            if ((error.response?.statusCode ?? 0) >= 500 &&
+                uri?.path == _pathOf(_currentPath)) {
+              _showOffline();
+            }
+          },
+        ),
+      );
+    if (controller.platform case final WebKitWebViewController ios) {
+      ios.setAllowsBackForwardNavigationGestures(true);
+    }
+    if (controller.platform case final AndroidWebViewController android) {
+      android
+        ..setAllowFileAccess(false)
+        ..setMediaPlaybackRequiresUserGesture(false)
+        ..setOnShowFileSelector(_pickPhotos)
+        ..setGeolocationPermissionsPromptCallbacks(
+          onShowPrompt: (request) async => GeolocationPermissionsResponse(
+            allow:
+                _isOurs(Uri.parse(request.origin)) &&
+                await _askAndroid([Permission.locationWhenInUse]),
+            retain: false,
+          ),
+        );
+    }
+    return controller;
+  }
+
+  static String? _pathOf(String? path) =>
+      path == null ? null : Uri.parse(path).path;
+
+  bool _isOurs(Uri uri) =>
+      uri.scheme == _origin.scheme &&
+      uri.host == _origin.host &&
+      uri.port == _origin.port;
+
+  void _showOffline() {
+    if (mounted) setState(() => _error = const OfflineException());
+  }
+
+  Future<NavigationDecision> _onNavigation(NavigationRequest request) async {
+    if (!request.isMainFrame) return NavigationDecision.navigate;
+    final uri = Uri.parse(request.url);
+    if (uri.scheme == 'about' || uri.scheme == 'blob') {
+      return NavigationDecision.navigate;
+    }
+    switch (classifyLink(uri, _origin)) {
+      case LinkAction.open:
+        _currentPath = uri.path;
+        return NavigationDecision.navigate;
+      case LinkAction.signIn:
+        unawaited(_signInAgain(uri));
+      case LinkAction.signOut:
+        unawaited(_session.signOut());
+      case LinkAction.signedInBrowser:
+        unawaited(_openInSignedInBrowser(uri.path));
+      case LinkAction.outside:
+        unawaited(_openOutside(uri));
+    }
+    return NavigationDecision.prevent;
+  }
+
+  Future<void> _signInAgain(Uri login) async {
+    if (!_session.api.hasSession) {
+      // The app shows its sign-in screen by itself once the session is gone.
+      return;
+    }
+    // A page that sends a signed-in member to the login page would otherwise
+    // go around in circles.
+    final last = _renewedAt;
+    final now = DateTime.now();
+    if (last != null && now.difference(last) < const Duration(seconds: 15)) {
+      setState(() => _error = const ApiException(0, 'login_loop'));
+      return;
+    }
+    _renewedAt = now;
+    final next = login.queryParameters['next'];
+    await _open(
+      next != null && next.startsWith('/') && !next.startsWith('//')
+          ? next
+          : widget.path,
+      renew: true,
+    );
+  }
+
+  Future<void> _openInSignedInBrowser(String path) async {
+    try {
+      final address = await _session.signedInPage(path);
+      await launchUrl(address, mode: LaunchMode.externalApplication);
+    } on Exception {
+      _showOffline();
+    }
+  }
+
+  Future<void> _openOutside(Uri uri) async {
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Exception {
+      // No app on this phone opens it.
+    }
+  }
+
+  Future<void> _onPageFinished(String url) async {
+    await _updateBack();
+    final title = await _controller.getTitle();
+    if (mounted && title != null) {
+      widget.onTitle?.call(title.split(RegExp(r' [-–|·] Crush')).first.trim());
+    }
+  }
+
+  Future<void> _updateBack() async {
+    final canGoBack = await _controller.canGoBack();
+    if (mounted && canGoBack != _canGoBack) {
+      setState(() => _canGoBack = canGoBack);
+    }
+  }
+
+  Future<bool> _dialog(String message, {bool confirm = false}) async {
+    if (!mounted) return false;
+    final material = MaterialLocalizations.of(context);
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(message),
+        actions: [
+          if (confirm)
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(material.cancelButtonLabel),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(material.okButtonLabel),
+          ),
+        ],
+      ),
+    );
+    return answer ?? false;
+  }
+
+  /// Camera and microphone for the coach call, camera for QR scanning.
+  Future<void> _onPermissionRequest(WebViewPermissionRequest request) async {
+    // On the iPhone the system asks the member itself once this is granted.
+    final allowed =
+        Platform.isIOS ||
+        await _askAndroid([
+          if (request.types.contains(WebViewPermissionResourceType.camera))
+            Permission.camera,
+          if (request.types.contains(WebViewPermissionResourceType.microphone))
+            Permission.microphone,
+        ]);
+    await (allowed ? request.grant() : request.deny());
+  }
+
+  Future<bool> _askAndroid(List<Permission> permissions) async {
+    if (permissions.isEmpty) return false;
+    final result = await PermissionHandlerPlatform.instance.requestPermissions(
+      permissions,
+    );
+    return result.values.every((status) => status.isGranted);
+  }
+
+  /// Android's page view has no file picker of its own; the iPhone's does.
+  Future<List<String>> _pickPhotos(FileSelectorParams params) async {
+    final picker = ImagePickerPlatform.instance;
+    final photos = params.mode == FileSelectorMode.openMultiple
+        ? await picker.getMultiImageWithOptions()
+        : [
+            ?await picker.getImageFromSource(
+              source: params.isCaptureEnabled
+                  ? ImageSource.camera
+                  : ImageSource.gallery,
+            ),
+          ];
+    return [for (final photo in photos) Uri.file(photo.path).toString()];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final error = _error;
+    return PopScope(
+      canPop: !widget.handlesBack || !_canGoBack || error != null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.handlesBack) goBack();
+      },
+      child: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (error != null)
+            ColoredBox(
+              color: context.crush.canvas,
+              child: ErrorNotice(
+                error,
+                onRetry: () => _open(_currentPath ?? widget.path),
+              ),
+            )
+          else if (_progress < 1)
+            LinearProgressIndicator(
+              value: _progress == 0 ? null : _progress,
+              minHeight: 3,
+              backgroundColor: Colors.transparent,
+            ),
+        ],
+      ),
+    );
+  }
+}

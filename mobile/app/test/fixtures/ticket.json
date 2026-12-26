@@ -1,0 +1,32 @@
+{
+  "event": {
+    "id": 1,
+    "title": "Quiz Night",
+    "type": "quiz_night",
+    "typeLabel": "Quiz Night",
+    "startsAt": "2027-01-02T10:45:50.955085+01:00",
+    "endsAt": "2027-01-02T12:45:50.955085+01:00",
+    "imageUrl": null,
+    "place": {
+      "name": "Café Saga",
+      "address": "7, rue du Nord, L-2229 Luxembourg",
+      "canton": "Luxembourg"
+    },
+    "price": "€15",
+    "isCancelled": false,
+    "availability": "open",
+    "spotsLeft": null,
+    "booking": {
+      "code": "confirmed",
+      "tone": "success",
+      "label": "Confirmed"
+    },
+    "webPath": "/en/events/1/"
+  },
+  "number": "#1",
+  "name": "Lea",
+  "checkinUrl": "http://testserver/api/events/checkin/1/1:1:EB3TU99De3aF9hbaZWAIjhwyaGLl5cRT_pOI6ViL8mE/",
+  "checkedIn": false,
+  "table": null,
+  "paymentDue": true
+}
