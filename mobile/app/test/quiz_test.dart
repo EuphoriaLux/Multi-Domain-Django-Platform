@@ -405,7 +405,7 @@ void main() {
     final eventPath = '/api/app/v1/events/${event['id']}/';
     final actions = [
       ...evening['actions'] as List,
-      {'label': 'Join the Hunt', 'path': '/en/events/1/cache/'},
+      {'label': 'Something new', 'path': '/en/events/1/something-new/'},
     ];
     evening['actions'] = actions;
     fake.server
@@ -449,8 +449,8 @@ void main() {
     expect(find.text('View ticket'), findsNothing);
     await open('Join Quiz', QuizPage);
     await back();
-    // Not a screen of the app yet.
-    await open('Join the Hunt', WebPage);
+    // The app has no screen for this.
+    await open('Something new', WebPage);
     expect(pages.opened.single, 'https://test.crush.lu/one-time/');
     await back();
 

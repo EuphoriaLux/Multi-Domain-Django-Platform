@@ -232,6 +232,8 @@ class CrushWebViewState extends State<CrushWebView> {
         unawaited(_session.signOut());
       case LinkAction.signedInBrowser:
         unawaited(_openInSignedInBrowser(uri.path));
+      case LinkAction.screen:
+        unawaited(openPath(context, uri.path));
       case LinkAction.outside:
         unawaited(openOutside(uri));
     }

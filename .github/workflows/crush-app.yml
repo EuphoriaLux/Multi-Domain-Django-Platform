@@ -90,6 +90,9 @@ jobs:
   iphone:
     runs-on: macos-latest
     timeout-minutes: 45
+    env:
+      # The app never asks for the location in the background (geolocator_apple).
+      BYPASS_PERMISSION_LOCATION_ALWAYS: 1
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:

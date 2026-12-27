@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../connect_widgets.dart';
+import '../photos.dart';
 import '../profile_models.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -44,29 +44,12 @@ class _PhotosPageState extends State<PhotosPage> {
       ),
     );
     if (source == null || !mounted) return;
-    final XFile? photo;
-    try {
-      photo = await ImagePickerPlatform.instance.getImageFromSource(
-        source: source,
-        options: const ImagePickerOptions(
-          // crush.lu keeps 1200 pixels; this saves the member mobile data.
-          maxWidth: 2400,
-          maxHeight: 2400,
-          imageQuality: 90,
-          preferredCameraDevice: CameraDevice.front,
-          requestFullMetadata: false,
-        ),
-      );
-    } on PlatformException catch (error) {
-      if (!mounted) return;
-      showMessage(
-        context,
-        error.code == 'camera_access_denied'
-            ? context.l10n.cameraDenied
-            : context.l10n.somethingWrong,
-      );
-      return;
-    }
+    final photo = await pickPhoto(
+      context,
+      source,
+      camera: CameraDevice.front,
+      size: 2400,
+    );
     if (photo == null || !mounted) return;
     final bytes = await photo.readAsBytes();
     final name = photo.name;

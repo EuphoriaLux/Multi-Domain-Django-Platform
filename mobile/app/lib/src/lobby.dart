@@ -84,9 +84,8 @@ class Lobby {
 
 /// The lobby of an event as one member sees it.
 ///
-/// crush.lu decides on every request what the member may see. The WebSocket
-/// (`EventLobbyConsumer`) only says that something has changed; without it the
-/// app asks every few seconds, like the website's page (`event-lobby.js`).
+/// crush.lu decides on every request what the member may see; the WebSocket
+/// (`EventLobbyConsumer`) carries nobody's photo or name.
 class LiveLobby extends LiveAnswer<Lobby> {
   LiveLobby(CrushApi api, int eventId)
     : super(
@@ -113,8 +112,6 @@ class LiveLobby extends LiveAnswer<Lobby> {
   /// already and has just joined Crush Connect.
   ValueChanged<({bool wasThere})>? onArrival;
 
-  LiveConnection? _connection;
-
   @override
   Lobby read(Json json) => Lobby.fromJson(json);
 
@@ -122,16 +119,13 @@ class LiveLobby extends LiveAnswer<Lobby> {
   int secondsOf(Lobby answer) => answer.secondsLeft;
 
   @override
-  void pause() {
-    super.pause();
-    _disconnect();
-  }
+  String? socketOf(Lobby answer) =>
+      answer.kind == LobbyKind.live ? answer.socketPath : null;
 
   @override
   void onRefused() {
     _revealed = null;
     _hasJustEnded = false;
-    _disconnect();
   }
 
   @override
@@ -144,21 +138,6 @@ class LiveLobby extends LiveAnswer<Lobby> {
       _hasJustEnded =
           before?.kind == LobbyKind.live && answer.kind == LobbyKind.recap;
     }
-    if (answer.kind != LobbyKind.live || answer.socketPath == null) {
-      _disconnect();
-    } else if (isOpen) {
-      _connection ??= LiveConnection(
-        open: () => api.connect(answer.socketPath!),
-        onMessage: _onHint,
-        onChange: () {},
-        onRefused: () {},
-      )..start();
-    }
-  }
-
-  void _disconnect() {
-    _connection?.stop();
-    _connection = null;
   }
 
   /// Someone new in the list of those who said yes too, else the one shown
@@ -176,11 +155,11 @@ class LiveLobby extends LiveAnswer<Lobby> {
             .firstOrNull;
   }
 
-  void _onHint(Json hint) {
+  @override
+  void onHint(Json hint) {
     if (hint['type'] == 'joined') {
       onArrival?.call((wasThere: (hint['data'] as Json)['onboarded'] == true));
     }
-    load();
   }
 
   void hideRevealed() {

@@ -2,10 +2,12 @@ import Flutter
 import UIKit
 import UserNotifications
 
-/// Starts the Flutter app and holds the native half of `lib/src/push.dart`.
+/// Starts the Flutter app and holds the native half of `lib/src/push.dart`. The
+/// other half of `lib/src/guide.dart` is in `HuntSensors`.
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var push: FlutterMethodChannel?
+  private var hunt: HuntSensors?
   private var openedLink: String?
   private var appIsListening = false
   private var waitingForToken: [FlutterResult] = []
@@ -29,6 +31,7 @@ import UserNotifications
       self?.answer(call, result)
     }
     push = channel
+    hunt = HuntSensors(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func answer(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
