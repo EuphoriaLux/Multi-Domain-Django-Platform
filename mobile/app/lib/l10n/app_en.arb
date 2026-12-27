@@ -507,5 +507,98 @@
   "exactAge": "Show my exact age",
   "checkAnswers": "Please check the marked answers.",
   "moreOnEventPage": "More about this event",
-  "exactAgeText": "Otherwise show age range (e.g., 25-29)"
+  "exactAgeText": "Otherwise show age range (e.g., 25-29)",
+  "liveQuiz": "Live Quiz",
+  "liveEvening": "Live evening",
+  "liveNow": "Live now",
+  "quizNotOpen": "The quiz is not open yet",
+  "quizNotOpenText": "It opens once your coach has checked you in at the event.",
+  "quizNotSent": "That didn't go through. Please try again.",
+  "quizReconnecting": "Reconnecting…",
+  "quizYourScore": "Your score",
+  "quizPoints": "{count, plural, =1{1 point} other{{count} points}}",
+  "@quizPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizPointsWon": "{count, plural, =1{+1 point!} other{+{count} points!}}",
+  "@quizPointsWon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizTablemates": "Your tablemates",
+  "quizAnchor": "Anchor",
+  "quizRotator": "Rotator",
+  "quizAnchorText": "You stay at this table all evening.",
+  "quizRotatorText": "You change tables after each round.",
+  "quizGetReady": "Get ready",
+  "quizWaiting": "Waiting for the quiz to start…",
+  "quizWaitingText": "The host will launch the first question soon.",
+  "eveningWaiting": "The evening starts soon…",
+  "eveningWaitingText": "Say hello to your table. The first theme appears here in a moment.",
+  "quizBonus": "x2 bonus",
+  "quizGap": "gap",
+  "quizMedia": "Quiz media",
+  "quizMediaUnavailable": "Media unavailable",
+  "quizSubmit": "Submit answer",
+  "quizCorrect": "Correct!",
+  "quizWrong": "Wrong!",
+  "quizRightAnswer": "Correct answer: {answer}",
+  "@quizRightAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "quizIncorrect": "Incorrect",
+  "quizQuestionOver": "Question complete",
+  "quizWaitingNext": "Waiting for the next question…",
+  "quizRoundOver": "Round complete!",
+  "eveningThemeOver": "Theme complete!",
+  "quizNextSoon": "The next round starts soon.",
+  "quizNextMove": "Next round: you move to table {number}",
+  "@quizNextMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "quizNextStay": "Next round: you stay at your table",
+  "quizWaitForSignal": "Wait for the host's signal before you move.",
+  "quizNextRound": "Next round",
+  "quizRotate": "Time to rotate!",
+  "quizMove": "Move to table {number}!",
+  "@quizMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "quizMoveOn": "Please move to the next table.",
+  "quizStay": "Stay at your table!",
+  "quizStandings": "Leaderboard",
+  "quizTopPlayers": "Top players",
+  "quizResults": "Final results",
+  "quizFinished": "Quiz complete!",
+  "quizThanks": "Thanks for playing!",
+  "eveningOver": "That's a wrap",
+  "eveningThanks": "Thanks for joining the evening!",
+  "eveningThanksText": "Clicked with someone? You can connect with them from the event page.",
+  "backToEvent": "Back to the event",
+  "eveningTableAnswer": "Your table's answer",
+  "eveningTableAnswerHint": "Agree on one answer together…",
+  "eveningTableAnswerText": "One person sends it for the whole table. Anyone at the table can change it.",
+  "eveningSendAnswer": "Send our answer",
+  "eveningChangeAnswer": "Update our answer",
+  "eveningAnswerSent": "Sent to the coaches:",
+  "eveningAnswersShown": "The answers are on the screen now!"
 }

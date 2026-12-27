@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 class MemoryStore implements KeyValueStore {
   final values = <String, String>{};
@@ -36,6 +38,7 @@ Json fixture(String name) =>
 class FakeServer {
   final requests = <http.Request>[];
   final answers = <String, http.Response Function(http.Request)>{};
+  final sockets = <FakeSocket>[];
   bool offline = false;
 
   late final client = MockClient((request) async {
@@ -46,6 +49,16 @@ class FakeServer {
         ? json({'code': 'not_found'}, status: 404)
         : answer(request);
   });
+
+  Future<LiveSocket> openSocket(
+    Uri address,
+    Map<String, String> headers,
+  ) async {
+    if (offline) throw const SocketException('no network');
+    final socket = FakeSocket(address);
+    sockets.add(socket);
+    return socket;
+  }
 
   void serve(String path, Json body, {int status = 200, String? cookies}) =>
       answers[path] = (_) => json(body, status: status, cookies: cookies);
@@ -59,6 +72,131 @@ class FakeServer {
 
   http.Request last(String path) =>
       requests.lastWhere((request) => request.url.path == path);
+}
+
+class FakeSocket implements LiveSocket {
+  FakeSocket(this.address);
+
+  final Uri address;
+  final sent = <Json>[];
+  bool isClosed = false;
+  final _messages = StreamController<Json>();
+
+  void receive(Json message) => _messages.add(message);
+
+  /// The network goes away.
+  void drop() => _messages.close();
+
+  @override
+  Stream<Json> get messages => _messages.stream;
+
+  @override
+  void send(Json message) => sent.add(message);
+
+  @override
+  Future<void> close() async => isClosed = true;
+}
+
+/// Pages in the app: empty, but remembered.
+class FakePages extends WebViewPlatform {
+  final opened = <String>[];
+
+  /// What pages of the app's own show, newest last. Empty once closed.
+  final shown = <String>[];
+
+  @override
+  PlatformWebViewController createPlatformWebViewController(
+    PlatformWebViewControllerCreationParams params,
+  ) => _FakePage(params, this);
+
+  @override
+  PlatformNavigationDelegate createPlatformNavigationDelegate(
+    PlatformNavigationDelegateCreationParams params,
+  ) => _FakeNavigation(params);
+
+  @override
+  PlatformWebViewWidget createPlatformWebViewWidget(
+    PlatformWebViewWidgetCreationParams params,
+  ) => _FakeView(params);
+}
+
+class _FakePage extends PlatformWebViewController {
+  _FakePage(super.params, this.pages) : super.implementation();
+
+  final FakePages pages;
+
+  @override
+  Future<void> loadRequest(LoadRequestParams params) async =>
+      pages.opened.add('${params.uri}');
+
+  @override
+  Future<void> loadHtmlString(String html, {String? baseUrl}) async =>
+      pages.shown.add(html);
+
+  @override
+  Future<String?> getUserAgent() async => 'WebView';
+
+  @override
+  Future<void> setUserAgent(String? userAgent) async {}
+
+  @override
+  Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
+
+  @override
+  Future<void> setBackgroundColor(Color color) async {}
+
+  @override
+  Future<void> setPlatformNavigationDelegate(
+    PlatformNavigationDelegate handler,
+  ) async {}
+
+  @override
+  Future<void> setOnPlatformPermissionRequest(
+    void Function(PlatformWebViewPermissionRequest request) onPermissionRequest,
+  ) async {}
+
+  @override
+  Future<void> setOnJavaScriptAlertDialog(
+    Future<void> Function(JavaScriptAlertDialogRequest request) callback,
+  ) async {}
+
+  @override
+  Future<void> setOnJavaScriptConfirmDialog(
+    Future<bool> Function(JavaScriptConfirmDialogRequest request) callback,
+  ) async {}
+}
+
+class _FakeNavigation extends PlatformNavigationDelegate {
+  _FakeNavigation(super.params) : super.implementation();
+
+  @override
+  Future<void> setOnNavigationRequest(
+    NavigationRequestCallback onNavigationRequest,
+  ) async {}
+
+  @override
+  Future<void> setOnPageFinished(PageEventCallback onPageFinished) async {}
+
+  @override
+  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {}
+
+  @override
+  Future<void> setOnProgress(ProgressCallback onProgress) async {}
+
+  @override
+  Future<void> setOnWebResourceError(
+    WebResourceErrorCallback onWebResourceError,
+  ) async {}
+
+  @override
+  Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async {}
+}
+
+class _FakeView extends PlatformWebViewWidget {
+  _FakeView(super.params) : super.implementation();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
 
 const signedInCookies =
@@ -90,6 +228,7 @@ const signedInCookies =
     userAgent: 'CrushLUAndroid/2.0.0',
     store: store,
     client: server.client,
+    openSocket: server.openSocket,
   );
   final package = PackageInfo(
     appName: 'Crush (Staging)',

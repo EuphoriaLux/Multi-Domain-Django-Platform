@@ -111,6 +111,7 @@ class _EventPageState extends State<EventPage> {
             children: [
               Text(event.title, style: context.headline(28)),
               EventFacts(event),
+              if (detail.evening.isNotEmpty) EveningButtons(detail.evening),
               ..._ownBooking(detail),
               IconLine(
                 Icons.calendar_today_outlined,

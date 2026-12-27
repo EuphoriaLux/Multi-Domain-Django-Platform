@@ -33,6 +33,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  webview_flutter_platform_interface: ^2.15.1
 
 flutter:
   # Without --flavor the app is the private test app, never the real one.
@@ -40,6 +41,9 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/ghost_moving.png
+    - assets/ghost_party.png
+    - assets/ghost_waiting.png
     - assets/logo.png
     - assets/fonts/Fraunces-OFL.txt
   fonts:

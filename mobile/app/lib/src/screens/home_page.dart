@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../links.dart';
 import '../models.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -73,6 +74,9 @@ class HomePageState extends State<HomePage> {
     final l10n = context.l10n;
     final name = home.member.firstName;
     final booking = home.nextBooking;
+    final evenings = home.evenings;
+    // The evening's own card has what matters now.
+    final isNextShown = evenings.any((e) => e.event.id == booking?.event.id);
     final session = context.session;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -83,7 +87,16 @@ class HomePageState extends State<HomePage> {
           style: context.headline(30),
         ),
         const SizedBox(height: 20),
-        if (booking == null)
+        for (final evening in evenings) ...[
+          EveningCard(evening),
+          const SizedBox(height: 16),
+        ],
+        if (isNextShown)
+          OutlinedButton(
+            onPressed: widget.onBrowseEvents,
+            child: Text(l10n.browseEvents),
+          )
+        else if (booking == null)
           PromptCard(
             title: l10n.noNextEvent,
             text: l10n.noNextEventText,
@@ -139,4 +152,36 @@ class HomePageState extends State<HomePage> {
       ],
     );
   }
+}
+
+/// The event the member is checked in at, with what they can join there.
+class EveningCard extends StatelessWidget {
+  const EveningCard(this.evening, {super.key});
+
+  final Evening evening;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: InkWell(
+      onTap: () => openScreen(context, EventPage(evening.event.id)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            if (evening.isLive)
+              Pill(
+                context.l10n.liveNow,
+                icon: Icons.circle,
+                color: context.crush.button,
+                filled: true,
+              ),
+            Text(evening.event.title, style: context.headline(22)),
+            EveningButtons(evening.actions),
+          ],
+        ),
+      ),
+    ),
+  );
 }

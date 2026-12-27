@@ -28,6 +28,7 @@
   "checkinUrl": "http://testserver/api/events/checkin/1/1:1:EB3TU99De3aF9hbaZWAIjhwyaGLl5cRT_pOI6ViL8mE/",
   "checkedIn": false,
   "table": null,
+  "evening": [],
   "paymentDue": true,
   "payment": {
     "credit": null,

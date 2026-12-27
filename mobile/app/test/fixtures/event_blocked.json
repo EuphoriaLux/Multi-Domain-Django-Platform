@@ -24,6 +24,7 @@
   "bookingClosesAt": "2027-01-01T10:21:29.236250+01:00",
   "bookPath": "/en/events/4/register/",
   "hasTicket": false,
+  "evening": [],
   "paymentStatus": null,
   "seat": null,
   "blocked": {

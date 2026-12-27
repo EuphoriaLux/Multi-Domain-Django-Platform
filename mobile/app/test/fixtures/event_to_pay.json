@@ -28,6 +28,7 @@
   "bookingClosesAt": "2027-01-01T10:21:29.203764+01:00",
   "bookPath": "/en/events/3/register/",
   "hasTicket": true,
+  "evening": [],
   "paymentStatus": {
     "title": "No payment confirmation yet",
     "text": "If you have just paid, it can take a few minutes to arrive. Bank payments can take longer. Please do not pay twice.\nIf you have not paid, we hold your place until about 10:51.",

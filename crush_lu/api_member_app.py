@@ -353,6 +353,7 @@ def _visible_event(request, event_id):
 @require_GET
 def event_detail(request, event_id):
     from .api_member_app_booking import booking_json
+    from .api_member_app_evening import evening_actions
     from .views_events import _registration_outlook
 
     event, registration = _visible_event(request, event_id)
@@ -377,6 +378,8 @@ def event_detail(request, event_id):
             # For versions of the app that book on the website's page.
             "bookPath": reverse("crush_lu:event_register", args=[event.pk]),
             "hasTicket": _has_ticket(registration),
+            # The lobby, the quiz, ... once the member is checked in.
+            "evening": evening_actions(request, event, registration),
         }
     )
     if request.user.is_authenticated:
@@ -442,6 +445,7 @@ def my_bookings(request):
 def ticket(request, event_id):
     """What the ticket page shows. The app keeps it for use without a network."""
     from .api_member_app_booking import payment_json
+    from .api_member_app_evening import evening_actions
     from .services import booking_status, cache_access
     from .services.event_payments import registration_is_payable
     from .views_ticket import build_checkin_url, quiz_table_number
@@ -474,6 +478,7 @@ def ticket(request, event_id):
             "checkinUrl": build_checkin_url(request, registration),
             "checkedIn": checked_in,
             "table": quiz_table_number(event, request.user) if checked_in else None,
+            "evening": evening_actions(request, event, registration),
             "paymentDue": registration_is_payable(registration, event),
             "payment": payment_json(
                 registration, event, booking_status.status_for(registration)
@@ -507,10 +512,11 @@ def _tabs(user):
 @signed_in
 @require_GET
 def home(request):
+    from .api_member_app_evening import evenings_json
     from .services import booking_status
     from .services.connect_summary import connect_badge_count
 
-    upcoming, _past = _my_registrations(request.user, timezone.now())
+    upcoming, past = _my_registrations(request.user, timezone.now())
     next_booking = upcoming[:1]
     statuses = booking_status.statuses_for(next_booking)
     return JsonResponse(
@@ -525,5 +531,6 @@ def home(request):
                 (_booking_json(request, r, statuses.get(r.pk)) for r in next_booking),
                 None,
             ),
+            "evenings": evenings_json(request, [*reversed(upcoming), *past]),
         }
     )

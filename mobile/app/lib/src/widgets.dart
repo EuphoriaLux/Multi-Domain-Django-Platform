@@ -488,6 +488,32 @@ class ActionBar extends StatelessWidget {
   );
 }
 
+/// What a checked-in member can join, the most important first.
+class EveningButtons extends StatelessWidget {
+  const EveningButtons(this.actions, {super.key});
+
+  final List<EveningAction> actions;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
+    children: [
+      for (final (index, action) in actions.indexed)
+        if (index == 0)
+          FilledButton(
+            onPressed: () => openPath(context, action.path),
+            child: Text(action.label, textAlign: TextAlign.center),
+          )
+        else
+          OutlinedButton(
+            onPressed: () => openPath(context, action.path),
+            child: Text(action.label, textAlign: TextAlign.center),
+          ),
+    ],
+  );
+}
+
 /// A row that leads somewhere.
 class LinkTile extends StatelessWidget {
   const LinkTile(this.icon, this.label, {super.key, this.text, this.onTap});

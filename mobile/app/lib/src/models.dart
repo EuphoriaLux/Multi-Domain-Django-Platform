@@ -1,4 +1,4 @@
-import 'api.dart' show Json, maybe;
+import 'api.dart' show Json, listOf, maybe;
 import 'booking_models.dart';
 
 /// The JSON of `crush_lu/api_member_app.py`.
@@ -90,6 +90,34 @@ class CrushEvent {
   ];
 }
 
+/// A button for a checked-in member: the quiz, the lobby, ...
+class EveningAction {
+  EveningAction.fromJson(Json json)
+    : label = json['label'] as String,
+      path = json['path'] as String;
+
+  /// Null in a copy that an older version of the app has saved.
+  static List<EveningAction> listFromJson(Object? items) =>
+      items == null ? const [] : listOf(items, EveningAction.fromJson);
+
+  final String label;
+
+  /// A page of crush.lu, which may be a screen of the app.
+  final String path;
+}
+
+/// An event the member is at or was at just now.
+class Evening {
+  Evening.fromJson(Json json)
+    : event = CrushEvent.fromJson(json['event'] as Json),
+      isLive = json['isLive'] as bool,
+      actions = EveningAction.listFromJson(json['actions']);
+
+  final CrushEvent event;
+  final bool isLive;
+  final List<EveningAction> actions;
+}
+
 class CrushEventDetail {
   CrushEventDetail.fromJson(Json json)
     : event = CrushEvent.fromJson(json),
@@ -98,6 +126,7 @@ class CrushEventDetail {
       maxAge = json['maxAge'] as int,
       languages = (json['languages'] as List).cast<String>(),
       hasTicket = json['hasTicket'] as bool,
+      evening = EveningAction.listFromJson(json['evening']),
       paymentStatus = maybe(json['paymentStatus'], StatusText.fromJson),
       seat = maybe(json['seat'], Seat.fromJson),
       blocked = maybe(json['blocked'], TextWithPage.fromJson);
@@ -108,6 +137,7 @@ class CrushEventDetail {
   final int maxAge;
   final List<String> languages;
   final bool hasTicket;
+  final List<EveningAction> evening;
 
   /// Where an online payment stands, when that needs an explanation.
   final StatusText? paymentStatus;
@@ -154,6 +184,7 @@ class Ticket {
       checkinUrl = json['checkinUrl'] as String,
       checkedIn = json['checkedIn'] as bool,
       table = json['table'] as int?,
+      evening = EveningAction.listFromJson(json['evening']),
       paymentDue = json['paymentDue'] as bool,
       payment = maybe(json['payment'], PaymentChoices.fromJson);
 
@@ -165,6 +196,7 @@ class Ticket {
   final String checkinUrl;
   final bool checkedIn;
   final int? table;
+  final List<EveningAction> evening;
   final bool paymentDue;
   final PaymentChoices? payment;
 }
@@ -189,7 +221,8 @@ class Home {
       connectBadge = json['connectBadge'] as int? ?? 0,
       nextBooking = json['nextBooking'] == null
           ? null
-          : Booking.fromJson(json['nextBooking'] as Json);
+          : Booking.fromJson(json['nextBooking'] as Json),
+      evenings = listOf(json['evenings'] ?? const [], Evening.fromJson);
 
   final Member member;
   final WebTabs tabs;
@@ -198,4 +231,7 @@ class Home {
   /// Connect requests to answer and chats with new messages.
   final int connectBadge;
   final Booking? nextBooking;
+
+  /// The latest first.
+  final List<Evening> evenings;
 }

@@ -59,6 +59,7 @@ class _TicketPageState extends State<TicketPage> {
                           ),
                       ],
                     ),
+                  if (ticket.evening.isNotEmpty) EveningButtons(ticket.evening),
                   TicketCard(ticket),
                   OutlinedButton(
                     onPressed: () =>
