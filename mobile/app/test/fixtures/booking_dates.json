@@ -1,0 +1,104 @@
+{
+  "event": {
+    "id": 2,
+    "title": "Speed dating",
+    "type": "speed_dating",
+    "typeLabel": "Speed Dating",
+    "startsAt": "2027-01-03T10:21:29.186180+01:00",
+    "endsAt": "2027-01-03T12:21:29.186180+01:00",
+    "imageUrl": null,
+    "place": {
+      "name": "Café Saga",
+      "address": "7, rue du Nord, L-2229 Luxembourg",
+      "canton": "Luxembourg"
+    },
+    "price": "€25",
+    "isCancelled": false,
+    "availability": "apply",
+    "spotsLeft": null,
+    "booking": null,
+    "webPath": "/en/events/2/"
+  },
+  "title": "Apply for This Event",
+  "price": "Price if selected: €25.00",
+  "priceNote": "No payment now; selected applicants are invited to pay.",
+  "intro": "Applying is free and does not reserve a place. If a viable group is formed and you are selected, we will invite you to pay to confirm.",
+  "warning": null,
+  "sections": [
+    {
+      "title": "Your speed-dating preferences",
+      "text": "Used only by the organiser team to compose the tables — never shown to other members.",
+      "fields": [
+        {
+          "name": "preferred_genders",
+          "kind": "choices",
+          "label": "Who would you like to meet?",
+          "value": [],
+          "error": null,
+          "options": [
+            {
+              "value": "M",
+              "label": "Male"
+            },
+            {
+              "value": "F",
+              "label": "Female"
+            },
+            {
+              "value": "NB",
+              "label": "Non-binary"
+            },
+            {
+              "value": "O",
+              "label": "Other"
+            }
+          ],
+          "help": "Select all that apply. Leave empty if you're open to everyone."
+        },
+        {
+          "name": "preferred_age",
+          "kind": "range",
+          "label": "Preferred age range",
+          "value": [
+            18,
+            99
+          ],
+          "min": 18,
+          "max": 99,
+          "help": "You only have dates with people in this range who also want to meet someone your age. Left empty, every age at this evening suits you (25-45).",
+          "error": null
+        },
+        {
+          "name": "languages",
+          "kind": "choices",
+          "label": "Preferred language at the table",
+          "value": [
+            "en"
+          ],
+          "error": null,
+          "options": [
+            {
+              "value": "en",
+              "label": "English"
+            },
+            {
+              "value": "de",
+              "label": "Deutsch"
+            },
+            {
+              "value": "fr",
+              "label": "Français"
+            },
+            {
+              "value": "lu",
+              "label": "Lëtzebuergesch"
+            }
+          ],
+          "help": "Leave empty if any language works for you."
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "submit": "Submit Application"
+}

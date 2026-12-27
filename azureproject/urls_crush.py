@@ -63,6 +63,7 @@ from crush_lu import (
     api_pwa,
     api_ios_app,
     api_member_app,
+    api_member_app_booking,
     api_member_app_connect,
     api_member_app_id,
     api_android_app,
@@ -331,6 +332,31 @@ urlpatterns = (
             "api/app/v1/events/<int:event_id>/ticket/",
             api_member_app.ticket,
             name="api_app_ticket",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/booking/",
+            api_member_app_booking.booking,
+            name="api_app_booking",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cancel/",
+            api_member_app_booking.cancel,
+            name="api_app_cancel",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/pay/",
+            api_member_app_booking.pay,
+            name="api_app_pay",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/payment-check/",
+            api_member_app_booking.check_payment,
+            name="api_app_payment_check",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/coming/",
+            api_member_app_booking.coming,
+            name="api_app_coming",
         ),
         path(
             "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"

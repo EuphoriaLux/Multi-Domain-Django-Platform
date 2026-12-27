@@ -352,6 +352,7 @@ def _visible_event(request, event_id):
 @member_app_api
 @require_GET
 def event_detail(request, event_id):
+    from .api_member_app_booking import booking_json
     from .views_events import _registration_outlook
 
     event, registration = _visible_event(request, event_id)
@@ -373,10 +374,13 @@ def event_detail(request, event_id):
             "bookingClosesAt": timezone.localtime(
                 event.registration_deadline
             ).isoformat(),
+            # For versions of the app that book on the website's page.
             "bookPath": reverse("crush_lu:event_register", args=[event.pk]),
             "hasTicket": _has_ticket(registration),
         }
     )
+    if request.user.is_authenticated:
+        data.update(booking_json(request, event, registration))
     return JsonResponse(data)
 
 
@@ -437,7 +441,8 @@ def my_bookings(request):
 @require_GET
 def ticket(request, event_id):
     """What the ticket page shows. The app keeps it for use without a network."""
-    from .services import cache_access
+    from .api_member_app_booking import payment_json
+    from .services import booking_status, cache_access
     from .services.event_payments import registration_is_payable
     from .views_ticket import build_checkin_url, quiz_table_number
 
@@ -445,7 +450,7 @@ def ticket(request, event_id):
         EventRegistration.objects.filter(
             event_id=event_id, user=request.user, status__in=SEAT_HOLDING_STATUSES
         )
-        .select_related("event")
+        .select_related("event", "user")
         .first()
     )
     if registration is None:
@@ -470,6 +475,9 @@ def ticket(request, event_id):
             "checkedIn": checked_in,
             "table": quiz_table_number(event, request.user) if checked_in else None,
             "paymentDue": registration_is_payable(registration, event),
+            "payment": payment_json(
+                registration, event, booking_status.status_for(registration)
+            ),
         }
     )
 

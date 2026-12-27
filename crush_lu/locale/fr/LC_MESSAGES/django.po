@@ -8860,6 +8860,14 @@ msgstr "Ce lien de confirmation a expiré ou n'est pas valide."
 msgid "Request a New Link"
 msgstr "Demander un nouveau lien"
 
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Go back to the app"
+msgstr "Retournez dans l'application"
+
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Your event in the Crush.lu app shows whether your payment has arrived."
+msgstr "Votre événement dans l'application Crush.lu indique si votre paiement est arrivé."
+
 #: templates/account/email_confirm_crush.html:71
 #: templates/account/verification_sent_crush.html:40
 msgid "Back to Crush.lu"

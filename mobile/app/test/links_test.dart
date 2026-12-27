@@ -1,4 +1,6 @@
 import 'package:crush_app/src/links.dart';
+import 'package:crush_app/src/screens/booking_page.dart';
+import 'package:crush_app/src/screens/cancel_page.dart';
 import 'package:crush_app/src/screens/chat_page.dart';
 import 'package:crush_app/src/screens/connect_page.dart';
 import 'package:crush_app/src/screens/crush_id_page.dart';
@@ -73,8 +75,33 @@ void main() {
       screen('https://crush.lu/fr/events/7/ticket/?x=1'),
       isA<TicketPage>(),
     );
-    expect(screen('/en/events/7/register/'), isNull);
+    // A visitor signs in on the event page first.
+    for (final action in ['register', 'cancel']) {
+      expect(
+        screen('/en/events/7/$action/'),
+        isA<EventPage>().having((page) => page.next, 'next', isNull),
+      );
+    }
+    expect(screen('/en/events/7/lobby/'), isNull);
     expect(screen('/en/events/'), isA<EventsPage>());
+  });
+
+  test('booking and cancelling open above their event', () {
+    for (final (path, next) in [
+      ('/de/events/7/register/', isA<BookingPage>()),
+      ('/fr/events/7/cancel/', isA<CancelPage>()),
+    ]) {
+      expect(
+        screenFor(path, signedIn: true),
+        isA<EventPage>().having((page) => page.next, 'next', next),
+      );
+    }
+  });
+
+  test('the way back from paying is known', () {
+    expect(isPaymentReturn('/payments/mollie/return/'), isTrue);
+    expect(isPaymentReturn('/fr/payments/mollie/return/'), isTrue);
+    expect(isPaymentReturn('/en/events/7/'), isFalse);
   });
 
   test('links for members open the app screens', () {

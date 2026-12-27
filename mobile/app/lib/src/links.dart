@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'scope.dart';
+import 'screens/booking_page.dart';
+import 'screens/cancel_page.dart';
 import 'screens/chat_page.dart';
 import 'screens/connect_page.dart';
 import 'screens/crush_id_page.dart';
@@ -54,7 +56,11 @@ LinkAction classifyLink(Uri uri, Uri origin) {
   return LinkAction.open;
 }
 
-final _eventPath = RegExp(r'^/events/(\d+)/(ticket/)?$');
+final _eventPath = RegExp(r'^/events/(\d+)/(?:(ticket|register|cancel)/)?$');
+
+/// Where the payment provider sends a member after paying.
+bool isPaymentReturn(String path) =>
+    RegExp(r'^/payments/([^/]+/)*return/$').hasMatch(_withoutLanguage(path));
 
 /// Crush ID, which is also where a member without Connect finds the steps.
 bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
@@ -79,7 +85,12 @@ Widget? screenFor(String path, {required bool signedIn}) {
   final plain = _withoutLanguage(uri.path);
   if (_eventPath.firstMatch(plain) case final match?) {
     final id = int.parse(match[1]!);
-    return match[2] == null ? EventPage(id) : TicketPage(id);
+    return switch (match[2]) {
+      'ticket' => TicketPage(id),
+      'register' when signedIn => EventPage(id, next: BookingPage(id)),
+      'cancel' when signedIn => EventPage(id, next: CancelPage(id)),
+      _ => EventPage(id),
+    };
   }
   if (plain == '/events/') return const EventsPage();
   if (!signedIn) return null;

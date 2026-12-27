@@ -1,0 +1,81 @@
+{
+  "event": {
+    "id": 1,
+    "title": "Wine tasting",
+    "type": "wine_tasting",
+    "typeLabel": "Wine Tasting",
+    "startsAt": "2027-01-03T10:21:29.087700+01:00",
+    "endsAt": "2027-01-03T12:21:29.087700+01:00",
+    "imageUrl": null,
+    "place": {
+      "name": "Café Saga",
+      "address": "7, rue du Nord, L-2229 Luxembourg",
+      "canton": "Luxembourg"
+    },
+    "price": "€15",
+    "isCancelled": false,
+    "availability": "waitlist",
+    "spotsLeft": 0,
+    "booking": null,
+    "webPath": "/en/events/1/"
+  },
+  "title": "Register for Event",
+  "price": "Event Fee: €15.00",
+  "priceNote": null,
+  "intro": "",
+  "warning": {
+    "title": "Event is Full",
+    "text": "You will be added to the waitlist. We'll notify you if a spot opens up.",
+    "tone": "warning"
+  },
+  "sections": [
+    {
+      "title": "Your tasting formula",
+      "text": "The Discovery formula (12 €) is the minimum to take part. Your drinks are paid on site directly to Café Saga, not to Crush.lu.",
+      "fields": [
+        {
+          "name": "menu_option",
+          "kind": "choice",
+          "label": "",
+          "value": "1",
+          "error": null,
+          "options": [
+            {
+              "value": "1",
+              "label": "Discovery",
+              "price": "12 €",
+              "text": "4 wines",
+              "badges": [
+                "The ghost's favourite",
+                "Required to take part"
+              ]
+            },
+            {
+              "value": "2",
+              "label": "Wine Lover",
+              "price": "16.50 €",
+              "text": "7 wines\n1 Crémant",
+              "badges": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dietary Restrictions (Optional)",
+      "text": "This event includes food/drinks. Let us know about any dietary needs or allergies.",
+      "fields": [
+        {
+          "name": "dietary_restrictions",
+          "kind": "text",
+          "label": "",
+          "value": "",
+          "error": null,
+          "hint": "e.g., vegetarian, vegan, gluten-free, allergies"
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "submit": "Join Waitlist"
+}

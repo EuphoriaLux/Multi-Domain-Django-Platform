@@ -1,0 +1,18 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+{% comment %}
+Where Mollie leaves a member who paid from the app, when this browser is not
+signed in to crush.lu. Says nothing about the payment: anyone can open the
+address.
+{% endcomment %}
+
+{% block title %}{% trans "Go back to the app" %} - Crush.lu{% endblock %}
+
+{% block content %}
+<div class="min-h-[60vh] flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-lg dark:shadow-gray-900/20 p-8 text-center">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">{% trans "Go back to the app" %}</h1>
+        <p class="text-gray-600 dark:text-gray-300 mb-0">{% trans "Your event in the Crush.lu app shows whether your payment has arrived." %}</p>
+    </div>
+</div>
+{% endblock %}

@@ -4,10 +4,10 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events, tickets, Crush Connect with its chats, Crush ID and the
-profile are the app's own screens. Everything else opens as a crush.lu page
-inside the app, already signed in. The website stays the place to join, book
-and pay.
+Sign-in, home, events, booking, tickets, Crush Connect with its chats, Crush ID
+and the profile are the app's own screens. Everything else opens as a crush.lu
+page inside the app, already signed in. The website stays the place to join and
+to pay.
 
 ## Run it
 
@@ -34,8 +34,9 @@ the Xcode project.
 
 The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
 `crush_lu/api_member_app_connect.py`, Crush ID and the profile in
-`crush_lu/api_member_app_id.py`). It answers 404 unless `MEMBER_APP_API_ENABLED` is on. `MEMBER_APP_MIN_SUPPORTED_VERSION` makes
-older apps ask for an update.
+`crush_lu/api_member_app_id.py`, booking in `crush_lu/api_member_app_booking.py`).
+It answers 404 unless `MEMBER_APP_API_ENABLED` is on.
+`MEMBER_APP_MIN_SUPPORTED_VERSION` makes older apps ask for an update.
 
 Sign-in happens in the phone's browser and hands a one-time code back to the
 app, which swaps it for a session together with a secret only it knows (PKCE).
@@ -53,11 +54,19 @@ after a short pause (`lib/src/autosave.dart`); one that could not be sent goes
 along with the next. Sign-up, verification, account and login, and "My data"
 stay website pages.
 
+Booking and cancelling run the same functions as the website's pages
+(`booking_gate`, `booking_forms`, `book_event` and `cancel_booking` in
+`crush_lu/views_events.py`). The server sends the booking form as a list of
+questions and the sentences to show, so a new question or rule needs no new app
+version, as long as it is one of the kinds in `lib/src/screens/booking_page.dart`.
+Paying opens the payment provider in the phone's browser (`lib/src/payment.dart`);
+back in the app, it asks crush.lu whether the money has arrived.
+
 `test/fixtures/` holds example answers. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_id.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_id.py
 ```
 
 ## Notifications

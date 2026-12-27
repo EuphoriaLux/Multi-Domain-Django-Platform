@@ -43,7 +43,6 @@
   "applyNow": "Postuler pour cette soirée",
   "signInToBook": "Se connecter pour réserver",
   "manageBooking": "Gérer ma réservation",
-  "payNow": "Payer maintenant",
   "ages": "De {min} à {max} ans",
   "addressAfterSignIn": "Connectez-vous pour voir le lieu",
   "pushTitle": "Activer les notifications",
@@ -298,5 +297,7 @@
   "fullName": "Afficher mon nom complet",
   "fullNameText": "Sinon, seul votre prénom sera affiché",
   "exactAge": "Afficher mon âge exact",
+  "checkAnswers": "Veuillez vérifier les réponses signalées.",
+  "moreOnEventPage": "Plus d'infos sur l'événement",
   "exactAgeText": "Sinon, afficher la tranche d'âge (p. ex. 25-29)"
 }

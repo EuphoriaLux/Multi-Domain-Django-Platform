@@ -3,26 +3,36 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api.dart';
 import '../dates.dart';
+import '../links.dart';
 import '../models.dart';
+import '../payment.dart';
 import '../scope.dart';
 import '../session.dart';
 import '../theme.dart';
-import '../web_page.dart';
 import '../widgets.dart';
+import 'event_page.dart';
 
 /// The ticket, laid out like the website's. Works without a network once it
 /// has been loaded or kept by [Session.keepTickets].
-class TicketPage extends StatelessWidget {
+class TicketPage extends StatefulWidget {
   const TicketPage(this.eventId, {super.key});
 
   final int eventId;
 
   @override
+  State<TicketPage> createState() => _TicketPageState();
+}
+
+class _TicketPageState extends State<TicketPage> {
+  final _page = GlobalKey<DataPageState<Ticket>>();
+
+  @override
   Widget build(BuildContext context) => CrushScaffold(
     title: context.l10n.ticketTitle,
     body: DataPage<Ticket>(
+      key: _page,
       load: () =>
-          context.session.api.load(ticketPath(eventId), Ticket.fromJson),
+          context.session.api.load(ticketPath(widget.eventId), Ticket.fromJson),
       onError: (error) => error is ApiException && error.status == 404
           ? Notice(title: context.l10n.ticketNotFound)
           : null,
@@ -36,42 +46,28 @@ class TicketPage extends StatelessWidget {
               child: Column(
                 spacing: 16,
                 children: [
-                  if (ticket.paymentDue) _PaymentDue(ticket),
+                  if (ticket.paymentDue)
+                    StatusCard(
+                      title: context.l10n.paymentDue,
+                      tone: 'warning',
+                      children: [
+                        if (ticket.payment case final payment?)
+                          PaymentOptions(
+                            widget.eventId,
+                            payment,
+                            onChanged: () => _page.currentState?.reload(),
+                          ),
+                      ],
+                    ),
                   TicketCard(ticket),
                   OutlinedButton(
-                    onPressed: () => openWebPage(context, ticket.event.webPath),
+                    onPressed: () =>
+                        openScreen(context, EventPage(widget.eventId)),
                     child: Text(context.l10n.manageBooking),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _PaymentDue extends StatelessWidget {
-  const _PaymentDue(this.ticket);
-
-  final Ticket ticket;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
-        children: [
-          Text(
-            context.l10n.paymentDue,
-            style: TextStyle(color: context.crush.warning),
-          ),
-          FilledButton(
-            onPressed: () => openWebPage(context, ticket.event.webPath),
-            child: Text(context.l10n.payNow),
           ),
         ],
       ),

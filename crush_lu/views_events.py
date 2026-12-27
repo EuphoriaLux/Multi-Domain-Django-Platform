@@ -11,6 +11,7 @@ from datetime import timedelta
 import json
 import logging
 import sqlite3
+from typing import NamedTuple
 
 from .models import (
     CrushProfile,
@@ -1397,6 +1398,26 @@ def _event_booking_status(user, event, registration):
     return booking_status.released_seat(user, event)
 
 
+def can_cancel_registration(registration, event):
+    """Whether the event page offers to cancel. ``cancel_refusal`` decides."""
+    return bool(
+        registration
+        and registration.status
+        not in ("attended", "cancelled", "no_show", "not_selected")
+        and event.date_time > timezone.now()
+    )
+
+
+def shows_promoted_note(registration, event):
+    """Whether to say that this seat came from the waitlist."""
+    return bool(
+        registration
+        and registration.waitlist_promoted_at
+        and registration.status in ("pending", "confirmed")
+        and event.end_time >= timezone.now()
+    )
+
+
 def event_detail(request, event_id):
     """Event detail page"""
     event = get_object_or_404(MeetupEvent, id=event_id, is_published=True)
@@ -1617,12 +1638,6 @@ def event_detail(request, event_id):
 
     now = timezone.now()
     is_past = event.end_time < now
-    can_cancel = bool(
-        registration
-        and registration.status
-        not in ("attended", "cancelled", "no_show", "not_selected")
-        and event.date_time > now
-    )
 
     # Premium members can claim reserved seats, so fullness is evaluated against
     # the full capacity for them and public capacity otherwise. The entitlement is
@@ -1712,15 +1727,10 @@ def event_detail(request, event_id):
         "crush_cache_enabled": show_cache_entry(request, event, registration),
         "cache_queue_unavailable": cache_queue_unavailable,
         "is_past": is_past,
-        "can_cancel": can_cancel,
+        "can_cancel": can_cancel_registration(registration, event),
         "user_registration": registration,
         "booking_status": _event_booking_status(request.user, event, registration),
-        "show_promoted_note": bool(
-            registration is not None
-            and registration.waitlist_promoted_at
-            and registration.status in ("pending", "confirmed")
-            and not is_past
-        ),
+        "show_promoted_note": shows_promoted_note(registration, event),
         "can_resend_confirmation": bool(
             registration is not None
             and registration.status == "confirmed"
@@ -1909,19 +1919,56 @@ def event_calendar_download(request, event_id):
     return response
 
 
-@crush_login_required
-@ratelimit(key="user", rate="5/h", method="POST")
-def event_register(request, event_id):
-    """Register for an event - bypasses approval for invited guests"""
-    event = get_object_or_404(MeetupEvent, id=event_id)
+class BookingRefusal(NamedTuple):
+    """Why a member cannot book or cancel, and the page to send them to.
+
+    The website shows the message there (``_refuse``); the member app shows it
+    in place (``api_member_app_booking``). An empty message means that page
+    already says it.
+    """
+
+    message: object
+    target: str = "crush_lu:event_detail"
+    level: int = messages.ERROR
+    code: str = "refused"
+
+
+def _refuse(request, refusal, event_id):
+    if refusal.message:
+        messages.add_message(request, refusal.level, refusal.message)
+    if refusal.target in ("crush_lu:event_detail", "crush_lu:event_cancel"):
+        return redirect(refusal.target, event_id=event_id)
+    return redirect(refusal.target)
+
+
+def booking_gate(request, event):
+    """``(profile, refusal)``: whether this member may open the booking form.
+
+    ``profile`` is None for a member without one, where the event allows it.
+    """
+    needs_profile = BookingRefusal(
+        _("This event requires a Crush profile. Please create one to register."),
+        target="crush_lu:create_profile",
+    )
+    not_approved = BookingRefusal(
+        _(
+            "Your profile was not approved, so you cannot register for this event. "
+            "Please contact support."
+        )
+    )
 
     if event.event_type == COACHING_WORKSHOP and not can_join_coaching_workshops(
         request.user
     ):
         # The iOS app does not mention Premium (App Review 3.1.1).
-        if not premium_hidden(request):
-            messages.error(request, _("Coaching workshops are part of Crush Premium."))
-        return redirect("crush_lu:coaching")
+        return None, BookingRefusal(
+            (
+                ""
+                if premium_hidden(request)
+                else _("Coaching workshops are part of Crush Premium.")
+            ),
+            target="crush_lu:coaching",
+        )
 
     # FOR PRIVATE INVITATION EVENTS: Bypass normal profile approval flow
     if event.is_private_invitation:
@@ -1934,23 +1981,22 @@ def event_register(request, event_id):
         ).first()
 
         if not is_invited_existing_user and not external_invitation:
-            messages.error(
-                request, _("You do not have an approved invitation for this event.")
+            return None, BookingRefusal(
+                _("You do not have an approved invitation for this event.")
             )
-            return redirect("crush_lu:event_detail", event_id=event_id)
 
         if is_invited_existing_user:
             try:
                 profile = CrushProfile.objects.get(user=request.user)
             except CrushProfile.DoesNotExist:
-                messages.warning(
-                    request,
+                return None, BookingRefusal(
                     _(
                         "Please complete your profile before registering for events. "
                         "This is required for all users, even with invitations."
                     ),
+                    level=messages.WARNING,
+                    target="crush_lu:create_profile",
                 )
-                return redirect("crush_lu:create_profile")
         else:
             try:
                 profile = CrushProfile.objects.get(user=request.user)
@@ -1959,13 +2005,9 @@ def event_register(request, event_id):
                     f"Security issue: External guest {request.user.email} trying to register "
                     f"without profile. Invitation ID: {external_invitation.id if external_invitation else 'None'}"
                 )
-                messages.error(
-                    request,
-                    _(
-                        "Your profile is missing. Please contact support for assistance."
-                    ),
+                return None, BookingRefusal(
+                    _("Your profile is missing. Please contact support for assistance.")
                 )
-                return redirect("crush_lu:event_detail", event_id=event_id)
     else:
         if event.profile_requirement == "completed":
             # Entry event: open to anyone with a COMPLETED profile (built +
@@ -1982,44 +2024,34 @@ def event_register(request, event_id):
                     profile.verification_status == "pending" and profile.phone_verified
                 )
                 if not profile_ready:
-                    messages.warning(
-                        request,
+                    return None, BookingRefusal(
                         _(
                             "Please complete your profile before registering. "
                             "You'll get verified in person when you come to the event."
                         ),
+                        level=messages.WARNING,
+                        target="crush_lu:create_profile",
                     )
-                    return redirect("crush_lu:create_profile")
             except CrushProfile.DoesNotExist:
-                messages.error(
-                    request,
-                    _(
-                        "This event requires a Crush profile. Please create one to register."
-                    ),
-                )
-                return redirect("crush_lu:create_profile")
+                return None, needs_profile
         elif event.profile_requirement == "approved":
             try:
                 profile = CrushProfile.objects.get(user=request.user)
                 # `verification_status`, not the legacy `is_approved`: the model
                 # documents the latter as replaced, and `save()` only syncs
                 # is_approved -> status, never the reverse.
+                if profile.verification_status == "rejected":
+                    # As on the event page: verifying again is no way out here.
+                    return None, not_approved
                 if profile.verification_status != "verified":
-                    messages.error(
-                        request,
+                    return None, BookingRefusal(
                         _(
                             "This event is for verified members only. Get verified at an entry event or with LuxID first."
                         ),
+                        code="not_verified",
                     )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
             except CrushProfile.DoesNotExist:
-                messages.error(
-                    request,
-                    _(
-                        "This event requires a Crush profile. Please create one to register."
-                    ),
-                )
-                return redirect("crush_lu:create_profile")
+                return None, needs_profile
         elif event.profile_requirement == "coach_assigned":
             try:
                 profile = CrushProfile.objects.get(user=request.user)
@@ -2028,31 +2060,16 @@ def event_register(request, event_id):
                 # rejected member register here. Checked first so the rejection
                 # is reported as such rather than as "no coach".
                 if profile.verification_status == "rejected":
-                    messages.error(
-                        request,
-                        _(
-                            "Your profile was not approved, so you cannot register for this event. "
-                            "Please contact support."
-                        ),
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
+                    return None, not_approved
                 if not profile.assigned_coach_id:
-                    messages.error(
-                        request,
+                    return None, BookingRefusal(
                         _(
                             "This event is for members with a personal coach. "
                             "Attend an event to get your coach assigned."
-                        ),
+                        )
                     )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
             except CrushProfile.DoesNotExist:
-                messages.error(
-                    request,
-                    _(
-                        "This event requires a Crush profile. Please create one to register."
-                    ),
-                )
-                return redirect("crush_lu:create_profile")
+                return None, needs_profile
         elif event.profile_requirement == "unverified":
             try:
                 profile = CrushProfile.objects.get(user=request.user)
@@ -2060,30 +2077,15 @@ def event_register(request, event_id):
                 # is_approved=False, so the old test admitted it — the same trap
                 # the `completed` branch already guards against.
                 if profile.verification_status == "verified":
-                    messages.error(
-                        request,
+                    return None, BookingRefusal(
                         _(
                             "This event is exclusively for members whose profile has not yet been verified by a coach."
-                        ),
+                        )
                     )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
                 if profile.verification_status == "rejected":
-                    messages.error(
-                        request,
-                        _(
-                            "Your profile was not approved, so you cannot register for this event. "
-                            "Please contact support."
-                        ),
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
+                    return None, not_approved
             except CrushProfile.DoesNotExist:
-                messages.error(
-                    request,
-                    _(
-                        "This event requires a Crush profile. Please create one to register."
-                    ),
-                )
-                return redirect("crush_lu:create_profile")
+                return None, needs_profile
         elif event.profile_requirement == "profile_exists":
             # "Profile must exist" now means exactly that. It previously
             # rejected `is_approved` profiles, making it a byte-for-byte
@@ -2094,22 +2096,9 @@ def event_register(request, event_id):
             try:
                 profile = CrushProfile.objects.get(user=request.user)
                 if profile.verification_status == "rejected":
-                    messages.error(
-                        request,
-                        _(
-                            "Your profile was not approved, so you cannot register for this event. "
-                            "Please contact support."
-                        ),
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
+                    return None, not_approved
             except CrushProfile.DoesNotExist:
-                messages.error(
-                    request,
-                    _(
-                        "This event requires a Crush profile. Please create one to register."
-                    ),
-                )
-                return redirect("crush_lu:create_profile")
+                return None, needs_profile
         else:
             try:
                 profile = CrushProfile.objects.get(user=request.user)
@@ -2122,64 +2111,422 @@ def event_register(request, event_id):
     event_has_age_restriction = event.min_age > 18 or event.max_age < 99
     if event_has_age_restriction:
         if profile is None or profile.age is None:
-            messages.error(
-                request,
+            return None, BookingRefusal(
                 _(
                     "This event has age restrictions. Please complete your "
                     "profile with your date of birth to verify your age."
                 ),
+                target="crush_lu:create_profile",
             )
-            return redirect("crush_lu:create_profile")
         if not (event.min_age <= profile.age <= event.max_age):
-            messages.error(
-                request,
+            return None, BookingRefusal(
                 _(
                     "This event is restricted to ages %(min)d–%(max)d. "
                     "Your profile does not meet these age requirements."
                 )
-                % {"min": event.min_age, "max": event.max_age},
+                % {"min": event.min_age, "max": event.max_age}
             )
-            return redirect("crush_lu:event_detail", event_id=event_id)
 
     # Language requirement check
     if event.languages:
         meets_req, error_msg = event.user_meets_language_requirement(request.user)
         if not meets_req:
-            messages.error(request, error_msg)
-            return redirect("crush_lu:event_detail", event_id=event_id)
+            return None, BookingRefusal(error_msg, code="language")
 
     if (
         EventRegistration.objects.filter(event=event, user=request.user)
         .exclude(status="cancelled")
         .exists()
     ):
-        messages.warning(request, _("You are already registered for this event."))
-        return redirect("crush_lu:event_detail", event_id=event_id)
+        return None, BookingRefusal(
+            _("You are already registered for this event."),
+            level=messages.WARNING,
+            code="already_registered",
+        )
 
     if not event.is_registration_accepting:
         # The event detail page already shows a "Registration is closed" banner,
         # so skip the redundant (and alarming, red) flash on top of it.
-        return redirect("crush_lu:event_detail", event_id=event_id)
+        return None, BookingRefusal("", code="closed")
 
-    # Self-attestation checkbox only appears for events with NO age restriction
-    # AND no profile on file. Age-restricted events have already forced profile
-    # creation above (see event_has_age_restriction), so the checkbox is never
-    # the primary age signal for those. It remains as a legal safeguard for
-    # open events where a profile isn't required.
-    requires_age_confirmation = profile is None and not event_has_age_restriction
-
-    # Gender selection needed when event uses per-gender caps and user has no gender
     if event.cache_balanced_teams and getattr(profile, "gender", None) not in (
         "F",
         "M",
     ):
-        messages.info(
-            request, _("This walk has four places for women and four for men.")
+        return None, BookingRefusal(
+            _("This walk has four places for women and four for men."),
+            level=messages.INFO,
         )
-        return redirect("crush_lu:event_detail", event_id=event_id)
+    return profile, None
 
+
+class BookingForms(NamedTuple):
+    """The questions of the booking form, for one member and event."""
+
+    form: EventRegistrationForm
+    preferences: object  # EventPreferenceForm, MixerPreferenceForm or None
+    requires_age_confirmation: bool
+    requires_gender_selection: bool
+
+    def are_valid(self):
+        # Evaluate both unconditionally so an invalid re-render carries the
+        # error messages of each form, not just the first.
+        form_valid = self.form.is_valid()
+        return (self.preferences is None or self.preferences.is_valid()) and form_valid
+
+    @property
+    def chosen_gender(self):
+        """The gender a submitted form carries, saved or not.
+
+        Nothing persists it before the booking succeeds (see ``book_event``).
+        Reading the profile alone would leave them genderless, fall back to
+        "is every pool full?", and answer no -- promising a seat to someone
+        whose chosen pool is full, which the corrected resubmit then
+        waitlists. #866, one unrelated field error away.
+        """
+        if not self.form.is_bound:
+            return ""
+        return (getattr(self.form, "cleaned_data", None) or {}).get("gender")
+
+
+def booking_forms(user, event, profile, data=None):
+    """The booking form for a member ``booking_gate`` let through."""
+    # Self-attestation checkbox only appears for events with NO age restriction
+    # AND no profile on file. Age-restricted events have already forced profile
+    # creation in booking_gate, so the checkbox is never
+    # the primary age signal for those. It remains as a legal safeguard for
+    # open events where a profile isn't required.
+    event_has_age_restriction = event.min_age > 18 or event.max_age < 99
+    requires_age_confirmation = profile is None and not event_has_age_restriction
+
+    # Gender selection needed when event uses per-gender caps and user has no gender
     requires_gender_selection = event.gender_limits_active and (
         profile is None or not profile.gender
+    )
+
+    # Speed-dating registrations also collect per-application dating
+    # preferences (age range / languages / gender preference); a Social Mixer
+    # asks only who the guest wants to meet, which filters their ticket's
+    # affinity list. Scoped by event type so every other event's registration
+    # form stays byte-identical.
+    pref_form_class = {
+        "speed_dating": EventPreferenceForm,
+        "mixer": MixerPreferenceForm,
+    }.get(event.event_type)
+
+    form = EventRegistrationForm(
+        data,
+        event=event,
+        requires_age_confirmation=requires_age_confirmation,
+        requires_gender_selection=requires_gender_selection,
+    )
+    if pref_form_class is None:
+        preferences = None
+    elif data is not None:
+        preferences = pref_form_class(data, event=event)
+    else:
+        preferences = pref_form_class(
+            event=event, initial=pref_form_class.initial_for(user, profile, event)
+        )
+    return BookingForms(
+        form, preferences, requires_age_confirmation, requires_gender_selection
+    )
+
+
+def book_event(request, event, profile, forms):
+    """Book with valid ``forms``: ``(registration, (level, message))``, or a
+    ``BookingRefusal`` when something changed since ``booking_gate``.
+
+    Sends the emails too. The status says what the member got: a seat
+    ("confirmed", "pending" payment), a place on the waitlist, or an
+    application ("applied").
+    """
+    # Use select_for_update + atomic to prevent race condition where
+    # concurrent registrations could exceed max_participants
+    with transaction.atomic():
+        # Lock the event row to get accurate capacity count
+        locked_event = MeetupEvent.objects.select_for_update().get(id=event.pk)
+
+        # Another request can register this member while we wait for
+        # the event lock. Re-read before changing their profile, seat,
+        # preferences or queue position; only a cancelled row is reusable.
+        existing_registration = EventRegistration.objects.filter(
+            event=locked_event, user=request.user
+        ).first()
+        if existing_registration and existing_registration.status != "cancelled":
+            return BookingRefusal(
+                _("You are already registered for this event."),
+                level=messages.WARNING,
+                code="already_registered",
+            )
+
+        # Re-check registration deadline under lock to prevent race condition
+        if not locked_event.is_registration_accepting:
+            # Detail page shows the "closed" banner; skip the redundant flash.
+            return BookingRefusal("", code="closed")
+
+        # Defense-in-depth: re-verify age under lock against the freshly
+        # locked event, in case event.min_age / max_age or the user's
+        # DOB changed concurrently. Derive the restriction flag from
+        # the *locked* event — the pre-lock flag may be stale if an
+        # admin tightened the age bounds after the initial read.
+        locked_has_age_restriction = (
+            locked_event.min_age > 18 or locked_event.max_age < 99
+        )
+        if locked_has_age_restriction:
+            locked_profile = CrushProfile.objects.filter(user=request.user).first()
+            if (
+                locked_profile is None
+                or locked_profile.age is None
+                or not (
+                    locked_event.min_age <= locked_profile.age <= locked_event.max_age
+                )
+            ):
+                return BookingRefusal(
+                    _("This event is restricted to ages " "%(min)d–%(max)d.")
+                    % {
+                        "min": locked_event.min_age,
+                        "max": locked_event.max_age,
+                    }
+                )
+
+        # Use the submitted gender for capacity, but persist it only
+        # after winning the registration insert. A duplicate loser
+        # must not update (or create) the member's profile.
+        submitted_gender = forms.form.cleaned_data.get("gender")
+        if locked_event.cache_balanced_teams and getattr(
+            profile, "gender", None
+        ) not in ("F", "M"):
+            return BookingRefusal(
+                _("This walk has four places for women and four for men."),
+                level=messages.INFO,
+            )
+        if forms.requires_gender_selection and submitted_gender:
+            if profile is None:
+                profile = CrushProfile(user=request.user)
+            profile.gender = submitted_gender
+
+        cancelled_registration = existing_registration
+
+        if cancelled_registration:
+            registration = cancelled_registration
+            # A re-registration is treated as brand new (its
+            # registered_at is reset below), so drop any stale hunt-team
+            # membership tied to this row. Otherwise reconfirming it
+            # would silently reactivate the old CacheTeamMember: the
+            # active-only member_count() freed the slot on cancellation,
+            # a replacement may have taken it, and the team would then
+            # exceed team_size_max. The user re-joins a team afresh.
+            registration.cache_memberships.all().delete()
+            registration.dietary_restrictions = forms.form.cleaned_data.get(
+                "dietary_restrictions", ""
+            )
+            registration.bringing_guest = forms.form.cleaned_data.get(
+                "bringing_guest", False
+            )
+            registration.guest_name = forms.form.cleaned_data.get("guest_name", "")
+            # Policy: a user who cancelled and re-registers is treated
+            # like a new registration — their original `registered_at`
+            # is discarded and they go to the back of the waitlist (if
+            # the event is full). This prevents queue-jumping via
+            # cancel-then-re-register while the event is at capacity.
+            registration.registered_at = timezone.now()
+            registration.resale_source_registration = None
+            registration.resale_source_payment = None
+            registration.resale_beneficiary = None
+            # An earlier promotion belongs to the cancelled seat, not
+            # this new registration.
+            registration.waitlist_promoted_at = None
+            registration.promotion_notice = ""
+            # Nor does an attendance check or answer: the new seat is
+            # asked afresh (and an old link no longer matches it).
+            registration.attendance_check_sent_at = None
+            registration.attendance_confirmed_at = None
+            # Nor does an abandoned checkout's reminder. Its release
+            # time stays: a payment from that checkout can still land
+            # and must find its remedy (views_payments
+            # _capture_is_for_released_seat). The sweep and the resale
+            # rule only count a release inside the current cycle.
+            registration.checkout_reminder_at = None
+        else:
+            registration = forms.form.save(commit=False)
+            registration.event = locked_event
+            registration.user = request.user
+        # Both paths: the menu field is added dynamically, so
+        # ModelForm.save() never copies it, and a reused row must not
+        # keep the cancelled registration's formula.
+        forms.form.apply_menu_choice(registration)
+
+        # A curated event admits nobody at signup: the sign-up is an
+        # application and the organiser composes the group afterwards.
+        # No capacity test runs, because applications are *meant* to
+        # outnumber the places — that is the point of curating — and
+        # "applied" holds no seat (see SEAT_HOLDING_STATUSES), so an
+        # over-subscribed pool cannot overfill the event. No waitlist
+        # either: there is no queue to be behind while nobody has been
+        # admitted. Falling through to the shared tail below is
+        # deliberate — it writes the preference row, skips the resale
+        # claim and the confirmation email (both keyed off
+        # SEAT_HOLDING_STATUSES and the status name), and returns the
+        # same success response as every other path.
+        if locked_event.uses_curated_registration:
+            registration.status = "applied"
+            registration_message = (
+                messages.SUCCESS,
+                _(
+                    "Your application has been received. The organiser "
+                    "team composes the group before the event and will "
+                    "let you know whether you have a place."
+                ),
+            )
+        else:
+            # Determine confirmed vs waitlist using both total and gender caps.
+            # Premium members -- an ACTIVE PremiumMembership, not merely an
+            # `assigned_coach` -- can claim reserved seats, so their fullness
+            # is measured against the full capacity.
+            user_gender = getattr(profile, "gender", None)
+            is_premium = bool(profile and profile.has_active_premium)
+            total_full = locked_event.is_full_for(is_premium=is_premium)
+            gender_pool_full = (
+                locked_event.gender_limits_active
+                and user_gender
+                and locked_event.is_gender_pool_full(user_gender)
+            )
+
+            if total_full or gender_pool_full:
+                registration.status = "waitlist"
+                if gender_pool_full and not total_full:
+                    registration_message = (
+                        messages.INFO,
+                        _(
+                            "All spots for your gender group are taken. "
+                            "You have been added to the waitlist."
+                        ),
+                    )
+                else:
+                    registration_message = (
+                        messages.INFO,
+                        _("Event is full. You have been added to the waitlist."),
+                    )
+            else:
+                # A paid event's seat is held, not confirmed, until the money
+                # arrives -- the SumUp return handler flips it to "confirmed".
+                # "pending" still counts toward capacity and still yields a
+                # door ticket (see SEAT_HOLDING_STATUSES); it only changes
+                # what the status *claims*. Free events are unaffected.
+                registration.status = _admitted_status(locked_event, registration)
+                if registration.status == "pending" and online_payments_paused():
+                    registration_message = (
+                        messages.SUCCESS,
+                        _(
+                            "Your spot is reserved! Please pay in cash "
+                            "at the door when you arrive."
+                        ),
+                    )
+                elif registration.status == "pending":
+                    registration_message = (
+                        messages.SUCCESS,
+                        _(
+                            "Your spot is reserved! Please complete payment "
+                            "to confirm your registration."
+                        ),
+                    )
+                else:
+                    registration_message = (
+                        messages.SUCCESS,
+                        _("Successfully registered for the event!"),
+                    )
+
+        try:
+            # Some writers (for example admin additions) do not take
+            # the event lock. Keep their unique event/member conflict
+            # inside a savepoint, so the outer transaction can still
+            # read the winning registration. Other integrity errors,
+            # including errors updating a reused row, must propagate.
+            with transaction.atomic():
+                registration.save()
+        except IntegrityError as error:
+            if (
+                cancelled_registration is not None
+                or not _is_duplicate_event_registration(error)
+            ):
+                raise
+            winner = (
+                EventRegistration.objects.filter(event=locked_event, user=request.user)
+                .exclude(status="cancelled")
+                .first()
+            )
+            if winner is None:
+                raise
+            return BookingRefusal(
+                _("You are already registered for this event."),
+                level=messages.WARNING,
+                code="already_registered",
+            )
+        if forms.requires_gender_selection and submitted_gender:
+            if profile.pk is None:
+                profile.save()
+            else:
+                profile.save(update_fields=["gender"])
+        if forms.preferences is not None:
+            # update_or_create, not save(): the registration row is
+            # reused on re-registration, and a stale preference row
+            # from a cancelled application must be overwritten with
+            # this application's answers.
+            EventRegistrationPreference.objects.update_or_create(
+                registration=registration,
+                defaults=forms.preferences.preference_defaults(),
+            )
+        if registration.status in SEAT_HOLDING_STATUSES:
+            _attach_unclaimed_resale_claim(registration, locked_event)
+        # Commits with the seat, so a worker that dies before the send
+        # below cannot lose the email. None: send inline as before.
+        queued_notice = booking_notices.record_registration(registration, request)
+
+    funnel_name = funnel_events.REGISTRATION_EVENTS.get(
+        registration.status, "event_registration"
+    )
+    funnel_events.record(
+        request.user.id,
+        funnel_name,
+        dedupe_key=(
+            funnel_events.admission_dedupe_key(registration)
+            if funnel_name == "event_registration"
+            else None
+        ),
+        event_id=event.id,
+        event_type=event.event_type,
+    )
+    try:
+        if queued_notice is not None:
+            booking_notices.deliver_now([queued_notice])
+        elif registration.status == "confirmed":
+            send_event_registration_confirmation(registration, request)
+        elif registration.status == "waitlist":
+            send_event_waitlist_notification(registration, request)
+        elif registration.status == "pending":
+            # Paid event: the seat is held but not yet confirmed. Without
+            # this branch a paying registrant would get no email at all.
+            send_event_payment_pending_notification(registration, request)
+    except Exception as e:
+        logger.error(f"Failed to send event registration email: {e}")
+    return registration, registration_message
+
+
+@crush_login_required
+@ratelimit(key="user", rate="5/h", method="POST")
+def event_register(request, event_id):
+    """Register for an event - bypasses approval for invited guests"""
+    event = get_object_or_404(MeetupEvent, id=event_id)
+
+    profile, refusal = booking_gate(request, event)
+    if refusal is not None:
+        return _refuse(request, refusal, event_id)
+    forms = booking_forms(
+        request.user,
+        event,
+        profile,
+        data=request.POST if request.method == "POST" else None,
     )
 
     # Which template the single render at the bottom uses. An invalid HTMX
@@ -2196,321 +2543,13 @@ def event_register(request, event_id):
     # future key cannot reach one and miss the other.
     template = "crush_lu/event_register.html"
 
-    # Speed-dating registrations also collect per-application dating
-    # preferences (age range / languages / gender preference); a Social Mixer
-    # asks only who the guest wants to meet, which filters their ticket's
-    # affinity list. Scoped by event type so every other event's registration
-    # form stays byte-identical.
-    pref_form_class = {
-        "speed_dating": EventPreferenceForm,
-        "mixer": MixerPreferenceForm,
-    }.get(event.event_type)
-
     if request.method == "POST":
-        form = EventRegistrationForm(
-            request.POST,
-            event=event,
-            requires_age_confirmation=requires_age_confirmation,
-            requires_gender_selection=requires_gender_selection,
-        )
-        pref_form = (
-            pref_form_class(request.POST, event=event) if pref_form_class else None
-        )
-        # Evaluate both unconditionally so an invalid re-render carries the
-        # error messages of each form, not just the first.
-        form_valid = form.is_valid()
-        pref_form_valid = pref_form is None or pref_form.is_valid()
-        if form_valid and pref_form_valid:
-            # Use select_for_update + atomic to prevent race condition where
-            # concurrent registrations could exceed max_participants
-            with transaction.atomic():
-                # Lock the event row to get accurate capacity count
-                locked_event = MeetupEvent.objects.select_for_update().get(id=event_id)
-
-                # Another request can register this member while we wait for
-                # the event lock. Re-read before changing their profile, seat,
-                # preferences or queue position; only a cancelled row is reusable.
-                existing_registration = EventRegistration.objects.filter(
-                    event=locked_event, user=request.user
-                ).first()
-                if (
-                    existing_registration
-                    and existing_registration.status != "cancelled"
-                ):
-                    messages.warning(
-                        request, _("You are already registered for this event.")
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
-
-                # Re-check registration deadline under lock to prevent race condition
-                if not locked_event.is_registration_accepting:
-                    # Detail page shows the "closed" banner; skip the redundant flash.
-                    return redirect("crush_lu:event_detail", event_id=event_id)
-
-                # Defense-in-depth: re-verify age under lock against the freshly
-                # locked event, in case event.min_age / max_age or the user's
-                # DOB changed concurrently. Derive the restriction flag from
-                # the *locked* event — the pre-lock flag may be stale if an
-                # admin tightened the age bounds after the initial read.
-                locked_has_age_restriction = (
-                    locked_event.min_age > 18 or locked_event.max_age < 99
-                )
-                if locked_has_age_restriction:
-                    locked_profile = CrushProfile.objects.filter(
-                        user=request.user
-                    ).first()
-                    if (
-                        locked_profile is None
-                        or locked_profile.age is None
-                        or not (
-                            locked_event.min_age
-                            <= locked_profile.age
-                            <= locked_event.max_age
-                        )
-                    ):
-                        messages.error(
-                            request,
-                            _("This event is restricted to ages " "%(min)d–%(max)d.")
-                            % {
-                                "min": locked_event.min_age,
-                                "max": locked_event.max_age,
-                            },
-                        )
-                        return redirect("crush_lu:event_detail", event_id=event_id)
-
-                # Use the submitted gender for capacity, but persist it only
-                # after winning the registration insert. A duplicate loser
-                # must not update (or create) the member's profile.
-                submitted_gender = form.cleaned_data.get("gender")
-                if locked_event.cache_balanced_teams and getattr(
-                    profile, "gender", None
-                ) not in ("F", "M"):
-                    messages.info(
-                        request,
-                        _("This walk has four places for women and four for men."),
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
-                if requires_gender_selection and submitted_gender:
-                    if profile is None:
-                        profile = CrushProfile(user=request.user)
-                    profile.gender = submitted_gender
-
-                cancelled_registration = existing_registration
-
-                if cancelled_registration:
-                    registration = cancelled_registration
-                    # A re-registration is treated as brand new (its
-                    # registered_at is reset below), so drop any stale hunt-team
-                    # membership tied to this row. Otherwise reconfirming it
-                    # would silently reactivate the old CacheTeamMember: the
-                    # active-only member_count() freed the slot on cancellation,
-                    # a replacement may have taken it, and the team would then
-                    # exceed team_size_max. The user re-joins a team afresh.
-                    registration.cache_memberships.all().delete()
-                    registration.dietary_restrictions = form.cleaned_data.get(
-                        "dietary_restrictions", ""
-                    )
-                    registration.bringing_guest = form.cleaned_data.get(
-                        "bringing_guest", False
-                    )
-                    registration.guest_name = form.cleaned_data.get("guest_name", "")
-                    # Policy: a user who cancelled and re-registers is treated
-                    # like a new registration — their original `registered_at`
-                    # is discarded and they go to the back of the waitlist (if
-                    # the event is full). This prevents queue-jumping via
-                    # cancel-then-re-register while the event is at capacity.
-                    registration.registered_at = timezone.now()
-                    registration.resale_source_registration = None
-                    registration.resale_source_payment = None
-                    registration.resale_beneficiary = None
-                    # An earlier promotion belongs to the cancelled seat, not
-                    # this new registration.
-                    registration.waitlist_promoted_at = None
-                    registration.promotion_notice = ""
-                    # Nor does an attendance check or answer: the new seat is
-                    # asked afresh (and an old link no longer matches it).
-                    registration.attendance_check_sent_at = None
-                    registration.attendance_confirmed_at = None
-                    # Nor does an abandoned checkout's reminder. Its release
-                    # time stays: a payment from that checkout can still land
-                    # and must find its remedy (views_payments
-                    # _capture_is_for_released_seat). The sweep and the resale
-                    # rule only count a release inside the current cycle.
-                    registration.checkout_reminder_at = None
-                else:
-                    registration = form.save(commit=False)
-                    registration.event = locked_event
-                    registration.user = request.user
-                # Both paths: the menu field is added dynamically, so
-                # ModelForm.save() never copies it, and a reused row must not
-                # keep the cancelled registration's formula.
-                form.apply_menu_choice(registration)
-
-                # A curated event admits nobody at signup: the sign-up is an
-                # application and the organiser composes the group afterwards.
-                # No capacity test runs, because applications are *meant* to
-                # outnumber the places — that is the point of curating — and
-                # "applied" holds no seat (see SEAT_HOLDING_STATUSES), so an
-                # over-subscribed pool cannot overfill the event. No waitlist
-                # either: there is no queue to be behind while nobody has been
-                # admitted. Falling through to the shared tail below is
-                # deliberate — it writes the preference row, skips the resale
-                # claim and the confirmation email (both keyed off
-                # SEAT_HOLDING_STATUSES and the status name), and returns the
-                # same success response as every other path.
-                if locked_event.uses_curated_registration:
-                    registration.status = "applied"
-                    registration_message = (
-                        messages.SUCCESS,
-                        _(
-                            "Your application has been received. The organiser "
-                            "team composes the group before the event and will "
-                            "let you know whether you have a place."
-                        ),
-                    )
-                else:
-                    # Determine confirmed vs waitlist using both total and gender caps.
-                    # Premium members -- an ACTIVE PremiumMembership, not merely an
-                    # `assigned_coach` -- can claim reserved seats, so their fullness
-                    # is measured against the full capacity.
-                    user_gender = getattr(profile, "gender", None)
-                    is_premium = bool(profile and profile.has_active_premium)
-                    total_full = locked_event.is_full_for(is_premium=is_premium)
-                    gender_pool_full = (
-                        locked_event.gender_limits_active
-                        and user_gender
-                        and locked_event.is_gender_pool_full(user_gender)
-                    )
-
-                    if total_full or gender_pool_full:
-                        registration.status = "waitlist"
-                        if gender_pool_full and not total_full:
-                            registration_message = (
-                                messages.INFO,
-                                _(
-                                    "All spots for your gender group are taken. "
-                                    "You have been added to the waitlist."
-                                ),
-                            )
-                        else:
-                            registration_message = (
-                                messages.INFO,
-                                _(
-                                    "Event is full. You have been added to the waitlist."
-                                ),
-                            )
-                    else:
-                        # A paid event's seat is held, not confirmed, until the money
-                        # arrives -- the SumUp return handler flips it to "confirmed".
-                        # "pending" still counts toward capacity and still yields a
-                        # door ticket (see SEAT_HOLDING_STATUSES); it only changes
-                        # what the status *claims*. Free events are unaffected.
-                        registration.status = _admitted_status(
-                            locked_event, registration
-                        )
-                        if (
-                            registration.status == "pending"
-                            and online_payments_paused()
-                        ):
-                            registration_message = (
-                                messages.SUCCESS,
-                                _(
-                                    "Your spot is reserved! Please pay in cash "
-                                    "at the door when you arrive."
-                                ),
-                            )
-                        elif registration.status == "pending":
-                            registration_message = (
-                                messages.SUCCESS,
-                                _(
-                                    "Your spot is reserved! Please complete payment "
-                                    "to confirm your registration."
-                                ),
-                            )
-                        else:
-                            registration_message = (
-                                messages.SUCCESS,
-                                _("Successfully registered for the event!"),
-                            )
-
-                try:
-                    # Some writers (for example admin additions) do not take
-                    # the event lock. Keep their unique event/member conflict
-                    # inside a savepoint, so the outer transaction can still
-                    # read the winning registration. Other integrity errors,
-                    # including errors updating a reused row, must propagate.
-                    with transaction.atomic():
-                        registration.save()
-                except IntegrityError as error:
-                    if (
-                        cancelled_registration is not None
-                        or not _is_duplicate_event_registration(error)
-                    ):
-                        raise
-                    winner = (
-                        EventRegistration.objects.filter(
-                            event=locked_event, user=request.user
-                        )
-                        .exclude(status="cancelled")
-                        .first()
-                    )
-                    if winner is None:
-                        raise
-                    messages.warning(
-                        request, _("You are already registered for this event.")
-                    )
-                    return redirect("crush_lu:event_detail", event_id=event_id)
-                if requires_gender_selection and submitted_gender:
-                    if profile.pk is None:
-                        profile.save()
-                    else:
-                        profile.save(update_fields=["gender"])
-                if pref_form is not None:
-                    # update_or_create, not save(): the registration row is
-                    # reused on re-registration, and a stale preference row
-                    # from a cancelled application must be overwritten with
-                    # this application's answers.
-                    EventRegistrationPreference.objects.update_or_create(
-                        registration=registration,
-                        defaults=pref_form.preference_defaults(),
-                    )
-                if registration.status in SEAT_HOLDING_STATUSES:
-                    _attach_unclaimed_resale_claim(registration, locked_event)
-                # Commits with the seat, so a worker that dies before the send
-                # below cannot lose the email. None: send inline as before.
-                queued_notice = booking_notices.record_registration(
-                    registration, request
-                )
-
-            messages.add_message(request, *registration_message)
-            funnel_name = funnel_events.REGISTRATION_EVENTS.get(
-                registration.status, "event_registration"
-            )
-            funnel_events.record(
-                request.user.id,
-                funnel_name,
-                dedupe_key=(
-                    funnel_events.admission_dedupe_key(registration)
-                    if funnel_name == "event_registration"
-                    else None
-                ),
-                event_id=event.id,
-                event_type=event.event_type,
-            )
-            try:
-                if queued_notice is not None:
-                    booking_notices.deliver_now([queued_notice])
-                elif registration.status == "confirmed":
-                    send_event_registration_confirmation(registration, request)
-                elif registration.status == "waitlist":
-                    send_event_waitlist_notification(registration, request)
-                elif registration.status == "pending":
-                    # Paid event: the seat is held but not yet confirmed. Without
-                    # this branch a paying registrant would get no email at all.
-                    send_event_payment_pending_notification(registration, request)
-            except Exception as e:
-                logger.error(f"Failed to send event registration email: {e}")
-
+        if forms.are_valid():
+            booked = book_event(request, event, profile, forms)
+            if isinstance(booked, BookingRefusal):
+                return _refuse(request, booked, event_id)
+            registration, message = booked
+            messages.add_message(request, *message)
             if request.headers.get("HX-Request"):
                 waitlist_position = registration.get_waitlist_position()
                 return render(
@@ -2529,20 +2568,6 @@ def event_register(request, event_id):
             return redirect("crush_lu:dashboard")
         elif request.headers.get("HX-Request"):
             template = "crush_lu/_event_registration_form.html"
-    else:
-        form = EventRegistrationForm(
-            event=event,
-            requires_age_confirmation=requires_age_confirmation,
-            requires_gender_selection=requires_gender_selection,
-        )
-        pref_form = (
-            pref_form_class(
-                event=event,
-                initial=pref_form_class.initial_for(request.user, profile, event),
-            )
-            if pref_form_class
-            else None
-        )
 
     # Same answer the event page's CTA used to get here, so the button that said
     # "Join Waitlist" does not land on a page headed "Confirm Registration"
@@ -2551,31 +2576,20 @@ def event_register(request, event_id):
     #
     # Below the branch, so the successful POST -- which returned above and needs
     # none of this -- does not pay for capacity counts it will not read.
-    #
-    # A bound form carries the gender the member just chose even though nothing
-    # persisted it: that write lives on the valid branch, under the lock (see
-    # `submitted_gender` there). Reading the profile alone would leave them
-    # genderless here, fall back to "is every pool full?", and answer no --
-    # promising a seat to someone whose chosen pool is full, which the corrected
-    # resubmit then waitlists. #866, one unrelated field error away.
-    submitted_gender = ""
-    if form.is_bound:
-        submitted_gender = (getattr(form, "cleaned_data", None) or {}).get("gender")
-
     (
         _pools,
         _user_pool,
         registration_will_waitlist,
         waitlist_reason,
         _capacity_remaining,
-    ) = _registration_outlook(event, profile, gender=submitted_gender)
+    ) = _registration_outlook(event, profile, gender=forms.chosen_gender)
 
     context = {
         "event": event,
-        "form": form,
-        "pref_form": pref_form,
-        "requires_age_confirmation": requires_age_confirmation,
-        "requires_gender_selection": requires_gender_selection,
+        "form": forms.form,
+        "pref_form": forms.preferences,
+        "requires_age_confirmation": forms.requires_age_confirmation,
+        "requires_gender_selection": forms.requires_gender_selection,
         "registration_will_waitlist": registration_will_waitlist,
         # Both templates read this: the warning banner is a shared component
         # rendered inside the swapped container, so the partial needs the reason
@@ -2633,27 +2647,29 @@ def _registration_payment_state(registration):
     return None
 
 
-def _event_cancel_refusal(request, event, registration):
-    """Redirect (with its message) when this registration cannot be cancelled.
+def cancel_refusal(event, registration):
+    """Why this registration cannot be cancelled, or None.
 
-    Shared by the GET preview and the locked POST, so the confirmation page
-    never promises money for a cancellation the POST would refuse.
+    Shared by the preview and the locked cancellation, so the confirmation page
+    never promises money for a cancellation ``cancel_booking`` would refuse.
     """
     if registration.status in ("cancelled", "no_show"):
-        messages.info(request, _("Your registration was already cancelled."))
-        return redirect("crush_lu:dashboard")
+        return BookingRefusal(
+            _("Your registration was already cancelled."),
+            level=messages.INFO,
+            target="crush_lu:dashboard",
+        )
 
     # The selection closed without a place for this application: there is
     # nothing to cancel, and cancelling would send the member-cancellation
     # email and run the waitlist promotion for a seat that never existed.
     if registration.status == "not_selected":
-        messages.info(
-            request,
+        return BookingRefusal(
             _(
                 "The selection for this evening is closed, so there is nothing to cancel."
             ),
+            level=messages.INFO,
         )
-        return redirect("crush_lu:event_detail", event_id=event.id)
 
     # Crush.lu has cancelled this event, so there is nothing for the
     # member to cancel and a great deal for them to lose by trying.
@@ -2671,59 +2687,78 @@ def _event_cancel_refusal(request, event, registration):
     if event.is_cancelled:
         payment_state = _registration_payment_state(registration)
         if payment_state == "held":
-            messages.info(
-                request,
+            return BookingRefusal(
                 _(
                     "This event has been cancelled — you don't need to do "
                     "anything. Your Crush Credit is on its way, and you can "
                     "reply to the cancellation email if you would rather "
                     "have your money back."
                 ),
+                level=messages.INFO,
             )
         elif payment_state == "refunded":
             # Their payment was already returned: no credit to promise, and
             # no claim that nothing was paid.
-            messages.info(
-                request,
+            return BookingRefusal(
                 _(
                     "This event has been cancelled — you don't need to do "
                     "anything. Your payment has already been handled. If you "
                     "have questions, reply to the cancellation email."
                 ),
+                level=messages.INFO,
             )
         else:
             # Nothing was captured, so there is no credit to announce and no
             # refund to offer (#1052).
-            messages.info(
-                request,
+            return BookingRefusal(
                 _(
                     "This event has been cancelled — you don't need to do "
                     "anything. No payment was recorded for your "
                     "registration, so there is no Crush Credit to expect."
                 ),
+                level=messages.INFO,
             )
-        return redirect("crush_lu:event_detail", event_id=event.id)
 
     now = timezone.now()
     if registration.status == "attended" or event.end_time <= now:
-        messages.error(
-            request,
+        return BookingRefusal(
             _(
                 "This event has already taken place. If something is wrong, "
                 "contact your coach."
-            ),
+            )
         )
-        return redirect("crush_lu:event_detail", event_id=event.id)
     if event.date_time <= now:
-        messages.error(
-            request,
+        return BookingRefusal(
             _(
                 "This event has already started, so it can't be cancelled "
                 "online. If you can't make it, email support@crush.lu."
-            ),
+            )
         )
-        return redirect("crush_lu:event_detail", event_id=event.id)
     return None
+
+
+ATTENDANCE_THANKS = _("Thanks, see you there!")
+
+
+def confirm_attendance(registration):
+    """Record "Yes, I'm coming". False when nobody is waiting for an answer."""
+    if not awaits_attendance_answer(registration):
+        return False
+    # .update() rather than .save(): a save fires the wallet-pass signal,
+    # which does synchronous Apple/Google network I/O. The filter re-checks
+    # the seat at the write, so a reschedule, cancel or payment landing
+    # after the check above keeps its reset rather than a stale answer.
+    return bool(
+        EventRegistration.objects.filter(
+            pk=registration.pk,
+            status="pending",
+            payment_confirmed=False,
+            attendance_check_sent_at__isnull=False,
+            attendance_confirmed_at__isnull=True,
+            event__is_cancelled=False,
+            event__date_time=registration.event.date_time,
+        ).update(attendance_confirmed_at=timezone.now())
+    )
 
 
 @crush_login_required
@@ -2752,28 +2787,136 @@ def event_attendance_confirm(request, event_id):
     )
     if registration is None:
         raise Http404
-    if awaits_attendance_answer(registration):
-        # .update() rather than .save(): a save fires the wallet-pass signal,
-        # which does synchronous Apple/Google network I/O. The filter re-checks
-        # the seat at the write, so a reschedule, cancel or payment landing
-        # after the check above keeps its reset rather than a stale answer.
-        answered = EventRegistration.objects.filter(
-            pk=registration.pk,
-            status="pending",
-            payment_confirmed=False,
-            attendance_check_sent_at__isnull=False,
-            attendance_confirmed_at__isnull=True,
-            event__is_cancelled=False,
-            event__date_time=registration.event.date_time,
-        ).update(attendance_confirmed_at=timezone.now())
-        if answered:
-            messages.success(request, _("Thanks, see you there!"))
+    if confirm_attendance(registration):
+        messages.success(request, ATTENDANCE_THANKS)
     target = request.POST.get("next", "")
     if url_has_allowed_host_and_scheme(
         target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return redirect(target)
     return redirect("crush_lu:event_detail", event_id=event_id)
+
+
+def cancel_booking(request, event, registration, previewed=None):
+    """Cancel, credit and hand the seat on: what to tell the member, as a list,
+    or a ``BookingRefusal``. ``previewed`` is the kind of ``CancellationOutcome``
+    the member saw before they confirmed."""
+    promoted = None
+    awaiting_resale = False
+
+    with transaction.atomic():
+        locked_event = MeetupEvent.objects.select_for_update().get(id=event.pk)
+        lock_ids = [registration.pk] + list(
+            EventRegistration.objects.filter(event=locked_event, status="waitlist")
+            .exclude(pk=registration.pk)
+            .values_list("pk", flat=True)
+        )
+        locked_registrations = {
+            row.pk: row
+            for row in EventRegistration.objects.select_for_update()
+            .filter(pk__in=lock_ids)
+            .order_by("pk")
+        }
+        registration = locked_registrations[registration.pk]
+        refusal = cancel_refusal(locked_event, registration)
+        if refusal is not None:
+            return refusal
+
+        # The page promised an outcome when it was opened. If the full-credit
+        # deadline passed before the member confirmed, don't apply a
+        # different one silently: show them the new terms first.
+        moment = timezone.now()
+        current = cancellation_outcome(registration, moment=moment)
+        if previewed and previewed != current.kind:
+            return BookingRefusal(
+                _(
+                    "The cancellation terms changed while this page was "
+                    "open. Please check them again before you confirm."
+                ),
+                target="crush_lu:event_cancel",
+                level=messages.WARNING,
+                code="terms_changed",
+            )
+
+        registration.status = "cancelled"
+        registration.cancelled_at = moment
+        # The waitlist is promoted explicitly below, inside the same locked
+        # transaction, and the confirmation email sent after it. Tell
+        # `signals.promote_waitlist_on_cancellation` to stand down, or the
+        # freed seat is handed out twice — once here and once on commit.
+        registration._waitlist_promotion_handled = True
+        registration.save()
+
+        done = [_("Your registration has been cancelled.")]
+
+        # Under the credit policy a paid seat's money goes back on its own.
+        # Inside the lock, on the row we just cancelled — the credit
+        # and the `payment_confirmed` it releases have to land together
+        # (see issue_credit's Trap 1 note).
+        credits = issue_cancellation_credits(
+            registration, moment=registration.cancelled_at
+        )
+        _paid_cents, captured_payment = paid_amount_cents(registration)
+        awaiting_resale = bool(
+            not credits
+            and registration.payment_confirmed
+            and captured_payment is not None
+        )
+
+        # Gender-aware waitlist promotion (DB only, inside transaction).
+        # `accepts_waitlist_promotion` also covers is_cancelled, which this
+        # branch previously did not: a member cancelling their place at a
+        # cancelled event used to hand the seat to someone on the waitlist
+        # and email them a confirmation for it.
+        if locked_event.accepts_waitlist_promotion:
+            promoted = _promote_from_waitlist(
+                locked_event,
+                request.user,
+                resale_source_registration=registration,
+            )
+        if promoted:
+            # The bell inside this transaction, so it commits or rolls back
+            # with the seat and no Wallet refresh queued by the saves above
+            # can run first. Email and push on commit, still before the
+            # canceller's email below, whose network send must not delay or
+            # lose them, and never for a seat a rollback takes back. Not
+            # given this request: its language is the canceller's. The
+            # notice picks the payment ask for a "pending" seat itself.
+            announce_waitlist_promotions([promoted])
+
+        # Commits with the cancellation. None: sent inline below.
+        queued_notice = booking_notices.record_cancellation(
+            registration,
+            credits,
+            awaiting_resale=awaiting_resale,
+            payload=booking_notices.request_language(request),
+        )
+
+        if credits:
+            done.append(
+                _(
+                    "We've added €%(amount).2f in Crush Credit to your "
+                    "account — it's ready to use on any Crush.lu event."
+                )
+                % {"amount": sum(credit.amount_cents for credit in credits) / 100}
+            )
+
+    # Send emails OUTSIDE the transaction so they are only dispatched
+    # after a successful commit and don't hold the DB lock during SMTP I/O.
+    try:
+        if queued_notice is not None:
+            booking_notices.deliver_now([queued_notice])
+        else:
+            send_event_cancellation_confirmation(
+                request.user,
+                event,
+                request,
+                credits,
+                awaiting_resale=awaiting_resale,
+            )
+    except Exception as e:
+        logger.error(f"Failed to send event cancellation email: {e}")
+    return done
 
 
 @crush_login_required
@@ -2783,131 +2926,18 @@ def event_cancel(request, event_id):
     registration = get_object_or_404(EventRegistration, event=event, user=request.user)
 
     if request.method == "POST":
-        promoted = None
-        awaiting_resale = False
-
-        with transaction.atomic():
-            locked_event = MeetupEvent.objects.select_for_update().get(id=event_id)
-            lock_ids = [registration.pk] + list(
-                EventRegistration.objects.filter(event=locked_event, status="waitlist")
-                .exclude(pk=registration.pk)
-                .values_list("pk", flat=True)
-            )
-            locked_registrations = {
-                row.pk: row
-                for row in EventRegistration.objects.select_for_update()
-                .filter(pk__in=lock_ids)
-                .order_by("pk")
-            }
-            registration = locked_registrations[registration.pk]
-            refusal = _event_cancel_refusal(request, locked_event, registration)
-            if refusal is not None:
-                return refusal
-
-            # The page promised an outcome when it was opened. If the full-credit
-            # deadline passed before the member confirmed, don't apply a
-            # different one silently: show them the new terms first.
-            moment = timezone.now()
-            previewed = request.POST.get("previewed_outcome")
-            current = cancellation_outcome(registration, moment=moment)
-            if previewed and previewed != current.kind:
-                messages.warning(
-                    request,
-                    _(
-                        "The cancellation terms changed while this page was "
-                        "open. Please check them again before you confirm."
-                    ),
-                )
-                return redirect("crush_lu:event_cancel", event_id=event_id)
-
-            registration.status = "cancelled"
-            registration.cancelled_at = moment
-            # This view promotes explicitly below, inside the same locked
-            # transaction, and sends the confirmation email itself. Tell
-            # `signals.promote_waitlist_on_cancellation` to stand down, or the
-            # freed seat is handed out twice — once here and once on commit.
-            registration._waitlist_promotion_handled = True
-            registration.save()
-
-            messages.success(request, _("Your registration has been cancelled."))
-
-            # A paid cancellation used to notify nobody and give back nothing:
-            # this view gates on already-cancelled, already-attended and
-            # already-started, and never looked at `payment_confirmed` at all.
-            # Under the credit policy the money now has somewhere to go on its
-            # own. Inside the lock, on the row we just cancelled — the credit
-            # and the `payment_confirmed` it releases have to land together
-            # (see issue_credit's Trap 1 note).
-            credits = issue_cancellation_credits(
-                registration, moment=registration.cancelled_at
-            )
-            _paid_cents, captured_payment = paid_amount_cents(registration)
-            awaiting_resale = bool(
-                not credits
-                and registration.payment_confirmed
-                and captured_payment is not None
-            )
-
-            # Gender-aware waitlist promotion (DB only, inside transaction).
-            # `accepts_waitlist_promotion` also covers is_cancelled, which this
-            # branch previously did not: a member cancelling their place at a
-            # cancelled event used to hand the seat to someone on the waitlist
-            # and email them a confirmation for it.
-            if locked_event.accepts_waitlist_promotion:
-                promoted = _promote_from_waitlist(
-                    locked_event,
-                    request.user,
-                    resale_source_registration=registration,
-                )
-            if promoted:
-                # The bell inside this transaction, so it commits or rolls back
-                # with the seat and no Wallet refresh queued by the saves above
-                # can run first. Email and push on commit, still before the
-                # canceller's email below, whose network send must not delay or
-                # lose them, and never for a seat a rollback takes back. Not
-                # given this request: its language is the canceller's. The
-                # notice picks the payment ask for a "pending" seat itself.
-                announce_waitlist_promotions([promoted])
-
-            # Commits with the cancellation. None: sent inline below.
-            queued_notice = booking_notices.record_cancellation(
-                registration,
-                credits,
-                awaiting_resale=awaiting_resale,
-                payload=booking_notices.request_language(request),
-            )
-
-            if credits:
-                messages.success(
-                    request,
-                    _(
-                        "We've added €%(amount).2f in Crush Credit to your "
-                        "account — it's ready to use on any Crush.lu event."
-                    )
-                    % {"amount": sum(credit.amount_cents for credit in credits) / 100},
-                )
-
-        # Send emails OUTSIDE the transaction so they are only dispatched
-        # after a successful commit and don't hold the DB lock during SMTP I/O.
-        try:
-            if queued_notice is not None:
-                booking_notices.deliver_now([queued_notice])
-            else:
-                send_event_cancellation_confirmation(
-                    request.user,
-                    event,
-                    request,
-                    credits,
-                    awaiting_resale=awaiting_resale,
-                )
-        except Exception as e:
-            logger.error(f"Failed to send event cancellation email: {e}")
-
+        done = cancel_booking(
+            request, event, registration, request.POST.get("previewed_outcome")
+        )
+        if isinstance(done, BookingRefusal):
+            return _refuse(request, done, event_id)
+        for message in done:
+            messages.success(request, message)
         return redirect("crush_lu:dashboard")
 
-    refusal = _event_cancel_refusal(request, event, registration)
+    refusal = cancel_refusal(event, registration)
     if refusal is not None:
-        return refusal
+        return _refuse(request, refusal, event_id)
 
     context = {
         "event": event,

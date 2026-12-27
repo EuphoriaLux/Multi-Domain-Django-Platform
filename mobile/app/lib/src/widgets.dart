@@ -347,6 +347,8 @@ class ErrorNotice extends StatelessWidget {
           ),
         ],
       ),
+      // The server says no and why, and trying again would not help.
+      ApiException(status: 409, :final message?) => Notice(title: message),
       _ => Notice(
         icon: Icons.error_outline,
         title: l10n.somethingWrong,
@@ -396,6 +398,91 @@ class PromptCard extends StatelessWidget {
           if (later != null)
             TextButton(onPressed: onLater, child: Text(later!)),
         ],
+      ),
+    ),
+  );
+}
+
+/// Where something stands: a headline in the colour of its [tone] with a text
+/// and, below it, what the member can do about it.
+class StatusCard extends StatelessWidget {
+  const StatusCard({
+    super.key,
+    required this.title,
+    this.text = '',
+    this.tone = 'info',
+    this.children = const [],
+  });
+
+  final String title;
+  final String text;
+  final String tone;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.crush.tone(tone);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Icon(switch (tone) {
+                  'success' => Icons.check_circle_outline,
+                  'warning' => Icons.schedule,
+                  'danger' => Icons.error_outline,
+                  _ => Icons.info_outline,
+                }, color: color),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
+                      ),
+                      if (text.isNotEmpty) Text(text),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bar at the bottom of a page with what the member can do there.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.crush.bar,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          spacing: 12,
+          children: [for (final child in children) Expanded(child: child)],
+        ),
       ),
     ),
   );

@@ -30,7 +30,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -38,6 +38,7 @@ from django.utils.translation import override
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from crush_lu.ios_app_utils import is_member_app_request
 from crush_lu.models.events import EventRegistration, MeetupEvent
 from crush_lu.models.payments import EventCheckoutCreationClaim, PaymentTransaction
 from crush_lu.models.premium_recovery import PremiumPaymentRecoveryCase
@@ -452,6 +453,13 @@ def _close_sumup_checkouts(pending):
     return True
 
 
+def _event_return_url(request, reference):
+    """Mollie opens in the phone's browser when the member pays from the app.
+    The return page is told, because that browser may not be signed in."""
+    app = "&app=1" if is_member_app_request(request) else ""
+    return request.build_absolute_uri(f"{RETURN_PATH}?ref={reference}{app}")
+
+
 def open_mollie_event_checkout(request, registration_id):
     """Open (or reuse) a Mollie payment for an event seat.
 
@@ -638,7 +646,7 @@ def open_mollie_event_checkout(request, registration_id):
         payment = client.create_payment(
             amount=state["amount"],
             description=f"Crush.lu Event: {state['title'][:50]}",
-            redirect_url=request.build_absolute_uri(f"{RETURN_PATH}?ref={reference}"),
+            redirect_url=_event_return_url(request, reference),
             webhook_url=_webhook_url(request),
             metadata={"transaction_reference": reference},
             locale=mollie.mollie_locale(
@@ -1614,10 +1622,18 @@ def _event_return_message(request, tx):
         )
 
 
-@login_required
 @require_GET
 def mollie_payment_return(request):
     """Where Mollie sends the member back, paid or not."""
+    if request.GET.get("app") and not request.user.is_authenticated:
+        # The app asks about the payment itself; no reason to sign in here.
+        with override(get_onscreen_language(user=request.user, request=request)):
+            return render(request, "crush_lu/payments/back_to_app.html")
+    return _member_payment_return(request)
+
+
+@login_required
+def _member_payment_return(request):
     reference = request.GET.get("ref") or ""
     tx = (
         PaymentTransaction.objects.filter(

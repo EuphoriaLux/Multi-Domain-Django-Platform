@@ -43,6 +43,9 @@ class Session extends ChangeNotifier {
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
 
+  /// Events whose payment page is open in the phone's browser.
+  final openPayments = <int>{};
+
   /// After signing out, the next sign-in must not silently pick the same
   /// account from the browser again.
   bool _signedOutHere = false;
@@ -103,6 +106,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _leave() async {
+    openPayments.clear();
     await api.forget();
     await _clearPages?.call();
     _set(SessionPhase.signedOut);

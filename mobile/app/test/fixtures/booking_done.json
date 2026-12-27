@@ -1,0 +1,15 @@
+{
+  "form": null,
+  "done": {
+    "status": "pending",
+    "title": "Your Spot Is Reserved!",
+    "text": "Complete your payment to confirm your registration. We've emailed you the details.",
+    "position": null,
+    "menu": null,
+    "payment": {
+      "credit": "Pay with Crush Credit",
+      "card": "Pay with Card (15.00 EUR)",
+      "atDoor": null
+    }
+  }
+}
