@@ -15,6 +15,7 @@ class MemberPhotoView extends StatelessWidget {
     this.label,
     this.small = false,
     this.fit = BoxFit.cover,
+    this.width = 1080,
   });
 
   final MemberPhoto? photo;
@@ -23,6 +24,9 @@ class MemberPhotoView extends StatelessWidget {
   /// A round picture in a list rather than a large one.
   final bool small;
   final BoxFit fit;
+
+  /// The pixels kept in memory, across.
+  final int width;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +46,7 @@ class MemberPhotoView extends StatelessWidget {
     return Image.network(
       photo.url,
       headers: context.session.api.photoHeaders(photo.url),
-      cacheWidth: small ? 160 : 1080,
+      cacheWidth: small ? 160 : width,
       fit: fit,
       // A face is usually in the upper half.
       alignment: focus == null

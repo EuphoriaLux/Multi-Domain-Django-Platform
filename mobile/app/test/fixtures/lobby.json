@@ -1,0 +1,668 @@
+[
+  {
+    "name": "open",
+    "messages": [],
+    "answer": null,
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 3,
+      "signals": 3,
+      "interested": 0,
+      "people": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        }
+      ],
+      "mutuals": []
+    }
+  },
+  {
+    "name": "someone arrives",
+    "messages": [
+      {
+        "type": "joined",
+        "data": {
+          "onboarded": false
+        }
+      }
+    ],
+    "answer": null,
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 3,
+      "signals": 3,
+      "interested": 0,
+      "people": [
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        }
+      ],
+      "mutuals": []
+    }
+  },
+  {
+    "name": "someone is interested",
+    "messages": [
+      {
+        "type": "counter",
+        "data": {
+          "incoming_count": 1
+        }
+      }
+    ],
+    "answer": null,
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 3,
+      "signals": 3,
+      "interested": 1,
+      "people": [
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        }
+      ],
+      "mutuals": []
+    }
+  },
+  {
+    "name": "signal",
+    "messages": [],
+    "answer": {
+      "result": "sent",
+      "firstName": null
+    },
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 2,
+      "signals": 3,
+      "interested": 1,
+      "people": [
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": true,
+          "met": false
+        }
+      ],
+      "mutuals": []
+    }
+  },
+  {
+    "name": "both",
+    "messages": [
+      {
+        "type": "mutual",
+        "data": {}
+      }
+    ],
+    "answer": null,
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 2,
+      "signals": 3,
+      "interested": 1,
+      "people": [
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": true,
+          "met": false
+        }
+      ],
+      "mutuals": [
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul"
+        }
+      ]
+    }
+  },
+  {
+    "name": "signal back",
+    "messages": [],
+    "answer": {
+      "result": "mutual",
+      "firstName": "Marie"
+    },
+    "lobby": {
+      "kind": "live",
+      "title": "Lobby Test Event",
+      "preview": false,
+      "socketPath": "/ws/event-lobby/14/",
+      "secondsLeft": 5399,
+      "signalsLeft": 1,
+      "signals": 3,
+      "interested": 0,
+      "people": [
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie",
+          "mutual": true,
+          "chosen": true,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": true,
+          "met": false
+        }
+      ],
+      "mutuals": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie"
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul"
+        }
+      ]
+    }
+  },
+  {
+    "name": "recap",
+    "messages": [],
+    "answer": null,
+    "lobby": {
+      "kind": "recap",
+      "title": "Lobby Test Event",
+      "secondsLeft": 169199,
+      "interested": 0,
+      "peoplePath": "/en/crush-connect/people-ive-met/",
+      "people": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "met",
+    "messages": [],
+    "answer": {
+      "result": "confirmed",
+      "firstName": null
+    },
+    "lobby": {
+      "kind": "recap",
+      "title": "Lobby Test Event",
+      "secondsLeft": 169199,
+      "interested": 0,
+      "peoplePath": "/en/crush-connect/people-ive-met/",
+      "people": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": true,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "someone says so",
+    "messages": [
+      {
+        "type": "counter",
+        "data": {
+          "incoming_confirmations": 1
+        }
+      }
+    ],
+    "answer": null,
+    "lobby": {
+      "kind": "recap",
+      "title": "Lobby Test Event",
+      "secondsLeft": 169199,
+      "interested": 1,
+      "peoplePath": "/en/crush-connect/people-ive-met/",
+      "people": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": true,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "both met",
+    "messages": [],
+    "answer": {
+      "result": "encounter",
+      "firstName": "Paul"
+    },
+    "lobby": {
+      "kind": "recap",
+      "title": "Lobby Test Event",
+      "secondsLeft": 169199,
+      "interested": 0,
+      "peoplePath": "/en/crush-connect/people-ive-met/",
+      "people": [
+        {
+          "handle": "4471da54221c4837b6d62eaf68f09c54",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4471da54221c4837b6d62eaf68f09c54/",
+            "focus": null
+          },
+          "firstName": "Marie",
+          "mutual": true,
+          "chosen": false,
+          "met": false
+        },
+        {
+          "handle": "4cb3b9cdfb2a46b692568418d432fd7c",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/4cb3b9cdfb2a46b692568418d432fd7c/",
+            "focus": null
+          },
+          "firstName": "Paul",
+          "mutual": true,
+          "chosen": true,
+          "met": true
+        },
+        {
+          "handle": "e7d6e0bbf5984a329c23e6dccd6d03da",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/e7d6e0bbf5984a329c23e6dccd6d03da/",
+            "focus": null
+          },
+          "firstName": null,
+          "mutual": false,
+          "chosen": true,
+          "met": false
+        },
+        {
+          "handle": "d7c9a8f77ed745bbaea4003f3639f888",
+          "photo": {
+            "url": "http://testserver/en/events/14/lobby/photo/d7c9a8f77ed745bbaea4003f3639f888/",
+            "focus": null
+          },
+          "firstName": "Ana",
+          "mutual": false,
+          "chosen": false,
+          "met": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "closed",
+    "messages": [],
+    "answer": null,
+    "lobby": {
+      "kind": "closed",
+      "title": "Lobby Test Event"
+    }
+  }
+]

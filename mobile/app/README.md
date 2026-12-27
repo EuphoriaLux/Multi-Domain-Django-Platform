@@ -4,10 +4,10 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events, booking, tickets, the live quiz, Crush Connect with its
-chats, Crush ID and the profile are the app's own screens. Everything else opens
-as a crush.lu page inside the app, already signed in. The website stays the
-place to join and to pay.
+Sign-in, home, events, booking, tickets, the live quiz, the Event Lobby with its
+recap, Crush Connect with its chats, Crush ID and the profile are the app's own
+screens. Everything else opens as a crush.lu page inside the app, already signed
+in. The website stays the place to join and to pay.
 
 ## Run it
 
@@ -75,12 +75,20 @@ app is not on the screen. A film or music plays in a small web view
 test.crush.lu from the coach dashboard: host it on a computer and play along as
 a guest in the app.
 
-`test/fixtures/` holds example answers, and two whole evenings of the live quiz
-as a guest's phone got them. The Django tests fail when a real
+The Event Lobby (`lib/src/lobby.dart`) shows who is at the event, and for 48
+hours afterwards asks whom the member met. crush.lu decides on every request what
+a member may see, and sends no name before both have chosen each other. The
+WebSocket only says that something has changed; the app then asks for the whole
+lobby again, and every 15 seconds in any case. When crush.lu refuses, the photos
+and names leave the screen at once. To try it on a local server:
+`manage.py seed_event_lobby_demo`.
+
+`test/fixtures/` holds example answers, two whole evenings of the live quiz and
+one of the lobby, as a guest's phone got them. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py
 ```
 
 ## Notifications

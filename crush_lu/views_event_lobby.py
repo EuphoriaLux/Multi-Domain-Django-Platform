@@ -15,12 +15,14 @@ refetch hints, never the source of truth (§11.1).
 import json
 import logging
 import mimetypes
+from urllib.parse import quote
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -34,6 +36,10 @@ from .models import (
     UserReport,
 )
 from .services.event_lobby import (
+    GATE_NO_MEMBERSHIP,
+    GATE_NOT_ONBOARDED,
+    GATE_PHOTO_IN_REVIEW,
+    GATE_PHOTO_REVISION,
     LobbyAccessError,
     PHASE_LIVE,
     PHASE_RECAP,
@@ -150,31 +156,42 @@ def _render_coach_preview(request, event, phase, now):
     return response
 
 
-@crush_login_required
-def event_lobby(request, event_id):
-    """The lobby page (§7.2). Attendance is the hard wall: guests without an
-    ``attended`` registration get a plain 404 and can never infer the lobby
-    exists (§5.3). Checked-in members who fail the Connect gate see only the
-    onboarding CTA — never the roster or any participant count.
+# What ``enter_lobby`` lets a member into.
+LOBBY_LIVE = "live"
+LOBBY_RECAP = "recap"
+LOBBY_CLOSED = "closed"
+LOBBY_LOCKED = "locked"
+LOBBY_PREVIEW = "preview"
+
+
+def enter_lobby(user, event, now):
+    """Admit ``user`` to the lobby as far as they may go. The page below and
+    the member app (``api_member_app_lobby``) both start here.
+
+    Returns ``(kind, detail)``: the participation for a live lobby or a recap,
+    the gate reason for a locked one, else None.
+
+    Attendance is the hard wall: guests without an ``attended`` registration
+    get a plain 404 and can never infer the lobby exists (§5.3). Checked-in
+    members who fail the Connect gate see only the onboarding CTA — never the
+    roster or any participant count.
 
     One exemption: an active coach gets a read-only preview of the live lobby
     so they can see what members see while running the event. The preview
     never creates a participation, and the signal API still requires one, so
     a coach cannot interact with the lobby — only view it."""
-    event = _get_lobby_event(event_id)
-    now = timezone.now()
     phase = event_lobby_phase(event, now)
-    is_coach = _user_is_active_coach(request.user)
+    is_coach = _user_is_active_coach(user)
 
     registration = EventRegistration.objects.filter(
-        event=event, user=request.user, status="attended"
+        event=event, user=user, status="attended"
     ).first()
     if registration is None:
         if not is_coach:
             raise Http404("Event lobby not available")
-        return _render_coach_preview(request, event, phase, now)
+        return LOBBY_PREVIEW, None
 
-    ok, gate_reason = participant_gate(request.user)
+    ok, gate_reason = participant_gate(user)
     if not ok:
         # A coach who checked themselves in at the door is still a coach:
         # attendance must not cost them the preview and hand them the member
@@ -190,17 +207,13 @@ def event_lobby(request, event_id):
         # has to change, the fix is to test ``is_coach`` *before* the
         # registration lookup above — not to widen this branch.
         if is_coach:
-            return _render_coach_preview(request, event, phase, now)
+            return LOBBY_PREVIEW, None
         # §5.3: only a LuxID-capable, approved guest may even learn a lobby
         # exists. A plain non-Connect attendee gets the same 404 as someone
         # who never checked in — the CTA must not advertise the feature.
-        if not may_learn_lobby_exists(request.user):
+        if not may_learn_lobby_exists(user):
             raise Http404("Event lobby not available")
-        return render(
-            request,
-            "crush_lu/event_lobby/lobby_locked.html",
-            {"event": event, "gate_reason": gate_reason, "phase": phase},
-        )
+        return LOBBY_LOCKED, gate_reason
 
     # Idempotent self-heal (§10: evaluate/create participation is idempotent):
     # covers members whose check-in predates the feature rollout, and — since
@@ -212,43 +225,113 @@ def event_lobby(request, event_id):
         broadcast_participant_joined(event.pk)
     if participation is None:
         participation = EventLobbyParticipation.objects.filter(
-            event=event, user=request.user
+            event=event, user=user
         ).first()
 
     # Recap phase (§7.7): the live lobby is closed, but an attended member who
     # clears the gate has recap access — whether they joined while live or were
     # admitted just now by the self-heal above (#741).
     if phase == PHASE_RECAP and participation is not None:
-        context = {
-            "event": event,
-            "participation": participation,
-            "state": recap_state(request.user, event, now),
-            "roster": get_recap_roster(request.user, event),
-            "ws_path": f"/ws/event-lobby/{event.pk}/",
-        }
-        response = render(request, "crush_lu/event_lobby/recap.html", context)
-        response["Cache-Control"] = "private, no-store"
-        return response
-
+        return LOBBY_RECAP, participation
     if phase != PHASE_LIVE or participation is None:
         # Closed, or a member who is no longer admissible (§5.3).
+        return LOBBY_CLOSED, None
+    return LOBBY_LIVE, participation
+
+
+def locked_card(event, gate_reason, phase):
+    """What a checked-in member who can't enter yet has to do first."""
+    if gate_reason in (GATE_PHOTO_REVISION, GATE_PHOTO_IN_REVIEW):
+        lobby_url = reverse("crush_lu:event_lobby", args=[event.pk])
+        path = (
+            reverse("crush_lu:edit_profile")
+            + f"?section=photos&next={quote(lobby_url, safe='')}"
+        )
+        if gate_reason == GATE_PHOTO_REVISION:
+            text = _(
+                "A coach requested an updated photo. Please upload a clear photo of yourself."
+            )
+            button = _("Update photo")
+        else:
+            text = _(
+                "A coach is checking your new photo. Others in the lobby see you, and you see them, as soon as it is approved."
+            )
+            button = _("View my photos")
+        return {
+            "title": _("Profile photo review"),
+            "text": text,
+            "button": button,
+            "path": path,
+        }
+
+    if phase == PHASE_RECAP:
+        text = _(
+            "Finish Crush Connect now to join this event's open recap and confirm who you met."
+        )
+    else:
+        text = _(
+            "The Event Lobby is where checked-in Crush Connect members can quietly signal who they'd like to meet tonight. Complete your Crush Connect profile before the event ends and you'll join instantly."
+        )
+    if gate_reason in (GATE_NOT_ONBOARDED, GATE_NO_MEMBERSHIP):
+        button = _("Finish Crush Connect")
+        path = reverse("crush_lu:crush_connect_onboarding") + f"?event_id={event.pk}"
+    else:
+        button = _("About Crush Connect")
+        path = reverse("crush_lu:crush_connect_teaser")
+    return {
+        "title": _("Finish Crush Connect to join the Event Lobby"),
+        "text": text,
+        "button": button,
+        "path": path,
+    }
+
+
+@crush_login_required
+def event_lobby(request, event_id):
+    """The lobby page (§7.2), or what ``enter_lobby`` allows instead."""
+    event = _get_lobby_event(event_id)
+    now = timezone.now()
+    phase = event_lobby_phase(event, now)
+    kind, detail = enter_lobby(request.user, event, now)
+    if kind == LOBBY_PREVIEW:
+        return _render_coach_preview(request, event, phase, now)
+    if kind == LOBBY_LOCKED:
+        return render(
+            request,
+            "crush_lu/event_lobby/lobby_locked.html",
+            {"event": event, "card": locked_card(event, detail, phase)},
+        )
+    if kind == LOBBY_CLOSED:
         return render(
             request,
             "crush_lu/event_lobby/lobby_closed.html",
             {"event": event, "phase": phase},
         )
 
-    state = lobby_state(request.user, event, now)
     context = {
         "event": event,
-        "participation": participation,
-        "state": state,
-        "roster": get_roster(request.user, event),
-        "mutuals": get_mutuals(request.user, event),
+        "participation": detail,
         "ws_path": f"/ws/event-lobby/{event.pk}/",
-        "report_reasons": UserReport.REASON_CHOICES,
     }
-    response = render(request, "crush_lu/event_lobby/lobby.html", context)
+    if kind == LOBBY_RECAP:
+        template = "crush_lu/event_lobby/recap.html"
+        context.update(
+            {
+                "state": recap_state(request.user, event, now),
+                "roster": get_recap_roster(request.user, event),
+            }
+        )
+    else:
+        template = "crush_lu/event_lobby/lobby.html"
+        context.update(
+            {
+                "state": lobby_state(request.user, event, now),
+                "roster": get_roster(request.user, event),
+                "mutuals": get_mutuals(request.user, event),
+                "report_reasons": UserReport.REASON_CHOICES,
+            }
+        )
+    response = render(request, template, context)
     # §13: the roster must never be cacheable.
     response["Cache-Control"] = "private, no-store"
     return response
@@ -457,7 +540,7 @@ def lobby_confirm_api(request, event_id):
     except (json.JSONDecodeError, KeyError, TypeError, ValueError):
         return JsonResponse({"ok": False, "error": "bad_payload"}, status=400)
 
-    result = confirm_meeting(request.user, event, handle)
+    result = confirm_met(request.user, event, handle)
     outcome = result.get("result")
 
     if outcome in ("feature_disabled", "not_participant"):
@@ -465,17 +548,23 @@ def lobby_confirm_api(request, event_id):
     if outcome == "unknown_participant":
         return JsonResponse({"ok": False, "error": outcome}, status=404)
 
-    recipient_user_id = result.pop("recipient_user_id", None)
-    if recipient_user_id is not None and outcome == "confirmed":
-        _push_confirmation_counter(event, recipient_user_id)
-    elif recipient_user_id is not None and outcome == "encounter":
-        # Private hint; the counterpart's client refetches authoritative state.
-        _notify_lobby_user(event.pk, recipient_user_id, "lobby.encounter", {})
-
     result["ok"] = True
     response = JsonResponse(result)
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+def confirm_met(user, event, handle):
+    """``confirm_meeting`` plus the private hint to the other person."""
+    result = confirm_meeting(user, event, handle)
+    # Server-side routing data only — it must never reach the client (§13).
+    recipient_user_id = result.pop("recipient_user_id", None)
+    if recipient_user_id is not None and result["result"] == "confirmed":
+        _push_confirmation_counter(event, recipient_user_id)
+    elif recipient_user_id is not None and result["result"] == "encounter":
+        # Private hint; the counterpart's client refetches authoritative state.
+        _notify_lobby_user(event.pk, recipient_user_id, "lobby.encounter", {})
+    return result
 
 
 def _push_confirmation_counter(event, recipient_user_id):
@@ -508,7 +597,7 @@ def lobby_signal_api(request, event_id):
     except (json.JSONDecodeError, KeyError, TypeError, ValueError):
         return JsonResponse({"ok": False, "error": "bad_payload"}, status=400)
 
-    result = send_meet_signal(request.user, event, handle)
+    result = send_signal(request.user, event, handle)
     outcome = result.get("result")
 
     if outcome in ("feature_disabled", "not_participant"):
@@ -516,22 +605,25 @@ def lobby_signal_api(request, event_id):
     if outcome == "unknown_participant":
         return JsonResponse({"ok": False, "error": outcome}, status=404)
 
-    # recipient_user_id is server-side routing data only — it must never reach
-    # the client (§13).
-    recipient_user_id = result.pop("recipient_user_id", None)
-
-    if recipient_user_id is not None and outcome == "sent":
-        _push_counter_update(event, recipient_user_id)
-    elif recipient_user_id is not None and outcome == "mutual":
-        # Private hint; the recipient's client refetches and renders the
-        # reveal from the authoritative state API (§11.1 — no identity in
-        # broadcast payloads).
-        _notify_lobby_user(event.pk, recipient_user_id, "lobby.mutual", {})
-
     result["ok"] = True
     response = JsonResponse(result)
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+def send_signal(user, event, handle):
+    """``send_meet_signal`` plus the private hint to the other person."""
+    result = send_meet_signal(user, event, handle)
+    # Server-side routing data only — it must never reach the client (§13).
+    recipient_user_id = result.pop("recipient_user_id", None)
+    if recipient_user_id is not None and result["result"] == "sent":
+        _push_counter_update(event, recipient_user_id)
+    elif recipient_user_id is not None and result["result"] == "mutual":
+        # Private hint; the recipient's client refetches and renders the
+        # reveal from the authoritative state API (§11.1 — no identity in
+        # broadcast payloads).
+        _notify_lobby_user(event.pk, recipient_user_id, "lobby.mutual", {})
+    return result
 
 
 _SAFETY_DENIED = ("feature_disabled", "not_participant", "phase_closed")

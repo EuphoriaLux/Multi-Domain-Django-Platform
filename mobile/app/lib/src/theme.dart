@@ -13,6 +13,7 @@ class CrushColors extends ThemeExtension<CrushColors> {
     required this.border,
     required this.accent,
     required this.button,
+    this.onButton = Colors.white,
     required this.gradient,
     required this.success,
     required this.warning,
@@ -49,6 +50,24 @@ class CrushColors extends ThemeExtension<CrushColors> {
     danger: Color(0xFFFCA5A5),
   );
 
+  /// The Event Lobby (`--color-lobby-*`): a dark room, in which only the photos
+  /// and the signals are bright.
+  static const lobby = CrushColors(
+    canvas: Color(0xFF191022),
+    bar: Color(0xFF241732),
+    card: Color(0xFF241732),
+    text: Color(0xFFF3EDF8),
+    muted: Color(0xFFA896B8),
+    border: Color(0xFF362447),
+    accent: Color(0xFFFF6B9D),
+    button: Color(0xFFFF6B9D),
+    onButton: Color(0xFF191022),
+    gradient: [Color(0xFF6D28D9), Color(0xFFBE185D)],
+    success: Color(0xFF86EFAC),
+    warning: Color(0xFFF0A868),
+    danger: Color(0xFFFCA5A5),
+  );
+
   final Color canvas;
   final Color bar;
   final Color card;
@@ -57,6 +76,7 @@ class CrushColors extends ThemeExtension<CrushColors> {
   final Color border;
   final Color accent;
   final Color button;
+  final Color onButton;
   final List<Color> gradient;
   final Color success;
   final Color warning;
@@ -98,10 +118,10 @@ extension CrushTheme on BuildContext {
   );
 }
 
-ThemeData crushTheme(Brightness brightness) {
-  final colors = brightness == Brightness.dark
-      ? CrushColors.dark
-      : CrushColors.light;
+ThemeData crushTheme(Brightness brightness, {CrushColors? palette}) {
+  final colors =
+      palette ??
+      (brightness == Brightness.dark ? CrushColors.dark : CrushColors.light);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: const Color(0xFF9B59B6),
@@ -162,7 +182,7 @@ ThemeData crushTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: colors.button,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.onButton,
         minimumSize: const Size(64, 50),
         shape: pill,
         textStyle: buttonText,

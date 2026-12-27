@@ -24,6 +24,9 @@ class ApiException implements Exception {
   /// With the code `open_page`: the crush.lu page that comes first.
   final String? path;
 
+  /// The member may not see this, or not any more.
+  bool get isRefusal => const [401, 403, 404].contains(status);
+
   @override
   String toString() => 'ApiException($status, $code)';
 }
