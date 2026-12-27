@@ -405,7 +405,7 @@ void main() {
     final eventPath = '/api/app/v1/events/${event['id']}/';
     final actions = [
       ...evening['actions'] as List,
-      {'label': 'View Attendees', 'path': '/en/events/1/attendees/'},
+      {'label': 'Join the Hunt', 'path': '/en/events/1/cache/'},
     ];
     evening['actions'] = actions;
     fake.server
@@ -450,7 +450,7 @@ void main() {
     await open('Join Quiz', QuizPage);
     await back();
     // Not a screen of the app yet.
-    await open('View Attendees', WebPage);
+    await open('Join the Hunt', WebPage);
     expect(pages.opened.single, 'https://test.crush.lu/one-time/');
     await back();
 

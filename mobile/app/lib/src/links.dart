@@ -6,9 +6,12 @@ import 'screens/cancel_page.dart';
 import 'screens/chat_page.dart';
 import 'screens/connect_page.dart';
 import 'screens/crush_id_page.dart';
+import 'screens/deck_page.dart';
 import 'screens/event_page.dart';
 import 'screens/events_page.dart';
 import 'screens/lobby_page.dart';
+import 'screens/match_page.dart';
+import 'screens/matches_page.dart';
 import 'screens/presentations_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/quiz_page.dart';
@@ -62,7 +65,8 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 
 final _eventPath = RegExp(
   r'^/events/(\d+)/'
-  r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|presentations)/)?$',
+  r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|presentations'
+  r'|attendees)/)?$',
 );
 
 /// Where the payment provider sends a member after paying.
@@ -73,6 +77,7 @@ bool isPaymentReturn(String path) =>
 bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
 
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
+final _matchPath = RegExp(r'^/connections/(\d+)/$');
 
 /// The parts of the profile editor that are screens. The others (account,
 /// notifications) are pages.
@@ -100,6 +105,7 @@ Widget? screenFor(String path, {required bool signedIn}) {
       'lobby' when signedIn => LobbyPage(id),
       'voting' || 'voting/lobby' when signedIn => VotingPage(id),
       'presentations' when signedIn => PresentationsPage(id),
+      'attendees' when signedIn => DeckPage(id),
       _ => EventPage(id),
     };
   }
@@ -108,6 +114,9 @@ Widget? screenFor(String path, {required bool signedIn}) {
   if (_chatPath.firstMatch(plain) case final match?) {
     return ChatPage(int.parse(match[1]!));
   }
+  if (_matchPath.firstMatch(plain) case final match?) {
+    return MatchPage(int.parse(match[1]!));
+  }
   final section = uri.queryParameters['section'];
   return switch (plain) {
     '/id/' => const CrushIdPage(),
@@ -115,6 +124,7 @@ Widget? screenFor(String path, {required bool signedIn}) {
     '/id/profile/' || '/profile/edit/'
         when _profileSections.contains(section) =>
       sectionPage(section),
+    '/connections/' => const MatchesPage(),
     '/crush-connect/home/' => const ConnectPage(),
     '/crush-connect/week/' => const ConnectSectionPage(ConnectSection.today),
     '/crush-connect/week/review/' => const ReviewPage(),

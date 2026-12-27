@@ -450,25 +450,34 @@ def _message_json(message, user):
     }
 
 
-def message_page(chat, user, query):
-    """Up to 50 messages as JSON: the newest ones, or those ``after`` or
-    ``before`` a message id. Raises ``ValueError`` for a bad cursor."""
+def message_rows(messages, query):
+    """Up to 50 of ``messages``, oldest first: the newest ones, or those
+    ``after`` or ``before`` an id. Also whether there are older and newer ones.
+    Raises ``ValueError`` for a bad cursor."""
     after = int(query.get("after", 0))
     before = int(query.get("before", 0))
     if min(after, before) < 0 or (after and before):
         raise ValueError
-    queryset = chat.messages.all()
     if after:
-        rows = list(queryset.filter(pk__gt=after).order_by("pk")[:50])
+        rows = list(messages.filter(pk__gt=after).order_by("pk")[:50])
     else:
-        if before:
-            queryset = queryset.filter(pk__lt=before)
-        rows = list(reversed(list(queryset.order_by("-pk")[:50])))
+        older = messages.filter(pk__lt=before) if before else messages
+        rows = list(reversed(list(older.order_by("-pk")[:50])))
+    return (
+        rows,
+        bool(rows and messages.filter(pk__lt=rows[0].pk).exists()),
+        bool(rows and messages.filter(pk__gt=rows[-1].pk).exists()),
+    )
+
+
+def message_page(chat, user, query):
+    """``message_rows`` of a chat as JSON."""
+    rows, has_older, has_more = message_rows(chat.messages.all(), query)
     return {
         "is_open": chat_is_open(chat),
         "messages": [_message_json(row, user) for row in rows],
-        "has_older": bool(rows and chat.messages.filter(pk__lt=rows[0].pk).exists()),
-        "has_more": bool(rows and chat.messages.filter(pk__gt=rows[-1].pk).exists()),
+        "has_older": has_older,
+        "has_more": has_more,
         # The OTHER participant's sends also roll expires_at forward, so
         # the poll (not just this participant's own send) must refresh
         # the header chip — see _chat_expiry_json.

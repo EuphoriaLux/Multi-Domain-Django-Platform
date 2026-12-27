@@ -245,17 +245,37 @@ class MemberFacts extends StatelessWidget {
                 Pill(context.l10n.photoReviewed, color: context.crush.muted),
             ],
           ),
+        if (member.city case final city?) IconLine(Icons.place_outlined, city),
         if (member.languages.isNotEmpty)
           IconLine(Icons.translate, member.languages.join(', ')),
-        if (member.interests.isNotEmpty)
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [for (final item in member.interests) Pill(item)],
-          ),
+        if (member.vibe case final vibe?)
+          IconLine(Icons.music_note_outlined, vibe),
+        if (member.interests.isNotEmpty) InterestPills(member),
       ],
     );
   }
+}
+
+/// A star marks what they like to be asked about.
+class InterestPills extends StatelessWidget {
+  const InterestPills(this.member, {super.key, this.color});
+
+  final ConnectMember member;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final item in member.interests)
+        Pill(
+          item,
+          icon: member.askMeAbout.contains(item) ? Icons.star_outline : null,
+          color: color,
+        ),
+    ],
+  );
 }
 
 /// How crush.lu knows this member is real. A tap explains it.

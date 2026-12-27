@@ -513,6 +513,7 @@ def _tabs(user):
 @require_GET
 def home(request):
     from .api_member_app_evening import evenings_json
+    from .api_member_app_matches import matches_path
     from .services import booking_status
     from .services.connect_summary import connect_badge_count
 
@@ -531,6 +532,7 @@ def home(request):
                 (_booking_json(request, r, statuses.get(r.pk)) for r in next_booking),
                 None,
             ),
+            "matchesPath": matches_path(request.user),
             "evenings": evenings_json(request, [*reversed(upcoming), *past]),
         }
     )

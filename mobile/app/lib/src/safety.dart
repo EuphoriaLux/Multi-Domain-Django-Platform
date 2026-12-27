@@ -38,20 +38,22 @@ Future<void> reportMember(
 
 /// Report and block, wherever another member is shown.
 class SafetyMenu extends StatelessWidget {
-  /// [source] says where the report comes from: `UserReport.SOURCE_CHOICES`.
+  /// [source] says where the report comes from (`UserReport.SOURCE_CHOICES`),
+  /// [sourceId] which one it is. [chatId] is a chat of Crush Connect.
   SafetyMenu({
     super.key,
     required int memberId,
     required this.name,
     required String source,
     int? chatId,
+    int? sourceId,
     required this.onBlocked,
     this.extra = const [],
   }) : _reportPath = '/api/app/v1/members/$memberId/report/',
        _blockPath = chatId == null
            ? '/api/app/v1/members/$memberId/block/'
            : '/api/app/v1/connect/chats/$chatId/block/',
-       _reportFields = {'source': source, 'sourceId': ?chatId},
+       _reportFields = {'source': source, 'sourceId': ?(chatId ?? sourceId)},
        _blockFields = const {},
        _inChat = chatId != null;
 

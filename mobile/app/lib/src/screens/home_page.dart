@@ -124,6 +124,17 @@ class HomePageState extends State<HomePage> {
             child: Text(l10n.browseEvents),
           ),
         ],
+        if (home.matchesPath case final path?) ...[
+          const SizedBox(height: 20),
+          Card(
+            child: LinkTile(
+              Icons.favorite_border,
+              l10n.myMatches,
+              text: l10n.myMatchesText,
+              onTap: () => openPath(context, path),
+            ),
+          ),
+        ],
         if (home.member.hasUnfinishedProfile) ...[
           const SizedBox(height: 20),
           PromptCard(

@@ -144,19 +144,29 @@ class ConnectMember {
       name = json['name'] as String,
       ageRange = json['ageRange'] as String?,
       photos = listOf(json['photos'], MemberPhoto.fromJson),
-      photoReviewed = json['photoReviewed'] as bool,
+      photoReviewed = json['photoReviewed'] as bool? ?? false,
       badge = maybe(json['badge'], MemberBadge.fromJson),
       languages = (json['languages'] as List? ?? const []).cast<String>(),
-      interests = (json['interests'] as List? ?? const []).cast<String>();
+      interests = (json['interests'] as List? ?? const []).cast<String>(),
+      askMeAbout = (json['askMeAbout'] as List? ?? const []).cast<String>(),
+      city = json['city'] as String?,
+      vibe = json['vibe'] as String?;
 
   final int id;
   final String name;
+
+  /// Or the age, for who shows it.
   final String? ageRange;
   final List<MemberPhoto> photos;
   final bool photoReviewed;
   final MemberBadge? badge;
   final List<String> languages;
   final List<String> interests;
+
+  /// Those of [interests] they like to be asked about.
+  final List<String> askMeAbout;
+  final String? city;
+  final String? vibe;
 }
 
 class WeekQuestion {
@@ -322,11 +332,15 @@ class ChatMessage {
     : id = json['id'] as int,
       text = json['text'] as String,
       mine = json['mine'] as bool,
-      sentAt = DateTime.parse(json['sent_at'] as String);
+      sentAt = DateTime.parse(json['sent_at'] as String),
+      coach = json['coach'] as String?;
 
   final int id;
   final String text;
   final bool mine;
+
+  /// The name of the coach who wrote it, in the chat of an event match.
+  final String? coach;
   final DateTime sentAt;
 }
 
