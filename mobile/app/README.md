@@ -5,9 +5,10 @@ One app for Android and iPhone. It will replace the two web shells in
 it is for private testing only.
 
 Sign-in, home, events, booking, tickets, the live quiz, the Event Lobby with its
-recap, Crush Connect with its chats, Crush ID and the profile are the app's own
-screens. Everything else opens as a crush.lu page inside the app, already signed
-in. The website stays the place to join and to pay.
+recap, the activity vote with the presentations, Crush Connect with its chats,
+Crush ID and the profile are the app's own screens. Everything else opens as a
+crush.lu page inside the app, already signed in. The website stays the place to
+join and to pay.
 
 ## Run it
 
@@ -83,12 +84,17 @@ lobby again, and every 15 seconds in any case. When crush.lu refuses, the photos
 and names leave the screen at once. To try it on a local server:
 `manage.py seed_event_lobby_demo`.
 
-`test/fixtures/` holds example answers, two whole evenings of the live quiz and
-one of the lobby, as a guest's phone got them. The Django tests fail when a real
+The activity vote and the presentation round (`lib/src/voting.dart`) have no
+WebSocket: the app asks every few seconds, like the website's pages. The coach
+runs both on the website. `LiveAnswer` in `lib/src/live.dart` does the asking,
+for the lobby too.
+
+`test/fixtures/` holds example answers, two whole evenings of the live quiz, one
+of the lobby and one with a vote, as a guest's phone got them. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_voting.py
 ```
 
 ## Notifications

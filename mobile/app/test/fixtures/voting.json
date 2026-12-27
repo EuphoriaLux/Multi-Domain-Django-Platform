@@ -1,0 +1,602 @@
+[
+  {
+    "name": "not checked in",
+    "page": "voting",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "waiting",
+      "secondsLeft": 119,
+      "minutes": 15,
+      "checkedIn": false,
+      "voters": 0,
+      "categories": [
+        {
+          "kind": "presentation_style",
+          "choice": null,
+          "options": [
+            {
+              "id": 1,
+              "name": "With Favorite Music",
+              "text": "Introduce yourself while your favorite song plays in the background",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 2,
+              "name": "5 Predefined Questions",
+              "text": "Answer 5 fun questions about yourself (we provide the questions!)",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 3,
+              "name": "Share Favorite Picture & Story",
+              "text": "Show us your favorite photo and tell us why it matters to you",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 8,
+              "name": "Skip — Go Straight to Speed Dating",
+              "text": "Vote to skip the presentation round and jump directly into speed dating!",
+              "isSkip": true,
+              "isWinner": false,
+              "votes": null
+            }
+          ]
+        },
+        {
+          "kind": "speed_dating_twist",
+          "choice": null,
+          "options": [
+            {
+              "id": 4,
+              "name": "Spicy Questions First",
+              "text": "Break the ice with bold, fun questions right away",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 5,
+              "name": "Forbidden Word Challenge",
+              "text": "Each pair gets a secret word they can't say during the date",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 6,
+              "name": "Open Conversation",
+              "text": "No rules — just enjoy a natural, free-flowing conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            },
+            {
+              "id": 7,
+              "name": "Theme Based Conversation",
+              "text": "Each pair receives a theme to guide and inspire their conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": null
+            }
+          ]
+        }
+      ],
+      "skipsPresentations": false,
+      "presentationsPath": null
+    }
+  },
+  {
+    "name": "checked in",
+    "page": "voting",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "waiting",
+      "secondsLeft": 119,
+      "minutes": 15,
+      "checkedIn": true,
+      "voters": 0,
+      "categories": [
+        {
+          "kind": "presentation_style",
+          "choice": null,
+          "options": [
+            {
+              "id": 1,
+              "name": "With Favorite Music",
+              "text": "Introduce yourself while your favorite song plays in the background",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 2,
+              "name": "5 Predefined Questions",
+              "text": "Answer 5 fun questions about yourself (we provide the questions!)",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 3,
+              "name": "Share Favorite Picture & Story",
+              "text": "Show us your favorite photo and tell us why it matters to you",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 8,
+              "name": "Skip — Go Straight to Speed Dating",
+              "text": "Vote to skip the presentation round and jump directly into speed dating!",
+              "isSkip": true,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        },
+        {
+          "kind": "speed_dating_twist",
+          "choice": null,
+          "options": [
+            {
+              "id": 4,
+              "name": "Spicy Questions First",
+              "text": "Break the ice with bold, fun questions right away",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 5,
+              "name": "Forbidden Word Challenge",
+              "text": "Each pair gets a secret word they can't say during the date",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 6,
+              "name": "Open Conversation",
+              "text": "No rules — just enjoy a natural, free-flowing conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 7,
+              "name": "Theme Based Conversation",
+              "text": "Each pair receives a theme to guide and inspire their conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        }
+      ],
+      "skipsPresentations": false,
+      "presentationsPath": null
+    }
+  },
+  {
+    "name": "open",
+    "page": "voting",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "open",
+      "secondsLeft": 899,
+      "minutes": 15,
+      "checkedIn": true,
+      "voters": 1,
+      "categories": [
+        {
+          "kind": "presentation_style",
+          "choice": null,
+          "options": [
+            {
+              "id": 1,
+              "name": "With Favorite Music",
+              "text": "Introduce yourself while your favorite song plays in the background",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 2,
+              "name": "5 Predefined Questions",
+              "text": "Answer 5 fun questions about yourself (we provide the questions!)",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 3,
+              "name": "Share Favorite Picture & Story",
+              "text": "Show us your favorite photo and tell us why it matters to you",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 8,
+              "name": "Skip — Go Straight to Speed Dating",
+              "text": "Vote to skip the presentation round and jump directly into speed dating!",
+              "isSkip": true,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        },
+        {
+          "kind": "speed_dating_twist",
+          "choice": null,
+          "options": [
+            {
+              "id": 4,
+              "name": "Spicy Questions First",
+              "text": "Break the ice with bold, fun questions right away",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 5,
+              "name": "Forbidden Word Challenge",
+              "text": "Each pair gets a secret word they can't say during the date",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 6,
+              "name": "Open Conversation",
+              "text": "No rules — just enjoy a natural, free-flowing conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 7,
+              "name": "Theme Based Conversation",
+              "text": "Each pair receives a theme to guide and inspire their conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        }
+      ],
+      "skipsPresentations": false,
+      "presentationsPath": null
+    }
+  },
+  {
+    "name": "voted",
+    "page": "voting",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "open",
+      "secondsLeft": 899,
+      "minutes": 15,
+      "checkedIn": true,
+      "voters": 2,
+      "categories": [
+        {
+          "kind": "presentation_style",
+          "choice": 1,
+          "options": [
+            {
+              "id": 1,
+              "name": "With Favorite Music",
+              "text": "Introduce yourself while your favorite song plays in the background",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 2,
+              "name": "5 Predefined Questions",
+              "text": "Answer 5 fun questions about yourself (we provide the questions!)",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 3,
+              "name": "Share Favorite Picture & Story",
+              "text": "Show us your favorite photo and tell us why it matters to you",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 8,
+              "name": "Skip — Go Straight to Speed Dating",
+              "text": "Vote to skip the presentation round and jump directly into speed dating!",
+              "isSkip": true,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        },
+        {
+          "kind": "speed_dating_twist",
+          "choice": 4,
+          "options": [
+            {
+              "id": 4,
+              "name": "Spicy Questions First",
+              "text": "Break the ice with bold, fun questions right away",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 5,
+              "name": "Forbidden Word Challenge",
+              "text": "Each pair gets a secret word they can't say during the date",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 6,
+              "name": "Open Conversation",
+              "text": "No rules — just enjoy a natural, free-flowing conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 7,
+              "name": "Theme Based Conversation",
+              "text": "Each pair receives a theme to guide and inspire their conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        }
+      ],
+      "skipsPresentations": false,
+      "presentationsPath": null
+    }
+  },
+  {
+    "name": "closed",
+    "page": "voting",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "closed",
+      "secondsLeft": 0,
+      "minutes": 15,
+      "checkedIn": true,
+      "voters": 3,
+      "categories": [
+        {
+          "kind": "presentation_style",
+          "choice": 1,
+          "options": [
+            {
+              "id": 1,
+              "name": "With Favorite Music",
+              "text": "Introduce yourself while your favorite song plays in the background",
+              "isSkip": false,
+              "isWinner": true,
+              "votes": 3
+            },
+            {
+              "id": 2,
+              "name": "5 Predefined Questions",
+              "text": "Answer 5 fun questions about yourself (we provide the questions!)",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 3,
+              "name": "Share Favorite Picture & Story",
+              "text": "Show us your favorite photo and tell us why it matters to you",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 8,
+              "name": "Skip — Go Straight to Speed Dating",
+              "text": "Vote to skip the presentation round and jump directly into speed dating!",
+              "isSkip": true,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        },
+        {
+          "kind": "speed_dating_twist",
+          "choice": 4,
+          "options": [
+            {
+              "id": 4,
+              "name": "Spicy Questions First",
+              "text": "Break the ice with bold, fun questions right away",
+              "isSkip": false,
+              "isWinner": true,
+              "votes": 2
+            },
+            {
+              "id": 5,
+              "name": "Forbidden Word Challenge",
+              "text": "Each pair gets a secret word they can't say during the date",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 1
+            },
+            {
+              "id": 6,
+              "name": "Open Conversation",
+              "text": "No rules — just enjoy a natural, free-flowing conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            },
+            {
+              "id": 7,
+              "name": "Theme Based Conversation",
+              "text": "Each pair receives a theme to guide and inspire their conversation",
+              "isSkip": false,
+              "isWinner": false,
+              "votes": 0
+            }
+          ]
+        }
+      ],
+      "skipsPresentations": false,
+      "presentationsPath": "/en/events/1/presentations/"
+    }
+  },
+  {
+    "name": "before the first",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "waiting",
+      "done": 0,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": null,
+      "next": null
+    }
+  },
+  {
+    "name": "somebody",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "presenting",
+      "done": 0,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": {
+        "id": 2,
+        "name": "Paul",
+        "isMe": false,
+        "secondsLeft": 89,
+        "liked": null,
+        "vibe": "First one on the dance floor",
+        "askMeAbout": [
+          "Concerts"
+        ],
+        "qualities": [
+          "Warm"
+        ]
+      },
+      "next": "Marie"
+    }
+  },
+  {
+    "name": "liked",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "presenting",
+      "done": 0,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": {
+        "id": 2,
+        "name": "Paul",
+        "isMe": false,
+        "secondsLeft": 89,
+        "liked": true,
+        "vibe": "First one on the dance floor",
+        "askMeAbout": [
+          "Concerts"
+        ],
+        "qualities": [
+          "Warm"
+        ]
+      },
+      "next": "Marie"
+    }
+  },
+  {
+    "name": "oneself",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "presenting",
+      "done": 1,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": {
+        "id": 1,
+        "name": "Lea",
+        "isMe": true,
+        "secondsLeft": 89,
+        "liked": null,
+        "vibe": null,
+        "askMeAbout": [],
+        "qualities": []
+      },
+      "next": "Marie"
+    }
+  },
+  {
+    "name": "last",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "presenting",
+      "done": 2,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": {
+        "id": 3,
+        "name": "Marie",
+        "isMe": false,
+        "secondsLeft": 89,
+        "liked": null,
+        "vibe": null,
+        "askMeAbout": [],
+        "qualities": []
+      },
+      "next": null
+    }
+  },
+  {
+    "name": "finished",
+    "page": "presentations",
+    "answer": {
+      "title": "Quiz Night",
+      "kind": "finished",
+      "done": 3,
+      "total": 3,
+      "style": {
+        "name": "With Favorite Music",
+        "text": "Introduce yourself while your favorite song plays in the background"
+      },
+      "presenter": null,
+      "next": null
+    }
+  }
+]

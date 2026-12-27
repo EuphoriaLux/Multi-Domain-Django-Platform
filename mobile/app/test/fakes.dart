@@ -290,3 +290,11 @@ Future<void> openApp(
   await tester.pumpWidget(CrushApp(session: fake.session));
   await tester.pumpAndSettle();
 }
+
+/// From here on an old, small phone with the text twice as large.
+Future<void> useSmallPhone(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpAndSettle();
+}
