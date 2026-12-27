@@ -24,6 +24,7 @@ from django.db.models import (
     DateTimeField,
 )
 from django.db.models import prefetch_related_objects
+from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
 import json
@@ -4275,6 +4276,23 @@ def coach_event_checkin(request, event_id):
     return render(request, "crush_lu/coach_event_checkin.html", context)
 
 
+def _most_recently_active_first(queryset, user_path):
+    """Order ``queryset`` by when the member behind each row last used Crush.lu.
+
+    ``user_path`` is the lookup from a row to its user (``"user"``,
+    ``"profile__user"``). ``UserActivity`` only exists once a member has opened a
+    page while signed in, so members without one fall back to their last sign-in
+    and then to their signup date. Each row carries the date as ``last_active``.
+    """
+    return queryset.annotate(
+        last_active=Coalesce(
+            f"{user_path}__activity__last_seen",
+            f"{user_path}__last_login",
+            f"{user_path}__date_joined",
+        )
+    ).order_by("-last_active", "-pk")
+
+
 @coach_required
 def coach_event_sms_invite(request, event_id):
     """Page listing eligible profiles with verified phones for SMS event invites."""
@@ -4364,9 +4382,10 @@ def coach_event_sms_invite(request, event_id):
         )
         if has_language_filter:
             pending_submissions_qs = pending_submissions_qs.filter(sub_lang_q)
-        pending_submissions_qs = pending_submissions_qs.select_related(
-            "profile__user", "coach__user"
-        ).order_by("submitted_at")
+        pending_submissions_qs = _most_recently_active_first(
+            pending_submissions_qs.select_related("profile__user", "coach__user"),
+            "profile__user",
+        )
 
         # "No submission" here follows the expired-latest invariant: a profile
         # whose newest submission is expired (closed out by the pivot cleanup)
@@ -4468,6 +4487,8 @@ def coach_event_sms_invite(request, event_id):
             profile_pool_qs = profile_pool_qs.filter(lang_q)
         profile_pool_qs = profile_pool_qs.select_related("user")
         pool_label = _("All Profiles")
+
+    profile_pool_qs = _most_recently_active_first(profile_pool_qs, "user")
 
     # Get IDs of submissions already sent an invite for this event
     already_sent_submission_ids = set(
@@ -4589,6 +4610,7 @@ def coach_event_sms_invite(request, event_id):
                 "already_sent": sent,
                 "already_registered": registered,
                 "assigned_coach": sub.coach,
+                "last_active": sub.last_active,
             }
         )
 
@@ -4625,10 +4647,12 @@ def coach_event_sms_invite(request, event_id):
                 "already_sent": sent,
                 "already_registered": registered,
                 "assigned_coach": profile_to_coach.get(profile.id),
+                "last_active": profile.last_active,
             }
         )
 
-    # Build waitlisted profiles list (priority targets for last-minute mode)
+    # Build waitlisted profiles list (priority targets for last-minute mode).
+    # Kept in registration order: a freed spot goes to whoever waited longest.
     waitlisted_qs = EventRegistration.objects.filter(
         event=event, status="waitlist"
     ).select_related("user__crushprofile")
