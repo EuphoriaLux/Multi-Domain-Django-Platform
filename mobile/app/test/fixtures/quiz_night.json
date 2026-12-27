@@ -1,0 +1,1050 @@
+[
+  {
+    "name": "waiting",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "draft",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.state",
+        "data": {
+          "status": "draft",
+          "event_type": "quiz_night",
+          "table_rotation": true,
+          "scoring": true,
+          "current_round": null,
+          "question_index": -1,
+          "rounds": [
+            {
+              "id": 1,
+              "title": "Icebreaker",
+              "time_per_question": 30,
+              "is_bonus": false,
+              "title_en": "Icebreaker",
+              "title_de": "Aufwärmen",
+              "sort_order": 0,
+              "question_count": 2,
+              "status": "upcoming"
+            },
+            {
+              "id": 2,
+              "title": "Pictures",
+              "time_per_question": 20,
+              "is_bonus": true,
+              "title_en": "Pictures",
+              "sort_order": 1,
+              "question_count": 1,
+              "status": "upcoming"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quiz.my_assignment",
+        "data": {
+          "table_number": 1,
+          "table_id": 1,
+          "role": "rotator",
+          "round_number": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "first question",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "active",
+          "current_round": {
+            "id": 1,
+            "title": "Icebreaker",
+            "time_per_question": 30,
+            "is_bonus": false,
+            "title_en": "Icebreaker",
+            "title_de": "Aufwärmen"
+          },
+          "message": "Quiz started: Icebreaker",
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.question",
+        "data": {
+          "id": 1,
+          "text": "What is the capital of Luxembourg?",
+          "question_type": "multiple_choice",
+          "points": 10,
+          "media": {
+            "kind": "none",
+            "url": null,
+            "source": null
+          },
+          "text_en": "What is the capital of Luxembourg?",
+          "text_de": "Wie heißt die Hauptstadt von Luxemburg?",
+          "choices": [
+            {
+              "text": "Luxembourg City"
+            },
+            {
+              "text": "Esch-sur-Alzette"
+            },
+            {
+              "text": "Differdange"
+            }
+          ],
+          "choices_en": [
+            {
+              "text": "Luxembourg City"
+            },
+            {
+              "text": "Esch-sur-Alzette"
+            },
+            {
+              "text": "Differdange"
+            }
+          ],
+          "choices_de": [
+            {
+              "text": "Luxemburg-Stadt"
+            },
+            {
+              "text": "Esch an der Alzette"
+            },
+            {
+              "text": "Differdingen"
+            }
+          ],
+          "time": 30,
+          "index": 0,
+          "total": 2,
+          "is_bonus": false,
+          "total_tables": 2,
+          "scored_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "right",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 1,
+          "table_number": 1,
+          "question_id": 1,
+          "scored_count": 1,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 2,
+          "table_number": 2,
+          "question_id": 1,
+          "scored_count": 2,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.reveal_scores",
+        "data": {
+          "question_id": 1,
+          "results": [
+            {
+              "table_id": 1,
+              "table_number": 1,
+              "is_correct": true,
+              "points_awarded": 10
+            },
+            {
+              "table_id": 2,
+              "table_number": 2,
+              "is_correct": false,
+              "points_awarded": 0
+            }
+          ]
+        }
+      },
+      {
+        "type": "quiz.leaderboard",
+        "data": {
+          "tables": [
+            {
+              "table_number": 1,
+              "total_score": 10
+            },
+            {
+              "table_number": 2,
+              "total_score": 0
+            }
+          ],
+          "individuals": [
+            {
+              "display_name": "Lea",
+              "total_score": 10,
+              "initials": "LE",
+              "color": "#3B82F6",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Paul",
+              "total_score": 10,
+              "initials": "PA",
+              "color": "#F43F5E",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Marie",
+              "total_score": 0,
+              "initials": "MA",
+              "color": "#A78BFA",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Jean",
+              "total_score": 0,
+              "initials": "JE",
+              "color": "#F97316",
+              "photo_url": null,
+              "photo_focus": ""
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "hidden word",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.question",
+        "data": {
+          "id": 2,
+          "text": "With the taste of the poison, ________",
+          "question_type": "open_ended",
+          "points": 5,
+          "media": {
+            "kind": "none",
+            "url": null,
+            "source": null
+          },
+          "text_en": "With the taste of the poison, ________",
+          "time": 30,
+          "index": 1,
+          "total": 2,
+          "is_bonus": false,
+          "total_tables": 2,
+          "scored_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "wrong",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 1,
+          "table_number": 1,
+          "question_id": 2,
+          "scored_count": 1,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 2,
+          "table_number": 2,
+          "question_id": 2,
+          "scored_count": 2,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.reveal_scores",
+        "data": {
+          "question_id": 2,
+          "results": [
+            {
+              "table_id": 1,
+              "table_number": 1,
+              "is_correct": false,
+              "points_awarded": 0
+            },
+            {
+              "table_id": 2,
+              "table_number": 2,
+              "is_correct": true,
+              "points_awarded": 5
+            }
+          ],
+          "revealed_segments": [
+            "With the taste of the poison, ",
+            "paradise",
+            ""
+          ],
+          "revealed_segments_en": [
+            "With the taste of the poison, ",
+            "paradise",
+            ""
+          ]
+        }
+      },
+      {
+        "type": "quiz.leaderboard",
+        "data": {
+          "tables": [
+            {
+              "table_number": 1,
+              "total_score": 10
+            },
+            {
+              "table_number": 2,
+              "total_score": 5
+            }
+          ],
+          "individuals": [
+            {
+              "display_name": "Lea",
+              "total_score": 10,
+              "initials": "LE",
+              "color": "#3B82F6",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Paul",
+              "total_score": 10,
+              "initials": "PA",
+              "color": "#F43F5E",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Marie",
+              "total_score": 5,
+              "initials": "MA",
+              "color": "#A78BFA",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Jean",
+              "total_score": 5,
+              "initials": "JE",
+              "color": "#F97316",
+              "photo_url": null,
+              "photo_focus": ""
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "round over",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "round_complete"
+        }
+      }
+    ]
+  },
+  {
+    "name": "opened again",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.state",
+        "data": {
+          "status": "active",
+          "event_type": "quiz_night",
+          "table_rotation": true,
+          "scoring": true,
+          "current_round": {
+            "id": 1,
+            "title": "Icebreaker",
+            "time_per_question": 30,
+            "is_bonus": false,
+            "title_en": "Icebreaker",
+            "title_de": "Aufwärmen"
+          },
+          "question_index": 1,
+          "rounds": [
+            {
+              "id": 1,
+              "title": "Icebreaker",
+              "time_per_question": 30,
+              "is_bonus": false,
+              "title_en": "Icebreaker",
+              "title_de": "Aufwärmen",
+              "sort_order": 0,
+              "question_count": 2,
+              "status": "current"
+            },
+            {
+              "id": 2,
+              "title": "Pictures",
+              "time_per_question": 20,
+              "is_bonus": true,
+              "title_en": "Pictures",
+              "sort_order": 1,
+              "question_count": 1,
+              "status": "upcoming"
+            }
+          ],
+          "question": {
+            "id": 2,
+            "text": "With the taste of the poison, ________",
+            "question_type": "open_ended",
+            "points": 5,
+            "media": {
+              "kind": "none",
+              "url": null,
+              "source": null
+            },
+            "text_en": "With the taste of the poison, ________"
+          },
+          "time": 30,
+          "index": 1,
+          "total": 2,
+          "question_count": 2,
+          "is_bonus": false,
+          "time_remaining": 29,
+          "total_tables": 2,
+          "scored_count": 2,
+          "round_complete": true,
+          "leaderboard": {
+            "tables": [
+              {
+                "table_number": 1,
+                "total_score": 10
+              },
+              {
+                "table_number": 2,
+                "total_score": 5
+              }
+            ],
+            "individuals": [
+              {
+                "display_name": "Lea",
+                "total_score": 10,
+                "initials": "LE",
+                "color": "#3B82F6",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Paul",
+                "total_score": 10,
+                "initials": "PA",
+                "color": "#F43F5E",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Marie",
+                "total_score": 5,
+                "initials": "MA",
+                "color": "#A78BFA",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Jean",
+                "total_score": 5,
+                "initials": "JE",
+                "color": "#F97316",
+                "photo_url": null,
+                "photo_focus": ""
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "quiz.my_assignment",
+        "data": {
+          "table_number": 1,
+          "table_id": 1,
+          "role": "rotator",
+          "round_number": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "move",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 2,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Jean",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.rotate",
+        "data": {
+          "round_number": 1,
+          "is_bonus": true,
+          "round_title": "Pictures",
+          "round_title_en": "Pictures"
+        }
+      }
+    ]
+  },
+  {
+    "name": "video",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 2,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Jean",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.question",
+        "data": {
+          "id": 3,
+          "text": "Is this Vianden?",
+          "question_type": "true_false",
+          "points": 10,
+          "media": {
+            "kind": "video",
+            "url": "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+            "source": "external",
+            "description": "A castle on a hill"
+          },
+          "text_en": "Is this Vianden?",
+          "choices": [
+            {
+              "text": "True"
+            },
+            {
+              "text": "False"
+            }
+          ],
+          "choices_en": [
+            {
+              "text": "True"
+            },
+            {
+              "text": "False"
+            }
+          ],
+          "time": 20,
+          "index": 0,
+          "total": 1,
+          "is_bonus": true,
+          "total_tables": 2,
+          "scored_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "pause",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 2,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Jean",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 10,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "paused"
+        }
+      },
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "active"
+        }
+      },
+      {
+        "type": "quiz.question",
+        "data": {
+          "id": 3,
+          "text": "Is this Vianden?",
+          "question_type": "true_false",
+          "points": 10,
+          "media": {
+            "kind": "video",
+            "url": "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+            "source": "external",
+            "description": "A castle on a hill"
+          },
+          "text_en": "Is this Vianden?",
+          "choices": [
+            {
+              "text": "True"
+            },
+            {
+              "text": "False"
+            }
+          ],
+          "choices_en": [
+            {
+              "text": "True"
+            },
+            {
+              "text": "False"
+            }
+          ],
+          "time": 20,
+          "index": 0,
+          "total": 1,
+          "is_bonus": true,
+          "time_remaining": 19,
+          "total_tables": 2,
+          "scored_count": 0,
+          "round_complete": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "standings",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 2,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Jean",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 30,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 1,
+          "table_number": 1,
+          "question_id": 3,
+          "scored_count": 1,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.table_scored",
+        "data": {
+          "table_id": 2,
+          "table_number": 2,
+          "question_id": 3,
+          "scored_count": 2,
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.reveal_scores",
+        "data": {
+          "question_id": 3,
+          "results": [
+            {
+              "table_id": 1,
+              "table_number": 1,
+              "is_correct": true,
+              "points_awarded": 20
+            },
+            {
+              "table_id": 2,
+              "table_number": 2,
+              "is_correct": true,
+              "points_awarded": 20
+            }
+          ]
+        }
+      },
+      {
+        "type": "quiz.leaderboard",
+        "data": {
+          "tables": [
+            {
+              "table_number": 1,
+              "total_score": 30
+            },
+            {
+              "table_number": 2,
+              "total_score": 25
+            }
+          ],
+          "individuals": [
+            {
+              "display_name": "Lea",
+              "total_score": 30,
+              "initials": "LE",
+              "color": "#3B82F6",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Paul",
+              "total_score": 30,
+              "initials": "PA",
+              "color": "#F43F5E",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Marie",
+              "total_score": 25,
+              "initials": "MA",
+              "color": "#A78BFA",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Jean",
+              "total_score": 25,
+              "initials": "JE",
+              "color": "#F97316",
+              "photo_url": null,
+              "photo_focus": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "quiz.leaderboard",
+        "data": {
+          "tables": [
+            {
+              "table_number": 1,
+              "total_score": 30
+            },
+            {
+              "table_number": 2,
+              "total_score": 25
+            }
+          ],
+          "individuals": [
+            {
+              "display_name": "Lea",
+              "total_score": 30,
+              "initials": "LE",
+              "color": "#3B82F6",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Paul",
+              "total_score": 30,
+              "initials": "PA",
+              "color": "#F43F5E",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Marie",
+              "total_score": 25,
+              "initials": "MA",
+              "color": "#A78BFA",
+              "photo_url": null,
+              "photo_focus": ""
+            },
+            {
+              "display_name": "Jean",
+              "total_score": 25,
+              "initials": "JE",
+              "color": "#F97316",
+              "photo_url": null,
+              "photo_focus": ""
+            }
+          ],
+          "spotlight": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "finished",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "finished",
+      "tables": true,
+      "scoring": true,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 2,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Jean",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 30,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "finished",
+          "leaderboard": {
+            "tables": [
+              {
+                "table_number": 1,
+                "total_score": 30
+              },
+              {
+                "table_number": 2,
+                "total_score": 25
+              }
+            ],
+            "individuals": [
+              {
+                "display_name": "Lea",
+                "total_score": 30,
+                "initials": "LE",
+                "color": "#3B82F6",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Paul",
+                "total_score": 30,
+                "initials": "PA",
+                "color": "#F43F5E",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Marie",
+                "total_score": 25,
+                "initials": "MA",
+                "color": "#A78BFA",
+                "photo_url": null,
+                "photo_focus": ""
+              },
+              {
+                "display_name": "Jean",
+                "total_score": 25,
+                "initials": "JE",
+                "color": "#F97316",
+                "photo_url": null,
+                "photo_focus": ""
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

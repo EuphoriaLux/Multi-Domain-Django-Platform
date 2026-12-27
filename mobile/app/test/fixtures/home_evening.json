@@ -1,0 +1,80 @@
+{
+  "member": {
+    "firstName": "Lea",
+    "displayName": "Lea",
+    "verificationStatus": "incomplete"
+  },
+  "language": "en",
+  "tabs": {
+    "connect": "/en/crush-connect/",
+    "coaching": "/en/coaching/",
+    "crushId": "/en/id/",
+    "notifications": "/en/notifications/",
+    "dashboard": "/en/dashboard/"
+  },
+  "unreadNotifications": 0,
+  "connectBadge": 0,
+  "nextBooking": {
+    "event": {
+      "id": 14,
+      "title": "Quiz Night",
+      "type": "quiz_night",
+      "typeLabel": "Quiz Night",
+      "startsAt": "2026-12-27T13:58:46.093821+01:00",
+      "endsAt": "2026-12-27T15:58:46.093821+01:00",
+      "imageUrl": null,
+      "place": {
+        "name": "Café Saga",
+        "address": "7, rue du Nord, L-2229 Luxembourg",
+        "canton": "Luxembourg"
+      },
+      "price": null,
+      "isCancelled": false,
+      "availability": "closed",
+      "spotsLeft": null,
+      "booking": {
+        "code": "attended",
+        "tone": "success",
+        "label": "Attended"
+      },
+      "webPath": "/en/events/14/"
+    },
+    "hasTicket": true,
+    "paymentState": null
+  },
+  "evenings": [
+    {
+      "event": {
+        "id": 14,
+        "title": "Quiz Night",
+        "type": "quiz_night",
+        "typeLabel": "Quiz Night",
+        "startsAt": "2026-12-27T13:58:46.093821+01:00",
+        "endsAt": "2026-12-27T15:58:46.093821+01:00",
+        "imageUrl": null,
+        "place": {
+          "name": "Café Saga",
+          "address": "7, rue du Nord, L-2229 Luxembourg",
+          "canton": "Luxembourg"
+        },
+        "price": null,
+        "isCancelled": false,
+        "availability": "closed",
+        "spotsLeft": null,
+        "booking": {
+          "code": "attended",
+          "tone": "success",
+          "label": "Attended"
+        },
+        "webPath": "/en/events/14/"
+      },
+      "isLive": true,
+      "actions": [
+        {
+          "label": "Join Quiz",
+          "path": "/en/events/14/quiz/"
+        }
+      ]
+    }
+  ]
+}

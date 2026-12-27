@@ -65,6 +65,7 @@ from crush_lu import (
     api_member_app,
     api_member_app_booking,
     api_member_app_connect,
+    api_member_app_evening,
     api_member_app_id,
     api_android_app,
     views_oauth_popup,
@@ -357,6 +358,11 @@ urlpatterns = (
             "api/app/v1/events/<int:event_id>/coming/",
             api_member_app_booking.coming,
             name="api_app_coming",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/quiz/",
+            api_member_app_evening.quiz,
+            name="api_app_event_quiz",
         ),
         path(
             "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"

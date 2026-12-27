@@ -4,10 +4,10 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events, booking, tickets, Crush Connect with its chats, Crush ID
-and the profile are the app's own screens. Everything else opens as a crush.lu
-page inside the app, already signed in. The website stays the place to join and
-to pay.
+Sign-in, home, events, booking, tickets, the live quiz, Crush Connect with its
+chats, Crush ID and the profile are the app's own screens. Everything else opens
+as a crush.lu page inside the app, already signed in. The website stays the
+place to join and to pay.
 
 ## Run it
 
@@ -34,8 +34,8 @@ the Xcode project.
 
 The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
 `crush_lu/api_member_app_connect.py`, Crush ID and the profile in
-`crush_lu/api_member_app_id.py`, booking in `crush_lu/api_member_app_booking.py`).
-It answers 404 unless `MEMBER_APP_API_ENABLED` is on.
+`crush_lu/api_member_app_id.py`, booking in `crush_lu/api_member_app_booking.py`,
+the evening itself in `crush_lu/api_member_app_evening.py`). It answers 404 unless `MEMBER_APP_API_ENABLED` is on.
 `MEMBER_APP_MIN_SUPPORTED_VERSION` makes older apps ask for an update.
 
 Sign-in happens in the phone's browser and hands a one-time code back to the
@@ -62,11 +62,25 @@ version, as long as it is one of the kinds in `lib/src/screens/booking_page.dart
 Paying opens the payment provider in the phone's browser (`lib/src/payment.dart`);
 back in the app, it asks crush.lu whether the money has arrived.
 
-`test/fixtures/` holds example answers. The Django tests fail when a real
+Once a member is checked in, the start page, the event and the ticket show the
+same buttons as the website: the quiz, the lobby, voting and so on. Each is a
+label and a path; `lib/src/links.dart` knows which paths are screens of the app.
+
+The live quiz (`lib/src/quiz.dart`) follows the host over the same WebSocket as
+the website's page (`QuizConsumer` in `crush_lu/consumers.py`), with the member's
+session cookie. `lib/src/live.dart` connects again after a break, and every new
+connection starts with where the quiz stands. The connection closes while the
+app is not on the screen. A film or music plays in a small web view
+(`lib/src/quiz_media.dart`). To try it, any coach can open the practice quiz on
+test.crush.lu from the coach dashboard: host it on a computer and play along as
+a guest in the app.
+
+`test/fixtures/` holds example answers, and two whole evenings of the live quiz
+as a guest's phone got them. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_id.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py
 ```
 
 ## Notifications

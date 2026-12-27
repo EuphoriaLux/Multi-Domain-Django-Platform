@@ -218,21 +218,27 @@ def get_table_occupants(quiz, table, round_number, exclude_user=None):
     return occupants
 
 
-@login_required
-def quiz_live_view(request, event_id):
-    """Attendee view for the live quiz."""
+def quiz_for_guest(user, event_id):
+    """The live quiz of an event. Only attended registrants (or staff) can
+    access it, everyone else gets a 404."""
     quiz = get_object_or_404(
         QuizEvent.objects.select_related("event", "current_round"),
         event_id=event_id,
     )
+    if (
+        not user.is_staff
+        and not EventRegistration.objects.filter(
+            event=quiz.event, user=user, status="attended"
+        ).exists()
+    ):
+        raise Http404
+    return quiz
 
-    # Only attended registrants (or staff) can access the quiz
-    if not request.user.is_staff:
-        if not EventRegistration.objects.filter(
-            event=quiz.event, user=request.user, status="attended"
-        ).exists():
-            raise Http404
 
+@login_required
+def quiz_live_view(request, event_id):
+    """Attendee view for the live quiz."""
+    quiz = quiz_for_guest(request.user, event_id)
     is_quiz_night = quiz.event.uses_table_rotation
 
     # Get user's current table assignment

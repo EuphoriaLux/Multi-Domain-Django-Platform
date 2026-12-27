@@ -42,6 +42,19 @@ class Loaded<T> {
 
 typedef Json = Map<String, dynamic>;
 
+/// An open WebSocket with JSON messages both ways.
+abstract interface class LiveSocket {
+  /// Ends when the connection does.
+  Stream<Json> get messages;
+  void send(Json message);
+  Future<void> close();
+}
+
+typedef OpenSocket = Future<LiveSocket> Function(
+  Uri address,
+  Map<String, String> headers,
+);
+
 List<T> listOf<T>(Object? items, T Function(Json) parse) => [
   for (final item in items! as List) parse(item as Json),
 ];
@@ -60,6 +73,7 @@ class CrushApi {
     required this.userAgent,
     required this._store,
     http.Client? client,
+    this._openSocket = PhoneSocket.open,
     this.onSignedOut,
   }) : _client = client ?? http.Client();
 
@@ -73,6 +87,7 @@ class CrushApi {
   final String userAgent;
   final KeyValueStore _store;
   final http.Client _client;
+  final OpenSocket _openSocket;
 
   /// Called when the server no longer accepts the session.
   void Function()? onSignedOut;
@@ -110,6 +125,15 @@ class CrushApi {
 
   Future<Json> post(String path, [Json body = const {}]) =>
       _send('POST', path, body);
+
+  /// Opens one of the website's WebSockets with the member's session.
+  Future<LiveSocket> connect(String path) =>
+      _openSocket(Uri.parse(origin.replaceFirst('http', 'ws')).resolve(path), {
+        'Cookie': _cookieHeader,
+        // The server only accepts its own pages, and so its own address.
+        'Origin': origin,
+        'User-Agent': userAgent,
+      });
 
   /// GET that keeps a copy on the phone and falls back to it when offline.
   Future<Loaded<T>> load<T>(String path, T Function(Json) parse) async {
@@ -246,4 +270,36 @@ class CrushApi {
     }
     if (changed) await _store.write(_sessionKey, jsonEncode(_cookies));
   }
+}
+
+class PhoneSocket implements LiveSocket {
+  PhoneSocket._(this._socket);
+
+  static Future<LiveSocket> open(
+    Uri address,
+    Map<String, String> headers,
+  ) async {
+    // Without this the phone would add a User-Agent of its own.
+    final client = HttpClient()..userAgent = null;
+    final socket = await WebSocket.connect(
+      '$address',
+      headers: headers,
+      customClient: client,
+    ).timeout(CrushApi._timeout);
+    // Notices a connection that went away without a word.
+    socket.pingInterval = const Duration(seconds: 15);
+    return PhoneSocket._(socket);
+  }
+
+  final WebSocket _socket;
+
+  @override
+  Stream<Json> get messages =>
+      _socket.map((text) => jsonDecode(text as String) as Json);
+
+  @override
+  void send(Json message) => _socket.add(jsonEncode(message));
+
+  @override
+  Future<void> close() => _socket.close();
 }
