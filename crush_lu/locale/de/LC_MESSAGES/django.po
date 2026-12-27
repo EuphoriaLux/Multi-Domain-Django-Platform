@@ -52269,8 +52269,8 @@ msgctxt "cache rotations"
 msgid "Lobby"
 msgstr "Lobby"
 
-msgid "Enable JavaScript to play Crush Cache."
-msgstr "Aktiviere JavaScript, um Crush Cache zu spielen."
+msgid "Enable JavaScript to play %(game)s."
+msgstr "Aktiviere JavaScript, um %(game)s zu spielen."
 
 msgid "Reconnecting to your group… Wait for the next update."
 msgstr ""
@@ -55006,3 +55006,104 @@ msgstr "Verifiziere dich einmal durch Event-Teilnahme, beantworte deine 3 Fragen
 
 msgid "The two experiences"
 msgstr "Die zwei Erlebnisse"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+#, python-format
+msgid "%(game)s Control"
+msgstr "%(game)s verwalten"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "On the way"
+msgstr "Unterwegs"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Phones confirm the arrival by GPS. If that fails and you are with the team, confirm it here."
+msgstr "Die Handys bestätigen die Ankunft per GPS. Klappt das nicht und du bist beim Team, bestätige sie hier."
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "{n} m away"
+msgstr "{n} m entfernt"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+#, python-format
+msgid "%(n)s m away"
+msgstr "%(n)s m entfernt"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+msgid "No GPS signal yet"
+msgstr "Noch kein GPS-Signal"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Is {team} at {station}?"
+msgstr "Ist {team} an der Station „{station}“?"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+#, python-format
+msgid "Is %(team)s at %(station)s?"
+msgstr "Ist %(team)s an der Station „%(station)s“?"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+msgid "Mark as arrived"
+msgstr "Ankunft bestätigen"
+
+#: crush_lu/views_crush_cache.py
+#, python-format
+msgid "%(team)s is marked as arrived."
+msgstr "Die Ankunft von %(team)s ist bestätigt."
+
+#: crush_lu/views_crush_cache.py
+msgid "This team has already arrived or moved on."
+msgstr "Dieses Team ist schon angekommen oder weitergegangen."
+
+#: crush_lu/views_crush_cache.py
+msgid "You can't join this team. Please ask your coach."
+msgstr "Du kannst diesem Team nicht beitreten. Bitte frag deinen Coach."
+
+#: crush_lu/models/crush_cache.py
+msgid "Arrival zones"
+msgstr "Ankunftszonen"
+
+#: crush_lu/models/crush_cache.py
+#, python-format
+msgid "%(station)s: only %(radius)d m"
+msgstr "%(station)s: nur %(radius)d m"
+
+#: crush_lu/models/crush_cache.py
+#, python-format
+msgid "%(station)s: reaches back to %(previous)s"
+msgstr "%(station)s: reicht bis %(previous)s zurück"
+
+#: crush_lu/models/crush_cache.py
+msgid "Wide enough for phones, and none overlaps the stop before"
+msgstr "Groß genug für Handys und ohne Überschneidung mit der Station davor"
+
+#: crush_lu/admin/crush_cache.py
+msgid "Select exactly one hunt to open."
+msgstr "Wähle genau eine Schnitzeljagd zum Öffnen aus."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Only a team hunt on a Crush Cache event can be opened."
+msgstr "Nur eine Team-Schnitzeljagd zu einem Crush-Cache-Event kann geöffnet werden."
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "Fix these first: %(issues)s"
+msgstr "Bitte zuerst beheben: %(issues)s"
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "'%(hunt)s' is open. Players see it once the event is published."
+msgstr "„%(hunt)s“ ist geöffnet. Spieler sehen sie, sobald das Event veröffentlicht ist."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Open team hunt on crush.lu"
+msgstr "Team-Schnitzeljagd auf crush.lu öffnen"
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "'%(hunt)s' is closed."
+msgstr "„%(hunt)s“ ist geschlossen."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Close team hunt on crush.lu"
+msgstr "Team-Schnitzeljagd auf crush.lu schließen"

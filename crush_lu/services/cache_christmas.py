@@ -15,23 +15,23 @@ from crush_lu.models.crush_cache import (
 # before the event and adjust the coordinates/radii in the station admin.
 # Place, market, latitude, longitude, radius (metres), conversation rounds.
 MARKETS = (
-    ("Place de Paris", "Niklosmaart", "49.603440", "6.130690", 35, (1, 2)),
-    ("Place de la Constitution", "Wantermaart", "49.609253", "6.129324", 25, (3, 4)),
+    ("Place de Paris", "Niklosmaart", "49.603440", "6.130690", 100, (1, 2)),
+    ("Place de la Constitution", "Wantermaart", "49.609253", "6.129324", 100, (3, 4)),
     (
         "Place d’Armes",
         "Lëtzebuerger Chrëschtmaart",
         "49.611260",
         "6.129110",
-        25,
+        100,
         (5, 6),
     ),
-    ("Kinnekswiss", "Wanterpark", "49.615170", "6.125840", 55, (7,)),
+    ("Kinnekswiss", "Wanterpark", "49.615170", "6.125840", 100, (7,)),
 )
 
 TITLES = {
-    "en": "Crush Cache · Four Christmas markets",
-    "fr": "Crush Cache · Les quatre marchés de Noël",
-    "de": "Crush Cache · Vier Weihnachtsmärkte",
+    "en": "Crush Walk · Four Christmas markets",
+    "fr": "Crush Walk · Les quatre marchés de Noël",
+    "de": "Crush Walk · Vier Weihnachtsmärkte",
 }
 
 DESCRIPTIONS = {

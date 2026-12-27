@@ -53,7 +53,7 @@ def test_draft_has_four_stations_seven_rounds_and_no_players(
     assert not CacheTeamMember.objects.filter(hunt=hunt).exists()
     stations = list(hunt.ordered_stations().prefetch_related("challenges"))
     assert [s.order for s in stations] == [1, 2, 3, 4]
-    assert [s.radius_meters for s in stations] == [35, 25, 25, 55]
+    assert [s.radius_meters for s in stations] == [100, 100, 100, 100]
     assert [len(s.challenges.all()) for s in stations] == [2, 2, 2, 1]
     assert all(s.unlock_mode == "gps" and s.latitude and s.longitude for s in stations)
     challenges = [c for s in stations for c in s.challenges.all()]
