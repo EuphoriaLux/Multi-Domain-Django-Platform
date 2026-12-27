@@ -1,0 +1,240 @@
+[
+  {
+    "name": "lobby",
+    "answer": {
+      "kind": "lobby",
+      "id": 2,
+      "title": "Crush Cache · Four Christmas markets",
+      "event": "Four markets",
+      "eventPath": "/en/events/2/",
+      "socketPath": "/ws/cache/2/",
+      "team": {
+        "name": "Sapin",
+        "color": "#22c55e",
+        "joinCode": null,
+        "members": [],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": {
+        "text": "Eight players, four markets and seven conversations. Meet your team by the tree on Place de Paris. After round three, both teams walk together. You can skip any question. No purchases are needed.",
+        "title": null,
+        "note": "Keep this page open. Your partner changes automatically every round.",
+        "isRegistered": true,
+        "isWaiting": true,
+        "canJoin": false,
+        "teamSize": 4,
+        "teams": [
+          {
+            "name": "Sapin",
+            "color": "#22c55e",
+            "count": 4
+          },
+          {
+            "name": "Étoile",
+            "color": "#eab308",
+            "count": 4
+          }
+        ]
+      },
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "live",
+    "answer": {
+      "kind": "walk",
+      "id": 2,
+      "title": "Crush Cache · Four Christmas markets",
+      "event": "Four markets",
+      "eventPath": "/en/events/2/",
+      "socketPath": "/ws/cache/2/",
+      "team": {
+        "name": "Sapin",
+        "color": "#22c55e",
+        "joinCode": null,
+        "members": [],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "navigate",
+    "answer": {
+      "phase": "navigate",
+      "secondsLeft": 0,
+      "station": 1,
+      "stationId": 4,
+      "stationName": "Place de Paris · Niklosmaart",
+      "hint": "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks. Show your team symbol to find your teammates.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
+      "rounds": 7,
+      "arrivedTeams": 0,
+      "task": null,
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "waiting",
+    "answer": {
+      "phase": "waiting",
+      "secondsLeft": 0,
+      "station": 1,
+      "stationId": 4,
+      "stationName": "Place de Paris · Niklosmaart",
+      "hint": "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks. Show your team symbol to find your teammates.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
+      "rounds": 7,
+      "arrivedTeams": 1,
+      "task": null,
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "round",
+    "answer": {
+      "phase": "round",
+      "secondsLeft": 300,
+      "station": 1,
+      "stationId": 4,
+      "stationName": "Place de Paris · Niklosmaart",
+      "hint": "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks. Show your team symbol to find your teammates.",
+      "seat": "A",
+      "partner": {
+        "seat": "B",
+        "name": "Player B"
+      },
+      "isSolo": false,
+      "round": 1,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": {
+        "title": "Two truths and a lie",
+        "text": "Take turns sharing three short holiday stories. Make one up. Your partner guesses which one. Both of you reveal your lie before you switch partners.",
+        "cards": [
+          "The strangest gift I ever received…",
+          "One holiday, I ended up…",
+          "The dish I ruined in front of everyone…"
+        ]
+      },
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "change",
+    "answer": {
+      "phase": "change",
+      "secondsLeft": 50,
+      "station": 1,
+      "stationId": 4,
+      "stationName": "Place de Paris · Niklosmaart",
+      "hint": "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks. Show your team symbol to find your teammates.",
+      "seat": "A",
+      "partner": {
+        "seat": "C",
+        "name": "Player C"
+      },
+      "isSolo": false,
+      "round": 2,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": null,
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "finale",
+    "answer": {
+      "phase": "finale",
+      "secondsLeft": 0,
+      "station": 4,
+      "stationId": 7,
+      "stationName": "Kinnekswiss · Wanterpark",
+      "hint": "Look for the glowing heart on Avenue Amélie. Follow the lights towards the Kinnekswiss stalls. Stay together until the final round and keep off the ice.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": null,
+      "teamsMeet": false,
+      "clue": "I travel from face to face without taking a single step.",
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "wrong word",
+    "answer": {
+      "phase": "finale",
+      "secondsLeft": 0,
+      "station": 4,
+      "stationId": 7,
+      "stationName": "Kinnekswiss · Wanterpark",
+      "hint": "Look for the glowing heart on Avenue Amélie. Follow the lights towards the Kinnekswiss stalls. Stay together until the final round and keep off the ice.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": null,
+      "teamsMeet": false,
+      "clue": "I travel from face to face without taking a single step.",
+      "isWrong": true,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "solved",
+    "answer": {
+      "phase": "finished",
+      "secondsLeft": 0,
+      "station": 4,
+      "stationId": 7,
+      "stationName": "Kinnekswiss · Wanterpark",
+      "hint": "Look for the glowing heart on Avenue Amélie. Follow the lights towards the Kinnekswiss stalls. Stay together until the final round and keep off the ice.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": null,
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": true
+    }
+  }
+]

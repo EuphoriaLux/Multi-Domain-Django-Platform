@@ -64,6 +64,7 @@ from crush_lu import (
     api_ios_app,
     api_member_app,
     api_member_app_booking,
+    api_member_app_cache,
     api_member_app_connect,
     api_member_app_evening,
     api_member_app_id,
@@ -411,6 +412,56 @@ urlpatterns = (
             "api/app/v1/events/<int:event_id>/presentations/impression/",
             api_member_app_voting.impression,
             name="api_app_event_impression",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/",
+            api_member_app_cache.hunt,
+            name="api_app_event_cache",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/join/",
+            api_member_app_cache.hunt_join,
+            name="api_app_event_cache_join",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/leave/",
+            api_member_app_cache.hunt_leave,
+            name="api_app_event_cache_leave",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/position/",
+            api_member_app_cache.hunt_position,
+            name="api_app_event_cache_position",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/scan/",
+            api_member_app_cache.hunt_scan,
+            name="api_app_event_cache_scan",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/answer/",
+            api_member_app_cache.hunt_answer,
+            name="api_app_event_cache_answer",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/photo/",
+            api_member_app_cache.hunt_photo,
+            name="api_app_event_cache_photo",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/hint/",
+            api_member_app_cache.hunt_hint,
+            name="api_app_event_cache_hint",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/walk/",
+            api_member_app_cache.hunt_walk,
+            name="api_app_event_cache_walk",
+        ),
+        path(
+            "api/app/v1/cache/qr/<uuid:token>/",
+            api_member_app_cache.hunt_link,
+            name="api_app_cache_link",
         ),
         path(
             "api/app/v1/events/<int:event_id>/deck/",
