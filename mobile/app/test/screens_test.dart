@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Ticket number ${ticket['number']}'), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget);
     // Booked, but the 15 euros are still open.
-    expect(find.text('Pay now'), findsOneWidget);
+    expect(find.text('Pay with Card (15.00 EUR)'), findsOneWidget);
   });
 
   testWidgets('a screen is fresh again whenever it comes back', (tester) async {

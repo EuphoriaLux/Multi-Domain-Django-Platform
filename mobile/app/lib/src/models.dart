@@ -1,4 +1,5 @@
-import 'api.dart' show Json;
+import 'api.dart' show Json, maybe;
+import 'booking_models.dart';
 
 /// The JSON of `crush_lu/api_member_app.py`.
 
@@ -96,16 +97,26 @@ class CrushEventDetail {
       minAge = json['minAge'] as int,
       maxAge = json['maxAge'] as int,
       languages = (json['languages'] as List).cast<String>(),
-      bookPath = json['bookPath'] as String,
-      hasTicket = json['hasTicket'] as bool;
+      hasTicket = json['hasTicket'] as bool,
+      paymentStatus = maybe(json['paymentStatus'], StatusText.fromJson),
+      seat = maybe(json['seat'], Seat.fromJson),
+      blocked = maybe(json['blocked'], TextWithPage.fromJson);
 
   final CrushEvent event;
   final String description;
   final int minAge;
   final int maxAge;
   final List<String> languages;
-  final String bookPath;
   final bool hasTicket;
+
+  /// Where an online payment stands, when that needs an explanation.
+  final StatusText? paymentStatus;
+
+  /// The member's own booking.
+  final Seat? seat;
+
+  /// Why this member cannot book.
+  final TextWithPage? blocked;
 
   /// 18 to 99 is the form's default and says nothing about the event.
   bool get hasAgeRange => minAge > 18 || maxAge < 99;
@@ -143,7 +154,8 @@ class Ticket {
       checkinUrl = json['checkinUrl'] as String,
       checkedIn = json['checkedIn'] as bool,
       table = json['table'] as int?,
-      paymentDue = json['paymentDue'] as bool;
+      paymentDue = json['paymentDue'] as bool,
+      payment = maybe(json['payment'], PaymentChoices.fromJson);
 
   final CrushEvent event;
   final String number;
@@ -154,6 +166,7 @@ class Ticket {
   final bool checkedIn;
   final int? table;
   final bool paymentDue;
+  final PaymentChoices? payment;
 }
 
 /// Pages of the website that the app opens itself.

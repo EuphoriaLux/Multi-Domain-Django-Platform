@@ -98,6 +98,10 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
         link.path.startsWith('/api/')) {
       return;
     }
+    // Back from paying: the screen the member paid from takes over.
+    if (isPaymentReturn(link.path) && widget.session.openPayments.isNotEmpty) {
+      return;
+    }
     openCrushPath(
       navigator,
       Uri(path: link.path, query: link.hasQuery ? link.query : null).toString(),

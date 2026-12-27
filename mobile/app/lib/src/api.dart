@@ -203,7 +203,10 @@ class CrushApi {
 
     final code = data?['code'] ?? data?['error_code'] ?? data?['error'];
     if (response.statusCode == 401 && hadSession) onSignedOut?.call();
-    final message = data?['message'];
+    // Too many tries: the sentence is in "error" next to its code.
+    final message =
+        data?['message'] ??
+        (data?['error_code'] == null ? null : data?['error']);
     final page = data?['path'];
     throw ApiException(
       response.statusCode,

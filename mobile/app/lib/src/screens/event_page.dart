@@ -5,20 +5,27 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../dates.dart';
+import '../links.dart';
 import '../models.dart';
+import '../payment.dart';
 import '../scope.dart';
 import '../theme.dart';
 import '../web_page.dart';
 import '../widgets.dart';
+import 'booking_page.dart';
+import 'cancel_page.dart';
 import 'sign_in_page.dart';
 import 'ticket_page.dart';
 
-/// One event. Booking itself is still the website's page, which knows every
-/// rule (profile, age, languages, payment).
+/// One event, with the member's own booking of it.
 class EventPage extends StatefulWidget {
-  const EventPage(this.eventId, {super.key});
+  const EventPage(this.eventId, {super.key, this.next});
 
   final int eventId;
+
+  /// Opens on top at once, for a link to booking or cancelling: Back then
+  /// leads to the event.
+  final Widget? next;
 
   @override
   State<EventPage> createState() => _EventPageState();
@@ -26,6 +33,38 @@ class EventPage extends StatefulWidget {
 
 class _EventPageState extends State<EventPage> {
   final _page = GlobalKey<DataPageState<CrushEventDetail>>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.next case final next?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openScreen(context, next);
+      });
+    }
+  }
+
+  Future<void> _reload() async => _page.currentState?.reload();
+
+  Future<void> _checkPayment() async {
+    await checkPayment(context, widget.eventId);
+    await _reload();
+  }
+
+  Future<void> _sayComing() async {
+    final api = context.session.api;
+    final answer = await attempt(
+      context,
+      () => api.post('/api/app/v1/events/${widget.eventId}/coming/'),
+    );
+    if (!mounted) return;
+    if (answer?['message'] case final String message) {
+      showMessage(context, message);
+    }
+    await _reload();
+  }
+
+  void _cancel() => openScreen(context, CancelPage(widget.eventId));
 
   Future<void> _signIn() async {
     if (await startSignIn(context)) await _page.currentState?.reload();
@@ -72,6 +111,7 @@ class _EventPageState extends State<EventPage> {
             children: [
               Text(event.title, style: context.headline(28)),
               EventFacts(event),
+              ..._ownBooking(detail),
               IconLine(
                 Icons.calendar_today_outlined,
                 '${context.dayAndClock(event.startsAt)} – '
@@ -104,11 +144,84 @@ class _EventPageState extends State<EventPage> {
                   label: Text(l10n.openMap),
                 ),
               Text(detail.description, style: const TextStyle(height: 1.55)),
+              if (detail.seat case final seat?)
+                Wrap(
+                  spacing: 24,
+                  children: [
+                    if (seat.cancel case final cancel?)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: context.crush.danger,
+                        ),
+                        onPressed: _cancel,
+                        child: Text(cancel),
+                      ),
+                    // Tables, calendar and the evening itself are there.
+                    TextButton(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () => openWebPage(context, event.webPath),
+                      child: Text(l10n.moreOnEventPage),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// Where the member's place and its payment stand, or why there is none.
+  List<Widget> _ownBooking(CrushEventDetail detail) {
+    final seat = detail.seat;
+    final payment = seat?.payment;
+    return [
+      if (detail.paymentStatus case final status?)
+        StatusCard(
+          title: status.title,
+          text: status.text,
+          tone: status.tone,
+          children: [
+            if (status.check case final check?)
+              OutlinedButton(onPressed: _checkPayment, child: Text(check)),
+          ],
+        ),
+      if (seat?.card case final card?)
+        StatusCard(
+          title: card.title,
+          text: card.text,
+          tone: card.tone,
+          children: [
+            if (payment != null)
+              PaymentOptions(widget.eventId, payment, onChanged: _reload),
+          ],
+        ),
+      if (seat?.attendance case final question?)
+        StatusCard(
+          title: question.title,
+          text: question.text,
+          children: [
+            FilledButton(onPressed: _sayComing, child: Text(question.yes)),
+            OutlinedButton(
+              onPressed: _cancel,
+              child: Text(question.no, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+      if (detail.blocked case final blocked?)
+        StatusCard(
+          title: blocked.text,
+          tone: 'warning',
+          children: [
+            if (blocked.path case final path?)
+              FilledButton(
+                onPressed: () => openPath(context, path),
+                child: Text(blocked.button!),
+              ),
+          ],
+        ),
+    ];
   }
 
   static Future<void> _openMap(String place) => launchUrl(
@@ -130,47 +243,30 @@ class _EventPageState extends State<EventPage> {
       'apply' => l10n.applyNow,
       _ => null,
     };
-    final List<Widget> buttons;
     if (event.booking != null) {
-      buttons = [
-        if (detail.hasTicket)
+      if (!detail.hasTicket) return const SizedBox.shrink();
+      return ActionBar(
+        children: [
           FilledButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => TicketPage(event.id)),
-            ),
+            onPressed: () => openScreen(context, TicketPage(event.id)),
             child: Text(l10n.viewTicket),
           ),
-        OutlinedButton(
-          onPressed: () => openWebPage(context, event.webPath),
-          child: Text(l10n.manageBooking),
-        ),
-      ];
-    } else if (bookLabel == null) {
-      return const SizedBox.shrink();
-    } else if (SessionScope.of(context).api.hasSession) {
-      buttons = [
-        FilledButton(
-          onPressed: () => openWebPage(context, detail.bookPath),
-          child: Text(bookLabel),
-        ),
-      ];
-    } else {
-      buttons = [
-        FilledButton(onPressed: _signIn, child: Text(l10n.signInToBook)),
-      ];
+        ],
+      );
     }
-    return Material(
-      color: context.crush.bar,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Row(
-            spacing: 12,
-            children: [for (final button in buttons) Expanded(child: button)],
-          ),
-        ),
-      ),
+    if (bookLabel == null || detail.blocked != null) {
+      return const SizedBox.shrink();
+    }
+    return ActionBar(
+      children: [
+        if (SessionScope.of(context).api.hasSession)
+          FilledButton(
+            onPressed: () => openScreen(context, BookingPage(event.id)),
+            child: Text(bookLabel),
+          )
+        else
+          FilledButton(onPressed: _signIn, child: Text(l10n.signInToBook)),
+      ],
     );
   }
 }

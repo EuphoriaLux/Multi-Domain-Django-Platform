@@ -8818,6 +8818,14 @@ msgstr "Dieser Bestätigungslink ist abgelaufen oder ungültig."
 msgid "Request a New Link"
 msgstr "Neuen Link anfordern"
 
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Go back to the app"
+msgstr "Geh zurück in die App"
+
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Your event in the Crush.lu app shows whether your payment has arrived."
+msgstr "Bei deinem Event in der Crush.lu-App siehst du, ob deine Zahlung angekommen ist."
+
 #: templates/account/email_confirm_crush.html:71
 #: templates/account/verification_sent_crush.html:40
 msgid "Back to Crush.lu"

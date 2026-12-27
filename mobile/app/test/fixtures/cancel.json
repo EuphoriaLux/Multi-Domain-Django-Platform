@@ -1,0 +1,39 @@
+{
+  "event": {
+    "id": 3,
+    "title": "Quiz Night",
+    "type": "quiz_night",
+    "typeLabel": "Quiz Night",
+    "startsAt": "2027-01-03T10:21:29.203760+01:00",
+    "endsAt": "2027-01-03T12:21:29.203760+01:00",
+    "imageUrl": null,
+    "place": {
+      "name": "Café Saga",
+      "address": "7, rue du Nord, L-2229 Luxembourg",
+      "canton": "Luxembourg"
+    },
+    "price": "€15",
+    "isCancelled": false,
+    "availability": "open",
+    "spotsLeft": null,
+    "booking": {
+      "code": "confirmed",
+      "tone": "success",
+      "label": "Confirmed"
+    },
+    "webPath": "/en/events/3/"
+  },
+  "title": "Cancel Event Registration",
+  "moneyTitle": "What happens to your payment",
+  "money": "You'll get 15.00 EUR back as Crush Credit, ready to use on any Crush.lu event.",
+  "note": null,
+  "policy": {
+    "text": "Cancel before Jan. 1, 2027 at 10:21 a.m. for full Crush Credit. After that there's no refund, but you get 50% back as Crush Credit if someone takes your seat and pays before the event.",
+    "button": "Read the cancellation policy",
+    "path": "/en/terms-of-service/#tos-events"
+  },
+  "question": "Are you sure you want to cancel your registration for this event?",
+  "yes": "Yes, Cancel Registration",
+  "no": "Keep my seat",
+  "outcome": "credit"
+}

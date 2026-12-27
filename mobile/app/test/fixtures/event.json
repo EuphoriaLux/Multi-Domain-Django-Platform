@@ -30,5 +30,21 @@
   ],
   "bookingClosesAt": "2026-12-31T10:45:50.955095+01:00",
   "bookPath": "/en/events/1/register/",
-  "hasTicket": true
+  "hasTicket": true,
+  "paymentStatus": null,
+  "seat": {
+    "card": {
+      "title": "Payment due — €15.00",
+      "text": "Your spot is reserved. Complete payment below to confirm it.",
+      "tone": "warning"
+    },
+    "payment": {
+      "credit": null,
+      "card": "Pay with Card (15.00 EUR)",
+      "atDoor": null
+    },
+    "attendance": null,
+    "cancel": "Cancel Registration"
+  },
+  "blocked": null
 }

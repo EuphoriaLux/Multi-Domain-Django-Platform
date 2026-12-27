@@ -57,7 +57,6 @@
   "applyNow": "Apply for this evening",
   "signInToBook": "Sign in to book",
   "manageBooking": "Manage my booking",
-  "payNow": "Pay now",
   "ages": "Ages {min} to {max}",
   "@ages": {
     "placeholders": {
@@ -506,5 +505,7 @@
   "fullName": "Show my full name",
   "fullNameText": "Otherwise only your first name is shown",
   "exactAge": "Show my exact age",
+  "checkAnswers": "Please check the marked answers.",
+  "moreOnEventPage": "More about this event",
   "exactAgeText": "Otherwise show age range (e.g., 25-29)"
 }
