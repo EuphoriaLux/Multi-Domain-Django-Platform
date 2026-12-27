@@ -57,7 +57,7 @@ class _QuizPageState extends State<QuizPage> {
           child: Column(
             children: [
               if (_quiz.info != null && !_quiz.isConnected)
-                const _Reconnecting(),
+                const ReconnectingBar(),
               Expanded(child: _content(context)),
             ],
           ),
@@ -269,27 +269,6 @@ class _Stage extends StatelessWidget {
           ),
         ),
         child: SizedBox.expand(child: child),
-      ),
-    ),
-  );
-}
-
-/// The screen below shows the last thing the phone heard.
-class _Reconnecting extends StatelessWidget {
-  const _Reconnecting();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    liveRegion: true,
-    child: Container(
-      width: double.infinity,
-      color: context.crush.warning.withValues(alpha: 0.15),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Text(
-        context.l10n.quizReconnecting,
-        textAlign: TextAlign.center,
-        style: TextStyle(color: context.crush.warning),
       ),
     ),
   );

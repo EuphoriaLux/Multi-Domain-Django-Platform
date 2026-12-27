@@ -6,72 +6,103 @@ import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// Asks what is wrong and sends it to [path], together with [fields], which say
+/// who it is about.
+Future<void> reportMember(
+  BuildContext context, {
+  required String path,
+  required Json fields,
+  VoidCallback? onBlocked,
+}) async {
+  final reasons = await attempt(
+    context,
+    () => context.session.api.get('/api/app/v1/report-reasons/'),
+  );
+  if (reasons == null || !context.mounted) return;
+  final report = await showModalBottomSheet<Json>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.crush.card,
+    builder: (_) =>
+        _ReportSheet(Choice.listFromJson(reasons), canBlock: onBlocked != null),
+  );
+  if (report == null || !context.mounted) return;
+  final sent = await attempt(
+    context,
+    () => context.session.api.post(path, {...report, ...fields}),
+  );
+  if (sent == null || !context.mounted) return;
+  showMessage(context, context.l10n.reportThanks);
+  if (report['alsoBlock'] == true) onBlocked?.call();
+}
+
 /// Report and block, wherever another member is shown.
 class SafetyMenu extends StatelessWidget {
-  const SafetyMenu({
+  /// [source] says where the report comes from: `UserReport.SOURCE_CHOICES`.
+  SafetyMenu({
     super.key,
-    required this.memberId,
+    required int memberId,
     required this.name,
-    required this.source,
-    this.chatId,
+    required String source,
+    int? chatId,
     required this.onBlocked,
     this.extra = const [],
-  });
+  }) : _reportPath = '/api/app/v1/members/$memberId/report/',
+       _blockPath = chatId == null
+           ? '/api/app/v1/members/$memberId/block/'
+           : '/api/app/v1/connect/chats/$chatId/block/',
+       _reportFields = {'source': source, 'sourceId': ?chatId},
+       _blockFields = const {},
+       _inChat = chatId != null;
 
-  final int memberId;
+  /// In the lobby of an event, where members only have a [handle].
+  SafetyMenu.inLobby({
+    super.key,
+    required String lobbyPath,
+    required String handle,
+    required this.name,
+    required this.onBlocked,
+  }) : extra = const [],
+       _reportPath = '${lobbyPath}report/',
+       _blockPath = '${lobbyPath}block/',
+       _reportFields = {'handle': handle},
+       _blockFields = {'handle': handle},
+       _inChat = false;
+
   final String name;
-
-  /// Where the report comes from: `UserReport.SOURCE_CHOICES`.
-  final String source;
-
-  /// In a chat, blocking can also tell a coach.
-  final int? chatId;
 
   /// The member is gone from every list now.
   final VoidCallback onBlocked;
 
   final List<({IconData icon, String label, VoidCallback onTap})> extra;
 
-  Future<void> _report(BuildContext context) async {
-    final reasons = await attempt(
-      context,
-      () => context.session.api.get('/api/app/v1/report-reasons/'),
-    );
-    if (reasons == null || !context.mounted) return;
-    final report = await showModalBottomSheet<Json>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.crush.card,
-      builder: (_) => _ReportSheet(Choice.listFromJson(reasons)),
-    );
-    if (report == null || !context.mounted) return;
-    final sent = await attempt(
-      context,
-      () => context.session.api.post('/api/app/v1/members/$memberId/report/', {
-        ...report,
-        'source': source,
-        'sourceId': ?chatId,
-      }),
-    );
-    if (sent == null || !context.mounted) return;
-    showMessage(context, context.l10n.reportThanks);
-    if (report['alsoBlock'] == true) onBlocked();
-  }
+  final String _reportPath;
+  final String _blockPath;
+  final Json _reportFields;
+  final Json _blockFields;
+
+  /// In a chat, blocking can also tell a coach.
+  final bool _inChat;
+
+  Future<void> _report(BuildContext context) => reportMember(
+    context,
+    path: _reportPath,
+    fields: _reportFields,
+    onBlocked: onBlocked,
+  );
 
   Future<void> _block(BuildContext context) async {
     final answer = await showDialog<({bool tellCoach})>(
       context: context,
-      builder: (_) => _BlockDialog(name: name, inChat: chatId != null),
+      builder: (_) => _BlockDialog(name: name, inChat: _inChat),
     );
     if (answer == null || !context.mounted) return;
     final done = await attempt(
       context,
-      () => chatId == null
-          ? context.session.api.post('/api/app/v1/members/$memberId/block/')
-          : context.session.api.post(
-              '/api/app/v1/connect/chats/$chatId/block/',
-              {'tellCoach': answer.tellCoach},
-            ),
+      () => context.session.api.post(_blockPath, {
+        ..._blockFields,
+        if (_inChat) 'tellCoach': answer.tellCoach,
+      }),
     );
     if (done == null || !context.mounted) return;
     showMessage(context, context.l10n.blocked(name));
@@ -161,9 +192,10 @@ class _BlockDialogState extends State<_BlockDialog> {
 }
 
 class _ReportSheet extends StatefulWidget {
-  const _ReportSheet(this.reasons);
+  const _ReportSheet(this.reasons, {required this.canBlock});
 
   final List<Choice> reasons;
+  final bool canBlock;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -220,14 +252,15 @@ class _ReportSheetState extends State<_ReportSheet> {
                 counterText: '',
               ),
             ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(l10n.reportBlock),
-              subtitle: Text(l10n.blockText),
-              value: _block,
-              onChanged: (value) => setState(() => _block = value!),
-            ),
+            if (widget.canBlock)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.reportBlock),
+                subtitle: Text(l10n.blockText),
+                value: _block,
+                onChanged: (value) => setState(() => _block = value!),
+              ),
             FilledButton(
               onPressed: _reason == null
                   ? null

@@ -600,5 +600,106 @@
   "eveningSendAnswer": "Send our answer",
   "eveningChangeAnswer": "Update our answer",
   "eveningAnswerSent": "Sent to the coaches:",
-  "eveningAnswersShown": "The answers are on the screen now!"
+  "eveningAnswersShown": "The answers are on the screen now!",
+  "lobby": "Event Lobby",
+  "lobbyLiveLabel": "Live",
+  "lobbyEndsIn": "Ends in {time}",
+  "@lobbyEndsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyIntro": "Express interest in the room — quietly.",
+  "lobbyPreview": "Coach preview",
+  "lobbyPreviewText": "This is the lobby as tonight's members see it. You can watch the room fill up, but you cannot send signals.",
+  "lobbySignals": "Your signals for tonight",
+  "lobbySignalsText": "Spent ones don't come back.",
+  "lobbySignalsLeft": "Signals remaining: {left} / {all}",
+  "@lobbySignalsLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyInterested": "{count, plural, =1{1 person wants to meet you} other{{count} people want to meet you}}",
+  "@lobbyInterested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyHello": "Go say hello",
+  "lobbyPeople": "People here now",
+  "lobbyMet": "You've already met",
+  "lobbySent": "Sent · waiting for mutual interest",
+  "lobbyTile": "Select participant photo",
+  "lobbyEmpty": "You're the first one here — new arrivals appear automatically.",
+  "lobbyPrivacy": "Only checked-in Crush Connect members see this grid. Signals are anonymous and cannot be undone — names are revealed only when you both choose each other.",
+  "lobbyEnded": "The live lobby has ended.",
+  "lobbyClosed": "This event's lobby is closed.",
+  "lobbyEndedText": "Who did you meet? You have 48 hours to confirm.",
+  "lobbyOpenRecap": "Open the recap",
+  "lobbyChoose": "Spend a signal on them?",
+  "lobbyChooseText": "It stays anonymous unless they pick you too. This cannot be undone.",
+  "lobbyLeaves": "This leaves you",
+  "lobbyReportPhoto": "Report this photo",
+  "lobbyChooseYes": "Spend a signal",
+  "lobbyArrived": "Someone new arrived.",
+  "lobbyJoined": "Someone new joined the Event Lobby.",
+  "lobbySignalSent": "Signal sent. They only find out if it becomes mutual.",
+  "lobbyDuplicate": "You already sent this person a signal.",
+  "lobbyNoSignals": "You have used all three signals for this event.",
+  "lobbyMutual": "You and {name} would like to meet. Say hello now.",
+  "@lobbyMutual": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyAlreadyMet": "You have already met this person.",
+  "recap": "Event recap",
+  "recapTitle": "Who did you meet?",
+  "recapLeft": "{time} left to confirm",
+  "@recapLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recapInterested": "{count, plural, =1{1 person from the event believes you met.} other{{count} people from the event believe you met.}}",
+  "@recapInterested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapText": "Mark everyone you actually met. It stays anonymous — a name is revealed and added to People I've Met only when you both confirm.",
+  "recapTile": "Confirm you met this participant",
+  "recapEmpty": "No one else joined this lobby.",
+  "recapNames": "Tiles with a name are people you both wanted to meet at the event.",
+  "recapClosed": "The recap window has closed.",
+  "recapPeople": "See People I've Met",
+  "recapChoose": "Did you meet in person?",
+  "recapChooseText": "Are you sure? This cannot be undone. You'll only be added to each other's People I've Met if you both confirm.",
+  "recapChooseYes": "Yes, we met",
+  "recapSent": "Confirmed. They only find out if they confirm you too.",
+  "recapDuplicate": "You already confirmed you met this person.",
+  "recapMutual": "{name} was added to People I've Met.",
+  "@recapMutual": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

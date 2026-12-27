@@ -8,6 +8,7 @@ import 'screens/connect_page.dart';
 import 'screens/crush_id_page.dart';
 import 'screens/event_page.dart';
 import 'screens/events_page.dart';
+import 'screens/lobby_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/quiz_page.dart';
 import 'screens/review_page.dart';
@@ -58,7 +59,7 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 }
 
 final _eventPath = RegExp(
-  r'^/events/(\d+)/(?:(ticket|register|cancel|quiz)/)?$',
+  r'^/events/(\d+)/(?:(ticket|register|cancel|quiz|lobby)/)?$',
 );
 
 /// Where the payment provider sends a member after paying.
@@ -93,6 +94,7 @@ Widget? screenFor(String path, {required bool signedIn}) {
       'register' when signedIn => EventPage(id, next: BookingPage(id)),
       'cancel' when signedIn => EventPage(id, next: CancelPage(id)),
       'quiz' when signedIn => QuizPage(id),
+      'lobby' when signedIn => LobbyPage(id),
       _ => EventPage(id),
     };
   }

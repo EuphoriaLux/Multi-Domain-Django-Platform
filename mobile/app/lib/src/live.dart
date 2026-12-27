@@ -94,3 +94,122 @@ class LiveConnection {
     _pause = Timer(Duration(seconds: seconds), () => _connect(run));
   }
 }
+
+/// An answer of crush.lu that is asked for again every few seconds while its
+/// screen is open, with a countdown in between.
+abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
+  LiveAnswer(this.api, this.path, {required this.every});
+
+  final CrushApi api;
+  final String path;
+  final Duration every;
+
+  T? get answer => _answer;
+  T? _answer;
+
+  /// Why there is nothing to show.
+  Object? get error => _error;
+  Object? _error;
+
+  /// The last answer is still on the screen, but there was none since.
+  bool get isOffline => _isOffline;
+  bool _isOffline = false;
+
+  final secondsLeft = ValueNotifier(0);
+
+  @protected
+  bool get isOpen => _isOpen;
+  bool _isOpen = false;
+
+  Timer? _poll;
+  Timer? _clock;
+  int _requests = 0;
+  bool _isDisposed = false;
+
+  @protected
+  T read(Json json);
+
+  @protected
+  int secondsOf(T answer);
+
+  /// Right before the listeners hear of [answer].
+  @protected
+  void onAnswer(T answer, {required T? before}) {}
+
+  /// crush.lu shows the member nothing any more.
+  @protected
+  void onRefused() {}
+
+  void open() {
+    _isOpen = true;
+    _poll ??= Timer.periodic(every, (_) => load());
+    _clock ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    load();
+  }
+
+  /// While the app is not on the screen.
+  void pause() {
+    _isOpen = false;
+    _poll?.cancel();
+    _clock?.cancel();
+    _poll = _clock = null;
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _requests++;
+    pause();
+    secondsLeft.dispose();
+    super.dispose();
+  }
+
+  void _tick() {
+    if (secondsLeft.value == 0) return;
+    secondsLeft.value--;
+    if (secondsLeft.value == 0) load();
+  }
+
+  Future<void> load() async {
+    if (_isDisposed) return;
+    final number = ++_requests;
+    final T answer;
+    try {
+      answer = read(await api.get(path));
+    } on Exception catch (error) {
+      if (number != _requests) return;
+      if (_answer == null || (error is ApiException && error.isRefusal)) {
+        // Nobody's photo or name stays on the screen.
+        _answer = null;
+        _error = error;
+        secondsLeft.value = 0;
+        onRefused();
+      } else {
+        _isOffline = true;
+      }
+      notifyListeners();
+      return;
+    }
+    if (number == _requests) _show(answer);
+  }
+
+  /// Sends what the member chose. crush.lu answers with how things are then.
+  @protected
+  Future<void> send(String action, Json fields) async {
+    final answer = read(await api.post('$path$action/', fields));
+    if (_isDisposed) return;
+    // Whatever is still on its way was asked for before.
+    _requests++;
+    _show(answer);
+  }
+
+  void _show(T answer) {
+    final before = _answer;
+    _answer = answer;
+    _error = null;
+    _isOffline = false;
+    secondsLeft.value = secondsOf(answer);
+    onAnswer(answer, before: before);
+    notifyListeners();
+  }
+}

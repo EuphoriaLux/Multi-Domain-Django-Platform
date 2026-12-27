@@ -536,6 +536,27 @@ class LinkTile extends StatelessWidget {
   );
 }
 
+/// The screen below shows the last thing the phone heard.
+class ReconnectingBar extends StatelessWidget {
+  const ReconnectingBar({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Container(
+      width: double.infinity,
+      color: context.crush.warning.withValues(alpha: 0.15),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Text(
+        context.l10n.quizReconnecting,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: context.crush.warning),
+      ),
+    ),
+  );
+}
+
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
