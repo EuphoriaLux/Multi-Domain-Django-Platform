@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'scope.dart';
 import 'screen_models.dart';
-import 'web_page.dart';
+import 'outside.dart';
 
 /// Prints a guest's ticket at the door. RawBT, an app for Android, knows the
 /// printer: it listens on the phone itself, and where it does not answer, the

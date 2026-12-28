@@ -1,0 +1,1685 @@
+{
+ "coachJourneys": {
+  "path": "/en/coach/journeys/",
+  "screen": {
+   "title": "Journey Management Dashboard",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Journey Management Dashboard",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Manage all active Wonderland Journey experiences and monitor user progress.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "The Wonderland of You",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "For: Lea ",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "6 Chapters · ~90 minutes",
+       "isQuiet": true
+      },
+      {
+       "kind": "tiles",
+       "items": [
+        {
+         "title": "1",
+         "text": "Total Users",
+         "path": null,
+         "tone": null,
+         "label": ""
+        },
+        {
+         "title": "1",
+         "text": "Completed",
+         "path": null,
+         "tone": null,
+         "label": ""
+        },
+        {
+         "title": "6",
+         "text": "Chapters",
+         "path": null,
+         "tone": null,
+         "label": ""
+        },
+        {
+         "title": "17",
+         "text": "Challenges",
+         "path": null,
+         "tone": null,
+         "label": ""
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Recent User Activity",
+       "isSmall": true
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "lea",
+         "path": "/en/coach/journeys/progress/1/",
+         "text": "Chapter 1 · Completed · 0 pts",
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Edit Journey",
+         "path": "/en/coach/journeys/1/edit/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Create New Journey",
+       "path": "/crush-admin/crush_lu/specialuserexperience/",
+       "look": "second",
+       "instead": false,
+       "browser": true
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "coachJourney": {
+  "path": "/en/coach/journeys/1/edit/",
+  "screen": {
+   "title": "The Wonderland of You",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "The Wonderland of You",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "For: Lea  | 6 Chapters | ~90 minutes",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 1: Down the Rabbit Hole",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Mystery & Curiosity",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Once upon a time, in a world full of ordinary connections, something extraordinary happened. On February 14, 2024, a doorway opened to a wonderland I never knew existed. But this wonderland isn't about talking cats or mad hatters - it's about discovering someone who makes every moment feel like magic. Are you ready to follow the white rabbit and see where this journey leads? Your first challenge awaits...",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (2)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Riddle",
+         "text": "I am the moment when two paths crossed, When a stranger's smile made the world feel lost. I happened on …\n100 pts · Quiz Mode · Hints · 1 2 3",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/1/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Word Scramble",
+         "text": "Unscramble these letters to reveal what captured my attention:\n50 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/2/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Rewards (1)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "The Smile That Started It All",
+         "text": "Photo Reveal (Jigsaw)",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"You found the door! Just like that day when I first saw you, something clicked. I didn't know it then, but that smile of yours would become my favorite sight in the world. Let's continue deeper into our wonderland...\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 2: The Garden of Rare Flowers",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Appreciation & Uniqueness",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "In every garden, there are common flowers - beautiful, but familiar. And then there are rare blooms that make you stop and stare, wondering how something so extraordinary exists. You, my dear, are the rarest flower in the garden. This chapter celebrates all the little things that make you... YOU.",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (4)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Multiple Choice",
+         "text": "What's your secret superpower that most people don't see?\n80 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/3/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Multiple Choice",
+         "text": "If your laugh was a sound in nature, what would it be?\n80 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/4/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "3 · Multiple Choice",
+         "text": "What do you value most in a connection with someone?\n80 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/5/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "4 · Multiple Choice",
+         "text": "If you could give your younger self one piece of advice, it would be...\n80 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/6/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Rewards (1)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "A Garden of One",
+         "text": "Poem/Letter",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"You see? Every petal in this garden represents something about you that I've noticed, remembered, and treasured. While others might see a flower, I see the entire ecosystem of beauty that is YOU. And I'm just getting started...\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 3: The Gallery of Moments",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Shared Memories",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Time is funny - it's made of millions of moments, but only a few make us truly feel alive. This gallery holds the moments with you that painted color into my black-and-white world. Each frame is a memory I've locked away in my heart. Can you help me remember them too?",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (2)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Timeline Sorting",
+         "text": "Arrange these moments in the order they happened:\n300 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/7/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Multiple Choice",
+         "text": "There was one moment when 'interesting person' became 'someone I can't stop thinking about.' What was I thinking in that …\n200 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/8/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Rewards (1)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Moments in Time",
+         "text": "Photo Slideshow",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"Every photo in this gallery, every memory we've built - they're not just moments in time. They're proof that some connections are worth remembering, worth treasuring, worth everything. And we're still creating new moments for future galleries...\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 4: The Carnival of Courage",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Vulnerability & Truth",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "The bravest thing anyone can do is be honest - with themselves and with others. In this carnival of life, we wear many masks. But with you, I want to take mine off. This chapter is about truth, vulnerability, and the courage to say what matters. Will you step up to the challenge?",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (4)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Would You Rather",
+         "text": "Would you rather know the truth even if it hurts, or live in comfortable uncertainty?\n100 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/9/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Would You Rather",
+         "text": "Would you rather regret trying, or regret never knowing?\n100 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/10/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "3 · Would You Rather",
+         "text": "Would you rather have one real connection, or a hundred superficial ones?\n100 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/11/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "4 · Open Text Response",
+         "text": "What do you think makes someone worth taking a risk for?\n200 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/12/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Rewards (1)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "A Message from the Heart",
+         "text": "Voice Recording",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"You made it through the Carnival of Courage. Here's my truth: I'm taking my mask off. The question is... what happens next?\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 5: The Starlit Observatory",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Dreams & Future",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "They say we're all made of stardust. If that's true, then some stars must be meant to orbit together. This observatory isn't just for looking at distant galaxies - it's for dreaming about futures, possibilities, and 'what if's. Let's gaze at the stars and wonder... what could we create together?",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (2)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Multiple Choice",
+         "text": "If we could do anything together, I'd want to...\n150 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/13/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Open Text Response",
+         "text": "Complete this sentence: \"In 5 years, I hope we're...\"\n200 pts · Questionnaire Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/14/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Rewards (1)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "A Letter to the Future",
+         "text": "Future Letter",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"Looking at stars makes me think about infinity, about possibilities, about futures unwritten. And here's what I know: whatever the future holds, I want you in it. Not as a distant star I admire from afar, but as someone who's part of my constellation. Someone whose light makes my sky brighter. Someone worth wishing on.\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Chapter 6: The Door to Tomorrow",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The Reveal & Next Step",
+       "isQuiet": true
+      },
+      {
+       "kind": "fold",
+       "title": "Story Introduction",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Every journey needs an ending. But some endings are really beginnings in disguise. You've solved every puzzle, unlocked every secret, and made it to the final door. Behind this door is the truth about why I created this entire wonderland for you. Are you ready?",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Challenges (3)",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1 · Riddle",
+         "text": "I am the reason your name echoes in my mind before sleep. What am I?\n200 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/15/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2 · Riddle",
+         "text": "I am what I hope we can build together. What am I?\n200 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/16/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "3 · Riddle",
+         "text": "I am what I'm asking you to give this. What am I?\n100 pts · Quiz Mode",
+         "note": "",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/journeys/challenge/17/edit/",
+           "look": null,
+           "instead": false,
+           "browser": false
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Completion Message",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "\"Lea, you've journeyed through riddles, puzzles, memories, and dreams. You've unlocked every chapter, discovered every secret. This isn't the end of our story. It's the beginning of the next chapter. And I'm hoping - really hoping - that you'll write it with me.\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Advanced Settings",
+       "path": "/crush-admin/crush_lu/journeyconfiguration/1/change/",
+       "look": "second",
+       "instead": false,
+       "browser": true
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "coachChallenge": {
+  "path": "/en/coach/journeys/challenge/3/edit/",
+  "screen": {
+   "title": "Edit Challenge",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Edit Challenge",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Chapter 2: The Garden of Rare Flowers",
+     "isQuiet": false
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Type:",
+       "text": "Multiple Choice"
+      },
+      {
+       "label": "Order:",
+       "text": "#1"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Questionnaire Mode",
+     "text": "This challenge accepts all answers. Users cannot get it \"wrong.\" All responses are saved and visible below for your review.",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "text",
+     "text": "Answer Choices:",
+     "isQuiet": false
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "A",
+       "text": "Making people laugh even on their worst days"
+      },
+      {
+       "label": "B",
+       "text": "Finding beauty in the smallest moments"
+      },
+      {
+       "label": "C",
+       "text": "Staying calm when everything is chaos"
+      },
+      {
+       "label": "D",
+       "text": "Remembering tiny details about people"
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Challenge Question",
+       "text": "",
+       "fields": [
+        {
+         "name": "question",
+         "kind": "text",
+         "label": "Question/Prompt *",
+         "value": "What's your secret superpower that most people don't see?",
+         "error": null,
+         "help": "The main question or prompt shown to the user.",
+         "isLarge": true
+        }
+       ]
+      },
+      {
+       "title": "Correct Answer",
+       "text": "",
+       "fields": [
+        {
+         "name": "correct_answer",
+         "kind": "text",
+         "label": "Correct Answer",
+         "value": "",
+         "error": null,
+         "help": "Leave blank for questionnaire-style challenges (all answers are saved for review). For riddles/quizzes, enter the correct answer here.",
+         "isLarge": false
+        }
+       ]
+      },
+      {
+       "title": "Hints System",
+       "text": "Users can unlock hints in exchange for points. Leave blank if no hints available.",
+       "fields": [
+        {
+         "name": "hint_1",
+         "kind": "text",
+         "label": "Hint 1",
+         "value": "",
+         "error": null,
+         "help": "",
+         "isLarge": false
+        },
+        {
+         "name": "hint_1_cost",
+         "kind": "number",
+         "label": "Cost (points)",
+         "value": "20",
+         "error": null,
+         "help": ""
+        },
+        {
+         "name": "hint_2",
+         "kind": "text",
+         "label": "Hint 2",
+         "value": "",
+         "error": null,
+         "help": "",
+         "isLarge": false
+        },
+        {
+         "name": "hint_2_cost",
+         "kind": "number",
+         "label": "Cost (points)",
+         "value": "50",
+         "error": null,
+         "help": ""
+        },
+        {
+         "name": "hint_3",
+         "kind": "text",
+         "label": "Hint 3",
+         "value": "",
+         "error": null,
+         "help": "",
+         "isLarge": false
+        },
+        {
+         "name": "hint_3_cost",
+         "kind": "number",
+         "label": "Cost (points)",
+         "value": "80",
+         "error": null,
+         "help": ""
+        }
+       ]
+      },
+      {
+       "title": "Scoring & Feedback",
+       "text": "",
+       "fields": [
+        {
+         "name": "points_awarded",
+         "kind": "number",
+         "label": "Points Awarded *",
+         "value": "80",
+         "error": null,
+         "help": "Points given for completing this challenge (before hint deductions)."
+        },
+        {
+         "name": "success_message",
+         "kind": "text",
+         "label": "Success Message *",
+         "value": "Yes! I noticed this about you from the very beginning. It's one of the things that makes you extraordinary.",
+         "error": null,
+         "help": "Personal message shown when user answers correctly or completes the challenge.",
+         "isLarge": true
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save Changes",
+      "send": "/api/app/v1/screens/coach/journeys/challenge/3/edit/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "User Responses (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "All user answers to this challenge:",
+     "isQuiet": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "lea",
+       "text": "A\nDec 28, 2026 18:46 · 1 point",
+       "note": "Correct",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "coachJourneyReport": {
+  "path": "/en/coach/journeys/progress/1/",
+  "screen": {
+   "title": "Journey Report",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Journey Report: The Wonderland of You",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Lea · lea@example.com",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "Started: Dec 25, 2026 · Last Activity: Dec 28, 2026 18:46 · Duration: 3 days",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Completed"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tiles",
+     "items": [
+      {
+       "title": "1/6",
+       "text": "Chapters Completed",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "0",
+       "text": "Total Points",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "4/17",
+       "text": "Challenges Done",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "9",
+       "text": "Total Attempts",
+       "path": null,
+       "tone": null,
+       "label": ""
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Final Response",
+     "text": "Yes, let's see where this goes 💫\nDec 28, 2026 18:46",
+     "tone": "success",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Key Insights & Personal Responses",
+     "isSmall": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Chapter 2: What's your secret superpower that most people don't see?",
+       "text": "A: Making people laugh even on their worst days"
+      },
+      {
+       "label": "Chapter 5: Complete this sentence: \"In 5 years, I hope we're...\"",
+       "text": "The evening by the river."
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Persistence Award:",
+     "text": "The challenge \"I am the moment when two paths crossed, When a …\" took 6 attempts to complete!",
+     "tone": "success",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Detailed Journey Results",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 1: Down the Rabbit Hole",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Mystery & Curiosity",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "Complete"
+       ],
+       "tones": [
+        "info",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Riddle · Challenge 1",
+           "text": "I am the moment when two paths crossed,\nWhen a stranger's smile made the world feel lost.\nI happened on a February day so bright,\nWhat date marks this moment of pure light?"
+          },
+          {
+           "label": "User's Answer",
+           "text": "A cat"
+          },
+          {
+           "label": "Expected Answer:",
+           "text": "02/14/2024"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "0 pts · 6 attempts · 1 hint(s) used · Answered: Dec 28, 2026 18:46",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Word Scramble · Challenge 2",
+           "text": "Unscramble these letters to reveal what captured my attention:"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 2: The Garden of Rare Flowers",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Appreciation & Uniqueness",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "Complete"
+       ],
+       "tones": [
+        "info",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 1",
+           "text": "What's your secret superpower that most people don't see?"
+          },
+          {
+           "label": "Response",
+           "text": "A: Making people laugh even on their worst days"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "1 pts · Answered: Dec 28, 2026 18:46",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 2",
+           "text": "If your laugh was a sound in nature, what would it be?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 3",
+           "text": "What do you value most in a connection with someone?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 4",
+           "text": "If you could give your younger self one piece of advice, it would be..."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 3: The Gallery of Moments",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Shared Memories",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "Complete"
+       ],
+       "tones": [
+        "info",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Timeline Sorting · Challenge 1",
+           "text": "Arrange these moments in the order they happened:"
+          },
+          {
+           "label": "User's Answer",
+           "text": "That conversation that lasted until midnight\nThe day we first met at Luxembourg City"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "90 pts · Answered: Dec 28, 2026 18:46",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 2",
+           "text": "There was one moment when 'interesting person' became 'someone I can't stop thinking about.' What was I thinking in that moment?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 4: The Carnival of Courage",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Vulnerability & Truth",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "Complete"
+       ],
+       "tones": [
+        "info",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Would You Rather · Challenge 1",
+           "text": "Would you rather know the truth even if it hurts, or live in comfortable uncertainty?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Would You Rather · Challenge 2",
+           "text": "Would you rather regret trying, or regret never knowing?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Would You Rather · Challenge 3",
+           "text": "Would you rather have one real connection, or a hundred superficial ones?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Open Text Response · Challenge 4",
+           "text": "What do you think makes someone worth taking a risk for?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 5: The Starlit Observatory",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Dreams & Future",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "Complete"
+       ],
+       "tones": [
+        "info",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Multiple Choice · Challenge 1",
+           "text": "If we could do anything together, I'd want to..."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Open Text Response · Challenge 2",
+           "text": "Complete this sentence: \"In 5 years, I hope we're...\""
+          },
+          {
+           "label": "Response",
+           "text": "The evening by the river."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "100 pts · Answered: Dec 28, 2026 18:46",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Chapter 6: The Door to Tomorrow",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The Reveal & Next Step",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "100 pts",
+        "In Progress"
+       ],
+       "tones": [
+        "info",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Riddle · Challenge 1",
+           "text": "I am the reason your name echoes in my mind before sleep. What am I?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Riddle · Challenge 2",
+           "text": "I am what I hope we can build together. What am I?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      },
+      {
+       "kind": "panel",
+       "title": "",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Riddle · Challenge 3",
+           "text": "I am what I'm asking you to give this. What am I?"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Challenge not yet attempted",
+         "isQuiet": true
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Print Report",
+       "path": "/en/coach/journeys/progress/1/",
+       "look": "second",
+       "instead": false,
+       "browser": true
+      },
+      {
+       "button": "Admin View",
+       "path": "/crush-admin/crush_lu/journeyprogress/1/change/",
+       "look": "second",
+       "instead": false,
+       "browser": true
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

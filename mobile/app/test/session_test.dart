@@ -89,11 +89,7 @@ void main() {
   );
 
   test('signing out works offline and removes tickets and cookies', () async {
-    var cleared = false;
-    final fake = fakeSession(
-      signedIn: true,
-      clearPages: () async => cleared = true,
-    );
+    final fake = fakeSession(signedIn: true);
     await fake.session.start();
     fake.store.values['saved:x'] = '{}';
     fake.server.offline = true;
@@ -102,7 +98,6 @@ void main() {
 
     expect(fake.session.phase, SessionPhase.signedOut);
     expect(fake.store.values, isEmpty);
-    expect(cleared, isTrue);
   });
 
   test('after signing out the browser starts fresh once', () async {

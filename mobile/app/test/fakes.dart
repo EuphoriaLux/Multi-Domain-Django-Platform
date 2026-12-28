@@ -103,21 +103,10 @@ class FakeSocket implements LiveSocket {
   Future<void> close() async => isClosed = true;
 }
 
-/// Pages in the app: empty, but remembered.
+/// The players of YouTube and the like: empty, but remembered.
 class FakePages extends WebViewPlatform {
-  final opened = <String>[];
-
-  /// What pages of the app's own show, newest last. Empty once closed.
+  /// What they show, newest last. Empty once closed.
   final shown = <String>[];
-
-  int reloads = 0;
-  NavigationRequestCallback? _onNavigation;
-  ProgressCallback? _onProgress;
-
-  /// The newest page wants to go to [url]. Whether the app lets it.
-  Future<bool> goTo(String url) async =>
-      await _onNavigation!(NavigationRequest(url: url, isMainFrame: true)) ==
-      NavigationDecision.navigate;
 
   @override
   PlatformWebViewController createPlatformWebViewController(
@@ -127,7 +116,7 @@ class FakePages extends WebViewPlatform {
   @override
   PlatformNavigationDelegate createPlatformNavigationDelegate(
     PlatformNavigationDelegateCreationParams params,
-  ) => _FakeNavigation(params, this);
+  ) => _FakeNavigation(params);
 
   @override
   PlatformWebViewWidget createPlatformWebViewWidget(
@@ -141,23 +130,8 @@ class _FakePage extends PlatformWebViewController {
   final FakePages pages;
 
   @override
-  Future<void> loadRequest(LoadRequestParams params) async {
-    pages.opened.add('${params.uri}');
-    pages._onProgress?.call(100);
-  }
-
-  @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async =>
       pages.shown.add(html);
-
-  @override
-  Future<void> reload() async => pages.reloads++;
-
-  @override
-  Future<String?> getUserAgent() async => 'WebView';
-
-  @override
-  Future<void> setUserAgent(String? userAgent) async {}
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -169,50 +143,15 @@ class _FakePage extends PlatformWebViewController {
   Future<void> setPlatformNavigationDelegate(
     PlatformNavigationDelegate handler,
   ) async {}
-
-  @override
-  Future<void> setOnPlatformPermissionRequest(
-    void Function(PlatformWebViewPermissionRequest request) onPermissionRequest,
-  ) async {}
-
-  @override
-  Future<void> setOnJavaScriptAlertDialog(
-    Future<void> Function(JavaScriptAlertDialogRequest request) callback,
-  ) async {}
-
-  @override
-  Future<void> setOnJavaScriptConfirmDialog(
-    Future<bool> Function(JavaScriptConfirmDialogRequest request) callback,
-  ) async {}
 }
 
 class _FakeNavigation extends PlatformNavigationDelegate {
-  _FakeNavigation(super.params, this.pages) : super.implementation();
-
-  final FakePages pages;
+  _FakeNavigation(super.params) : super.implementation();
 
   @override
   Future<void> setOnNavigationRequest(
     NavigationRequestCallback onNavigationRequest,
-  ) async => pages._onNavigation = onNavigationRequest;
-
-  @override
-  Future<void> setOnPageFinished(PageEventCallback onPageFinished) async {}
-
-  @override
-  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {}
-
-  @override
-  Future<void> setOnProgress(ProgressCallback onProgress) async =>
-      pages._onProgress = onProgress;
-
-  @override
-  Future<void> setOnWebResourceError(
-    WebResourceErrorCallback onWebResourceError,
   ) async {}
-
-  @override
-  Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async {}
 }
 
 class _FakeView extends PlatformWebViewWidget {
@@ -231,7 +170,6 @@ const signedInCookies =
 ({Session session, FakeServer server, MemoryStore store}) fakeSession({
   bool signedIn = false,
   OpenSignIn? openSignIn,
-  Future<void> Function()? clearPages,
   String platform = 'android',
   bool withPush = false,
   MemoryStore? store,
@@ -267,7 +205,6 @@ const signedInCookies =
     openSignIn:
         openSignIn ??
         (_, _, {fresh = false}) async => throw StateError('no browser here'),
-    clearPages: clearPages,
     push: withPush ? Push(api, store, package) : null,
   );
   return (session: session, server: server, store: store);

@@ -28,6 +28,11 @@ final coachScreens = _together([
     'coach_quiz',
     'coach_host',
     'coach_rehearsal',
+    'coach_matches',
+    'coach_whatsapp',
+    'coach_journeys',
+    'coach_picks',
+    'coach_playground',
   ])
     fixture(name).cast<String, Json>(),
 ]);

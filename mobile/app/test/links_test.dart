@@ -20,109 +20,71 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  final origin = Uri.parse('https://crush.lu');
-  LinkAction classify(String url) => classifyLink(Uri.parse(url), origin);
-
-  test('pages of crush.lu stay in the app', () {
-    for (final path in ['/en/events/', '/fr/id/account/', '/accounts/email/']) {
-      expect(classify('https://crush.lu$path'), LinkAction.open);
+  test('pages of crush.lu open in the app', () {
+    for (final path in [
+      '/en/events/',
+      '/fr/id/account/',
+      '/de/events/7/cache/coach/',
+      '/accounts/password/change/',
+    ]) {
+      expect(classifyLink(path), LinkAction.open, reason: path);
     }
   });
 
-  test('sign-in pages go back through the app', () {
+  test('who opens a link is signed in already', () {
     for (final path in [
       '/en/login/',
-      '/de/login/?next=/de/id/',
+      '/de/login/?next=/x/',
       '/accounts/login/',
-      '/accounts/google/login/',
-      '/accounts/oidc/linkedin/login/',
     ]) {
-      expect(classify('https://crush.lu$path'), LinkAction.signIn);
+      expect(classifyLink(path), LinkAction.signIn, reason: path);
     }
-    expect(
-      classify('https://crush.lu/accounts/google/login/callback/'),
-      LinkAction.open,
-    );
   });
 
-  test('logging out on a page logs out of the app', () {
-    expect(classify('https://crush.lu/fr/logout/'), LinkAction.signOut);
-  });
-
-  test('a hunt on a page is played on the screen of the app', () {
-    for (final path in ['/en/events/7/cache/', '/de/events/7/cache/play/']) {
-      expect(classify('https://crush.lu$path'), LinkAction.screen);
-      expect(screenFor(path, signedIn: true), isA<HuntPage>());
-      expect(screenFor(path, signedIn: false), isA<EventPage>());
+  test('logging out on the website means the app', () {
+    for (final path in ['/fr/logout/', '/accounts/logout/']) {
+      expect(classifyLink(path), LinkAction.signOut, reason: path);
     }
-    // What its coaches do comes from crush.lu as a page of its own.
-    const control = '/en/events/7/cache/coach/';
-    expect(classify('https://crush.lu$control'), LinkAction.open);
-    expect(screenFor(control, signedIn: true), isNull);
-
-    const code = '/cache/qr/0b0e6f0c-5a0e-4a57-9d4c-0c2f3c1b9a11/';
-    expect(screenFor('/fr$code', signedIn: true), isA<HuntCodePage>());
-    expect(screenFor(code, signedIn: false), isNull);
   });
 
-  test('downloads and calls open in the browser', () {
+  test('downloads, calls and other accounts open in the browser', () {
     for (final path in [
       '/wallet/apple/event-ticket/7/pass/',
       '/de/events/7/calendar/',
+      '/en/id/data/gdpr/export/',
       '/en/crush-connect/real-person-call/3/',
+      '/accounts/luxid/login/?process=connect',
+      '/accounts/oidc/linkedin/login/?process=connect',
     ]) {
-      expect(
-        classify('https://crush.lu$path'),
-        LinkAction.signedInBrowser,
-        reason: path,
-      );
+      expect(classifyLink(path), LinkAction.browser, reason: path);
     }
   });
 
-  test('linking an account happens in the browser', () {
-    const luxid = '/accounts/luxid/login/?process=connect';
-    String? begin(String url) => linkingPath(Uri.parse(url), origin);
-    String provider(String back) => Uri.https('login.luxid.lu', '/authorize', {
-      'redirect_uri': back,
-      'state': 'x',
-    }).toString();
-
-    for (final url in [
-      'https://crush.lu$luxid',
-      provider('https://crush.lu/accounts/luxid/login/callback/'),
-    ]) {
-      expect(classify(url), LinkAction.linkAccount);
-      expect(begin(url), luxid);
-    }
-    expect(
-      begin(provider('https://crush.lu/accounts/oidc/x/login/callback/')),
-      '/accounts/oidc/x/login/?process=connect',
-    );
-    // Somebody else's sign-in, and a payment.
-    for (final back in [
-      'https://evil.example/accounts/luxid/login/callback/',
-      'https://crush.lu/payments/mollie/return/',
-      '::',
-    ]) {
-      expect(classify(provider(back)), LinkAction.outside, reason: back);
-    }
-  });
-
-  test('nothing else may load inside the app', () {
+  test('other addresses belong to other apps', () {
     for (final url in [
       'https://www.mollie.com/checkout/x',
-      'https://crush.lu.evil.example/en/',
-      'https://test.crush.lu/en/',
-      'http://crush.lu/en/',
-      'https://crush.lu:8443/en/',
-      'https://crush.lu@evil.example/',
+      'https://test.crush.lu/media/photo.jpg',
+      '//evil.example/en/',
       'javascript:alert(1)',
       'file:///etc/hosts',
       'tel:+352123',
       'mailto:love@crush.lu',
     ]) {
-      expect(classify(url), LinkAction.outside, reason: url);
+      expect(classifyLink(url), LinkAction.outside, reason: url);
     }
+  });
+
+  test('a hunt has its screens', () {
+    for (final path in ['/en/events/7/cache/', '/de/events/7/cache/play/']) {
+      expect(screenFor(path, signedIn: true), isA<HuntPage>());
+      expect(screenFor(path, signedIn: false), isA<EventPage>());
+    }
+    // The server describes what its coaches do.
+    expect(screenFor('/en/events/7/cache/coach/', signedIn: true), isNull);
+
+    const code = '/cache/qr/0b0e6f0c-5a0e-4a57-9d4c-0c2f3c1b9a11/';
+    expect(screenFor('/fr$code', signedIn: true), isA<HuntCodePage>());
+    expect(screenFor(code, signedIn: false), isNull);
   });
 
   test('event and ticket links open the app screens', () {

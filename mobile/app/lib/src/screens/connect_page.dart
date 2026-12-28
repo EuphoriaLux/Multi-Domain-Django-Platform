@@ -8,7 +8,7 @@ import '../profile_models.dart';
 import '../scope.dart';
 import '../server_view.dart';
 import '../theme.dart';
-import '../web_page.dart';
+import '../outside.dart';
 import '../widgets.dart';
 import 'chats_page.dart';
 import 'crush_id_page.dart';
@@ -33,7 +33,6 @@ class ConnectPage extends StatefulWidget {
 
 class ConnectPageState extends State<ConnectPage>
     with TickerProviderStateMixin, ReloadsWhenShown {
-  final _web = GlobalKey<CrushWebViewState>();
   final _view = GlobalKey<ServerViewState>();
   final _lists = {
     for (final section in ConnectSection.values)
@@ -45,8 +44,8 @@ class ConnectPageState extends State<ConnectPage>
   /// Where crush.lu sends a member who has no Connect yet.
   String? _path;
 
-  /// This server has only the website's page for it.
-  bool _isWebPage = false;
+  /// This server has no screen for it.
+  bool _isOnWebsite = false;
   Object? _error;
   List<ConnectSection> _sections = const [];
   TabController? _tabs;
@@ -120,13 +119,11 @@ class ConnectPageState extends State<ConnectPage>
     if (_path == null) return show(ConnectSection.home);
     await reload();
     await _view.currentState?.reload();
-    await _web.currentState?.goToStart();
   }
 
   /// One step back inside the tab. False when there is none.
   bool goBack() {
-    if (_path != null) return _web.currentState?.goBack() ?? false;
-    if (_home == null || _tabs?.index == 0) return false;
+    if (_path != null || _home == null || _tabs?.index == 0) return false;
     show(ConnectSection.home);
     return true;
   }
@@ -149,15 +146,15 @@ class ConnectPageState extends State<ConnectPage>
       title: l10n.tabConnect,
       body: path != null && isCrushId(path)
           ? _StepsToConnect(onOpenConnect: reload)
-          : path != null && _isWebPage
-          ? CrushWebView(key: _web, path: path, handlesBack: false)
+          : path != null && _isOnWebsite
+          ? WebsiteNotice(path)
           : path != null
           ? ServerView(
               key: _view,
               path,
               // Nothing else takes the place of the tab.
               onMoved: (_) => reload(),
-              onNoScreen: () => setState(() => _isWebPage = true),
+              onNoScreen: () => setState(() => _isOnWebsite = true),
             )
           : home != null
           ? _sectionsView(home)

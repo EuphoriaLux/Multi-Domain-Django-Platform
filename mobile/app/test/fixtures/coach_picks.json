@@ -1,0 +1,564 @@
+{
+ "curation": {
+  "path": "/en/coach/connect/",
+  "screen": {
+   "title": "Crush Connect — curation",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Crush Connect — curation",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Your Premium members. Pick the right candidate for each — your pick becomes their match of the week.",
+     "isQuiet": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Asked",
+       "text": "Pick proposed: Anna — awaiting their answer",
+       "note": "",
+       "actions": [
+        {
+         "button": "Curate",
+         "path": "/en/coach/connect/member/3/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "Happy",
+       "text": "Accepted: Anna — arrange their date!",
+       "note": "",
+       "actions": [
+        {
+         "button": "Curate",
+         "path": "/en/coach/connect/member/4/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "New",
+       "text": "Not Connect-onboarded yet",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "Prem",
+       "text": "No open pick — choose a candidate",
+       "note": "",
+       "actions": [
+        {
+         "button": "Curate",
+         "path": "/en/coach/connect/member/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ],
+       "photos": []
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "candidates": {
+  "path": "/en/coach/connect/member/1/",
+  "screen": {
+   "title": "Crush Connect — curation",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Curate a match for Prem",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Their eligible pool (mutual preferences, identity-verified, opted in). Choose one person personally and add your note. Badges show how each person was verified; the gold “Met in person” badge means a coach met them at a Crush.lu event.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Anna · 31",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Identity verified"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Open to see where it goes"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Mix of both"
+       ],
+       "tone": "muted"
+      },
+      {
+       "kind": "text",
+       "text": "“Do I have a creative job?” · Yes\n“Am I more of a saver than a spender?” · Yes\n“Would I text first after a great date?” · Yes",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "English",
+        "Lëtzebuergesch"
+       ],
+       "tone": "muted"
+      },
+      {
+       "kind": "text",
+       "text": "170 cm · never",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Wants children",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Stubborn"
+       ],
+       "tone": "accent"
+      },
+      {
+       "kind": "fold",
+       "title": "Legacy bio & interests (pre-2026 redesign)",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Bio",
+           "text": "Loves the forest"
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Interests",
+         "isQuiet": true
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Hiking",
+          "Wine"
+         ],
+         "tone": "muted"
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "note",
+           "kind": "text",
+           "label": "Why this match? (shown to your member)",
+           "value": "",
+           "error": null,
+           "max": 300
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Pick as their match",
+        "send": "/api/app/v1/screens/coach/connect/member/1/",
+        "data": {
+         "candidate_id": "6"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/6/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/6/"
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "sparkReviews": {
+  "path": "/en/coach/sparks/",
+  "screen": {
+   "title": "Crush Spark Reviews",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Crush Spark Reviews",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Review and approve spark requests",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "2 Pending Review",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "From:",
+         "text": "Ana"
+        },
+        {
+         "label": "To:",
+         "text": "Ben"
+        },
+        {
+         "label": "Event:",
+         "text": "Verify Night (Dec 30)"
+        },
+        {
+         "label": "Description:",
+         "text": "We talked about boats"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Submitted 3 hours ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Review",
+         "path": "/en/coach/sparks/1/assign/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "From:",
+         "text": "Ana"
+        },
+        {
+         "label": "Event:",
+         "text": "Verify Night (Dec 30)"
+        },
+        {
+         "label": "Description:",
+         "text": "The one in red"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Submitted 3 hours ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Assign",
+         "path": "/en/coach/sparks/2/assign/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Recent Activity",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Ana → Cleo",
+       "text": "Verify Night",
+       "note": "Delivered",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "sparkReview": {
+  "path": "/en/coach/sparks/1/assign/",
+  "screen": {
+   "title": "Review Spark",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Review Spark",
+     "isSmall": false
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Sender",
+       "text": "Ana"
+      },
+      {
+       "label": "Event",
+       "text": "Verify Night"
+      },
+      {
+       "label": "Recipient:",
+       "text": "Ben"
+      },
+      {
+       "label": "Sender's Description:",
+       "text": "We talked about boats"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Review Decision",
+     "isSmall": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "coach_notes",
+         "kind": "text",
+         "label": "Coach Notes (optional)",
+         "value": "",
+         "error": null,
+         "hint": "Optional notes about this review..."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Approve",
+      "send": "/api/app/v1/screens/coach/sparks/1/assign/",
+      "data": {
+       "action": "approve"
+      },
+      "look": null,
+      "question": {
+       "title": "Approve",
+       "text": "Approve this spark? The sender will be notified to create their journey.",
+       "yes": "Approve"
+      }
+     },
+     "actions": [
+      {
+       "button": "Reject",
+       "send": "/api/app/v1/screens/coach/sparks/1/assign/",
+       "data": {
+        "action": "reject"
+       },
+       "look": "danger",
+       "question": {
+        "title": "Reject",
+        "text": "Reject this spark? This cannot be undone.",
+        "yes": "Reject"
+       }
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "sparkAssign": {
+  "path": "/en/coach/sparks/2/assign/",
+  "screen": {
+   "title": "Assign Recipient",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Assign Recipient",
+     "isSmall": false
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Sender",
+       "text": "Ana"
+      },
+      {
+       "label": "Event",
+       "text": "Verify Night"
+      },
+      {
+       "label": "Sender's Description:",
+       "text": "The one in red"
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "q",
+         "kind": "text",
+         "label": "Search attendees...",
+         "value": "",
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Search",
+      "send": "/api/app/v1/screens/coach/sparks/2/assign/",
+      "data": {
+       "filter": true
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Ben",
+       "text": "",
+       "note": "",
+       "actions": [
+        {
+         "button": "Assign",
+         "send": "/api/app/v1/screens/coach/sparks/2/assign/",
+         "data": {
+          "recipient_user_id": "10"
+         },
+         "look": "second",
+         "question": {
+          "title": "Assign",
+          "text": "Assign this person as the recipient?",
+          "yes": "Assign"
+         }
+        }
+       ],
+       "photos": [
+        {
+         "url": "http://testserver/en/media/profile/10/photo_1/",
+         "focus": null
+        }
+       ]
+      },
+      {
+       "title": "Cleo",
+       "text": "",
+       "note": "",
+       "actions": [
+        {
+         "button": "Assign",
+         "send": "/api/app/v1/screens/coach/sparks/2/assign/",
+         "data": {
+          "recipient_user_id": "11"
+         },
+         "look": "second",
+         "question": {
+          "title": "Assign",
+          "text": "Assign this person as the recipient?",
+          "yes": "Assign"
+         }
+        }
+       ],
+       "photos": [
+        {
+         "url": "http://testserver/en/media/profile/11/photo_1/",
+         "focus": null
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

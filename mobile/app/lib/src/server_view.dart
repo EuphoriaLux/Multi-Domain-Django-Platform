@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'chat.dart' show Bubble;
 import 'clock_view.dart';
 import 'connect_widgets.dart';
 import 'form_view.dart';
@@ -229,7 +230,8 @@ class ServerViewState extends State<ServerView> {
   }
 
   Future<void> _show(SendResult result) async {
-    if (result.isSignedOut) return context.session.leave();
+    if (result.isOtherMember) return;
+    if (result.isSignedOut) return context.session.leave(toSignInAgain: true);
     if (result.ticket case final ticket?
         when ticket.isAsked || context.session.settings.printsTickets) {
       unawaited(attempt(context, () => printTicket(ticket)));
@@ -298,12 +300,21 @@ class ServerViewState extends State<ServerView> {
 
   // Not a lazy list: a question with a mistake is scrolled to, and one that is
   // far away must exist for that.
-  Widget _content(ServerScreen screen) => SingleChildScrollView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.all(20),
-    child: SafeArea(
-      top: false,
-      child: _column(screen.blocks, key: _top, spacing: 16),
+  Widget _content(ServerScreen screen) => LayoutBuilder(
+    builder: (context, view) => SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      reverse: screen.startsAtEnd,
+      // From the top, also when there is little on it.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: view.maxHeight),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: _column(screen.blocks, key: _top, spacing: 16),
+          ),
+        ),
+      ),
     ),
   );
 
@@ -488,6 +499,7 @@ class ServerViewState extends State<ServerView> {
           label: text,
         ),
       ),
+      BubblesBlock(:final items, :final no) => _conversation(items, no),
       QuizMediaBlock(:final media) => QuizMediaView(
         media,
         key: ValueKey(media.url),
@@ -538,6 +550,44 @@ class ServerViewState extends State<ServerView> {
         onReset: _isSending || reset == null ? null : () => _run(reset),
       ),
     };
+  }
+
+  Widget _conversation(List<ScreenBubble> items, String no) {
+    if (items.isEmpty) return Notice(title: no);
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final item in items)
+            Bubble(
+              isMine: item.isMine,
+              note: item.note,
+              hasFailed: item.hasFailed,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  for (final block in item.blocks)
+                    if (block case MediaBlock(
+                      :final url,
+                      :final text,
+                      :final isFilm,
+                    ))
+                      MediaPlayer(
+                        url,
+                        key: ValueKey(url),
+                        isFilm: isFilm,
+                        label: text,
+                        waits: true,
+                      )
+                    else
+                      _block(block),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _form(FormBlock form) => Column(

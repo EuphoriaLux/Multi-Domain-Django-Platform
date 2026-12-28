@@ -2,12 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- For Crush Cache (finding stations, scanning their QR codes) and for
-         crush.lu pages inside the app, such as calls with a coach. Never in
-         the background. -->
+    <!-- Crush Cache finds stations and scans their QR codes. Coaches scan
+         tickets. Never in the background. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -15,7 +12,6 @@
          without the hardware. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <queries>
@@ -78,7 +74,6 @@
                 <data android:pathPattern="/../book/.*" />
                 <data android:pathPattern="/../cache/.*" />
                 <data android:pathPattern="/../coaching/.*" />
-                <data android:pathPattern="/../compatibility/.*" />
                 <data android:pathPattern="/../connections/.*" />
                 <data android:pathPattern="/../crush-connect/.*" />
                 <data android:pathPattern="/../dashboard/.*" />
@@ -96,17 +91,11 @@
                 <data android:pathPattern="/../polls/.*" />
                 <data android:pathPattern="/../premium/.*" />
                 <data android:pathPattern="/../profile/.*" />
-                <data android:pathPattern="/../quiz/.*" />
-                <data android:pathPattern="/../quiz-night/.*" />
                 <data android:pathPattern="/../settings/.*" />
-                <data android:pathPattern="/../single-parents-night/.*" />
                 <data android:pathPattern="/../sparks/.*" />
                 <data android:pathPattern="/../special-welcome/.*" />
-                <data android:pathPattern="/../speed-dating/.*" />
                 <data android:pathPattern="/../themes/.*" />
                 <data android:pathPattern="/../verification/.*" />
-                <data android:pathPattern="/../video-call/.*" />
-                <data android:pathPattern="/../women-1-year/.*" />
                 <!-- Without a language: printed codes, and the way back from
                      paying. -->
                 <data android:pathPrefix="/cache/" />

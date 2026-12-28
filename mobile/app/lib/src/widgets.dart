@@ -6,7 +6,7 @@ import 'links.dart';
 import 'models.dart';
 import 'scope.dart';
 import 'theme.dart';
-import 'web_page.dart';
+import 'outside.dart';
 
 /// Page frame with the website's gradient bar.
 class CrushScaffold extends StatelessWidget {
@@ -344,7 +344,7 @@ class ErrorNotice extends StatelessWidget {
           FilledButton(
             onPressed: () async {
               final language = Localizations.localeOf(context).languageCode;
-              await openWebPage(context, '/$language/dashboard/');
+              await openInBrowser(context, '/$language/dashboard/');
               onRetry();
             },
             child: Text(l10n.openPage),
