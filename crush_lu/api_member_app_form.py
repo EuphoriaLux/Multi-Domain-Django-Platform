@@ -1,8 +1,9 @@
 """A Django form as questions for the member app, and its answers back.
 
 The app draws the kinds it knows ("choice", "choices", "select", "text",
-"email", "password", "code", "check", "range"), so a new question needs no new
-version of the app. The Dart side is ``mobile/app/lib/src/form_models.dart``.
+"email", "password", "phone", "code", "date", "check", "range"), so a new
+question needs no new version of the app. The Dart side is
+``mobile/app/lib/src/form_models.dart``.
 """
 
 from django.http import QueryDict
@@ -19,12 +20,19 @@ def field_json(form, name, kind, label="", **more):
         value = bool(value)
     else:
         value = "" if value is None else str(value)
+    return question_json(
+        name, kind, label, value, error=errors_text(bound.errors), **more
+    )
+
+
+def question_json(name, kind, label, value, error=None, **more):
+    """A question that no Django form asks."""
     return {
         "name": name,
         "kind": kind,
         "label": str(label),
         "value": value,
-        "error": errors_text(bound.errors),
+        "error": error,
         **more,
     }
 

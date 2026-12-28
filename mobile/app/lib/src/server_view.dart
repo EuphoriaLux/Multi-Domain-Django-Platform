@@ -8,6 +8,7 @@ import 'form_view.dart';
 import 'home_cards.dart';
 import 'home_models.dart' show CardAction;
 import 'links.dart';
+import 'own_photos.dart';
 import 'phone_alerts.dart';
 import 'safety.dart';
 import 'scope.dart';
@@ -66,6 +67,11 @@ class ServerViewState extends State<ServerView> {
   }
 
   Future<void> reload() async => _page.currentState?.reload();
+
+  Future<void> _reloadPhotos() async {
+    setState(() => _answered = null);
+    await reload();
+  }
 
   Future<Loaded<ServerScreen>> _load() async {
     _refresh?.cancel();
@@ -304,6 +310,22 @@ class ServerViewState extends State<ServerView> {
       ),
       MemberBlock() => _member(block),
       CoachBlock() => _coach(block),
+      CoachesBlock(:final items) => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 24,
+        runSpacing: 16,
+        children: [
+          for (final coach in items)
+            Column(
+              spacing: 6,
+              children: [CoachPhoto(coach.photoUrl), Text(coach.name)],
+            ),
+        ],
+      ),
+      OwnPhotosBlock(:final items) => OwnPhotos(
+        items,
+        onChanged: _reloadPhotos,
+      ),
       MembershipBlock(:final membership) => MembershipCard(membership),
       TableBlock() => _PlanTable(block),
       BarBlock() => _Bar(block),
@@ -388,6 +410,21 @@ class ServerViewState extends State<ServerView> {
       Text(row.title, style: const TextStyle(fontWeight: FontWeight.w600)),
       if (row.text.isNotEmpty)
         Text(row.text, style: TextStyle(color: context.crush.muted)),
+      if (row.photos.isNotEmpty)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final photo in row.photos)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 60,
+                  height: 80,
+                  child: MemberPhotoView(photo, small: true),
+                ),
+              ),
+          ],
+        ),
       if (row.note.isNotEmpty) Pill(row.note),
       if (row.actions.isNotEmpty)
         Wrap(spacing: 8, children: _buttons(row.actions)),

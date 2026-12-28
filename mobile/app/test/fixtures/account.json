@@ -53,7 +53,7 @@
            "button": "Disconnect",
            "send": "/api/app/v1/screens/id/account/?sub=settings",
            "data": {
-            "disconnect": 1
+            "disconnect": 7
            },
            "look": "danger",
            "question": {
@@ -62,7 +62,8 @@
             "yes": "Disconnect"
            }
           }
-         ]
+         ],
+         "photos": []
         },
         {
          "title": "Google",
@@ -73,7 +74,7 @@
            "button": "Disconnect",
            "send": "/api/app/v1/screens/id/account/?sub=settings",
            "data": {
-            "disconnect": 2
+            "disconnect": 8
            },
            "look": "danger",
            "question": {
@@ -82,7 +83,8 @@
             "yes": "Disconnect"
            }
           }
-         ]
+         ],
+         "photos": []
         }
        ]
       }
@@ -109,7 +111,8 @@
          "button": "Change Password",
          "path": "/accounts/password/change/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -133,7 +136,8 @@
          "button": "Edit Profile",
          "path": "/en/id/profile/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -268,7 +272,7 @@
       },
       {
        "kind": "text",
-       "text": "Last active: 12/28/2026 3:16 p.m.",
+       "text": "Last active: 12/28/2026 3:57 p.m.",
        "isQuiet": true
       },
       {
@@ -372,7 +376,8 @@
          "button": "Take a Break",
          "path": "/en/id/data/take-a-break/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -404,7 +409,8 @@
          "button": "Delete Crush.lu Profile",
          "path": "/en/id/data/delete-profile/",
          "look": "danger",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -426,7 +432,8 @@
          "button": "GDPR Data Management",
          "path": "/en/id/data/gdpr/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -474,13 +481,15 @@
        "button": "support@crush.lu",
        "path": "mailto:support@crush.lu",
        "look": "second",
-       "instead": false
+       "instead": false,
+       "browser": false
       },
       {
        "button": "Child Safety",
        "path": "/en/child-safety-standards/",
        "look": "quiet",
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     },
@@ -538,7 +547,8 @@
          "button": "See How Voting Works",
          "path": "/en/voting-demo/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -560,7 +570,8 @@
          "button": "Data deletion",
          "path": "/en/data-deletion/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -744,7 +755,8 @@
          "button": "Download My Data",
          "path": "/en/id/data/gdpr/export/",
          "look": null,
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -761,13 +773,15 @@
          "title": "Login account",
          "text": "Your email and sign-in methods. It can also be used for other services run by the same operator.",
          "note": "Active · Dec. 28, 2026",
-         "actions": []
+         "actions": [],
+         "photos": []
         },
         {
          "title": "Crush.lu Profile",
          "text": "Dating profile, photos, events",
          "note": "Active",
-         "actions": []
+         "actions": [],
+         "photos": []
         }
        ]
       }
@@ -805,7 +819,8 @@
        "button": "Delete Crush.lu Profile Only",
        "path": "/en/id/data/delete-profile/",
        "look": "danger",
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     },
@@ -953,13 +968,15 @@
        "button": "Delete my login account too",
        "path": "/en/id/data/gdpr/",
        "look": "danger",
-       "instead": false
+       "instead": false,
+       "browser": false
       },
       {
        "button": "Log out",
        "path": "/en/logout/",
        "look": "quiet",
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     }

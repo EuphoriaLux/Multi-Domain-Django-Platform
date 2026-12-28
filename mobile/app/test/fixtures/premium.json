@@ -49,7 +49,8 @@
          "button": "Choose a coach",
          "path": "/en/coaching/1/",
          "look": null,
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -204,7 +205,8 @@
          "button": "See coaching",
          "path": "/en/coaching/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -269,7 +271,8 @@
          "button": "About Crush Connect",
          "path": "/en/crush-connect/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -350,7 +353,8 @@
        "button": "See the founders' campaign",
        "path": "/en/founders/",
        "look": null,
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     },
@@ -509,7 +513,8 @@
          "button": "Browse Events",
          "path": "/en/events/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }
@@ -596,7 +601,7 @@
       "referral": {
        "button": "Share Referral Link",
        "text": "Join me on Crush.lu",
-       "url": "http://testserver/en/r/7MG5H5DS/"
+       "url": "http://testserver/en/r/LP8CH6U2/"
       }
      }
     },
@@ -700,19 +705,22 @@
        "title": "Invite Friends",
        "text": "Earn 100 points when a friend signs up using your referral link.",
        "note": "+100 points",
-       "actions": []
+       "actions": [],
+       "photos": []
       },
       {
        "title": "Profile Approved",
        "text": "Earn 50 bonus points when your referred friend's profile is approved.",
        "note": "+50 points",
-       "actions": []
+       "actions": [],
+       "photos": []
       },
       {
        "title": "Attend Events",
        "text": "Coming soon: Earn points by attending Crush.lu events.",
        "note": "Coming Soon",
-       "actions": []
+       "actions": [],
+       "photos": []
       }
      ]
     }
@@ -795,19 +803,22 @@
        "title": "1. You contribute",
        "text": "Choose a tier from €10. Pay by card or bank, like an event ticket.",
        "note": "",
-       "actions": []
+       "actions": [],
+       "photos": []
       },
       {
        "title": "2. Premium unlocks",
        "text": "Crush Connect stays open for you, with Premium workshops and reserved event seats.",
        "note": "",
-       "actions": []
+       "actions": [],
+       "photos": []
       },
       {
        "title": "3. At €13000 we found the company",
        "text": "Crush.lu becomes an S.à r.l. and the €10 entry closes.",
        "note": "",
-       "actions": []
+       "actions": [],
+       "photos": []
       }
      ]
     },
@@ -1063,7 +1074,8 @@
          "button": "Talk to us",
          "path": "mailto:hello@crush.lu",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       }

@@ -42,7 +42,8 @@
          "button": "Attend an Event",
          "path": "/en/events/",
          "look": "second",
-         "instead": false
+         "instead": false,
+         "browser": false
         }
        ]
       },
@@ -484,7 +485,8 @@
        "button": "Back",
        "path": "/en/id/connect/onboarding/1/",
        "look": "second",
-       "instead": true
+       "instead": true,
+       "browser": false
       }
      ]
     },
@@ -840,7 +842,8 @@
          "button": "Back",
          "path": "/en/id/connect/onboarding/1/",
          "look": "second",
-         "instead": true
+         "instead": true,
+         "browser": false
         }
        ]
       },
@@ -1181,7 +1184,8 @@
        "button": "Back",
        "path": "/en/id/connect/onboarding/6/",
        "look": "second",
-       "instead": true
+       "instead": true,
+       "browser": false
       }
      ]
     },
@@ -1344,7 +1348,8 @@
        "button": "Pause profile",
        "path": "/en/crush-connect/pause/",
        "look": "quiet",
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     }
@@ -1398,13 +1403,15 @@
        "button": "View requests",
        "path": "/en/crush-connect/week/inbox/",
        "look": null,
-       "instead": false
+       "instead": false,
+       "browser": false
       },
       {
        "button": "Find an event",
        "path": "/en/events/",
        "look": "second",
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     },
@@ -1560,7 +1567,8 @@
        "button": "See your status",
        "path": "/en/crush-connect/catalogue/",
        "look": null,
-       "instead": false
+       "instead": false,
+       "browser": false
       }
      ]
     },
@@ -2076,7 +2084,7 @@
        "items": [
         {
          "title": "Connection Requested",
-         "text": "Dec. 28, 2026, 3:02 p.m.\n\"We talked about sailing.\"",
+         "text": "Dec. 28, 2026, 3:57 p.m.\n\"We talked about sailing.\"",
          "isDone": true
         },
         {

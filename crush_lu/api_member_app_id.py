@@ -5,8 +5,8 @@ checks and the next step say, who may edit which section and what a photo or a
 choice must look like is decided by the functions behind those pages
 (``views_crush_id``, ``views``, ``views_profile``).
 
-Signing up, getting verified, the Connect profile, "My data" and the account
-are still pages.
+Joining, the Connect profile, "My data" and the account are described by the
+server, see ``api_member_app_screens``.
 """
 
 import zlib
@@ -202,7 +202,7 @@ def crush_id(request):
 # --------------------------------------------------------------------------
 
 
-def _own_photo_json(request, profile, slot):
+def own_photo_json(request, profile, slot):
     """``partials/photo_card.html``: the photo, and what a coach said about it."""
     from .templatetags.crush_media import member_photo_review
 
@@ -250,7 +250,7 @@ def _group(label, choices):
     return {"label": str(label), "options": _options(choices)}
 
 
-def _identity_json(profile):
+def identity_json(profile):
     """``partials/edit_event_identity.html``: the choices and what is chosen."""
     from .forms import CrushProfileEventIdentityForm as Form
     from .models import Trait
@@ -314,8 +314,7 @@ def _contact_json(profile):
                 ("border-", _("Border Regions")),
             )
         ],
-        # Confirming a phone number is a page.
-        "path": reverse("crush_lu:edit_profile") + "?section=contact",
+        "path": reverse("crush_lu:onboarding_phone"),
     }
 
 
@@ -334,6 +333,14 @@ def _own_profile(request, section):
     return profile, None
 
 
+def _profile_with_photos(request):
+    """The same for changing photos, which are also part of joining."""
+    profile = CrushProfile.objects.filter(user=request.user).first()
+    if profile and profile.verification_status == "incomplete":
+        return profile, None
+    return _own_profile(request, "photos")
+
+
 @member_get
 def profile(request):
     """Everything the member can change. A member who is not verified yet only
@@ -344,7 +351,7 @@ def profile(request):
     everything = _editable(profile) == "all"
     return JsonResponse(
         {
-            "photos": [_own_photo_json(request, profile, slot) for slot in (1, 2, 3)],
+            "photos": [own_photo_json(request, profile, slot) for slot in (1, 2, 3)],
             "missing": [
                 {
                     "label": str(item["label"]),
@@ -356,7 +363,7 @@ def profile(request):
                 }
                 for item in (profile.get_missing_fields() if everything else ())
             ],
-            "identity": _identity_json(profile) if everything else None,
+            "identity": identity_json(profile) if everything else None,
             "contact": _contact_json(profile) if everything else None,
             "privacy": (
                 {
@@ -435,13 +442,13 @@ def photo_upload(request, slot):
     photo = request.FILES.get("photo")
     if photo is None:
         return _error("invalid_request", 400)
-    profile, answer = _own_profile(request, "photos")
+    profile, answer = _profile_with_photos(request)
     if answer:
         return answer
     refusal = save_profile_photo(profile, slot, photo)
     if refusal:
         return _refused("photo_refused", refusal)
-    return JsonResponse(_own_photo_json(request, profile, slot))
+    return JsonResponse(own_photo_json(request, profile, slot))
 
 
 @member_get
@@ -449,7 +456,7 @@ def social_photos(request):
     """The photos of the member's linked accounts, to choose one from."""
     from .social_photos import get_all_social_photos
 
-    _profile, answer = _own_profile(request, "photos")
+    _profile, answer = _profile_with_photos(request)
     if answer:
         return answer
     return JsonResponse(
@@ -473,7 +480,7 @@ def photo_import(request, data, slot):
 
     if slot not in PHOTO_SLOTS:
         raise Http404
-    profile, answer = _own_profile(request, "photos")
+    profile, answer = _profile_with_photos(request)
     if answer:
         return answer
     account = data.get("accountId")
@@ -483,7 +490,7 @@ def photo_import(request, data, slot):
     if not result["success"]:
         return _refused("photo_refused", result["error"])
     profile.refresh_from_db()
-    return JsonResponse(_own_photo_json(request, profile, slot))
+    return JsonResponse(own_photo_json(request, profile, slot))
 
 
 @member_post
@@ -492,8 +499,8 @@ def photo_remove(request, data, slot):
 
     if slot not in PHOTO_SLOTS:
         raise Http404
-    profile, answer = _own_profile(request, "photos")
+    profile, answer = _profile_with_photos(request)
     if answer:
         return answer
     remove_profile_photo(profile, slot)
-    return JsonResponse(_own_photo_json(request, profile, slot))
+    return JsonResponse(own_photo_json(request, profile, slot))

@@ -82,10 +82,14 @@ def _phone_in_use_response(profile, data, date_of_birth_str):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step1(request):
-    """Save Step 1 (Basic Info) via AJAX - Creates profile with phone number"""
+def save_profile_step1(request, data=None):
+    """Save Step 1 (Basic Info) via AJAX - Creates profile with phone number
+
+    ``data``: the answers, when the member app has read them already.
+    """
     try:
-        data = json.loads(request.body)
+        if data is None:
+            data = json.loads(request.body)
 
         # Get or create profile
         profile, created = CrushProfile.objects.get_or_create(user=request.user)
@@ -364,7 +368,7 @@ def save_profile_step1(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step2(request):
+def save_profile_step2(request, data=None):
     """Save Step 2 (Event Identity) via AJAX.
 
     2026 redesign (spec §6.2): the free-text bio/interests write path is retired.
@@ -372,12 +376,15 @@ def save_profile_step2(request):
     curated taxonomy, "Ask me about…" chips, the event vibe, and the qualities /
     defects "vibe" chips — validated through ``CrushProfileEventIdentityForm``.
     Any ``bio`` / ``interests`` keys in the payload are ignored and never written.
+
+    ``data``: the answers, when the member app has read them already.
     """
     from django.http import QueryDict
     from .forms import CrushProfileEventIdentityForm
 
     try:
-        data = json.loads(request.body)
+        if data is None:
+            data = json.loads(request.body)
 
         profile = CrushProfile.objects.get(user=request.user)
 
@@ -703,8 +710,13 @@ def delete_photo_draft(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step3(request):
-    """Save Step 3 (Photos & Privacy) via AJAX/Form"""
+def save_profile_step3(request, answers=None):
+    """Save Step 3 (Photos & Privacy) via AJAX/Form
+
+    ``answers``: the form of the member app, which posts JSON.
+    """
+    if answers is None:
+        answers = request.POST
     try:
         profile = CrushProfile.objects.get(user=request.user)
 
@@ -744,11 +756,11 @@ def save_profile_step3(request):
                 )
 
         # Privacy settings
-        profile.show_full_name = request.POST.get("show_full_name") == "on"
-        profile.show_exact_age = request.POST.get("show_exact_age") == "on"
+        profile.show_full_name = answers.get("show_full_name") == "on"
+        profile.show_exact_age = answers.get("show_exact_age") == "on"
 
         # Event languages (multiple checkboxes stored as JSON array) - REQUIRED
-        event_languages = request.POST.getlist("event_languages")
+        event_languages = answers.getlist("event_languages")
         if not event_languages and profile.draft_data and "step3" in profile.draft_data:
             # Not in POST, check if it's in the draft
             draft_event_languages = profile.draft_data["step3"].get("event_languages")
@@ -1330,6 +1342,14 @@ def welcome_view(request):
     preview with a total time summed from the steps, and 'what makes us
     different' tiles.
     """
+    context = welcome_context(request)
+    context.update(onboarding.stepper_context(current=1))
+    return render(request, "crush_lu/welcome.html", context)
+
+
+def welcome_context(request):
+    """What the welcome says, for the page and the member app. Also notes that
+    the member has seen it."""
     profile, _created = CrushProfile.objects.get_or_create(user=request.user)
 
     # Stamp welcome_seen_at on first view so the journey knows the user is
@@ -1341,7 +1361,7 @@ def welcome_view(request):
         profile.welcome_seen_at = timezone.now()
         profile.save(update_fields=["welcome_seen_at"])
 
-    context = {
+    return {
         "first_name": request.user.first_name or request.user.username,
         "intent_options": onboarding.INTENT_PROBE_CHOICES,
         # Pass the already-selected intent so the radio and the response
@@ -1361,8 +1381,6 @@ def welcome_view(request):
         # Header estimate, summed from the steps so it never drifts from them.
         "journey_total_min": sum(s.min_duration for s in onboarding.JOURNEY_STEPS),
     }
-    context.update(onboarding.stepper_context(current=1))
-    return render(request, "crush_lu/welcome.html", context)
 
 
 @crush_login_required
@@ -1376,13 +1394,8 @@ def welcome_intent_api(request):
     Keeps the page from reloading.
     """
     intent = request.POST.get("intent", "").strip()
-    valid = {choice for choice, _label in onboarding.INTENT_PROBE_CHOICES}
-    if intent not in valid:
+    if not save_intent(request.user, intent):
         return HttpResponseBadRequest("invalid intent")
-
-    profile, _created = CrushProfile.objects.get_or_create(user=request.user)
-    profile.intent_probe = intent
-    profile.save(update_fields=["intent_probe"])
 
     # Render the response card as plain HTML. Four distinct tones
     # (success / neutral / warn / neutral) drive copy variations; the
@@ -1395,6 +1408,16 @@ def welcome_intent_api(request):
             "first_name": request.user.first_name or request.user.username,
         },
     )
+
+
+def save_intent(user, intent):
+    """Keep what brings the member here. False for an answer that is not one."""
+    if intent not in dict(onboarding.INTENT_PROBE_CHOICES):
+        return False
+    profile, _created = CrushProfile.objects.get_or_create(user=user)
+    profile.intent_probe = intent
+    profile.save(update_fields=["intent_probe"])
+    return True
 
 
 # ─── Onboarding /onboarding/ (smart-resume entry) ──────────────────────────
@@ -1434,25 +1457,7 @@ def phone_step(request):
     if not profile.welcome_seen_at:
         return redirect("crush_lu:welcome")
 
-    # The template offers LuxID as the promoted verification option, but only
-    # while no LuxID account is linked yet. Once linked, the signal normally
-    # flips phone_verified — when it could NOT (LuxID released no usable
-    # phone claim, untrusted prefix, or the number belongs to another
-    # account), `luxid_linked_without_phone` drives an explanatory notice so
-    # the user isn't left wondering why they're still on this step.
-    native_qs, oidc_token_qs = CrushProfile.luxid_account_querysets(request.user.pk)
-    has_luxid_account = native_qs.exists() or oidc_token_qs.exists()
-
-    context = {
-        "profile": profile,
-        "has_luxid_account": has_luxid_account,
-        "luxid_linked_without_phone": has_luxid_account and not profile.phone_verified,
-        # POSTed by includes/luxid_connect_button.html, so the member skips
-        # allauth's "Continue" confirmation page.
-        "luxid_connect_url": reverse("luxid_login")
-        + "?"
-        + urlencode({"process": "connect", "next": request.path}),
-    }
+    context = phone_step_context(profile)
     # Bind the tab's pending challenge to this login without exposing a session key.
     from django.utils.crypto import salted_hmac
 
@@ -1464,6 +1469,31 @@ def phone_step(request):
         ).hexdigest()
     context.update(onboarding.stepper_context(current=2))
     return render(request, "crush_lu/onboarding/phone.html", context)
+
+
+def phone_step_context(profile):
+    """How the member can confirm their number, for the page and the app."""
+    # The template offers LuxID as the promoted verification option, but only
+    # while no LuxID account is linked yet. Once linked, the signal normally
+    # flips phone_verified — when it could NOT (LuxID released no usable
+    # phone claim, untrusted prefix, or the number belongs to another
+    # account), `luxid_linked_without_phone` drives an explanatory notice so
+    # the user isn't left wondering why they're still on this step.
+    native_qs, oidc_token_qs = CrushProfile.luxid_account_querysets(profile.user_id)
+    has_luxid_account = native_qs.exists() or oidc_token_qs.exists()
+
+    return {
+        "profile": profile,
+        "has_luxid_account": has_luxid_account,
+        "luxid_linked_without_phone": has_luxid_account and not profile.phone_verified,
+        # POSTed by includes/luxid_connect_button.html, so the member skips
+        # allauth's "Continue" confirmation page.
+        "luxid_connect_url": reverse("luxid_login")
+        + "?"
+        + urlencode(
+            {"process": "connect", "next": reverse("crush_lu:onboarding_phone")}
+        ),
+    }
 
 
 # ─── Onboarding Step 3: Coach intro ────────────────────────────────────────
@@ -1494,6 +1524,14 @@ def coach_intro_step(request):
             profile.save(update_fields=["coach_intro_seen_at"])
         return redirect("crush_lu:create_profile")
 
+    context = coach_intro_context(request, profile)
+    context.update(onboarding.stepper_context(current=3))
+    return render(request, "crush_lu/onboarding/coach_intro.html", context)
+
+
+def coach_intro_context(request, profile):
+    """What the coaches do for this member, for the page and the member app.
+    Also notes that the member has seen it."""
     if not profile.coach_intro_seen_at:
         profile.coach_intro_seen_at = timezone.now()
         profile.save(update_fields=["coach_intro_seen_at"])
@@ -1510,16 +1548,16 @@ def coach_intro_step(request):
     if luxid_connect_url:
         # Back to this step afterwards: it then says that LuxID is connected.
         separator = "&" if "?" in luxid_connect_url else "?"
-        luxid_connect_url += separator + urlencode({"next": request.path})
-    context = {
+        luxid_connect_url += separator + urlencode(
+            {"next": reverse("crush_lu:onboarding_coach_intro")}
+        )
+    return {
         "profile": profile,
         "coaches": coaches,
         "coach_call_expected": call_expected,
         "luxid_connected": not call_expected and profile.has_luxid_connected,
         "luxid_connect_url": luxid_connect_url,
     }
-    context.update(onboarding.stepper_context(current=3))
-    return render(request, "crush_lu/onboarding/coach_intro.html", context)
 
 
 # ─── Onboarding Step 6: Meet your coach ────────────────────────────────────

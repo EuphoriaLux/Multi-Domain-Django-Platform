@@ -950,16 +950,6 @@ def create_profile(request):
     ):
         return redirect("crush_lu:account_banned")
 
-    # Journey guard on GET: a user arriving at /create-profile/ without
-    # having finished steps 1–3 (direct URL, stale bookmark, old email link)
-    # gets bounced into the smart-resume entry so they land on their actual
-    # current step. POSTs are left alone — the form-submit path already
-    # short-circuits on phone_verified / coach_intro_seen_at further down.
-    if request.method == "GET":
-        _existing = CrushProfile.objects.filter(user=request.user).first()
-        if _existing and onboarding.get_current_step(_existing) < 4:
-            return redirect("crush_lu:onboarding_entry")
-
     # If it's a POST request, process the form submission first
     if request.method == "POST":
         # Get existing profile if it exists (from Steps 1-2 AJAX saves)
@@ -1270,9 +1260,25 @@ def create_profile(request):
             }
             return _render_create_profile(request, context)
 
-    # GET request - check if profile already exists and redirect accordingly
+    context = create_profile_context(request)
+    if isinstance(context, dict):
+        return _render_create_profile(request, context)
+    return context
+
+
+def create_profile_context(request):
+    """The profile with the step to go on at, for the page and the member app, or
+    the redirect to where this member belongs."""
     try:
         profile = CrushProfile.objects.get(user=request.user)
+
+        # Journey guard: a user arriving at /create-profile/ without having
+        # finished steps 1–3 (direct URL, stale bookmark, old email link) gets
+        # bounced into the smart-resume entry so they land on their actual
+        # current step. The form-submit path short-circuits on phone_verified /
+        # coach_intro_seen_at itself.
+        if onboarding.get_current_step(profile) < 4:
+            return redirect("crush_lu:onboarding_entry")
 
         if profile.verification_status in ("pending", "verified"):
             latest_submission = (
@@ -1291,7 +1297,7 @@ def create_profile(request):
                 from .social_photos import get_all_social_photos
 
                 form = CrushProfileForm(instance=profile)
-                context = {
+                return {
                     "form": form,
                     "profile": profile,
                     "current_step": "step1",
@@ -1299,7 +1305,6 @@ def create_profile(request):
                     "submission": latest_submission,
                     "is_revision": True,
                 }
-                return _render_create_profile(request, context)
 
             if (
                 profile.verification_status == "pending"
@@ -1309,20 +1314,17 @@ def create_profile(request):
 
                 form = CrushProfileForm(instance=profile)
                 step = profile.wizard_step or 4
-                return _render_create_profile(
-                    request,
-                    {
-                        "form": form,
-                        "profile": profile,
-                        "current_step": step,
-                        "social_photos": get_all_social_photos(request.user),
-                        # create_profile.html reads ``is_editing`` (not
-                        # ``is_editing_pending``) to switch the wizard into
-                        # edit mode — suppress the journey rail, show the edit
-                        # heading, populate data-is-editing.
-                        "is_editing": True,
-                    },
-                )
+                return {
+                    "form": form,
+                    "profile": profile,
+                    "current_step": step,
+                    "social_photos": get_all_social_photos(request.user),
+                    # create_profile.html reads ``is_editing`` (not
+                    # ``is_editing_pending``) to switch the wizard into
+                    # edit mode — suppress the journey rail, show the edit
+                    # heading, populate data-is-editing.
+                    "is_editing": True,
+                }
 
             messages.info(
                 request, _("Your profile has been submitted. Check the status below.")
@@ -1336,29 +1338,23 @@ def create_profile(request):
             # when every required field is filled — resume those users on
             # the Review step (4), not back at Basic Info.
             step = profile.wizard_step or 4
-            return _render_create_profile(
-                request,
-                {
-                    "form": form,
-                    "profile": profile,
-                    "current_step": step,
-                    "social_photos": get_all_social_photos(request.user),
-                },
-            )
+            return {
+                "form": form,
+                "profile": profile,
+                "current_step": step,
+                "social_photos": get_all_social_photos(request.user),
+            }
         else:
             return redirect("crush_lu:edit_profile")
     except CrushProfile.DoesNotExist:
         from .social_photos import get_all_social_photos
 
         form = CrushProfileForm()
-        return _render_create_profile(
-            request,
-            {
-                "form": form,
-                "profile": None,
-                "social_photos": get_all_social_photos(request.user),
-            },
-        )
+        return {
+            "form": form,
+            "profile": None,
+            "social_photos": get_all_social_photos(request.user),
+        }
 
 
 def _render_edit_profile_form(request):
@@ -2378,6 +2374,18 @@ def api_match_score(request, user_id):
 @crush_login_required
 def profile_submitted(request):
     """Confirmation page after profile submission with real-time stats."""
+    context = profile_submitted_context(request)
+    if not isinstance(context, dict):
+        return context
+    # Final journey step: "Get verified". Verified users are redirected to the
+    # dashboard, so this page always renders at the get-verified step.
+    context.update(onboarding.stepper_context(current=5))
+    return render(request, "crush_lu/profile_submitted.html", context)
+
+
+def profile_submitted_context(request):
+    """How this member gets verified, for the page and the member app, or the
+    redirect to where they belong."""
     from django.db.models import Avg, ExpressionWrapper, F, DurationField
     from django.db.models.functions import Extract
     from .utils.formatting import format_review_estimate
@@ -2614,7 +2622,7 @@ def profile_submitted(request):
     next_event = next_visible_event(request.user, now)
     from .services.verification_nudges import upcoming_entry_events
 
-    context = {
+    return {
         "profile": profile,
         "submission": submission,
         "call_claim_coach": call_claim_coach,
@@ -2663,11 +2671,6 @@ def profile_submitted(request):
         # Pointless next to "a coach will call you".
         "coach_call_available": not call_expected and can_request_coach_call(profile),
     }
-
-    # Final journey step: "Get verified". Verified users are redirected to the
-    # dashboard above, so this page always renders at the get-verified step.
-    context.update(onboarding.stepper_context(current=5))
-    return render(request, "crush_lu/profile_submitted.html", context)
 
 
 @crush_login_required
@@ -2805,11 +2808,19 @@ def api_submission_note(request):
 @crush_login_required
 def profile_rejected(request):
     """Page shown when a profile has been rejected and cannot be resubmitted."""
+    context = profile_rejected_context(request)
+    if context is None:
+        return redirect("crush_lu:dashboard")
+    return render(request, "crush_lu/profile_rejected.html", context)
+
+
+def profile_rejected_context(request):
+    """The verdict with the coach's words, or None when there is none."""
     profile = CrushProfile.objects.filter(user=request.user).first()
     # A verified profile stays live even when a coach later rejects its
     # submission (transition_unverified_profile keeps it verified).
     if profile is None or profile.verification_status == "verified":
-        return redirect("crush_lu:dashboard")
+        return None
     # Only the latest submission carries the current verdict: an older
     # rejection followed by a newer (e.g. expired) submission must not surface
     # that old row's coach feedback.
@@ -2819,12 +2830,8 @@ def profile_rejected(request):
     # A door rejection (coach_reject_verification) of a free-path member sets
     # only the profile status: there is no submission to carry the verdict.
     if submission is None and profile.verification_status != "rejected":
-        return redirect("crush_lu:dashboard")
-
-    context = {
-        "submission": submission,
-    }
-    return render(request, "crush_lu/profile_rejected.html", context)
+        return None
+    return {"submission": submission}
 
 
 # Membership program page

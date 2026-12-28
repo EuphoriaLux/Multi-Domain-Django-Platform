@@ -17,6 +17,36 @@ class FormAnswers {
 
   Object of(FormQuestion question) => _values[question.name] ?? question.value;
 
+  void _answer(
+    List<FormSection> sections,
+    FormQuestion question,
+    Object value,
+  ) {
+    _values[question.name] = value;
+    for (final other in _all(sections)) {
+      if (other.within != question.name) continue;
+      final chosen = value as List;
+      _values[other.name] = [
+        for (final option in of(other) as List<Object?>)
+          if (chosen.contains(option)) option!,
+      ];
+    }
+  }
+
+  /// The options there are for [question], given the other answers.
+  List<FormOption> _optionsOf(
+    List<FormSection> sections,
+    FormQuestion question,
+  ) {
+    if (question.within == null) return question.options;
+    final other = _all(sections).firstWhere((q) => q.name == question.within);
+    final chosen = of(other) as List;
+    return [
+      for (final option in question.options)
+        if (chosen.contains(option.value)) option,
+    ];
+  }
+
   /// As the server expects them.
   Json toJson(List<FormSection> sections) => {
     for (final question in _all(sections)) question.name: of(question),
@@ -70,9 +100,10 @@ class FormSections extends StatelessWidget {
                 key: answers._places[question.name] ??= GlobalKey(),
                 child: _Question(
                   question,
+                  options: answers._optionsOf(sections, question),
                   value: answers.of(question),
                   onChanged: (value) {
-                    answers._values[question.name] = value;
+                    answers._answer(sections, question, value);
                     onChanged();
                   },
                 ),
@@ -152,9 +183,15 @@ class FormError extends StatelessWidget {
 
 /// One question with its label, its help and what is wrong with the answer.
 class _Question extends StatelessWidget {
-  const _Question(this.field, {required this.value, required this.onChanged});
+  const _Question(
+    this.field, {
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
 
   final FormQuestion field;
+  final List<FormOption> options;
   final Object value;
   final ValueChanged<Object> onChanged;
 
@@ -164,7 +201,14 @@ class _Question extends StatelessWidget {
     // These carry their label themselves.
     final hasLabel =
         field.label.isNotEmpty &&
-        !const {'check', 'text', 'email', 'password'}.contains(field.kind);
+        !const {
+          'check',
+          'text',
+          'email',
+          'password',
+          'phone',
+          'date',
+        }.contains(field.kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -257,6 +301,18 @@ class _Question extends StatelessWidget {
       style: const TextStyle(fontSize: 28, letterSpacing: 8),
       decoration: const InputDecoration(border: OutlineInputBorder()),
     ),
+    'phone' => TextFormField(
+      initialValue: value as String,
+      onChanged: onChanged,
+      keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      decoration: InputDecoration(
+        labelText: field.label,
+        hintText: field.hint,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+    'date' => _DateField(field, value as String, onChanged),
     'password' => _PasswordField(
       field.label,
       value: value as String,
@@ -289,11 +345,15 @@ class _Question extends StatelessWidget {
   };
 
   Widget _choices(BuildContext context) {
+    if (options.isEmpty) {
+      return Text(field.hint, style: TextStyle(color: context.crush.muted));
+    }
     final groups = <String?, List<FormOption>>{};
-    for (final option in field.options) {
+    for (final option in options) {
       (groups[option.group] ??= []).add(option);
     }
-    if (groups.length < 2) return _chips(field.options);
+    // Only a few of them are left.
+    if (groups.length < 2 || field.within != null) return _chips(options);
     final chosen = (value as List).cast<String>();
     return Column(
       children: [
@@ -427,6 +487,52 @@ class _OptionCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A day, chosen in the phone's calendar.
+class _DateField extends StatelessWidget {
+  const _DateField(this.field, this.value, this.onChanged);
+
+  final FormQuestion field;
+
+  /// 2001-12-31, or empty.
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  Future<void> _choose(BuildContext context, DateTime? day) async {
+    final chosen = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: field.first!,
+      lastDate: field.last!,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: field.label,
+    );
+    if (chosen != null) onChanged(chosen.toIso8601String().substring(0, 10));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final day = DateTime.tryParse(value);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: () => _choose(context, day),
+        child: InputDecorator(
+          isEmpty: day == null,
+          decoration: InputDecoration(
+            labelText: field.label,
+            border: const OutlineInputBorder(),
+            suffixIcon: const Icon(Icons.calendar_today_outlined),
+          ),
+          child: day == null
+              ? null
+              : Text(MaterialLocalizations.of(context).formatShortDate(day)),
         ),
       ),
     );

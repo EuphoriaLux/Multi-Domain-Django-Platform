@@ -33,18 +33,21 @@ class FormQuestion {
       help = json['help'] as String? ?? '',
       hint = json['hint'] as String? ?? '',
       shownWith = json['shownWith'] as String?,
+      within = json['within'] as String?,
+      first = _date(json['first']),
+      last = _date(json['last']),
       min = json['min'] as int? ?? 0,
       max = json['max'] as int? ?? 0;
 
   final String name;
 
-  /// "choice", "choices", "select", "text", "email", "password", "code",
-  /// "check" or "range".
+  /// "choice", "choices", "select", "text", "email", "password", "phone",
+  /// "code", "date", "check" or "range".
   final String kind;
   final String label;
 
-  /// A text, a list of texts, a yes or no, or the two ends of a range. The
-  /// answer goes back in the same shape.
+  /// A text, a list of texts, a yes or no, or the two ends of a range. A date
+  /// is a text as well: 2001-12-31. The answer goes back in the same shape.
   final Object value;
   final String? error;
   final List<FormOption> options;
@@ -54,9 +57,19 @@ class FormQuestion {
   /// The name of the checkbox that brings this question up.
   final String? shownWith;
 
+  /// The name of the question whose answers are the options of this one.
+  final String? within;
+
+  /// The days a date must lie between.
+  final DateTime? first;
+  final DateTime? last;
+
   /// The ends of a range; [max] is also how many "choices" or letters fit.
   final int min;
   final int max;
+
+  static DateTime? _date(Object? json) =>
+      json == null ? null : DateTime.parse(json as String);
 }
 
 class FormSection {
