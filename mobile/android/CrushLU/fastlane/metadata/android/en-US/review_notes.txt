@@ -1,7 +1,11 @@
-Crush.lu is a hybrid Android WebView app for the existing Crush.lu dating platform.
+Crush.lu 2 is a native app (Flutter) for the members of the Crush.lu dating and events platform in Luxembourg. It replaces the earlier WebView app under the same package name.
 
-Authentication opens in the user's browser for Google/LuxID/social login and returns to the app with the custom scheme `crushlu://auth`. This avoids OAuth problems inside embedded WebViews and creates the in-app session through a one-time backend code.
+Signing in opens the phone's browser for Google, LuxID, Facebook, Microsoft or an email address with a password, and returns to the app with the scheme `crushlu://auth` and a one-time code.
 
-Premium subscription CTAs are suppressed in this Android build while `ANDROID_NATIVE_COMMERCE_ENABLED=false`; Play Billing is not enabled in version 1.0.0.
+The app sells places at events in the real world and nothing else. Payment for them opens the payment provider in the browser. Premium membership is not sold in the app.
+
+Location (precise) is used only for Crush Cache and Crush Walk, city games at our events: a compass arrow, the distance to the next station, and noticing the arrival. It starts only when the member turns it on, runs only while the game is on the screen, and never in the background.
+
+The camera scans the codes of game stations and, for our staff, event tickets. Photos are picked with the system's photo picker or taken with the camera app.
 
 Please use the review account provided in Play Console App access. Keep the account free of real personal messages and real user profile data.

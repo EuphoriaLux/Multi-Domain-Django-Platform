@@ -313,6 +313,7 @@ urlpatterns = (
         # Native iOS app API (WKWebView shell + APNS)
         # Member app (Flutter): 404 unless MEMBER_APP_API_ENABLED.
         path("api/app/v1/config/", api_member_app.config, name="api_app_config"),
+        path("api/app/v1/crash/", api_member_app.crash, name="api_app_crash"),
         path(
             "api/app/v1/screens/<path:page>",
             api_member_app_screens.screens,

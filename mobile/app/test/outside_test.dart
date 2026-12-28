@@ -75,4 +75,25 @@ void main() {
     expect(find.byType(NotificationsPage), findsOneWidget);
     expect(fake.session.wantedPath, isNull);
   });
+
+  for (final (who, store) in [
+    ('members', 'https://play.google.com/store/apps/details?id=lu.crush.app'),
+    ('testers', ''),
+  ]) {
+    testWidgets('a version that is too old, for $who', (tester) async {
+      final browser = fakeBrowser(tester);
+      final fake = fakeSession(signedIn: true);
+      fake.server.serve('/api/app/v1/config/', {
+        'minSupportedVersion': '2.0.1',
+        'storeUrl': store,
+      });
+      await openApp(tester, fake);
+      expect(find.text('Please update the app'), findsOneWidget);
+      // Testers get a new version by invitation, not from the store.
+      final button = find.text('Update now');
+      expect(button, store.isEmpty ? findsNothing : findsOneWidget);
+      if (store.isNotEmpty) await tester.tap(button);
+      expect(browser, [if (store.isNotEmpty) store]);
+    });
+  }
 }

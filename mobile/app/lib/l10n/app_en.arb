@@ -106,6 +106,7 @@
   "openInBrowser": "Open in the browser",
   "updateTitle": "Please update the app",
   "updateText": "This version is too old to work with Crush.lu.",
+  "updateNow": "Update now",
   "today": "Today",
   "requests": "Requests",
   "chats": "Chats",

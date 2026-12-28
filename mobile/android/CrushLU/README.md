@@ -29,6 +29,9 @@ that also triggers the iOS release workflow). It is the only path
 that uploads to the Play Store. Do **not** commit signing secrets — they live in
 GitHub Actions secrets and are injected at run time.
 
+The workflow asks which app to build: `current` is this one, `flutter` is version 2 in
+`../../app`, which replaces it.
+
 The workflow expects these repository secrets:
 
 | Secret | Purpose |

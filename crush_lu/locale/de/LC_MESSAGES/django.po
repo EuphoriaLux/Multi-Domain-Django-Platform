@@ -21960,7 +21960,7 @@ msgstr "Telefonverifizierung erforderlich!"
 #: templates/crush_lu/dashboard.html:52
 msgid "Please verify your phone number to access all features."
 msgstr ""
-"Bitte verifiziere deine Telefonnummer, um alle Funktionen nutzenzu können."
+"Bitte verifiziere deine Telefonnummer, um alle Funktionen nutzen zu können."
 
 #: templates/crush_lu/dashboard.html:55
 msgid "Verify Now"

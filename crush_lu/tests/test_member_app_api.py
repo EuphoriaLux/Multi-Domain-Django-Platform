@@ -150,8 +150,77 @@ def test_everything_is_404_while_switched_off(app, settings):
 def test_config_is_public_and_never_cached(client, settings):
     settings.MEMBER_APP_MIN_SUPPORTED_VERSION = "2.1.0"
     response = client.get(f"{API}/config/")
-    assert response.json() == {"minSupportedVersion": "2.1.0"}
+    assert response.json()["minSupportedVersion"] == "2.1.0"
     assert "no-store" in response["Cache-Control"]
+
+
+@pytest.mark.parametrize(
+    "platform, staging, url",
+    [
+        (
+            "android",
+            False,
+            "https://play.google.com/store/apps/details?id=lu.crush.app",
+        ),
+        ("ios", False, "https://apps.apple.com/lu/app/crush-lu/id1"),
+        ("android", True, ""),
+        ("ios", True, ""),
+    ],
+)
+def test_where_a_newer_version_comes_from(client, settings, platform, staging, url):
+    settings.ANDROID_APP_PACKAGE = "lu.crush.app"
+    settings.IOS_APP_STORE_URL = "https://apps.apple.com/lu/app/crush-lu/id1"
+    with patch("crush_lu.native_staging.enabled", return_value=staging):
+        response = client.get(f"{API}/config/", headers={"user-agent": UA[platform]})
+    assert response.json()["storeUrl"] == url
+
+
+# --------------------------------------------------------------------------
+# Crash reports
+# --------------------------------------------------------------------------
+
+
+def _crash(client, report):
+    return client.post(
+        f"{API}/crash/",
+        report,
+        content_type="application/json",
+        headers={"user-agent": UA["android"]},
+    )
+
+
+def test_a_crash_report_goes_into_the_log(member, caplog):
+    app = Client(enforce_csrf_checks=True)
+    app.force_login(member)
+    response = _crash(
+        app,
+        {
+            "error": "StateError",
+            "message": "Bad state: No element",
+            "stack": "#0 first\n#1 second" + "x" * 9000,
+            "version": 2,
+            "name": "Lea",
+        },
+    )
+    assert response.status_code == 200
+    [line] = [r.getMessage() for r in caplog.records if "[APP-CRASH]" in r.msg]
+    report = json.loads(line.removeprefix("[APP-CRASH] "))
+    assert "\n" not in line
+    assert len(report.pop("stack")) == 4000
+    # Only what a report is made of, and nothing about the member.
+    assert report == {
+        "error": "StateError",
+        "message": "Bad state: No element",
+        "platform": "android",
+    }
+
+
+def test_a_crash_report_needs_no_sign_in_but_a_limit(client):
+    assert client.post(f"{API}/crash/", {"error": "x"}).status_code == 400
+    assert _crash(client, {"message": "x"}).status_code == 400
+    cache.clear()
+    answers = [_crash(client, {"error": "x"}).status_code for _ in range(21)]
+    assert answers == [200] * 20 + [429]
 
 
 # --------------------------------------------------------------------------

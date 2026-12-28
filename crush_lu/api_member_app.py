@@ -8,8 +8,8 @@ password changes, activity and sliding expiry all come from the middleware that
 serves the website, and the existing JSON routes and WebSockets accept the app
 as they are.
 
-Screens the app does not have yet open as crush.lu pages in a WebView, which
-gets its own session through ``web_session``.
+The app shows no crush.lu pages. What it has no screen for opens in the phone's
+browser, which gets its own session through ``web_session``.
 
 Event rules are not restated here: visibility, seats and tickets come from the
 functions the website uses.
@@ -18,6 +18,7 @@ Plan: https://claude.ai/artifact/2yAungP6NABcLsr5c8dZxG
 """
 
 import json
+import logging
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -52,6 +53,8 @@ from .native_auth import (
     complete_native_auth,
     disable_session_devices,
 )
+
+logger = logging.getLogger(__name__)
 
 PLATFORMS = ("ios", "android")
 
@@ -129,12 +132,59 @@ def _refused(code, text):
 # --------------------------------------------------------------------------
 
 
+def _store_url(request):
+    """Where this phone gets a newer version, or "". Testers get an invitation."""
+    if native_staging.enabled():
+        return ""
+    if is_ios_native_request(request, include_source=False):
+        return settings.IOS_APP_STORE_URL
+    return (
+        "https://play.google.com/store/apps/details?"
+        f"{urlencode({'id': settings.ANDROID_APP_PACKAGE})}"
+    )
+
+
 @member_app_api
 @require_GET
 def config(request):
     return JsonResponse(
-        {"minSupportedVersion": settings.MEMBER_APP_MIN_SUPPORTED_VERSION}
+        {
+            "minSupportedVersion": settings.MEMBER_APP_MIN_SUPPORTED_VERSION,
+            "storeUrl": _store_url(request),
+        }
     )
+
+
+# What a crash report says, and how much of it is kept.
+CRASH_REPORT = {
+    "error": 100,
+    "message": 300,
+    "stack": 4000,
+    "version": 40,
+    "system": 100,
+}
+
+
+@member_app_api
+@csrf_exempt  # The app can fail before anybody has signed in. It changes nothing.
+@require_POST
+@ratelimit(key="ip", rate="20/15m", method="POST")
+def crash(request):
+    """Something in the app failed. The report goes into the server's log. It names
+    the place in the app's code, not the member (``lib/src/crash_reports.dart``)."""
+    data = _json_object(request)
+    if data is None or not isinstance(data.get("error"), str):
+        return _error("invalid_request", 400)
+    report = {
+        key: data[key][:length]
+        for key, length in CRASH_REPORT.items()
+        if isinstance(data.get(key), str)
+    }
+    report["platform"] = (
+        "ios" if is_ios_native_request(request, include_source=False) else "android"
+    )
+    logger.warning("[APP-CRASH] %s", json.dumps(report))
+    return JsonResponse({"ok": True})
 
 
 def _coach_of(user):

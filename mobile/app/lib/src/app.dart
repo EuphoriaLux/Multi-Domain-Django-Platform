@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'links.dart';
+import 'outside.dart';
 import 'scope.dart';
 import 'screens/shell.dart';
 import 'screens/sign_in_page.dart';
@@ -177,6 +178,13 @@ class _Start extends StatelessWidget {
         icon: Icons.system_update,
         title: context.l10n.updateTitle,
         text: context.l10n.updateText,
+        actions: [
+          if (context.session.storeUrl case final url?)
+            FilledButton(
+              onPressed: () => openOutside(url),
+              child: Text(context.l10n.updateNow),
+            ),
+        ],
       ),
     ),
   };

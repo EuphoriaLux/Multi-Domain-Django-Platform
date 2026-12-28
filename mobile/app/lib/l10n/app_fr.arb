@@ -75,6 +75,7 @@
   "openInBrowser": "Ouvrir dans le navigateur",
   "updateTitle": "Veuillez mettre à jour l'application",
   "updateText": "Cette version est trop ancienne pour fonctionner avec Crush.lu.",
+  "updateNow": "Mettre à jour",
   "today": "Aujourd'hui",
   "requests": "Demandes",
   "chats": "Discussions",
