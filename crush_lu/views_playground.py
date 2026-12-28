@@ -13,7 +13,8 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -125,7 +126,7 @@ def coach_playground(request):
         "cache_rehearsal_enabled": cache_rehearsal_enabled(),
         "sso_enabled": sso.consumer_enabled(),
     }
-    return render(request, "crush_lu/coach_playground.html", context)
+    return TemplateResponse(request, "crush_lu/coach_playground.html", context)
 
 
 @playground_view

@@ -54,7 +54,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -210,7 +212,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -221,7 +225,9 @@
        "text": "Small-group workshops chosen and led by our coaches, for Premium members only.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -232,7 +238,9 @@
        "text": "No endless browsing. Your coach proposes people with a verified profile, shows how each one was verified and explains each choice.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -243,7 +251,9 @@
        "text": "Some seats at our events are kept for Premium members, so a full event is not the end of the story.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -276,7 +286,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -341,7 +353,9 @@
        ],
        "no": "Not included"
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "card",
@@ -379,7 +393,10 @@
        "text": "No. Events are open to every approved member, and so is My Crush after each event.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -390,7 +407,10 @@
        "text": "No. “Identity verified” means LuxID confirmed your identity online. A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event. A video call with a coach is never shown as an in-person meeting.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -401,7 +421,10 @@
        "text": "No. The first call and everything that follows with a coach is part of Premium. Free members meet our coaches at events.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -412,7 +435,10 @@
        "text": "For as long as you are Premium. The goal is simple: that you meet someone.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     }
    ],
    "refresh": null
@@ -518,7 +544,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -560,7 +588,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -588,7 +618,9 @@
        "text": "Points: 0",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "membership",
@@ -601,7 +633,7 @@
       "referral": {
        "button": "Share Referral Link",
        "text": "Join me on Crush.lu",
-       "url": "http://testserver/en/r/LP8CH6U2/"
+       "url": "http://testserver/en/r/EQY77J8X/"
       }
      }
     },
@@ -634,7 +666,9 @@
        ],
        "tone": "success"
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -653,7 +687,9 @@
         "Profile badge"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -672,7 +708,9 @@
         "Extended profile features"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -691,7 +729,9 @@
         "Personal coach session"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -783,7 +823,9 @@
        "text": "Your reward starts at once, whether or not the goal is reached.",
        "isQuiet": true
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "links",
@@ -852,7 +894,9 @@
         "Founder badge on your Crush ID"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -874,7 +918,9 @@
         "Your first name on the founders' wall"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -896,7 +942,9 @@
         "One event ticket"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -918,7 +966,9 @@
         "A personal coach place"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -940,7 +990,9 @@
         "Invitation to the founders' evening"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -962,7 +1014,9 @@
         "One Crush.lu event co-hosted at your venue"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "card",
@@ -1079,7 +1133,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -1095,7 +1151,10 @@
        "text": "Your reward is yours from the day you contribute. If we are short at the end date, we extend the campaign once and tell every founder what happens next.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -1106,7 +1165,10 @@
        "text": "No. A contribution buys the rewards of its tier. Shares are only possible through a personal agreement with a few patrons and partners.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -1117,7 +1179,10 @@
        "text": "Crush Test S.à r.l.-S receives the contributions and provides the rewards of every tier.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -1128,7 +1193,10 @@
        "text": "No. Events and My Crush stay open to every approved member.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -1139,7 +1207,10 @@
        "text": "The open beta stays open until Premium opens in early 2027. After that, Crush Connect stays open for founding members, from €10.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     }
    ],
    "refresh": null

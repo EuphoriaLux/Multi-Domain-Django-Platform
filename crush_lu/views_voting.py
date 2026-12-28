@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.response import TemplateResponse
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -622,7 +623,9 @@ def coach_presentation_control(request, event_id):
         "winning_style": winning_style,
         "voting_session": voting_session,
     }
-    return render(request, "crush_lu/coach_presentation_control.html", context)
+    return TemplateResponse(
+        request, "crush_lu/coach_presentation_control.html", context
+    )
 
 
 @coach_required

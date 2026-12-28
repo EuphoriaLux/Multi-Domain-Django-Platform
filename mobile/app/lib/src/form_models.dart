@@ -35,6 +35,7 @@ class FormQuestion {
       help = json['help'] as String? ?? '',
       hint = json['hint'] as String? ?? '',
       shownWith = json['shownWith'] as String?,
+      shownFor = json['shownFor'] as String?,
       within = json['within'] as String?,
       isLarge = json['isLarge'] as bool? ?? false,
       first = _date(json['first']),
@@ -45,22 +46,28 @@ class FormQuestion {
   final String name;
 
   /// "choice", "choices", "select", "text", "email", "password", "phone",
-  /// "code", "date", "check", "range", "scale" or "order".
+  /// "code", "date", "datetime", "time", "check", "range", "scale" or "order".
   final String kind;
   final String label;
 
   /// A text, a list of texts, a yes or no, or the two ends of a range. A date
-  /// is a text as well: 2001-12-31, and so is a point on a scale. For "order"
-  /// it is the options from the first to the last. The answer goes back in the
-  /// same shape.
+  /// is a text as well (2001-12-31, 2001-12-31T18:00, or 18:00 for a time), and
+  /// so is a point on a scale. For "order" it is the options from the first to
+  /// the last. The answer goes back in the same shape.
   final Object value;
   final String? error;
+
+  /// For a "text" they are words to add with a tap, for a "datetime" times to
+  /// choose from.
   final List<FormOption> options;
   final String help;
   final String hint;
 
   /// The name of the checkbox that brings this question up.
   final String? shownWith;
+
+  /// The answer to [shownWith] that brings it up, when that is no checkbox.
+  final String? shownFor;
 
   /// The name of the question whose answers are the options of this one.
   final String? within;
@@ -85,6 +92,7 @@ class FormSection {
     : title = json['title'] as String,
       text = json['text'] as String,
       count = json['count'] as int?,
+      pictureUrl = json['picture'] as String?,
       fields = listOf(json['fields'], FormQuestion.fromJson);
 
   final String title;
@@ -92,6 +100,9 @@ class FormSection {
 
   /// How many of the questions want an answer; null when all do.
   final int? count;
+
+  /// What the questions are about.
+  final String? pictureUrl;
   final List<FormQuestion> fields;
 
   bool get hasHead => title.isNotEmpty || text.isNotEmpty || count != null;

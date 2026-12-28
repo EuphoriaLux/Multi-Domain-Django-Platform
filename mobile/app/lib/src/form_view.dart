@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart' show Json;
 import 'form_models.dart';
+import 'media_view.dart';
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -55,7 +56,9 @@ class FormAnswers {
   bool _isShown(List<FormSection> sections, FormQuestion question) {
     final other = question.shownWith;
     return other == null ||
-        _all(sections).any((q) => q.name == other && of(q) == true);
+        _all(
+          sections,
+        ).any((q) => q.name == other && of(q) == (question.shownFor ?? true));
   }
 
   static Iterable<FormQuestion> _all(List<FormSection> sections) =>
@@ -147,6 +150,11 @@ class _SectionCard extends StatelessWidget {
                   ),
               ],
             ),
+          if (section.pictureUrl case final url?)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: PictureView(url, label: section.title),
+            ),
           ...questions,
         ],
       ),
@@ -208,6 +216,8 @@ class _Question extends StatelessWidget {
           'password',
           'phone',
           'date',
+          'datetime',
+          'time',
         }.contains(field.kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -330,6 +340,7 @@ class _Question extends StatelessWidget {
       ),
     ),
     'date' => _DateField(field, value as String, onChanged),
+    'datetime' || 'time' => _TimeField(field, value as String, onChanged),
     'password' => _PasswordField(
       field.label,
       value: value as String,
@@ -345,20 +356,7 @@ class _Question extends StatelessWidget {
         border: const OutlineInputBorder(),
       ),
     ),
-    _ => TextFormField(
-      initialValue: value as String,
-      onChanged: onChanged,
-      keyboardType: TextInputType.text,
-      minLines: 1,
-      maxLines: 4,
-      maxLength: field.max > 0 ? field.max : null,
-      decoration: InputDecoration(
-        labelText: field.label.isEmpty ? null : field.label,
-        hintText: field.hint,
-        hintMaxLines: 3,
-        border: const OutlineInputBorder(),
-      ),
-    ),
+    _ => _TextAnswer(field, value: value as String, onChanged: onChanged),
   };
 
   /// Adds an option to the chosen ones, or takes it away.
@@ -575,6 +573,179 @@ class _DateField extends StatelessWidget {
               : Text(MaterialLocalizations.of(context).formatShortDate(day)),
         ),
       ),
+    );
+  }
+}
+
+/// A moment in Luxembourg, one of a few to choose from or any other; or only
+/// the time of day.
+class _TimeField extends StatelessWidget {
+  const _TimeField(this.field, this.value, this.onChanged);
+
+  final FormQuestion field;
+
+  /// 2001-12-31T18:00, 18:00 or empty.
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  bool get _hasDay => field.kind == 'datetime';
+
+  Future<DateTime?> _chooseDay(BuildContext context, DateTime? time) {
+    final first = field.first!;
+    return showDatePicker(
+      context: context,
+      initialDate: time == null || time.isBefore(first) ? first : time,
+      firstDate: first,
+      lastDate: field.last!,
+      helpText: field.label,
+    );
+  }
+
+  Future<void> _choose(BuildContext context, DateTime? time) async {
+    final day = _hasDay ? await _chooseDay(context, time) : DateTime(2000);
+    if (day == null || !context.mounted) return;
+    final hour = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(time ?? DateTime(0, 1, 1, 18)),
+      helpText: field.label,
+    );
+    if (hour == null) return;
+    final chosen = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      hour.hour,
+      hour.minute,
+    ).toIso8601String();
+    onChanged(chosen.substring(_hasDay ? 0 : 11, 16));
+  }
+
+  String _words(BuildContext context, DateTime time) {
+    final format = MaterialLocalizations.of(context);
+    final hour = format.formatTimeOfDay(
+      TimeOfDay.fromDateTime(time),
+      alwaysUse24HourFormat: true,
+    );
+    return _hasDay ? '${format.formatMediumDate(time)}, $hour' : hour;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = DateTime.tryParse(_hasDay ? value : '2000-01-01T$value');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(4),
+            onTap: () => _choose(context, time),
+            child: InputDecorator(
+              isEmpty: time == null,
+              decoration: InputDecoration(
+                labelText: field.label,
+                border: const OutlineInputBorder(),
+                suffixIcon: time == null
+                    ? const Icon(Icons.schedule)
+                    : IconButton(
+                        tooltip: context.l10n.remove,
+                        onPressed: () => onChanged(''),
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+              child: time == null ? null : Text(_words(context, time)),
+            ),
+          ),
+        ),
+        if (field.options.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final option in field.options)
+                ChoiceChip(
+                  label: Text(option.label),
+                  selected: value == option.value,
+                  onSelected: (isOn) => onChanged(isOn ? option.value : ''),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Words, with a few to add with a tap.
+class _TextAnswer extends StatefulWidget {
+  const _TextAnswer(this.field, {required this.value, required this.onChanged});
+
+  final FormQuestion field;
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  @override
+  State<_TextAnswer> createState() => _TextAnswerState();
+}
+
+class _TextAnswerState extends State<_TextAnswer> {
+  late final _words = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(_TextAnswer old) {
+    super.didUpdateWidget(old);
+    // Sent, and asked again.
+    if (widget.value != _words.text) _words.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  void _add(FormOption option) {
+    final words = _words.text.trim();
+    _words.text = words.isEmpty ? option.value : '$words\n${option.value}';
+    widget.onChanged(_words.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final field = widget.field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        if (field.options.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final option in field.options)
+                ActionChip(
+                  label: Text(option.label),
+                  onPressed: () => _add(option),
+                ),
+            ],
+          ),
+        TextField(
+          controller: _words,
+          onChanged: widget.onChanged,
+          keyboardType: field.options.isEmpty
+              ? TextInputType.text
+              : TextInputType.multiline,
+          minLines: 1,
+          maxLines: field.options.isEmpty ? 4 : 8,
+          maxLength: field.max > 0 ? field.max : null,
+          decoration: InputDecoration(
+            labelText: field.label.isEmpty ? null : field.label,
+            hintText: field.hint,
+            hintMaxLines: 3,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
     );
   }
 }
