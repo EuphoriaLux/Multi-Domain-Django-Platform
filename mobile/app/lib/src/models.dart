@@ -8,13 +8,15 @@ class Member {
   Member.fromJson(Json json)
     : firstName = json['firstName'] as String? ?? '',
       displayName = json['displayName'] as String? ?? '',
-      verificationStatus = json['verificationStatus'] as String?;
+      verificationStatus = json['verificationStatus'] as String?,
+      isCoach = json['isCoach'] as bool? ?? false;
 
   final String firstName;
   final String displayName;
 
   /// Null until the member has created a profile.
   final String? verificationStatus;
+  final bool isCoach;
 
   bool get hasUnfinishedProfile =>
       verificationStatus == null || verificationStatus == 'incomplete';
@@ -234,6 +236,7 @@ class Home {
       tabs = WebTabs.fromJson(json['tabs'] as Json),
       unreadNotifications = json['unreadNotifications'] as int,
       connectBadge = json['connectBadge'] as int? ?? 0,
+      coachBadge = json['coachBadge'] as int? ?? 0,
       nextBooking = json['nextBooking'] == null
           ? null
           : Booking.fromJson(json['nextBooking'] as Json),
@@ -253,6 +256,9 @@ class Home {
 
   /// Connect requests to answer and chats with new messages.
   final int connectBadge;
+
+  /// Members who wait for this coach.
+  final int coachBadge;
   final Booking? nextBooking;
 
   /// "My matches", once there is one.

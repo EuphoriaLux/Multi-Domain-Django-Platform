@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -391,7 +392,7 @@ def quiz_coach_view(request, event_id):
         # Staging/local only: shows the rehearsal reset + add-guests buttons.
         "rehearsal_enabled": rehearsal_enabled(),
     }
-    return render(request, "crush_lu/quiz_coach.html", context)
+    return TemplateResponse(request, "crush_lu/quiz_coach.html", context)
 
 
 def quiz_table_display(request, event_id):

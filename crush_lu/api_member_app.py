@@ -136,9 +136,16 @@ def config(request):
     )
 
 
+def _coach_of(user):
+    coach = getattr(user, "crushcoach", None)
+    return coach if coach and coach.is_active else None
+
+
 def _member_json(user):
     profile = CrushProfile.objects.filter(user=user).first()
     return {
+        # Their dashboard takes the place of the first tab, as on the website.
+        "isCoach": _coach_of(user) is not None,
         "firstName": user.first_name,
         "displayName": profile.display_name if profile else user.first_name,
         # None without a profile: the app then sends the member to the website
@@ -579,8 +586,10 @@ def home(request):
     from .services import booking_status
     from .services.connect_summary import connect_badge_count
     from .services.member_context import member_context_data
+    from .services.verification_channel import assignment_count
     from .views import _verify_pending_luxid_member
 
+    coach = _coach_of(request.user)
     member = member_context_data(request)
     if member.profile is not None:
         # Like the dashboard: a member who has linked LuxID need not wait.
@@ -596,6 +605,7 @@ def home(request):
             "unreadNotifications": Notification.unread_count_for(request.user),
             # Requests to answer and unread chats, for the Connect tab.
             "connectBadge": connect_badge_count(request.user),
+            "coachBadge": assignment_count(coach) if coach else 0,
             "nextBooking": next(
                 (_booking_json(request, r, statuses.get(r.pk)) for r in next_booking),
                 None,

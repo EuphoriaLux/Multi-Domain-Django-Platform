@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart' show Json;
 import 'home_models.dart';
 import 'links.dart';
+import 'photos.dart' show ChosenPhoto;
 import 'models.dart' show Home;
 import 'scope.dart';
 import 'theme.dart';
@@ -17,6 +18,7 @@ Future<Json?> runAction(
   BuildContext context,
   CardAction action, {
   Json? answers,
+  ChosenPhoto? photo,
 }) async {
   if (action.question case final question?) {
     final isSure = await confirm(
@@ -39,7 +41,9 @@ Future<Json?> runAction(
   final api = context.session.api;
   final answer = await attempt(
     context,
-    () => api.post(action.send!, {...action.data, ...?answers}),
+    () => photo == null
+        ? api.post(action.send!, {...action.data, ...?answers})
+        : api.upload(action.send!, 'photo', photo.bytes, filename: photo.name),
   );
   if (answer?['message'] case final String message when context.mounted) {
     showMessage(context, message);
@@ -365,6 +369,7 @@ class _MembershipCardState extends State<MembershipCard> {
 const _icons = {
   'block': Icons.block,
   'calendar': Icons.calendar_today_outlined,
+  'chart': Icons.bar_chart,
   'chat': Icons.chat_bubble_outline,
   'coach': Icons.school_outlined,
   'edit': Icons.edit_outlined,
@@ -374,7 +379,11 @@ const _icons = {
   'mail': Icons.mail_outline,
   'pause': Icons.pause_circle_outline,
   'people': Icons.people_outline,
+  'person': Icons.person_outline,
+  'phone': Icons.phone_outlined,
+  'photo': Icons.photo_outlined,
   'question': Icons.help_outline,
+  'settings': Icons.settings_outlined,
   'star': Icons.star_outline,
   'verified': Icons.verified_user_outlined,
 };

@@ -55,6 +55,7 @@ sealed class Block {
     'coach' => CoachBlock.fromJson(json),
     'coaches' => CoachesBlock.fromJson(json),
     'ownPhotos' => OwnPhotosBlock.fromJson(json),
+    'photoChoice' => PhotoChoiceBlock.fromJson(json),
     'membership' => MembershipBlock.fromJson(json),
     'table' => TableBlock.fromJson(json),
     'bar' => BarBlock.fromJson(json),
@@ -63,6 +64,8 @@ sealed class Block {
     'switches' => SwitchesBlock.fromJson(json),
     'phoneAlerts' => const PhoneAlertsBlock(),
     'buttons' => ButtonsBlock.fromJson(json),
+    'tools' => ToolsBlock.fromJson(json),
+    'tabs' => TabsBlock.fromJson(json),
     'form' => FormBlock.fromJson(json),
     'notice' => NoticeBlock.fromJson(json),
     'picture' => PictureBlock.fromJson(json),
@@ -70,6 +73,7 @@ sealed class Block {
     'puzzle' => PuzzleBlock.fromJson(json),
     'tiles' => TilesBlock.fromJson(json),
     'scanner' => ScannerBlock.fromJson(json),
+    'framing' => FramingBlock.fromJson(json),
     _ => null,
   };
 }
@@ -103,10 +107,14 @@ class PointsBlock extends Block {
 class ChipsBlock extends Block {
   ChipsBlock.fromJson(Json json)
     : items = (json['items'] as List).cast<String>(),
-      tone = json['tone'] as String? ?? 'info';
+      _tones = (json['tones'] as List?)?.cast<String>(),
+      _tone = json['tone'] as String? ?? 'info';
 
   final List<String> items;
-  final String tone;
+  final List<String>? _tones;
+  final String _tone;
+
+  String toneAt(int index) => _tones?[index] ?? _tone;
 }
 
 /// "Step 2 of 7 · Lifestyle".
@@ -132,20 +140,32 @@ class CardBlock extends Block {
 class PanelBlock extends Block {
   PanelBlock.fromJson(Json json)
     : title = json['title'] as String,
-      blocks = Block.listFromJson(json['blocks']);
+      blocks = Block.listFromJson(json['blocks']),
+      photo = maybe(json['photo'], MemberPhoto.fromJson),
+      path = json['path'] as String?;
 
   final String title;
   final List<Block> blocks;
+
+  /// Stands beside the title.
+  final MemberPhoto? photo;
+
+  /// Where a tap on the title leads.
+  final String? path;
 }
 
 /// Blocks that a tap on the title opens.
 class FoldBlock extends Block {
   FoldBlock.fromJson(Json json)
     : title = json['title'] as String,
-      blocks = Block.listFromJson(json['blocks']);
+      blocks = Block.listFromJson(json['blocks']),
+      isOpen = json['isOpen'] as bool? ?? false;
 
   final String title;
   final List<Block> blocks;
+
+  /// Without a tap.
+  final bool isOpen;
 }
 
 /// What happens one after the other.
@@ -240,6 +260,22 @@ class OwnPhotosBlock extends Block {
 }
 
 /// The card for the phone's wallet and the link to invite friends.
+/// A picture, and a button to take another one.
+class PhotoChoiceBlock extends Block {
+  PhotoChoiceBlock.fromJson(Json json)
+    : url = json['url'] as String?,
+      text = json['text'] as String,
+      action = CardAction.fromJson(json['action'] as Json);
+
+  final String? url;
+
+  /// What it shows, or that there is none.
+  final String text;
+
+  /// Gets the new one as a file.
+  final CardAction action;
+}
+
 class MembershipBlock extends Block {
   MembershipBlock.fromJson(Json json)
     : membership = Membership.fromJson(json['membership'] as Json);
@@ -353,15 +389,50 @@ class ButtonsBlock extends Block {
   final List<CardAction> actions;
 }
 
+/// Small buttons side by side.
+class ToolsBlock extends Block {
+  ToolsBlock.fromJson(Json json)
+    : actions = listOf(json['actions'], CardAction.fromJson);
+
+  final List<CardAction> actions;
+}
+
+/// The parts of a page, of which one is shown.
+class TabsBlock extends Block {
+  TabsBlock.fromJson(Json json)
+    : items = listOf(json['items'], TabItem.fromJson);
+
+  final List<TabItem> items;
+}
+
+class TabItem {
+  TabItem.fromJson(Json json)
+    : isOn = json['isOn'] as bool,
+      action = CardAction.fromJson({
+        'button': json['title'],
+        'path': json['path'],
+        'instead': true,
+      });
+
+  final bool isOn;
+
+  /// Shows that part instead.
+  final CardAction action;
+}
+
 class FormBlock extends Block {
   FormBlock.fromJson(Json json)
     : sections = listOf(json['sections'], FormSection.fromJson),
       error = json['error'] as String?,
-      submit = CardAction.fromJson(json['submit'] as Json);
+      submit = CardAction.fromJson(json['submit'] as Json),
+      others = listOf(json['actions'] ?? const [], CardAction.fromJson);
 
   final List<FormSection> sections;
   final String? error;
   final CardAction submit;
+
+  /// More buttons that send the same answers.
+  final List<CardAction> others;
 
   bool get isWrong =>
       error != null ||
@@ -458,6 +529,60 @@ class ScannerBlock extends Block {
 
   /// Gets what the QR code says as `code`.
   final CardAction action;
+}
+
+/// A member's photo with the point that every crop of it keeps.
+class FramingBlock extends Block {
+  FramingBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      text = json['text'] as String,
+      help = json['help'] as String,
+      focus = _point((json['focus'] as List).cast<num>()),
+      save = CardAction.fromJson(json['save'] as Json),
+      reset = maybe(json['reset'], CardAction.fromJson),
+      crops = listOf(json['crops'], PhotoCrop.fromJson),
+      presets = [
+        for (final preset in (json['presets'] as List).cast<Json>())
+          (
+            preset['label'] as String,
+            _point((preset['focus'] as List).cast<num>()),
+          ),
+      ];
+
+  final String url;
+  final String text;
+  final String help;
+  final PhotoPoint focus;
+
+  /// Gets the point as `focus_x` and `focus_y`.
+  final CardAction save;
+
+  /// Null while nobody has chosen a point.
+  final CardAction? reset;
+  final List<PhotoCrop> crops;
+  final List<(String label, PhotoPoint focus)> presets;
+
+  static PhotoPoint _point(List<num> json) =>
+      (x: json[0].toDouble(), y: json[1].toDouble());
+}
+
+/// Per cent from the left and the top.
+typedef PhotoPoint = ({double x, double y});
+
+/// A place where members see the photo.
+class PhotoCrop {
+  PhotoCrop.fromJson(Json json)
+    : label = json['label'] as String,
+      width = (json['width'] as num).toDouble(),
+      ratio = (json['ratio'] as num).toDouble(),
+      isRound = json['isRound'] as bool? ?? false;
+
+  final String label;
+  final double width;
+
+  /// Width by height.
+  final double ratio;
+  final bool isRound;
 }
 
 /// What the server answers to a button or a form.

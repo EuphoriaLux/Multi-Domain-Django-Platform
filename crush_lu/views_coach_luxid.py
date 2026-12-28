@@ -11,7 +11,8 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, QueryDict
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -179,7 +180,7 @@ def coach_luxid_unmet(request):
     if query:
         view_params["q"] = query
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_luxid_unmet.html",
         {

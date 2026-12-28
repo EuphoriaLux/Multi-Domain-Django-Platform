@@ -12,7 +12,8 @@ import logging
 from django.contrib import messages
 from django.db import transaction
 from django.http import HttpResponseBadRequest, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -66,7 +67,14 @@ def coach_photo_review_deck(request):
     scope = request.GET.get("scope", "all")
     if scope not in ("all", "connect"):
         return HttpResponseBadRequest(_("Invalid review queue."))
-    cards, total_waiting = get_photo_review_queue(request.coach, scope=scope)
+    # Only the member app goes on by address; the page's script asks for more.
+    cursor = request.GET.get("cursor", "")[:1024]
+    try:
+        cards, total_waiting = get_photo_review_queue(
+            request.coach, cursor=cursor, scope=scope
+        )
+    except PhotoReviewError:
+        cards, total_waiting = get_photo_review_queue(request.coach, scope=scope)
     context = {
         "coach": request.coach,
         "initial_cards": cards,
@@ -77,7 +85,7 @@ def coach_photo_review_deck(request):
             *PHOTO_REVISION_REASON_CHOICES,
         ],
     }
-    return render(request, "crush_lu/coach_photo_review.html", context)
+    return TemplateResponse(request, "crush_lu/coach_photo_review.html", context)
 
 
 @coach_required
@@ -282,7 +290,7 @@ def coach_member_photos(request, user_id):
     keys = {field: getattr(profile, field).name or "" for field in PHOTO_FIELDS}
     is_unverified = profile.verification_status != "verified"
     from_verify = request.GET.get("from") == "verify"
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_member_photos.html",
         {

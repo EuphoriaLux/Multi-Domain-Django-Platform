@@ -25,7 +25,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -53,7 +55,7 @@
            "button": "Disconnect",
            "send": "/api/app/v1/screens/id/account/?sub=settings",
            "data": {
-            "disconnect": 7
+            "disconnect": 1
            },
            "look": "danger",
            "question": {
@@ -74,7 +76,7 @@
            "button": "Disconnect",
            "send": "/api/app/v1/screens/id/account/?sub=settings",
            "data": {
-            "disconnect": 8
+            "disconnect": 2
            },
            "look": "danger",
            "question": {
@@ -88,7 +90,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -116,7 +120,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -141,7 +147,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null
@@ -226,7 +234,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -251,7 +261,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -272,7 +284,7 @@
       },
       {
        "kind": "text",
-       "text": "Last active: 12/28/2026 3:57 p.m.",
+       "text": "Last active: 12/28/2026 5:32 p.m.",
        "isQuiet": true
       },
       {
@@ -320,7 +332,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null
@@ -381,7 +395,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -414,7 +430,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -437,7 +455,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null
@@ -507,7 +527,10 @@
        "text": "Create your profile, then get verified: a coach calls you, or you connect your LuxID or meet a coach at an event. Then join speed dating nights and social meetups to meet real people.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -518,7 +541,10 @@
        "text": "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event. That's how we keep the community authentic.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -529,7 +555,10 @@
        "text": "Yes! Creating a profile is free. Some events may have a small registration fee to cover venue costs.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -552,7 +581,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -575,7 +607,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "heading",
@@ -662,7 +697,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "text",
@@ -721,7 +757,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "text",
@@ -760,7 +797,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -785,7 +824,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -865,7 +906,8 @@
        "text": "Delete your entire account and your personal data? This cannot be undone.",
        "yes": "Delete account"
       }
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -959,7 +1001,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
