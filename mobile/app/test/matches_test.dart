@@ -11,7 +11,6 @@ import 'package:crush_app/src/swipe_deck.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 
@@ -33,22 +32,17 @@ Json refusal(String code, {String? message, String? path}) => {
 };
 
 /// Opens a crush.lu path the way a link or a notification does.
-Future<({FakeServer server, FakePages pages})> open(
+Future<FakeServer> open(
   WidgetTester tester,
   String path, {
   Locale locale = const Locale('en'),
   void Function(FakeServer server)? serve,
 }) async {
-  final pages = FakePages();
-  WebViewPlatform.instance = pages;
   final fake = fakeSession(signedIn: true);
   serveEverything(fake.server);
   fake.server
     ..serve(deckPath, answer('deck'))
     ..serve(swipePath, {'match': null})
-    ..serve('/api/app/v1/auth/web-session/', {
-      'url': 'https://test.crush.lu/one-time/',
-    })
     ..serve(matchesPath, answer('matches'))
     ..serve(matchPath, answer('match'))
     ..serve('${matchPath}messages/', {
@@ -58,11 +52,8 @@ Future<({FakeServer server, FakePages pages})> open(
   serve?.call(fake.server);
   await openApp(tester, fake, locale: locale);
   openCrushPath(tester.state<NavigatorState>(find.byType(Navigator)), path);
-  // A page of the website never settles in tests: it keeps loading.
-  await tester.pump();
-  await tester.pump(const Duration(seconds: 1));
-  await tester.pump();
-  return (server: fake.server, pages: pages);
+  await tester.pumpAndSettle();
+  return fake.server;
 }
 
 List<Object?> sentTo(FakeServer server, String path) => [
@@ -78,7 +69,7 @@ void main() {
     testWidgets('one person after the other, by button or swipe', (
       tester,
     ) async {
-      final (:server, pages: _) = await open(tester, '/en/events/7/attendees/');
+      final server = await open(tester, '/en/events/7/attendees/');
       expect(find.byType(DeckPage), findsOneWidget);
       expect(find.text('${names[0]}, 31'), findsOneWidget);
       expect(find.textContaining('0 of 3 answered'), findsOneWidget);
@@ -108,7 +99,7 @@ void main() {
     testWidgets('a match opens the chat', (tester) async {
       final match = answer('swiped')['match'] as Json;
       final name = (match['member'] as Json)['name'];
-      final (:server, pages: _) = await open(
+      final server = await open(
         tester,
         '/de/events/7/attendees/',
         serve: (server) => server.serve(swipePath, answer('swiped')),
@@ -137,7 +128,7 @@ void main() {
     });
 
     testWidgets('an answer that did not count comes back', (tester) async {
-      final (:server, pages: _) = await open(tester, '/en/events/7/attendees/');
+      final server = await open(tester, '/en/events/7/attendees/');
       server.serve(
         swipePath,
         refusal('refused', message: 'This person is no longer available.'),
@@ -159,7 +150,7 @@ void main() {
     });
 
     testWidgets('closed, not there, or somewhere else', (tester) async {
-      final (:server, pages: _) = await open(
+      final server = await open(
         tester,
         '/en/events/7/attendees/',
         serve: (server) => server.serve(
@@ -282,10 +273,7 @@ void main() {
 
   group('one match', () {
     testWidgets('writes and gets messages', (tester) async {
-      final (:server, pages: _) = await open(
-        tester,
-        '/en/connections/$matchId/',
-      );
+      final server = await open(tester, '/en/connections/$matchId/');
       expect(
         find.text('Hi Lea! That last quiz round was close.'),
         findsOneWidget,
@@ -320,10 +308,7 @@ void main() {
     });
 
     testWidgets('shows how to reach them and shares my own', (tester) async {
-      final (:server, pages: _) = await open(
-        tester,
-        '/en/connections/$matchId/',
-      );
+      final server = await open(tester, '/en/connections/$matchId/');
       await tester.tap(find.text('Profile and contact details'));
       await tester.pumpAndSettle();
       Future<void> scrollTo(Finder finder) => tester.scrollUntilVisible(
@@ -369,10 +354,7 @@ void main() {
     });
 
     testWidgets('that is over says so', (tester) async {
-      final (:server, pages: _) = await open(
-        tester,
-        '/en/connections/$matchId/',
-      );
+      final server = await open(tester, '/en/connections/$matchId/');
       server.serve(
         '${matchPath}messages/',
         refusal('gone', message: 'This connection is no longer available.'),
@@ -393,10 +375,7 @@ void main() {
     testWidgets('can be reported with the match it is about', (tester) async {
       final partner = (answer('match')['partner'] as Json)['id'];
       final reportPath = '/api/app/v1/members/$partner/report/';
-      final (:server, pages: _) = await open(
-        tester,
-        '/en/connections/$matchId/',
-      );
+      final server = await open(tester, '/en/connections/$matchId/');
       server.serve(reportPath, {'ok': true});
       await tester.tap(find.byTooltip('Safety options'));
       await tester.pumpAndSettle();

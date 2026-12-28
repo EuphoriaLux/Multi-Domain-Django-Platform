@@ -52,14 +52,7 @@
                     <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Chapters" %}</div>
                 </div>
                 <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg text-center">
-                    <div class="text-3xl font-bold text-purple-600">
-                        {% with total_challenges=0 %}
-                            {% for chapter in item.journey.chapters.all %}
-                                {% with total_challenges=total_challenges|add:chapter.challenges.count %}{% endwith %}
-                            {% endfor %}
-                            {{ total_challenges }}
-                        {% endwith %}
-                    </div>
+                    <div class="text-3xl font-bold text-purple-600">{{ item.total_challenges }}</div>
                     <div class="text-sm text-gray-500">{% trans "Challenges" %}</div>
                 </div>
             </div>

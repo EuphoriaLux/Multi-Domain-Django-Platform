@@ -1,0 +1,240 @@
+{
+ "whatsappInbox": {
+  "path": "/en/coach/whatsapp/",
+  "screen": {
+   "title": "WhatsApp",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "WhatsApp",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Messages members sent to your WhatsApp number. You can reply for 24 hours after a member's last message.",
+     "isQuiet": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Bea Muller (4)",
+       "path": "/en/coach/whatsapp/1/",
+       "text": "You: Thank you!\n12/28/2026 6:34 p.m.",
+       "icon": "unread"
+      },
+      {
+       "title": "Sam",
+       "path": "/en/coach/whatsapp/5/",
+       "text": "Hi coach\n12/25/2026 6:34 p.m. · Not a member · Reply window closed",
+       "icon": "chat"
+      }
+     ]
+    }
+   ],
+   "refresh": 30
+  }
+ },
+ "whatsappChat": {
+  "path": "/en/coach/whatsapp/1/",
+  "screen": {
+   "title": "Bea Muller",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Bea Muller",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "+352621000001",
+     "isQuiet": true
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "View profile",
+       "path": "/en/coach/member/3/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "bubbles",
+     "items": [
+      {
+       "note": "12/28/2026 6:34 p.m.",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Hi coach, when is the call?",
+         "isQuiet": false
+        }
+       ],
+       "isMine": false,
+       "hasFailed": false
+      },
+      {
+       "note": "12/28/2026 6:34 p.m. · Read",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Tomorrow at six.",
+         "isQuiet": false
+        }
+       ],
+       "isMine": true,
+       "hasFailed": false
+      },
+      {
+       "note": "12/28/2026 6:34 p.m.",
+       "blocks": [
+        {
+         "kind": "picture",
+         "url": "http://testserver/en/coach/whatsapp/media/2/",
+         "text": "Photo from the member"
+        },
+        {
+         "kind": "text",
+         "text": "Photo: My new photo",
+         "isQuiet": false
+        }
+       ],
+       "isMine": false,
+       "hasFailed": false
+      },
+      {
+       "note": "12/28/2026 6:34 p.m.",
+       "blocks": [
+        {
+         "kind": "media",
+         "type": "audio",
+         "url": "http://testserver/en/coach/whatsapp/media/3/",
+         "text": "Voice message"
+        },
+        {
+         "kind": "text",
+         "text": "Voice message",
+         "isQuiet": false
+        }
+       ],
+       "isMine": false,
+       "hasFailed": false
+      },
+      {
+       "note": "12/28/2026 6:34 p.m.",
+       "blocks": [
+        {
+         "kind": "buttons",
+         "actions": [
+          {
+           "button": "cv.pdf",
+           "path": "/en/coach/whatsapp/media/4/",
+           "look": "second",
+           "instead": false,
+           "browser": true
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Document",
+         "isQuiet": false
+        }
+       ],
+       "isMine": false,
+       "hasFailed": false
+      },
+      {
+       "note": "12/28/2026 6:34 p.m. · Not delivered",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Thank you!",
+         "isQuiet": false
+        }
+       ],
+       "isMine": true,
+       "hasFailed": true
+      }
+     ],
+     "no": "No WhatsApp messages yet."
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "Sent from your Crush WhatsApp number.",
+       "fields": [
+        {
+         "name": "message",
+         "kind": "text",
+         "label": "Reply on WhatsApp",
+         "value": "",
+         "error": null,
+         "max": 4096
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Send",
+      "send": "/api/app/v1/screens/coach/whatsapp/1/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": 20
+  }
+ },
+ "whatsappChatClosed": {
+  "path": "/en/coach/whatsapp/5/",
+  "screen": {
+   "title": "Sam",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Sam",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "+352621000099 · Not a member",
+     "isQuiet": true
+    },
+    {
+     "kind": "bubbles",
+     "items": [
+      {
+       "note": "12/25/2026 6:34 p.m.",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Hi coach",
+         "isQuiet": false
+        }
+       ],
+       "isMine": false,
+       "hasFailed": false
+      }
+     ],
+     "no": "No WhatsApp messages yet."
+    },
+    {
+     "kind": "text",
+     "text": "More than 24 hours have passed since this member's last message, so WhatsApp doesn't allow a free reply. You can answer as soon as they write again.",
+     "isQuiet": false
+    }
+   ],
+   "refresh": 20
+  }
+ }
+}

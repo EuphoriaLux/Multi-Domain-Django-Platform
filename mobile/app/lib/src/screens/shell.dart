@@ -4,7 +4,7 @@ import '../links.dart';
 import '../models.dart' show Home;
 import '../scope.dart';
 import '../server_view.dart';
-import '../web_page.dart';
+import '../outside.dart';
 import '../widgets.dart';
 import 'connect_page.dart';
 import 'crush_id_page.dart';

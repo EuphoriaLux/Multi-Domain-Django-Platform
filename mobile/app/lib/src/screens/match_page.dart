@@ -8,7 +8,7 @@ import '../matches.dart';
 import '../safety.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart' show openOutside;
+import '../outside.dart' show openOutside;
 import '../widgets.dart';
 import 'chat_page.dart';
 import 'server_page.dart';

@@ -85,6 +85,15 @@ def coach_forms(*url_names, ticks=None, says=None, reads=None):
     screen(*url_names)(answer)
 
 
+def coach_ways(*url_names):
+    """Pages that only lead to another one."""
+
+    def answer(request, data, **kwargs):
+        return follow(request, ask(request, None))
+
+    screen(*url_names)(answer)
+
+
 def ask(request, data, path=None):
     """The answer of the page at this address, or at another ``path``, as if a
     browser had asked."""

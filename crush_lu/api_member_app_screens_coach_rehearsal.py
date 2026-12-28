@@ -4,19 +4,17 @@ app. Only the test server has these pages. See ``api_member_app_coach``."""
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from .api_member_app_coach import address, ask, coach_forms, coach_screen, tell
+from .api_member_app_coach import address, coach_forms, coach_screen, coach_ways, tell
 from .api_member_app_form import question_json, section_json
 from .api_member_app_screens import (
     act,
     buttons,
     card,
-    follow,
     form,
     heading,
     labels,
     page,
     panel,
-    screen,
     text,
     to,
     tools,
@@ -30,10 +28,8 @@ coach_forms(
 )
 
 
-@screen("quiz_rehearsal")
-def quiz(request, data):
-    """Makes the quiz if there is none, and goes there."""
-    return follow(request, ask(request, None))
+# Makes the quiz if there is none, and goes there.
+coach_ways("quiz_rehearsal")
 
 
 @coach_screen("cache_rehearsal")

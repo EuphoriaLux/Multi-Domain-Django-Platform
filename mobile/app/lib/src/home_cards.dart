@@ -8,7 +8,7 @@ import 'links.dart';
 import 'models.dart' show Home;
 import 'scope.dart';
 import 'theme.dart';
-import 'web_page.dart';
+import 'outside.dart';
 import 'widgets.dart';
 
 /// The cards of the start page below the next event.
@@ -30,12 +30,7 @@ Future<Json?> runAction(
     if (!isSure || !context.mounted) return null;
   }
   if (action.path case final path?) {
-    if (action.isInBrowser) {
-      final session = context.session;
-      await attempt(context, () => openSignedIn(session, path));
-    } else {
-      await openPath(context, path);
-    }
+    await (action.isInBrowser ? openInBrowser : openPath)(context, path);
     return null;
   }
   if (action.copy case final words?) {
@@ -43,11 +38,12 @@ Future<Json?> runAction(
     if (context.mounted) showMessage(context, context.l10n.copied);
     return null;
   }
-  final api = context.session.api;
+  final session = context.session;
   final answer = await attempt(
     context,
-    () => _send(api, action.send!, {...action.data, ...?answers}),
+    () => _send(session.api, action.send!, {...action.data, ...?answers}),
   );
+  if (answer?['otherMember'] == true) await session.becomeOther();
   if (answer?['message'] case final String message when context.mounted) {
     showMessage(context, message);
   }
@@ -403,6 +399,7 @@ const _icons = {
   'question': Icons.help_outline,
   'settings': Icons.settings_outlined,
   'star': Icons.star_outline,
+  'unread': Icons.mark_chat_unread_outlined,
   'verified': Icons.verified_user_outlined,
 };
 

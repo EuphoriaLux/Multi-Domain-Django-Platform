@@ -446,12 +446,15 @@ class _ChatViewState extends State<ChatView> {
             }
             if (index < sending) {
               final message = outgoing[sending - 1 - index];
-              return _Bubble(
-                text: message.text,
-                mine: true,
+              final onTap = message.failed
+                  ? () => thread.deliver(message)
+                  : null;
+              return Bubble(
+                isMine: true,
                 note: message.failed ? l10n.notSent : l10n.sending,
-                failed: message.failed,
-                onTap: message.failed ? () => thread.deliver(message) : null,
+                hasFailed: message.failed,
+                onTap: onTap,
+                child: SelectableText(message.text, onTap: onTap),
               );
             }
             final place = messages.length - 1 - (index - sending);
@@ -475,14 +478,14 @@ class _ChatViewState extends State<ChatView> {
                       ),
                     ),
                   ),
-                _Bubble(
+                Bubble(
                   key: ValueKey(message.id),
-                  text: message.text,
-                  mine: message.mine,
+                  isMine: message.mine,
                   note: [
                     if (message.coach case final coach?) l10n.coachNamed(coach),
                     context.messageClock(message.sentAt),
                   ].join(' · '),
+                  child: SelectableText(message.text),
                 ),
               ],
             );
@@ -579,27 +582,28 @@ class _Strip extends StatelessWidget {
   );
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({
+/// A message, on the side of who wrote it.
+class Bubble extends StatelessWidget {
+  const Bubble({
     super.key,
-    required this.text,
-    required this.mine,
+    required this.isMine,
     required this.note,
-    this.failed = false,
+    this.hasFailed = false,
     this.onTap,
+    required this.child,
   });
 
-  final String text;
-  final bool mine;
+  final bool isMine;
 
   /// When it was sent, or that it is not sent yet.
   final String note;
-  final bool failed;
+  final bool hasFailed;
   final VoidCallback? onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
     child: GestureDetector(
       onTap: onTap,
       child: Container(
@@ -608,7 +612,7 @@ class _Bubble extends StatelessWidget {
         ),
         margin: const EdgeInsets.symmetric(vertical: 3),
         child: Column(
-          crossAxisAlignment: mine
+          crossAxisAlignment: isMine
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           spacing: 2,
@@ -616,27 +620,26 @@ class _Bubble extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: mine ? context.crush.button : context.crush.card,
+                color: isMine ? context.crush.button : context.crush.card,
                 borderRadius: BorderRadius.circular(18).copyWith(
-                  bottomRight: mine ? const Radius.circular(4) : null,
-                  bottomLeft: mine ? null : const Radius.circular(4),
+                  bottomRight: isMine ? const Radius.circular(4) : null,
+                  bottomLeft: isMine ? null : const Radius.circular(4),
                 ),
               ),
-              child: SelectableText(
-                text,
-                onTap: onTap,
+              child: DefaultTextStyle.merge(
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.35,
-                  color: mine ? Colors.white : context.crush.text,
+                  color: isMine ? Colors.white : context.crush.text,
                 ),
+                child: child,
               ),
             ),
             Text(
               note,
               style: TextStyle(
                 fontSize: 11,
-                color: failed ? context.crush.danger : context.crush.muted,
+                color: hasFailed ? context.crush.danger : context.crush.muted,
               ),
             ),
           ],

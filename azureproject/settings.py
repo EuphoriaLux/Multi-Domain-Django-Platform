@@ -397,6 +397,8 @@ MIDDLEWARE = [
     # short-circuits /healthz/ and /readyz/, so the canary fires on a real
     # request rather than on an Azure liveness ping.
     "azureproject.middleware.RuntimeLoggingCanaryMiddleware",
+    # Before everything that looks at the path of the page.
+    "crush_lu.middleware.BrowserAddressMiddleware",
     # Response phase only: deletes the funnel events a page claimed once the
     # response is built, or releases them on a 500. Outermost after the probes,
     # so a failure in any middleware below still counts as a failed page.

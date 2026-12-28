@@ -1,0 +1,935 @@
+{
+ "matches": {
+  "path": "/en/coach/connections/",
+  "screen": {
+   "title": "Matches",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Matches",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Members who matched after an event, for all coaches. Read-only: you see who matched and how the conversation is going, never the messages.",
+     "isQuiet": true
+    },
+    {
+     "kind": "tiles",
+     "items": [
+      {
+       "title": "2",
+       "text": "Matches",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "1",
+       "text": "Chatting",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "1",
+       "text": "No messages yet",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "0",
+       "text": "Date planned",
+       "path": null,
+       "tone": null,
+       "label": ""
+      }
+     ]
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All",
+       "path": "/en/coach/connections/?chat=all",
+       "isOn": true
+      },
+      {
+       "title": "Chatting",
+       "path": "/en/coach/connections/?chat=chatting",
+       "isOn": false
+      },
+      {
+       "title": "No messages yet",
+       "path": "/en/coach/connections/?chat=silent",
+       "isOn": false
+      },
+      {
+       "title": "Date planned",
+       "path": "/en/coach/connections/?chat=date",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "q",
+         "kind": "text",
+         "label": "Search a name",
+         "value": "",
+         "error": null
+        },
+        {
+         "name": "event",
+         "kind": "select",
+         "label": "",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "1",
+           "label": "Verify Night (Dec 30)"
+          }
+         ],
+         "hint": "All events"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Filter",
+      "send": "/api/app/v1/screens/coach/connections/",
+      "data": {
+       "filter": true,
+       "chat": "all"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "people",
+       "items": [
+        {
+         "member": {
+          "id": 5,
+          "name": "Cleo ♀",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/5/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "",
+         "path": null,
+         "actions": []
+        },
+        {
+         "member": {
+          "id": 6,
+          "name": "Dan ♂",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/6/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "",
+         "path": null,
+         "actions": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Matched 2 days ago",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "No messages yet",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Connection chat",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Verify Night · Dec 30",
+         "path": "/en/coach/connections/?event=1",
+         "look": null,
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "people",
+       "items": [
+        {
+         "member": {
+          "id": 3,
+          "name": "Ana ♀",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/3/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "Cam",
+         "path": null,
+         "actions": []
+        },
+        {
+         "member": {
+          "id": 4,
+          "name": "Ben ♂",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/4/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "",
+         "path": null,
+         "actions": []
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Matched 2 days ago",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "1 message · Last message 0 minutes ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Connection chat",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Verify Night · Dec 30",
+         "path": "/en/coach/connections/?event=1",
+         "look": null,
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "introduction": {
+  "path": "/en/coach/connections/3/",
+  "screen": {
+   "title": "Review Connection",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Review Connection",
+     "isSmall": false
+    },
+    {
+     "kind": "people",
+     "items": [
+      {
+       "member": {
+        "id": 3,
+        "name": "Ana ♀",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         }
+        ]
+       },
+       "text": "",
+       "path": "/en/coach/member/3/",
+       "actions": []
+      },
+      {
+       "member": {
+        "id": 7,
+        "name": "Eli ♂",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/7/photo_1/",
+          "focus": null
+         }
+        ]
+       },
+       "text": "",
+       "path": "/en/coach/member/7/",
+       "actions": []
+      }
+     ]
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "One-way",
+      "Reviewing"
+     ],
+     "tones": [
+      "muted",
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "Connection requested 0 minutes ago · Assigned to Cam",
+     "isQuiet": true
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Verify Night · Wed, Dec 30, 2026",
+       "path": "/en/coach/events/1/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Ana's Note",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "\"We both like hiking\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Consent Status",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Ana consents",
+         "text": "Yes"
+        },
+        {
+         "label": "Eli consents",
+         "text": "Not yet"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Coach Facilitation",
+       "text": "",
+       "fields": [
+        {
+         "name": "coach_notes",
+         "kind": "text",
+         "label": "Internal Notes (only visible to coaches)",
+         "value": "",
+         "error": null,
+         "hint": "Notes about this connection, observations from the event, etc."
+        },
+        {
+         "name": "coach_introduction",
+         "kind": "text",
+         "label": "Introduction Message (visible to both users)",
+         "value": "",
+         "error": null,
+         "hint": "Write a personalized introduction to help break the ice between these two members...",
+         "options": [
+          {
+           "value": "You two had real chemistry — keep that energy going. Pick one shared interest from the conversation and lean in there.",
+           "label": "High energy (EN)"
+          },
+          {
+           "value": "I noticed you both think before you speak. Take your time, share something specific you remember from the event, and let it breathe.",
+           "label": "Thoughtful (EN)"
+          },
+          {
+           "value": "You picked each other for a reason — there's overlap worth exploring. Open with the thing that surprised you about each other.",
+           "label": "Shared interests (EN)"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save Notes",
+      "send": "/api/app/v1/screens/coach/connections/3/",
+      "data": {
+       "action": "save_notes"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": [
+      {
+       "button": "Approve Connection",
+       "send": "/api/app/v1/screens/coach/connections/3/",
+       "data": {
+        "action": "approve"
+       },
+       "look": null,
+       "question": {
+        "title": "Approve Connection",
+        "text": "Approve this connection? Both users will be able to consent to share contact information.",
+        "yes": "Confirm"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Conversation",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No messages yet.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "message",
+         "kind": "text",
+         "label": "Send a coach message to help facilitate...",
+         "value": "",
+         "error": null,
+         "max": 500
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Send",
+      "send": "/api/app/v1/screens/coach/connections/3/",
+      "data": {
+       "action": "send_message"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "panel",
+     "title": "Timeline",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Connection requested",
+         "text": "Dec 28, 6:30 PM"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "crushLead": {
+  "path": "/en/coach/connections/4/",
+  "screen": {
+   "title": "Review Connection",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Review Connection",
+     "isSmall": false
+    },
+    {
+     "kind": "people",
+     "items": [
+      {
+       "member": {
+        "id": 4,
+        "name": "Ben ♂",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/4/photo_1/",
+          "focus": null
+         }
+        ]
+       },
+       "text": "",
+       "path": "/en/coach/member/4/",
+       "actions": []
+      },
+      {
+       "member": {
+        "id": 8,
+        "name": "Fay ♀",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/8/photo_1/",
+          "focus": null
+         }
+        ]
+       },
+       "text": "",
+       "path": "/en/coach/member/8/",
+       "actions": []
+      }
+     ]
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "One-way"
+     ],
+     "tones": [
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "Connection requested 0 minutes ago · Assigned to Cam",
+     "isQuiet": true
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Verify Night · Wed, Dec 30, 2026",
+       "path": "/en/coach/events/1/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Ben's Note",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "\"Those eyes\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Consent Status",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Ben consents",
+         "text": "Not yet"
+        },
+        {
+         "label": "Fay consents",
+         "text": "Not yet"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "My Crush! lead",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Call by Dec. 30, 2026, 6:30 p.m..",
+     "isQuiet": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Start review",
+       "send": "/api/app/v1/screens/coach/connections/4/",
+       "data": {
+        "action": "crush_start_review"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "The call",
+     "isSmall": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "scheduled_at",
+         "kind": "datetime",
+         "label": "Schedule the call",
+         "value": "",
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save",
+      "send": "/api/app/v1/screens/coach/connections/4/",
+      "data": {
+       "action": "crush_schedule_call"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "Only “Call completed” closes the 48h SLA — anything else keeps the lead in your queue and re-arms the reminder.",
+       "fields": [
+        {
+         "name": "call_outcome",
+         "kind": "select",
+         "label": "Log the outcome",
+         "value": "completed",
+         "error": null,
+         "options": [
+          {
+           "value": "completed",
+           "label": "Call completed"
+          },
+          {
+           "value": "no_answer",
+           "label": "No answer"
+          },
+          {
+           "value": "rescheduled",
+           "label": "Rescheduled"
+          },
+          {
+           "value": "unreachable",
+           "label": "Unreachable"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Record",
+      "send": "/api/app/v1/screens/coach/connections/4/",
+      "data": {
+       "action": "crush_complete_call"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Consent",
+     "isSmall": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Requester (your call)",
+       "text": "Not recorded"
+      },
+      {
+       "label": "Recipient (your call too)",
+       "text": "Not recorded"
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "They consented on the call",
+       "send": "/api/app/v1/screens/coach/connections/4/",
+       "data": {
+        "action": "crush_record_consent",
+        "consent": "yes"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "They declined — close the lead",
+       "send": "/api/app/v1/screens/coach/connections/4/",
+       "data": {
+        "action": "crush_record_consent",
+        "consent": "no"
+       },
+       "look": "danger",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "No separate coach covers the recipient, so you reach out to them and record their answer here.",
+     "isQuiet": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "They said yes",
+       "send": "/api/app/v1/screens/coach/connections/4/",
+       "data": {
+        "action": "crush_record_recipient_consent",
+        "consent": "yes"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "They said no",
+       "send": "/api/app/v1/screens/coach/connections/4/",
+       "data": {
+        "action": "crush_record_recipient_consent",
+        "consent": "no"
+       },
+       "look": "danger",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Needs both consents and an approved lead.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Timeline",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Connection requested",
+         "text": "Dec 28, 6:30 PM"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "matchPairs": {
+  "path": "/en/coach/match-pairs/",
+  "screen": {
+   "title": "Match Pairs",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Match Pairs",
+     "isSmall": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "1"
+     ],
+     "tones": [
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "people",
+       "items": [
+        {
+         "member": {
+          "id": 3,
+          "name": "Ana ♀",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/3/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "♦ Cam",
+         "path": "/en/coach/member/3/",
+         "actions": []
+        },
+        {
+         "member": {
+          "id": 4,
+          "name": "Ben ♂",
+          "photos": [
+           {
+            "url": "http://testserver/en/media/profile/4/photo_1/",
+            "focus": null
+           }
+          ]
+         },
+         "text": "",
+         "path": "/en/coach/member/4/",
+         "actions": []
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "91%",
+        "Excellent match"
+       ],
+       "tones": [
+        "success",
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "fold",
+       "title": "Match factors",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Qualities",
+           "text": "0%"
+          },
+          {
+           "label": "Zodiac",
+           "text": "0%"
+          },
+          {
+           "label": "Chinese Zodiac",
+           "text": "0%"
+          },
+          {
+           "label": "Language",
+           "text": "0%"
+          },
+          {
+           "label": "Age Fit",
+           "text": "0%"
+          }
+         ]
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

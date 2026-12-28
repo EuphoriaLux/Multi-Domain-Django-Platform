@@ -14,7 +14,6 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 
@@ -108,7 +107,6 @@ void main() {
   late List<String> native;
 
   setUp(() {
-    WebViewPlatform.instance = FakePages();
     GeolocatorPlatform.instance = phone = FakePhone();
     MobileScannerPlatform.instance = scanner = FakeScanner();
     fakeMap();

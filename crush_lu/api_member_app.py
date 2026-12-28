@@ -38,6 +38,7 @@ from django.views.decorators.http import require_GET, require_POST
 from . import native_staging
 from .decorators import ratelimit
 from .ios_app_utils import is_ios_native_request
+from .middleware import BrowserAddressMiddleware
 from .models import (
     CrushProfile,
     EventRegistration,
@@ -209,12 +210,8 @@ def language(request, data):
 @require_POST
 @ratelimit(key="user", rate="60/15m", method="POST")
 def web_session(request):
-    """A one-time URL that opens a crush.lu page signed in, for the WebView.
-
-    The WebView gets a session of its own. Sharing the app's cookie would put
-    it where page scripts can read it: the cookie APIs of the Flutter WebView
-    cannot set HttpOnly.
-    """
+    """A one-time URL that opens a crush.lu page signed in, in the phone's
+    browser, which gets a session of its own."""
     data = _json_object(request)
     target = data.get("next") if data else None
     if (
@@ -236,7 +233,12 @@ def web_session(request):
     if staging_app:
         staging_app.remember_coach_sign_in(request, code)
     path = f"/api/mobile/{platform}/auth/complete/{code}/"
-    query = urlencode({"redirect_uri": redirect_uri, "next": target})
+    query = urlencode(
+        {
+            "redirect_uri": redirect_uri,
+            "next": f"{BrowserAddressMiddleware.PREFIX}{target}",
+        }
+    )
     return JsonResponse({"url": request.build_absolute_uri(f"{path}?{query}")})
 
 

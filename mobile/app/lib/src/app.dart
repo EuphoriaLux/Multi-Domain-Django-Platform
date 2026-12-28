@@ -22,7 +22,10 @@ class CrushApp extends StatefulWidget {
 
 class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
-  late SessionPhase _shown = widget.session.phase;
+  late var _shown = _session;
+
+  (SessionPhase, int) get _session =>
+      (widget.session.phase, widget.session.takeovers);
 
   @override
   void initState() {
@@ -54,16 +57,29 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
   }
 
   void _onSession() {
-    if (_shown == widget.session.phase) return;
-    setState(() => _shown = widget.session.phase);
+    final (_, takeovers) = _shown;
+    if (_shown == _session) return;
+    setState(() => _shown = _session);
     // Whatever was open belonged to the previous state.
-    if (_shown == SessionPhase.signedOut) {
+    if (widget.session.phase == SessionPhase.signedOut ||
+        widget.session.takeovers != takeovers) {
       _navigator.currentState?.popUntil((route) => route.isFirst);
       // Members' photos stay in memory otherwise.
       PaintingBinding.instance.imageCache
         ..clear()
         ..clearLiveImages();
     }
+    if (widget.session.phase == SessionPhase.signedIn) _openWanted();
+  }
+
+  /// The link that led to the sign-in screen, above the tabs once they are there.
+  void _openWanted() {
+    final path = widget.session.wantedPath;
+    if (path == null) return;
+    widget.session.wantedPath = null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _openLink(Uri.parse(path)),
+    );
   }
 
   void _onSettings() {
@@ -149,19 +165,19 @@ class _Start extends StatelessWidget {
   const _Start();
 
   @override
-  Widget build(BuildContext context) =>
-      switch (SessionScope.of(context).phase) {
-        SessionPhase.starting => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-        SessionPhase.signedOut => const SignInPage(),
-        SessionPhase.signedIn => const Shell(),
-        SessionPhase.updateRequired => Scaffold(
-          body: Notice(
-            icon: Icons.system_update,
-            title: context.l10n.updateTitle,
-            text: context.l10n.updateText,
-          ),
-        ),
-      };
+  Widget build(BuildContext context) => switch (SessionScope.of(context)
+      .phase) {
+    SessionPhase.starting => const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
+    ),
+    SessionPhase.signedOut => const SignInPage(),
+    SessionPhase.signedIn => Shell(key: ValueKey(context.session.takeovers)),
+    SessionPhase.updateRequired => Scaffold(
+      body: Notice(
+        icon: Icons.system_update,
+        title: context.l10n.updateTitle,
+        text: context.l10n.updateText,
+      ),
+    ),
+  };
 }
