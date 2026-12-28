@@ -1,0 +1,56 @@
+# Temporary: removed again before this pull request is ready.
+name: Temporary Android link check
+
+on:
+  push:
+    branches: [claude/project-thread-3hzuc2]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app of main and of this branch
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin main
+          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/apk"
+          build() {
+            cd "$1/mobile/android/CrushLU"
+            echo "android.useAndroidX=true" > gradle.properties
+            chmod +x gradlew
+            ./gradlew --no-daemon -q -PCRUSH_ENV="$2" assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/$3.apk"
+            cd - > /dev/null
+          }
+          build "$RUNNER_TEMP/main" production before
+          build "$GITHUB_WORKSPACE" production after
+          build "$GITHUB_WORKSPACE" local local
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/android/tmp-link-check/check.sh ${{ matrix.api }}
