@@ -8,15 +8,20 @@ import '../matches.dart';
 import '../safety.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
+import '../web_page.dart' show openOutside;
 import '../widgets.dart';
 import 'chat_page.dart';
+import 'server_page.dart';
 
 /// The chat of a match from an event.
 class MatchPage extends StatefulWidget {
-  const MatchPage(this.id, {super.key});
+  const MatchPage(this.id, {super.key, this.isArranged = false});
 
   final int id;
+
+  /// Opened from where the match stands: a coach still arranges it, but the
+  /// two may write already.
+  final bool isArranged;
 
   @override
   State<MatchPage> createState() => _MatchPageState();
@@ -26,6 +31,9 @@ class _MatchPageState extends State<MatchPage>
     with ShowsChat<MatchPage, MatchChat> {
   @override
   String get path => '/api/app/v1/matches/${widget.id}/';
+
+  @override
+  String get query => widget.isArranged ? '?chat=1' : '';
 
   @override
   bool get reportsRead => false;
@@ -38,7 +46,7 @@ class _MatchPageState extends State<MatchPage>
     // Either the two have a Connect chat, or a coach still arranges it.
     if (error case ApiException(:final path?)) {
       final screen = screenFor(path, signedIn: true);
-      return screen is ChatPage ? screen : WebPage(path);
+      return screen is ChatPage ? screen : ServerPage(path);
     }
     return CrushScaffold(
       title: '',
@@ -54,7 +62,10 @@ class _MatchPageState extends State<MatchPage>
     final partner = chat.partner;
     void showDetails() => openScreen(context, _DetailsPage(widget.id));
     return CrushScaffold(
-      heading: ChatHeading(partner, onTap: showDetails),
+      heading: ChatHeading(
+        partner,
+        onTap: chat.contact == null ? null : showDetails,
+      ),
       actions: [
         SafetyMenu(
           memberId: partner.id,
@@ -66,37 +77,38 @@ class _MatchPageState extends State<MatchPage>
             (
               icon: Icons.health_and_safety_outlined,
               label: l10n.meetSafely,
-              onTap: () => openWebPage(context, chat.safetyPath),
+              onTap: () => openPath(context, chat.safetyPath),
             ),
           ],
         ),
       ],
       body: Column(
         children: [
-          Material(
-            color: context.crush.bar,
-            child: InkWell(
-              onTap: showDetails,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    Icon(
-                      Icons.contact_page_outlined,
-                      size: 20,
-                      color: context.crush.accent,
-                    ),
-                    Expanded(child: Text(l10n.contactDetails)),
-                    const Icon(Icons.chevron_right, size: 20),
-                  ],
+          if (chat.contact != null)
+            Material(
+              color: context.crush.bar,
+              child: InkWell(
+                onTap: showDetails,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      Icon(
+                        Icons.contact_page_outlined,
+                        size: 20,
+                        color: context.crush.accent,
+                      ),
+                      Expanded(child: Text(l10n.contactDetails)),
+                      const Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           Expanded(
             child: ChatView(
               thread,
@@ -177,7 +189,7 @@ class _DetailsPageState extends State<_DetailsPage> {
   Widget _content(BuildContext context, MatchChat chat) {
     final l10n = context.l10n;
     final partner = chat.partner;
-    final contact = _contact ?? chat.contact;
+    final contact = _contact ?? chat.contact!;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [

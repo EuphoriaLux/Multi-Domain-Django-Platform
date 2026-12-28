@@ -4,10 +4,10 @@ The website's Connect pages as data. Who may open what, what a card may show
 and why something is refused is decided by the functions behind those pages
 (``views_crush_connect``, ``views_connect_cycle``, ``views_connect_chat``).
 A gate that sends the browser to another page answers ``open_page`` here, with
-that page's path: the app opens it as a crush.lu page.
+that page's path: the app opens its own screen for it, or the page.
 
-Onboarding, the Connect profile, the coach call, Coach's Pick and pausing are
-still pages.
+Onboarding, the Connect profile, the Mix, Coach's Pick, pausing and People I've Met
+are in ``api_member_app_screens_connect``.
 """
 
 from datetime import datetime, time

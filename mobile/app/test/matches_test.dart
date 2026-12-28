@@ -6,6 +6,7 @@ import 'package:crush_app/src/screens/chat_page.dart';
 import 'package:crush_app/src/screens/deck_page.dart';
 import 'package:crush_app/src/screens/match_page.dart';
 import 'package:crush_app/src/screens/matches_page.dart';
+import 'package:crush_app/src/server_view.dart';
 import 'package:crush_app/src/swipe_deck.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -228,18 +229,31 @@ void main() {
       expect(find.byType(MatchesPage), findsOneWidget);
     });
 
-    testWidgets('open as a chat, or as a page while a coach has them', (
+    testWidgets('open as a chat, or where they stand with the coach', (
       tester,
     ) async {
-      final (server: _, :pages) = await open(tester, '/en/connections/');
+      final waiting = (answer('matches')['active'] as List)
+          .cast<Json>()
+          .firstWhere((match) => match['status'] == 'Coach Reviewing');
+      final path = waiting['path'] as String;
+      final screen = (fixture('screens')['match'] as Json)['screen'] as Json;
+      await open(
+        tester,
+        '/en/connections/',
+        serve: (server) => server
+          ..serve('$matchesPath${waiting['id']}/', {
+            'code': 'open_page',
+            'path': path,
+          }, status: 409)
+          ..serve(ServerView.addressFor(path), screen),
+      );
       expect(find.text("Requests you've received"), findsOneWidget);
       expect(find.text('Active matches'), findsOneWidget);
       expect(find.text("Requests you've sent"), findsNothing);
       expect(find.text('Coach Reviewing'), findsOneWidget);
       await tester.tap(find.text('Coach Reviewing'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(pages.opened, hasLength(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Consent Required'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -352,19 +366,6 @@ void main() {
       );
       expect(find.byType(ChatPage), findsOneWidget);
       expect(find.text('Hello Marc!'), findsOneWidget);
-    });
-
-    testWidgets('is a page while a coach arranges it', (tester) async {
-      final (server: _, :pages) = await open(
-        tester,
-        '/en/connections/$matchId/',
-        serve: (server) => server.serve(
-          matchPath,
-          refusal('open_page', path: '/en/connections/$matchId/'),
-          status: 409,
-        ),
-      );
-      expect(pages.opened, hasLength(1));
     });
 
     testWidgets('that is over says so', (tester) async {

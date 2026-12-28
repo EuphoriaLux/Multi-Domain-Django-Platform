@@ -1196,5 +1196,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "leaveQuestion": "Leave without saving?",
+  "leaveText": "Your answers on this page are lost.",
+  "leaveYes": "Leave"
 }

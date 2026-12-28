@@ -46,6 +46,7 @@ class ChatThread<T extends ChatPageData> extends ChangeNotifier {
   ChatThread(
     this.api,
     this.path, {
+    this.query = '',
     required this.parse,
     required this.isShown,
     this.reportsRead = true,
@@ -55,6 +56,7 @@ class ChatThread<T extends ChatPageData> extends ChangeNotifier {
 
   final CrushApi api;
   final String path;
+  final String query;
   final T Function(Json json) parse;
 
   /// False while something else covers the chat.
@@ -120,7 +122,7 @@ class ChatThread<T extends ChatPageData> extends ChangeNotifier {
     _error = null;
     _changed();
     try {
-      final chat = parse(await api.get(path));
+      final chat = parse(await api.get('$path$query'));
       if (_isDisposed) return;
       show(chat);
       _startPolling();
@@ -267,6 +269,9 @@ mixin ShowsChat<W extends StatefulWidget, T extends ChatPageData> on State<W> {
 
   /// Where the chat is in the app's API.
   String get path;
+
+  /// For the first request only.
+  String get query => '';
   T parse(Json json);
 
   /// Tells crush.lu which messages were read.
@@ -281,6 +286,7 @@ mixin ShowsChat<W extends StatefulWidget, T extends ChatPageData> on State<W> {
     thread = ChatThread<T>(
       context.session.api,
       path,
+      query: query,
       parse: parse,
       isShown: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
       reportsRead: reportsRead,

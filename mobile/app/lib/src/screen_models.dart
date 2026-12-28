@@ -1,0 +1,276 @@
+import 'api.dart' show Json, listOf, maybe;
+import 'connect_models.dart' show ConnectMember;
+import 'form_models.dart';
+import 'home_models.dart' show CardAction, ActionCard;
+
+/// The JSON of `crush_lu/api_member_app_screens.py`: a screen that the server
+/// describes and the app draws. New screens need no new version of the app.
+class ServerScreen {
+  ServerScreen.fromJson(Json json)
+    : title = json['title'] as String,
+      blocks = Block.listFromJson(json['blocks']),
+      refresh = json['refresh'] as int?;
+
+  final String title;
+  final List<Block> blocks;
+
+  /// Ask again after so many seconds: somebody else changes this screen.
+  final int? refresh;
+
+  Iterable<FormBlock> get forms => Block.all(blocks).whereType();
+}
+
+/// A part of a [ServerScreen], from the top to the bottom.
+sealed class Block {
+  const Block();
+
+  static List<Block> listFromJson(Object? json) => [
+    for (final block in (json as List).cast<Json>()) ?_fromJson(block),
+  ];
+
+  static Iterable<Block> all(List<Block> blocks) sync* {
+    for (final block in blocks) {
+      yield block;
+      if (block case PanelBlock(:final blocks) || FoldBlock(:final blocks)) {
+        yield* all(blocks);
+      }
+    }
+  }
+
+  /// Null for a kind that this version of the app does not know.
+  static Block? _fromJson(Json json) => switch (json['kind']) {
+    'heading' => HeadingBlock.fromJson(json),
+    'text' => TextBlock.fromJson(json),
+    'points' => PointsBlock.fromJson(json),
+    'chips' => ChipsBlock.fromJson(json),
+    'steps' => StepsBlock.fromJson(json),
+    'card' => CardBlock(ActionCard.fromJson(json)),
+    'panel' => PanelBlock.fromJson(json),
+    'fold' => FoldBlock.fromJson(json),
+    'stages' => StagesBlock.fromJson(json),
+    'links' => LinksBlock.fromJson(json),
+    'people' => PeopleBlock.fromJson(json),
+    'member' => MemberBlock.fromJson(json),
+    'bar' => BarBlock.fromJson(json),
+    'buttons' => ButtonsBlock.fromJson(json),
+    'form' => FormBlock.fromJson(json),
+    'notice' => NoticeBlock.fromJson(json),
+    _ => null,
+  };
+}
+
+class HeadingBlock extends Block {
+  HeadingBlock.fromJson(Json json)
+    : text = json['text'] as String,
+      isSmall = json['isSmall'] as bool? ?? false;
+
+  final String text;
+  final bool isSmall;
+}
+
+class TextBlock extends Block {
+  TextBlock.fromJson(Json json)
+    : text = json['text'] as String,
+      isQuiet = json['isQuiet'] as bool? ?? false;
+
+  final String text;
+  final bool isQuiet;
+}
+
+/// A list with a tick before each line.
+class PointsBlock extends Block {
+  PointsBlock.fromJson(Json json)
+    : items = (json['items'] as List).cast<String>();
+
+  final List<String> items;
+}
+
+class ChipsBlock extends Block {
+  ChipsBlock.fromJson(Json json)
+    : items = (json['items'] as List).cast<String>(),
+      tone = json['tone'] as String? ?? 'info';
+
+  final List<String> items;
+  final String tone;
+}
+
+/// "Step 2 of 7 · Lifestyle".
+class StepsBlock extends Block {
+  StepsBlock.fromJson(Json json)
+    : label = json['label'] as String,
+      step = json['step'] as int,
+      of = json['of'] as int;
+
+  final String label;
+  final int step;
+  final int of;
+}
+
+/// Where something stands, in the colour of its tone.
+class CardBlock extends Block {
+  const CardBlock(this.card);
+
+  final ActionCard card;
+}
+
+/// Blocks that belong together, on a card.
+class PanelBlock extends Block {
+  PanelBlock.fromJson(Json json)
+    : title = json['title'] as String,
+      blocks = Block.listFromJson(json['blocks']);
+
+  final String title;
+  final List<Block> blocks;
+}
+
+/// Blocks that a tap on the title opens.
+class FoldBlock extends Block {
+  FoldBlock.fromJson(Json json)
+    : title = json['title'] as String,
+      blocks = Block.listFromJson(json['blocks']);
+
+  final String title;
+  final List<Block> blocks;
+}
+
+/// What happens one after the other.
+class StagesBlock extends Block {
+  StagesBlock.fromJson(Json json)
+    : items = listOf(json['items'], Stage.fromJson);
+
+  final List<Stage> items;
+}
+
+class Stage {
+  Stage.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      isDone = json['isDone'] as bool;
+
+  final String title;
+  final String text;
+  final bool isDone;
+}
+
+class LinksBlock extends Block {
+  LinksBlock.fromJson(Json json) : items = listOf(json['items'], Link.fromJson);
+
+  final List<Link> items;
+}
+
+class Link {
+  Link.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String?,
+      path = json['path'] as String,
+      icon = json['icon'] as String?;
+
+  final String title;
+  final String? text;
+  final String path;
+  final String? icon;
+}
+
+class PeopleBlock extends Block {
+  PeopleBlock.fromJson(Json json)
+    : items = listOf(json['items'], PersonRow.fromJson);
+
+  final List<PersonRow> items;
+}
+
+class PersonRow {
+  PersonRow.fromJson(Json json)
+    : member = ConnectMember.fromJson(json['member'] as Json),
+      text = json['text'] as String,
+      path = json['path'] as String?,
+      actions = listOf(json['actions'] ?? const [], CardAction.fromJson);
+
+  final ConnectMember member;
+  final String text;
+  final String? path;
+  final List<CardAction> actions;
+}
+
+/// Another member with photos and facts.
+class MemberBlock extends Block {
+  MemberBlock.fromJson(Json json)
+    : member = ConnectMember.fromJson(json['member'] as Json),
+      source = json['source'] as String?,
+      sourceId = json['sourceId'] as int?,
+      rows = [
+        for (final row in (json['rows'] as List? ?? const []).cast<Json>())
+          (row['label'] as String, row['text'] as String),
+      ];
+
+  final ConnectMember member;
+
+  /// For a report (`UserReport.SOURCE_CHOICES`). Null: the member themselves.
+  final String? source;
+  final int? sourceId;
+  final List<(String label, String text)> rows;
+}
+
+/// A line with a bar below it that is filled up to [share].
+class BarBlock extends Block {
+  BarBlock.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      share = (json['share'] as num?)?.toDouble();
+
+  final String title;
+  final String text;
+
+  /// From 0 to 1; null without a bar.
+  final double? share;
+}
+
+class ButtonsBlock extends Block {
+  ButtonsBlock.fromJson(Json json)
+    : actions = listOf(json['actions'], CardAction.fromJson);
+
+  final List<CardAction> actions;
+}
+
+class FormBlock extends Block {
+  FormBlock.fromJson(Json json)
+    : sections = listOf(json['sections'], FormSection.fromJson),
+      error = json['error'] as String?,
+      submit = CardAction.fromJson(json['submit'] as Json);
+
+  final List<FormSection> sections;
+  final String? error;
+  final CardAction submit;
+
+  bool get isWrong =>
+      error != null ||
+      sections.any((section) => section.fields.any((f) => f.error != null));
+}
+
+/// Nothing to show, in friendly words.
+class NoticeBlock extends Block {
+  NoticeBlock.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      actions = listOf(json['actions'] ?? const [], CardAction.fromJson);
+
+  final String title;
+  final String text;
+  final List<CardAction> actions;
+}
+
+/// What the server answers to a button or a form.
+class SendResult {
+  SendResult.fromJson(Json json)
+    : path = json['path'] as String?,
+      goesBack = json['back'] as bool? ?? false,
+      screen = maybe(json['screen'], ServerScreen.fromJson);
+
+  /// Go on there, instead of this screen.
+  final String? path;
+
+  /// This screen is done.
+  final bool goesBack;
+
+  /// Show this instead, for example with what is wrong in the form.
+  final ServerScreen? screen;
+}

@@ -1,4 +1,5 @@
 import 'api.dart' show Json, listOf, maybe;
+import 'form_models.dart';
 import 'models.dart' show CrushEvent;
 
 /// The JSON of `crush_lu/api_member_app_booking.py`. Its texts are ready to
@@ -76,67 +77,6 @@ class TextWithPage {
   final String? button;
 }
 
-class BookingOption {
-  BookingOption.fromJson(Json json)
-    : value = json['value'] as String,
-      label = json['label'] as String,
-      price = json['price'] as String?,
-      text = json['text'] as String? ?? '',
-      badges = (json['badges'] as List? ?? const []).cast<String>();
-
-  final String value;
-  final String label;
-  final String? price;
-  final String text;
-  final List<String> badges;
-}
-
-/// One question of the booking form.
-class BookingField {
-  BookingField.fromJson(Json json)
-    : name = json['name'] as String,
-      kind = json['kind'] as String,
-      label = json['label'] as String,
-      value = json['value'] as Object,
-      error = json['error'] as String?,
-      options = listOf(json['options'] ?? const [], BookingOption.fromJson),
-      help = json['help'] as String? ?? '',
-      hint = json['hint'] as String? ?? '',
-      shownWith = json['shownWith'] as String?,
-      min = json['min'] as int? ?? 0,
-      max = json['max'] as int? ?? 0;
-
-  final String name;
-
-  /// "choice", "choices", "text", "check" or "range".
-  final String kind;
-  final String label;
-
-  /// A text, a list of texts, a yes or no, or the two ends of a range. The
-  /// answer goes back in the same shape.
-  final Object value;
-  final String? error;
-  final List<BookingOption> options;
-  final String help;
-  final String hint;
-
-  /// The name of the checkbox that brings this question up.
-  final String? shownWith;
-  final int min;
-  final int max;
-}
-
-class BookingSection {
-  BookingSection.fromJson(Json json)
-    : title = json['title'] as String,
-      text = json['text'] as String,
-      fields = listOf(json['fields'], BookingField.fromJson);
-
-  final String title;
-  final String text;
-  final List<BookingField> fields;
-}
-
 /// What the member is asked before the place is booked.
 class BookingForm {
   BookingForm.fromJson(Json json)
@@ -146,7 +86,7 @@ class BookingForm {
       priceNote = json['priceNote'] as String?,
       intro = json['intro'] as String,
       warning = maybe(json['warning'], StatusText.fromJson),
-      sections = listOf(json['sections'], BookingSection.fromJson),
+      sections = listOf(json['sections'], FormSection.fromJson),
       error = json['error'] as String?,
       submit = json['submit'] as String;
 
@@ -156,12 +96,9 @@ class BookingForm {
   final String? priceNote;
   final String intro;
   final StatusText? warning;
-  final List<BookingSection> sections;
+  final List<FormSection> sections;
   final String? error;
   final String submit;
-
-  Iterable<BookingField> get fields =>
-      sections.expand((section) => section.fields);
 }
 
 /// What the member booked.

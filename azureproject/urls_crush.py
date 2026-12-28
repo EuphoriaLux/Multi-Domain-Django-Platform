@@ -71,6 +71,7 @@ from crush_lu import (
     api_member_app_id,
     api_member_app_lobby,
     api_member_app_matches,
+    api_member_app_screens,
     api_member_app_voting,
     api_android_app,
     views_oauth_popup,
@@ -312,6 +313,11 @@ urlpatterns = (
         # Native iOS app API (WKWebView shell + APNS)
         # Member app (Flutter): 404 unless MEMBER_APP_API_ENABLED.
         path("api/app/v1/config/", api_member_app.config, name="api_app_config"),
+        path(
+            "api/app/v1/screens/<path:page>",
+            api_member_app_screens.screens,
+            name="api_app_screens",
+        ),
         path(
             "api/app/v1/auth/exchange/",
             api_member_app.exchange,

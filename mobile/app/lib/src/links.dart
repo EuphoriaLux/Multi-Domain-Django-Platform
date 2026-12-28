@@ -20,6 +20,7 @@ import 'screens/presentations_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/quiz_page.dart';
 import 'screens/review_page.dart';
+import 'screens/server_page.dart';
 import 'screens/ticket_page.dart';
 import 'screens/voting_page.dart';
 import 'web_page.dart';
@@ -58,8 +59,11 @@ final _providerLogin = RegExp(r'^/accounts/([^/]+/){1,2}login/$');
 
 final _huntPage = RegExp(r'^/events/\d+/cache/(play/)?$');
 
+/// `/de/events/?x=1` is `/events/?x=1`.
+String withoutLanguage(String path) => path.replaceFirst(_language, '');
+
 String _withoutLanguage(String path) {
-  final rest = path.replaceFirst(_language, '');
+  final rest = withoutLanguage(path);
   return rest.endsWith('/') ? rest : '$rest/';
 }
 
@@ -114,7 +118,7 @@ bool isPaymentReturn(String path) =>
 bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
 
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
-final _matchPath = RegExp(r'^/connections/(\d+)/$');
+final _matchPath = RegExp(r'^/connections/(\d+)/(messages/)?$');
 final _stationCode = RegExp(r'^/cache/qr/([0-9a-f-]{36})/$');
 
 /// The parts of the profile editor that are screens. The others (account,
@@ -154,7 +158,7 @@ Widget? screenFor(String path, {required bool signedIn}) {
     return ChatPage(int.parse(match[1]!));
   }
   if (_matchPath.firstMatch(plain) case final match?) {
-    return MatchPage(int.parse(match[1]!));
+    return MatchPage(int.parse(match[1]!), isArranged: match[2] != null);
   }
   if (_stationCode.firstMatch(plain) case final match?) {
     return HuntCodePage(match[1]!);
@@ -206,6 +210,13 @@ Future<void> openCrushPath(NavigatorState navigator, String path) {
   if (signedIn && _needsBrowser(path, Uri.parse(session.api.origin))) {
     return attempt(navigator.context, () => openSignedIn(session, path));
   }
-  final screen = screenFor(path, signedIn: signedIn) ?? WebPage(path);
-  return navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
+  if (Uri.parse(path).hasScheme) return openOutside(Uri.parse(path));
+  final page = pageFor(path, signedIn: signedIn);
+  return navigator.push(MaterialPageRoute<void>(builder: (_) => page));
 }
+
+/// What shows a crush.lu path: the app's own screen, one that the server
+/// describes, or a page of the website.
+Widget pageFor(String path, {required bool signedIn}) =>
+    screenFor(path, signedIn: signedIn) ??
+    (signedIn ? ServerPage(path) : WebPage(path));

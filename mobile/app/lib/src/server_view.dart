@@ -1,0 +1,518 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'api.dart';
+import 'connect_widgets.dart';
+import 'form_view.dart';
+import 'home_cards.dart';
+import 'home_models.dart' show CardAction;
+import 'links.dart';
+import 'safety.dart';
+import 'scope.dart';
+import 'screen_models.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Draws a screen that the server describes: `crush_lu/api_member_app_screens.py`.
+/// [path] is its address on the website.
+class ServerView extends StatefulWidget {
+  const ServerView(
+    this.path, {
+    super.key,
+    this.onTitle,
+    required this.onMoved,
+    required this.onNoScreen,
+  });
+
+  final String path;
+  final ValueChanged<String>? onTitle;
+
+  /// Another path takes the place of this one.
+  final ValueChanged<String> onMoved;
+
+  /// The server has only a page of the website for [path].
+  final VoidCallback onNoScreen;
+
+  /// Where the API describes the screen for the website's [path].
+  static String addressFor(String path) =>
+      '/api/app/v1/screens${withoutLanguage(path)}';
+
+  @override
+  State<ServerView> createState() => ServerViewState();
+}
+
+class ServerViewState extends State<ServerView> {
+  final _page = GlobalKey<DataPageState<ServerScreen>>();
+  final _top = GlobalKey();
+  final _answers = FormAnswers();
+
+  /// What the server showed after an answer. It stays until the member leaves:
+  /// loading again would drop what is wrong in their form.
+  ServerScreen? _answered;
+  bool _isSending = false;
+
+  Timer? _refresh;
+  int? _refreshSeconds;
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
+  }
+
+  Future<void> reload() async => _page.currentState?.reload();
+
+  Future<Loaded<ServerScreen>> _load() async {
+    _refresh?.cancel();
+    try {
+      final json = await context.session.api.get(
+        ServerView.addressFor(widget.path),
+      );
+      if (json['path'] case final String path) {
+        if (mounted) {
+          if (json['message'] case final String message) {
+            showMessage(context, message);
+          }
+          widget.onMoved(path);
+        }
+        return await _never();
+      }
+      final screen = ServerScreen.fromJson(json);
+      _refreshSeconds = screen.refresh;
+      if (mounted) widget.onTitle?.call(screen.title);
+      return Loaded(screen);
+    } on ApiException catch (error) {
+      // "not_found": the screen exists, but not for this member.
+      if (error.status != 404 || error.code == 'not_found') rethrow;
+      if (mounted) widget.onNoScreen();
+      return await _never();
+    } finally {
+      _refreshLater();
+    }
+  }
+
+  /// This screen is on its way out.
+  static Future<Loaded<ServerScreen>> _never() =>
+      Completer<Loaded<ServerScreen>>().future;
+
+  void _refreshLater() {
+    final seconds = _refreshSeconds;
+    if (!mounted || seconds == null) return;
+    _refresh = Timer(Duration(seconds: seconds), () {
+      // Coming back to this screen loads it again, and so goes on.
+      final isShown =
+          (ModalRoute.isCurrentOf(context) ?? true) &&
+          !const {
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+          }.contains(WidgetsBinding.instance.lifecycleState);
+      if (isShown) reload();
+    });
+  }
+
+  Future<void> _run(CardAction action, {FormBlock? form}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (action.isInstead) {
+      if (await _mayLeave()) widget.onMoved(action.path!);
+      return;
+    }
+    if (action.send == null) {
+      await runAction(context, action);
+      return;
+    }
+    setState(() => _isSending = true);
+    final answer = await runAction(
+      context,
+      action,
+      answers: form == null ? null : _answers.toJson(form.sections),
+    );
+    if (!mounted) return;
+    setState(() => _isSending = false);
+    // Refused or not sent. The answers in a form are worth keeping.
+    if (answer == null) {
+      if (form == null) await _page.currentState?.reload();
+      return;
+    }
+    await _show(SendResult.fromJson(answer));
+  }
+
+  Future<void> _show(SendResult result) async {
+    if (result.screen case final screen?) {
+      final wrong = screen.forms.where((form) => form.isWrong).firstOrNull;
+      setState(() {
+        _answered = screen;
+        if (wrong == null) _answers.clear();
+      });
+      widget.onTitle?.call(screen.title);
+      if (wrong == null) return;
+      showMessage(context, context.l10n.checkAnswers);
+      // The mistakes must be on the screen to be scrolled to.
+      await WidgetsBinding.instance.endOfFrame;
+      return _answers.showMistake(wrong.sections, _top);
+    }
+    _answers.clear();
+    if (result.path case final path?) {
+      widget.onMoved(path);
+    } else if (result.goesBack && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      setState(() => _answered = null);
+      await _page.currentState?.reload();
+    }
+  }
+
+  /// Asks before answers that were not sent are lost.
+  Future<bool> _mayLeave() async {
+    if (_answers.isEmpty) return true;
+    final l10n = context.l10n;
+    final isSure = await confirm(
+      context,
+      title: l10n.leaveQuestion,
+      text: l10n.leaveText,
+      yes: l10n.leaveYes,
+    );
+    if (!isSure || !mounted) return false;
+    setState(_answers.clear);
+    return true;
+  }
+
+  Future<void> _leave() async {
+    if (await _mayLeave() && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: _answers.isEmpty,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_leave());
+    },
+    child: DataPage<ServerScreen>(
+      key: _page,
+      load: _load,
+      builder: (context, screen) => _content(_answered ?? screen),
+    ),
+  );
+
+  // Not a lazy list: a question with a mistake is scrolled to, and one that is
+  // far away must exist for that.
+  Widget _content(ServerScreen screen) => SingleChildScrollView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(20),
+    child: SafeArea(
+      top: false,
+      child: _column(screen.blocks, key: _top, spacing: 16),
+    ),
+  );
+
+  Widget _column(List<Block> blocks, {Key? key, required double spacing}) =>
+      Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: spacing,
+        children: [for (final block in blocks) _block(block)],
+      );
+
+  Widget _block(Block block) {
+    final muted = TextStyle(color: context.crush.muted);
+    return switch (block) {
+      HeadingBlock(:final text, :final isSmall) => Text(
+        text,
+        style: context.headline(isSmall ? 22 : 28),
+      ),
+      TextBlock(:final text, :final isQuiet) => Text(
+        text,
+        style: isQuiet ? muted : null,
+      ),
+      PointsBlock(:final items) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          for (final item in items)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                Icon(Icons.check, size: 20, color: context.crush.accent),
+                Expanded(child: Text(item)),
+              ],
+            ),
+        ],
+      ),
+      ChipsBlock(:final items, :final tone) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final item in items) Pill(item, color: context.crush.tone(tone)),
+        ],
+      ),
+      StepsBlock() => _Steps(block),
+      CardBlock(:final card) => StatusCard(
+        title: card.title,
+        text: card.text,
+        tone: card.tone,
+        children: _buttons(card.actions),
+      ),
+      PanelBlock(:final title, :final blocks) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (title.isNotEmpty) Text(title, style: context.headline(22)),
+              _column(blocks, spacing: 12),
+            ],
+          ),
+        ),
+      ),
+      FoldBlock(:final title, :final blocks) => ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.symmetric(vertical: 8),
+        shape: const Border(),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        children: [_column(blocks, spacing: 12)],
+      ),
+      StagesBlock(:final items) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          for (final (index, stage) in items.indexed)
+            _StageRow(stage, number: index + 1),
+        ],
+      ),
+      LinksBlock(:final items) => Card(
+        child: Column(
+          children: [
+            for (final link in items)
+              LinkTile(
+                _icons[link.icon] ?? Icons.arrow_circle_right_outlined,
+                link.title,
+                text: link.text,
+                onTap: () => openPath(context, link.path),
+              ),
+          ],
+        ),
+      ),
+      PeopleBlock(:final items) => Card(
+        child: Column(children: [for (final person in items) _person(person)]),
+      ),
+      MemberBlock() => _member(block),
+      BarBlock() => _Bar(block),
+      ButtonsBlock(:final actions) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: _buttons(actions),
+      ),
+      FormBlock() => _form(block),
+      NoticeBlock(:final title, :final text, :final actions) => Notice(
+        title: title,
+        text: text,
+        actions: _buttons(actions),
+      ),
+    };
+  }
+
+  Widget _form(FormBlock form) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      if (form.error case final error?) FormError(error),
+      FormSections(form.sections, _answers, onChanged: () => setState(() {})),
+      ..._buttons([form.submit], form: form),
+    ],
+  );
+
+  /// The first is the main one, unless the server says otherwise.
+  List<Widget> _buttons(List<CardAction> actions, {FormBlock? form}) => [
+    for (final (index, action) in actions.indexed)
+      ActionButton(
+        action,
+        isMain: index == 0,
+        onPressed: _isSending ? null : () => _run(action, form: form),
+      ),
+  ];
+
+  Widget _person(PersonRow person) => ListTile(
+    leading: MemberAvatar(person.member.photos.firstOrNull),
+    title: Text(person.member.name),
+    subtitle: person.text.isEmpty && person.actions.isEmpty
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (person.text.isNotEmpty)
+                Text(person.text, style: TextStyle(color: context.crush.muted)),
+              if (person.actions.isNotEmpty)
+                Wrap(spacing: 8, children: _buttons(person.actions)),
+            ],
+          ),
+    trailing: person.path == null ? null : const Icon(Icons.chevron_right),
+    minVerticalPadding: 12,
+    onTap: switch (person.path) {
+      final path? => () => openPath(context, path),
+      null => null,
+    },
+  );
+
+  Widget _member(MemberBlock block) {
+    final member = block.member;
+    final source = block.source;
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PhotoGallery(member, height: member.photos.isEmpty ? 160 : 340),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                MemberFacts(
+                  member,
+                  menu: source == null
+                      ? null
+                      : SafetyMenu(
+                          memberId: member.id,
+                          name: member.name,
+                          source: source,
+                          sourceId: block.sourceId,
+                          onBlocked: reload,
+                        ),
+                ),
+                for (final (label, text) in block.rows)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: context.crush.muted,
+                        ),
+                      ),
+                      Text(text),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The names the server uses in `api_member_app_screens.link`.
+const _icons = {
+  'calendar': Icons.calendar_today_outlined,
+  'chat': Icons.chat_bubble_outline,
+  'coach': Icons.school_outlined,
+  'edit': Icons.edit_outlined,
+  'heart': Icons.favorite_border,
+  'lock': Icons.lock_outline,
+  'pause': Icons.pause_circle_outline,
+  'people': Icons.people_outline,
+  'question': Icons.help_outline,
+  'verified': Icons.verified_user_outlined,
+};
+
+class _Steps extends StatelessWidget {
+  const _Steps(this.steps);
+
+  final StepsBlock steps;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
+      Text(
+        steps.label,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: context.crush.accent,
+        ),
+      ),
+      LinearProgressIndicator(
+        value: steps.step / steps.of,
+        minHeight: 6,
+        borderRadius: BorderRadius.circular(3),
+        semanticsLabel: steps.label,
+      ),
+    ],
+  );
+}
+
+class _StageRow extends StatelessWidget {
+  const _StageRow(this.stage, {required this.number});
+
+  final Stage stage;
+  final int number;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 12,
+    children: [
+      CircleAvatar(
+        radius: 14,
+        backgroundColor: context.crush.accent.withValues(alpha: 0.15),
+        foregroundColor: context.crush.accent,
+        child: stage.isDone
+            ? const Icon(Icons.check, size: 18)
+            : Text(
+                '$number',
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(
+                stage.title,
+                style: stage.text.isEmpty
+                    ? null
+                    : const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              if (stage.text.isNotEmpty)
+                Text(stage.text, style: TextStyle(color: context.crush.muted)),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar(this.bar);
+
+  final BarBlock bar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6,
+    children: [
+      Text(bar.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      if (bar.share case final share?)
+        LinearProgressIndicator(
+          value: share,
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      Text(bar.text, style: TextStyle(color: context.crush.muted)),
+    ],
+  );
+}

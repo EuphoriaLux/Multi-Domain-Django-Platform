@@ -629,5 +629,8 @@
   "rescheduleText": "Der Anruf wird abgesagt. Dein Coach wird dir neue Termine vorschlagen.",
   "rescheduleYes": "Andere Termine anfragen",
   "otherCoach": "Anderer Coach",
-  "speaks": "Spricht: {languages}"
+  "speaks": "Spricht: {languages}",
+  "leaveQuestion": "Ohne Speichern verlassen?",
+  "leaveText": "Deine Antworten auf dieser Seite gehen verloren.",
+  "leaveYes": "Verlassen"
 }

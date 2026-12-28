@@ -359,19 +359,30 @@ def test_a_private_crush_never_shows_to_the_other(app, lea, marc, event):
 # --------------------------------------------------------------------------
 
 
-def test_a_match_that_is_still_with_the_coach_opens_as_a_page(app, lea, marc, event):
-    connection = _older(event, lea, marc, "coach_approved")
+def test_a_match_that_is_still_with_the_coach_says_where_it_stands(
+    app, lea, marc, event
+):
+    connection = _older(event, lea, marc, "pending")
     path = f"/en/connections/{connection.pk}/"
-    answers = [
+
+    def refused(*answers):
+        assert [(a.status_code, a.json()["path"]) for a in answers] == [
+            (409, path) for _answer in answers
+        ]
+
+    share = {"email": True, "phone": False}
+    refused(
         _open(app, connection),
         _open(app, connection, "messages"),
         _write(app, connection, "Hi"),
-        _send(app, connection, "contact", {"email": True, "phone": False}),
-    ]
-    assert [(a.status_code, a.json()["path"]) for a in answers] == [(409, path)] * 4
+        _send(app, connection, "contact", share),
+    )
+    assert not ConnectionMessage.objects.exists()
+    # Now they may write, but nothing is shared yet.
+    EventConnection.objects.filter(pk=connection.pk).update(status="coach_approved")
+    refused(_open(app, connection), _send(app, connection, "contact", share))
     connection.refresh_from_db()
     assert not connection.requester_shares_email
-    assert not ConnectionMessage.objects.exists()
 
 
 def test_strangers_see_nothing(match):

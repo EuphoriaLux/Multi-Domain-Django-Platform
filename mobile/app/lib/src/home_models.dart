@@ -2,20 +2,46 @@ import 'api.dart' show Json, listOf, maybe;
 
 /// The JSON of `crush_lu/api_member_app_home.py`.
 
-/// A button of the start page.
+/// A button that the server describes.
 class CardAction {
   CardAction.fromJson(Json json)
     : button = json['button'] as String,
       path = json['path'] as String?,
-      send = json['send'] as String?;
+      send = json['send'] as String?,
+      data = json['data'] as Json? ?? const {},
+      look = json['look'] as String?,
+      isInstead = json['instead'] as bool? ?? false,
+      question = maybe(json['question'], ActionQuestion.fromJson);
 
   final String button;
 
   /// The crush.lu page it opens, which may be a screen of the app ...
   final String? path;
 
-  /// ... or the address of the API that does it.
+  /// ... or the address of the API that does it, with what goes along.
   final String? send;
+  final Json data;
+
+  /// "main", "second", "quiet" or "danger". Null: the first of several is the
+  /// main one.
+  final String? look;
+
+  /// [path] takes the place of this screen, so that Back does not lead here.
+  final bool isInstead;
+
+  /// Asked before anything happens.
+  final ActionQuestion? question;
+}
+
+class ActionQuestion {
+  ActionQuestion.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      yes = json['yes'] as String;
+
+  final String title;
+  final String text;
+  final String yes;
 }
 
 /// Something that needs the member, with what they can do about it.
