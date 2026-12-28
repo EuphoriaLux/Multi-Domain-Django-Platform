@@ -88,6 +88,31 @@ def test_slow_navigation_shows_a_slim_bar_that_covers_nothing(home):
     assert bar.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
 
 
+def test_the_bar_answers_the_tap_at_once(home):
+    """In the iPhone Home Screen app nothing else shows that the tap worked."""
+    page = home
+    _hold_slow_requests(page)
+    page.evaluate(ADD_FORM)
+    page.evaluate("""
+        () => {
+            const bar = document.getElementById('page-loading-overlay');
+            const form = document.getElementById('probe-form');
+            form.addEventListener('submit', () => { window.__tap = performance.now(); });
+            new MutationObserver(() => {
+                if (bar.classList.contains('show')) {
+                    window.__shownAfter = performance.now() - window.__tap;
+                }
+            }).observe(bar, {attributes: true});
+        }
+        """)
+
+    page.locator("#probe-submit").click(no_wait_after=True)
+
+    expect(page.locator("#page-loading-overlay")).to_have_class(SHOWN)
+    # 100ms by design; the old delay was 300ms.
+    assert page.evaluate("window.__shownAfter") < 250
+
+
 def test_second_submit_is_dropped_while_the_first_is_on_its_way(home):
     page = home
     seen = _hold_slow_requests(page)

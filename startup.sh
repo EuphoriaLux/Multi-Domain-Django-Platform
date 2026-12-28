@@ -162,13 +162,17 @@ echo "🔧 Starting Gunicorn with $GUNICORN_WORKERS worker(s) for ${DJANGO_ENV:-
 # Application Insights also captures requests via OpenTelemetry for full telemetry
 # Using AsyncioUvicornWorker to force asyncio event loop — uvloop's
 # run_in_executor breaks asgiref's CurrentThreadExecutor (django/channels#1959)
-# --max-requests recycles each worker after ~1000 requests (+0..100 jitter so
+# --max-requests recycles each worker after ~5000 requests (+0..1000 jitter so
 # the 4 workers don't restart in lockstep). This bounds the blast radius of a
 # worker whose asgiref sync-executor gets wedged mid-uptime: instead of serving
 # 500s until a manual restart, it is retired and replaced automatically. The
 # UvicornWorker honors these via uvicorn's limit_max_requests.
+# Static files and health checks count as requests too. At 1000 production
+# replaced a worker 24-49 times a day (December 2026), and pages in the minute
+# after a replacement took twice as long: starting Django keeps the one vCPU
+# busy. 5000 keeps the safety net at about 5-9 replacements a day.
 gunicorn --workers "$GUNICORN_WORKERS" --timeout 120 \
-    --max-requests 1000 --max-requests-jitter 100 \
+    --max-requests 5000 --max-requests-jitter 1000 \
     -k azureproject.worker.AsyncioUvicornWorker \
     --access-logfile '-' --access-logformat '%(h)s %(m)s %(U)s %(s)s %(D)sms' \
     --error-logfile '-' --bind=0.0.0.0:8000 \

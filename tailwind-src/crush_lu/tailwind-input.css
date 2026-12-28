@@ -1742,12 +1742,13 @@ footer hr {
     border-radius: var(--radius-pill);
 }
 
-/* Navigation progress bar (page-loading.js adds .show after 300ms).
+/* Navigation progress bar (page-loading.js adds .show right after the tap).
    A slim bar pinned to the top edge: it tells the member a page change is on
-   its way and never covers the page. The id is historical. */
+   its way and never covers the page. The inset keeps it below the iPhone's
+   clock in the Home Screen app. The id is historical. */
 #page-loading-overlay {
     position: fixed;
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
     left: 0;
     right: 0;
     height: 3px;

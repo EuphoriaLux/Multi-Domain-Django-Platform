@@ -69,7 +69,7 @@ def test_new_banner_choice_beats_an_older_native_refusal():
         }
     )
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=False
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=False
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version", return_value=""
     ):
@@ -81,7 +81,7 @@ def test_group_versions_are_cached_for_one_template_request():
     request.COOKIES["cookie_consent_analytics"] = "accept:"
     request.COOKIES["cookie_consent_marketing"] = "accept:"
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version", return_value=""
     ) as version:
@@ -202,7 +202,7 @@ def test_pixel_event_with_prior_consent_replays_when_pixel_starts(page):
     request.COOKIES["cookie_consent_marketing"] = "accept:"
     context = Context({"request": request, "FACEBOOK_PIXEL_ID": "123"})
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version", return_value=""
     ):
@@ -231,7 +231,7 @@ def test_refusal_discards_pixel_events_buffered_under_prior_consent(page):
     request.COOKIES["cookie_consent_marketing"] = "accept:"
     context = Context({"request": request, "FACEBOOK_PIXEL_ID": "123"})
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version", return_value=""
     ):
@@ -277,7 +277,7 @@ def test_kept_page_cannot_track_after_a_newer_group_version_was_seen(page):
         }
     )
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version",
         return_value=old,
@@ -344,7 +344,7 @@ def test_kept_ticket_honors_consent_renewed_at_the_newer_version(page):
         }
     )
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version",
         return_value=old,
@@ -428,7 +428,7 @@ def test_restored_page_revokes_stale_groups_and_unticks_them(
         }
     )
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(
         "azureproject.templatetags.analytics._cookie_group_version",
         return_value=old,
@@ -514,3 +514,78 @@ def test_restored_page_revokes_stale_groups_and_unticks_them(
     )
     for group in stale_groups:
         assert state["versions"][group] == newer
+
+
+@pytest.mark.django_db
+def test_consent_tags_never_ask_the_database_once_the_groups_are_cached():
+    """The library's own get_version() queries on every call: 4-6 per page."""
+    from datetime import datetime, timezone
+
+    from cookie_consent.cache import all_cookie_groups, delete_cache
+    from cookie_consent.models import Cookie, CookieGroup
+    from cookie_consent.util import get_cookie_value_from_request
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from azureproject.templatetags.analytics import (
+        _cookie_group_version,
+        _library_cookie_choice,
+    )
+
+    for name in ("analytics", "marketing"):
+        group, _ = CookieGroup.objects.get_or_create(varname=name)
+        group.cookie_set.all().delete()
+    analytics = CookieGroup.objects.get(varname="analytics")
+    for name, month in (("_ga", 6), ("_gid", 1)):
+        cookie = Cookie.objects.create(cookiegroup=analytics, name=name)
+        # auto_now_add ignores a value passed to create().
+        Cookie.objects.filter(pk=cookie.pk).update(
+            created=datetime(2026, month, 1, tzinfo=timezone.utc)
+        )
+    delete_cache()
+
+    # The same answers as the library, for every kind of value it can hold.
+    groups = all_cookie_groups()
+    for name in ("analytics", "marketing"):
+        assert _cookie_group_version(name) == groups[name].get_version()
+    assert _cookie_group_version("analytics") == "2026-06-01T00:00:00+00:00"
+    assert _cookie_group_version("marketing") == ""
+    assert _cookie_group_version("no_such_group") is None
+    for stored in (
+        "",
+        "analytics=2026-07-01T00:00:00+00:00",
+        "analytics=2026-02-01T00:00:00+00:00",
+        "analytics=-1",
+        "marketing=2026-02-01T00:00:00+00:00|analytics=-1",
+        "no_such_group=2026-07-01T00:00:00+00:00",
+        "analytics",
+        '{"analytics": true}',
+    ):
+        for name in ("analytics", "marketing", "no_such_group"):
+            request = RequestFactory().get("/")
+            request.COOKIES["cookie_consent"] = stored
+            assert _library_cookie_choice(
+                request, name
+            ) == get_cookie_value_from_request(request, name), (stored, name)
+
+    request = RequestFactory().get("/")
+    request.COOKIES.update(
+        {
+            "cookie_consent": "analytics=2026-07-01T00:00:00+00:00|marketing=-1",
+            "cookie_consent_analytics": "accept:2026-07-01T00:00:00+00:00",
+        }
+    )
+    with CaptureQueriesContext(connection) as queries:
+        Template(
+            "{% load analytics %}{% cookie_consent_state %}"
+            "{% analytics_head %}{% analytics_body %}"
+        ).render(
+            Context(
+                {
+                    "request": request,
+                    "GOOGLE_ANALYTICS_GTAG_PROPERTY_ID": "G-TEST",
+                    "FACEBOOK_PIXEL_ID": "123",
+                }
+            )
+        )
+    assert len(queries) == 0

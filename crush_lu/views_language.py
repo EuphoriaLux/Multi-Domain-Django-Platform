@@ -9,15 +9,20 @@ This ensures email notifications and push notifications use the user's
 preferred language, not just the browsing language.
 """
 
+import functools
+import hashlib
 import logging
 from django.http import Http404
 from django.utils import translation
+from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_POST
 from django.views.i18n import JavaScriptCatalog
 from django.views.i18n import set_language as django_set_language
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+
+CATALOG_MAX_AGE = 365 * 24 * 60 * 60
 
 
 def remember_auth_language(request, response):
@@ -55,7 +60,36 @@ class LanguageScopedJavaScriptCatalog(JavaScriptCatalog):
     English ``Accept-Language`` and every ``gettext()`` string renders in
     English on a French page. Naming the language in the URL keeps the catalog
     in step with the page that requested it.
+
+    Templates add ``?v={% js_catalog_version LANGUAGE_CODE %}``, a hash of the
+    content. A request for the current version may be kept for a year; the next
+    release with a changed translation asks for another address. Without it the
+    phone downloaded these 100 KB again on every page.
     """
+
+    packages = ["crush_lu"]
+
+    @classmethod
+    def version(cls, lang):
+        """Hash of the catalog for ``lang`` ("" for a language we don't serve)."""
+        if lang not in {code for code, _name in settings.LANGUAGES}:
+            return ""
+        # Compiled translations only change with a deploy, which starts new
+        # processes. The development server reloads them in place.
+        if settings.DEBUG:
+            return cls._compute_version(lang)
+        return cls._deployed_version(lang)
+
+    @classmethod
+    @functools.cache
+    def _deployed_version(cls, lang):
+        return cls._compute_version(lang)
+
+    @classmethod
+    def _compute_version(cls, lang):
+        with translation.override(lang):
+            content = JavaScriptCatalog(packages=cls.packages).get(None).content
+        return hashlib.sha256(content).hexdigest()[:12]
 
     def get(self, request, *args, **kwargs):
         lang = kwargs.pop("lang", None)
@@ -64,7 +98,14 @@ class LanguageScopedJavaScriptCatalog(JavaScriptCatalog):
         # JavaScriptCatalog reads get_language() and renders eagerly, so the
         # override only has to span the super() call.
         with translation.override(lang):
-            return super().get(request, *args, **kwargs)
+            response = super().get(request, *args, **kwargs)
+        # Only for the version this process serves: during a release an old
+        # page can reach the new code, and must not keep the wrong file.
+        if request.GET.get("v") == self.version(lang):
+            patch_cache_control(
+                response, public=True, max_age=CATALOG_MAX_AGE, immutable=True
+            )
+        return response
 
 
 @require_POST

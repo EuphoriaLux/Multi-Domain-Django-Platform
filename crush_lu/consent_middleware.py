@@ -94,6 +94,7 @@ class CrushConsentMiddleware:
         "/pwa-debug/",
         "/sw-workbox.js",
         "/manifest.json",
+        "/jsi18n/",  # Translations for scripts: same file for everyone
         "/offline/",
         "/csp-report/",
     ]

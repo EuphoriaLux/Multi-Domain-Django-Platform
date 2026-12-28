@@ -21,6 +21,9 @@ SKIP_PATHS = (
     "/sitemap.xml",
     "/manifest.json",
     "/service-worker.js",
+    # Same file for everyone. Reading the session would add "Vary: Cookie" and
+    # browsers would stop keeping it.
+    "/jsi18n/",
     "/api/",  # API calls shouldn't count as page visits
 )
 MEMBER_APP_API_PREFIX = "/api/app/"

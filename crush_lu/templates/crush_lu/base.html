@@ -6,6 +6,7 @@
 {% load crush_connect_tags %}
 {% load privacy_tags %}
 {% load social_tags %}
+{% load i18n_catalog %}
 <!DOCTYPE html>
 {# theme_lock: an always-dark surface (journey, gifts) fills it with class="dark" data-theme-lock="dark"; theme-manager.js keeps .dark there and the toggles stay focusable but aria-disabled, so their explanation is reachable. #}
 <html lang="{{ LANGUAGE_CODE|default:'en' }}"{% if is_native_app %} data-native-app{% endif %}{% block theme_lock %}{% endblock %}>
@@ -185,7 +186,7 @@
         html.dark .crush-navbar{background:linear-gradient(135deg,#6D28D9,#BE185D);box-shadow:0 2px 10px rgba(0,0,0,.5)}
         .navbar-brand{color:#fff;font-weight:700;font-size:1.5rem;text-decoration:none}
         .nav-link{display:inline-flex;align-items:center;gap:.375rem;color:rgba(255,255,255,.9);padding:.5rem .75rem;text-decoration:none;font-weight:500}
-        #page-loading-overlay{position:fixed;top:0;left:0;right:0;height:3px;display:none;pointer-events:none;z-index:9999}
+        #page-loading-overlay{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:3px;display:none;pointer-events:none;z-index:9999}
         /* No .hidden rule here on purpose. Everything in this block is unlayered and
            so beats Tailwind's layered utilities: a .hidden here kept every
            "hidden sm:flex" / "hidden md:table-cell" element hidden at all widths.
@@ -256,7 +257,7 @@
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-white dark:focus:bg-gray-800 focus:text-crush-purple dark:focus:text-purple-400 focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:font-semibold">
         {% trans "Skip to main content" %}
     </a>
-    {# Navigation progress bar: page-loading.js adds .show when a page change takes longer than 300ms. #}
+    {# Navigation progress bar: page-loading.js adds .show right after the tap that changes the page. #}
     {# It never covers the page; the id is kept because scripts and tests look it up. #}
     <div id="page-loading-overlay" role="status" aria-live="polite">
         <span class="sr-only">{% trans "Loading..." %}</span>
@@ -748,7 +749,7 @@
 
                     {% if user.is_authenticated %}
                     {# Notification Bell (authenticated users only) #}
-                    <div x-data="notificationBell" x-init="init"
+                    <div x-data="notificationBell"
                          data-unread-count="{{ unread_notifications_count|default:0 }}"
                          class="relative"
                          x-on:click.outside="close"
@@ -780,6 +781,12 @@
                             </div>
                             {% comment %}List rendered imperatively in JS (notificationBell.renderItems) — the Alpine CSP build can't evaluate x-for over nested item props.{% endcomment %}
                             <ul x-ref="notiflist" class="divide-y divide-gray-100 dark:divide-gray-700" x-show="hasItems"></ul>
+                            <div x-show="isLoading" class="px-4 py-8 text-center">
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "Loading..." %}</p>
+                            </div>
+                            <div x-show="loadFailed" class="px-4 py-8 text-center">
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "An error occurred. Please try again." %}</p>
+                            </div>
                             <div x-show="hasNoItems" class="px-4 py-8 text-center">
                                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">{% trans "No notifications yet" %}</p>
                             </div>
@@ -1308,10 +1315,12 @@
          Pass the page's language explicitly: the catalog route sits outside
          i18n_patterns, so it would otherwise be negotiated from the cookie /
          Accept-Language and could disagree with this page.
+         ?v= is the hash of its content, so the phone keeps the file (about
+         100 KB) until a translation changes instead of asking on every page.
          Deferred: no template calls gettext() inline at parse time, and defer preserves
          document order, so the catalog still lands before every deferred consumer
          below (toast, confirm-sheet, the Alpine bundles). -->
-    <script nonce="{{ csp_nonce }}" defer src="{% url 'javascript-catalog-lang' LANGUAGE_CODE %}"></script>
+    <script nonce="{{ csp_nonce }}" defer src="{% url 'javascript-catalog-lang' LANGUAGE_CODE %}?v={% js_catalog_version LANGUAGE_CODE %}"></script>
 
     <!-- HTMX 2.0.4 (HTML-driven interactivity) - deferred for non-blocking load.
          Self-hosted: HTMX is load-bearing for the onboarding wizard, the event

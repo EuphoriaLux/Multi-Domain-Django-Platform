@@ -66,11 +66,7 @@ class DashboardRequestDataTests(TestCase):
         )
         print(f"dashboard_reads[{label}] total={len(queries)} shared={counts}")
         self.assertEqual(response.status_code, 200)
-        expected = dict.fromkeys(counts, 1)
-        # One other profile read remains outside the shared dashboard/nav
-        # loader: this bounded change reduces three reads to two.
-        expected["CrushProfile"] = 2
-        self.assertEqual(counts, expected)
+        self.assertEqual(counts, dict.fromkeys(counts, 1))
         return response
 
     def test_ordinary_member_reads_shared_rows_once(self):
