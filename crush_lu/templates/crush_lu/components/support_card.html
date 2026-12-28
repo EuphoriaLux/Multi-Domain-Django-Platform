@@ -1,29 +1,25 @@
 {% load i18n %}
 {% load static %}
 
-<div class="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-purple-500/30 p-6 shadow-sm dark:shadow-xl mb-6 transition-colors">
-    <!-- Ambient Glow Effects (Dark Mode) -->
-    <div class="hidden dark:block absolute -right-10 -bottom-10 h-40 w-40 rounded-full bg-pink-500/20 blur-3xl pointer-events-none"></div>
-    <div class="hidden dark:block absolute -left-10 -top-10 h-40 w-40 rounded-full bg-purple-500/20 blur-3xl pointer-events-none"></div>
-
-    <div class="relative z-10">
+<div class="app-card mb-5">
+    <div>
         <!-- Header & Supporter Status -->
         <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
             <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-pink-100 dark:bg-pink-500/20 border border-pink-200 dark:border-pink-400/30 text-pink-600 dark:text-pink-300 flex items-center justify-center shadow-inner flex-shrink-0">
-                    <svg class="w-6 h-6 text-pink-600 dark:text-pink-400" fill="currentColor" viewBox="0 0 24 24">
+                <div class="app-icon">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="font-bold text-gray-900 dark:text-white text-base sm:text-lg mb-0 leading-tight">{% trans "Support Crush.lu" %}</h3>
-                    <p class="text-xs text-gray-600 dark:text-purple-200 mb-0">{% trans "Help us keep real-life singles meetups growing in Luxembourg!" %}</p>
+                    <h3 class="app-title mb-0 leading-tight">{% trans "Support Crush.lu" %}</h3>
+                    <p class="text-sm text-muted-fg mb-0">{% trans "Help us keep real-life singles meetups growing in Luxembourg!" %}</p>
                 </div>
             </div>
 
             {% if profile and profile.is_community_supporter %}
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-pink-100 dark:bg-pink-500/25 text-pink-700 dark:text-pink-200 border border-pink-300 dark:border-pink-400/40 whitespace-nowrap shadow-sm">
-                <svg class="w-3.5 h-3.5 text-pink-600 dark:text-pink-300" fill="currentColor" viewBox="0 0 20 20">
+            <span class="app-pill whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 007.23-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                 </svg>
                 {% trans "Community Supporter" %}
@@ -72,7 +68,7 @@
             {# One string, not a sentence split around the link: a two-part      #}
             {# msgid pins English word order onto DE and FR, where the verb does #}
             {# not land in the same place.                                       #}
-            <a href="{% url 'crush_lu:create_profile' %}" class="text-pink-600 dark:text-pink-300 font-semibold underline">{% trans "Complete your profile to support the project." %}</a>
+            <a href="{% url 'crush_lu:create_profile' %}" class="text-crush-purple-dark dark:text-purple-300 font-semibold underline">{% trans "Complete your profile to support the project." %}</a>
         </p>
         {% else %}
         {% comment %}
@@ -98,7 +94,7 @@
              data-msg-preparing="{% trans 'Preparing secure checkout...' %}"
              data-msg-unavailable="{% trans 'Unable to initiate payment.' %}"
              data-msg-failed="{% trans 'Payment initialization failed. Please try again.' %}">
-            <label class="block text-xs font-bold uppercase tracking-wider mb-2.5 text-gray-700 dark:text-purple-200">{% trans "Choose Contribution Amount" %}</label>
+            <label class="block text-sm font-semibold mb-2.5 text-gray-700 dark:text-gray-200">{% trans "Choose Contribution Amount" %}</label>
 
             {% comment %}
             Server-rendered rather than an x-for over a JS array: the tier
@@ -107,24 +103,24 @@
             data-default above names the one rendered active here.
             {% endcomment %}
             <div class="grid grid-cols-3 gap-3 mb-3">
-                <button type="button" data-amount="5" @click="selectTier" class="py-2.5 px-3 rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-white/10 hover:bg-pink-50 dark:hover:bg-pink-600/30 transition-all font-bold text-sm text-center flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-pink-500 cursor-pointer">
-                    <span class="tier-amount text-base font-extrabold text-gray-900 dark:text-white">€5</span>
-                    <span class="tier-label text-[11px] font-medium text-gray-600 dark:text-purple-200">☕ {% trans "Coffee" %}</span>
+                <button type="button" data-amount="5" @click="selectTier" class="py-2.5 px-2 rounded-xl border border-gray-200 dark:border-white/20 hover:bg-crush-purple/5 transition-colors text-center flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-crush-purple cursor-pointer">
+                    <span class="text-lg font-semibold text-gray-900 dark:text-white">€5</span>
+                    <span class="text-xs text-muted-fg">☕ {% trans "Coffee" %}</span>
                 </button>
-                <button type="button" data-amount="10" @click="selectTier" class="py-2.5 px-3 rounded-xl border-2 border-pink-500 bg-pink-700 shadow-md font-bold text-sm text-center flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-pink-500 cursor-pointer transition-all">
-                    <span class="tier-amount text-base font-extrabold text-white">€10</span>
-                    <span class="tier-label text-[11px] font-medium text-pink-100">🌟 {% trans "Supporter" %}</span>
+                <button type="button" data-amount="10" @click="selectTier" class="py-2.5 px-2 rounded-xl border-2 border-crush-purple bg-crush-purple/10 transition-colors text-center flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-crush-purple cursor-pointer">
+                    <span class="text-lg font-semibold text-gray-900 dark:text-white">€10</span>
+                    <span class="text-xs text-muted-fg">🌟 {% trans "Supporter" %}</span>
                 </button>
-                <button type="button" data-amount="25" @click="selectTier" class="py-2.5 px-3 rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-white/10 hover:bg-pink-50 dark:hover:bg-pink-600/30 transition-all font-bold text-sm text-center flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-pink-500 cursor-pointer">
-                    <span class="tier-amount text-base font-extrabold text-gray-900 dark:text-white">€25</span>
-                    <span class="tier-label text-[11px] font-medium text-gray-600 dark:text-purple-200">🚀 {% trans "Sponsor" %}</span>
+                <button type="button" data-amount="25" @click="selectTier" class="py-2.5 px-2 rounded-xl border border-gray-200 dark:border-white/20 hover:bg-crush-purple/5 transition-colors text-center flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-crush-purple cursor-pointer">
+                    <span class="text-lg font-semibold text-gray-900 dark:text-white">€25</span>
+                    <span class="text-xs text-muted-fg">🚀 {% trans "Sponsor" %}</span>
                 </button>
             </div>
 
             <!-- Custom Amount Row -->
             <div class="flex items-center gap-2 mb-4">
                 <div class="relative flex-1">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-bold text-gray-700 dark:text-white">€</span>
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none font-semibold text-gray-700 dark:text-white">€</span>
                     {# STYLE.md: hand-rolled inputs use .input-crush, not a re-derived box. #}
                     <input type="number" x-ref="custom" @input="onCustomInput" step="0.01" min="2" max="500" placeholder="{% trans 'Custom amount' %}" class="input-crush w-full pl-8">
                 </div>
@@ -141,7 +137,7 @@
             gradient meaning anything. Solid is the documented class for "any
             other primary action".
             {% endcomment %}
-            <button type="button" @click="submit" :disabled="busy" class="btn-crush-solid w-full flex items-center justify-center gap-2">
+            <button type="button" @click="submit" :disabled="busy" class="btn-crush-solid w-full min-h-[50px] gap-2 lg:w-auto lg:min-w-72">
                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                 </svg>
@@ -151,7 +147,7 @@
             </button>
         </div>
 
-        <div class="mt-3 flex items-center justify-center gap-2 text-xs text-muted-fg dark:text-purple-200">
+        <div class="mt-3 flex items-center justify-center gap-2 text-xs text-muted-fg lg:justify-start">
             <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
             </svg>

@@ -87,7 +87,7 @@ class NoImageHeroTitleTests(EventDetailWave3TestBase):
     def test_full_title_renders_as_an_h1(self):
         event = self._make_event()
         html = self._get_detail(event)
-        self.assertIn('<h1 class="text-white font-bold', html)
+        self.assertIn('<h1 class="app-headline text-white', html)
         self.assertIn(event.title, html)
 
 

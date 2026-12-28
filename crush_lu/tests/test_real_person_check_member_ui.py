@@ -63,8 +63,8 @@ pytestmark = pytest.mark.django_db
 PROFILE_URL = "/en/crush-connect/profile/"
 COACH_PICK_URL = "/en/crush-connect/coach-pick/"
 
-# The badge div exactly as _cycle_card.html and _candidate_card.html rendered
-# it before the component existed (HEAD, EN, title and label resolved).
+# The badge div exactly as _candidate_card.html rendered it before the component
+# existed (HEAD, EN, title and label resolved).
 LEGACY_IN_PERSON = """
         <div class="absolute top-3 right-3 z-10">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-md px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-white/20 shadow-sm" title="Photo verified in person by a Crush Coach">
@@ -386,8 +386,9 @@ def test_week_home_shows_the_in_person_pill_with_the_flags_either_way(client, se
         settings.CONNECT_REAL_PERSON_CHECK_ENABLED = flag
         settings.CONNECT_REAL_PERSON_BADGE_VISIBLE = flag
         body = client.get(WEEK_HOME_URL).content.decode()
-        assert squash(LEGACY_IN_PERSON) in squash(body)
         assert body.count("In-person photo verified") == 1
+        # On the card itself, under the photo, as in the app.
+        assert "absolute top-3 right-3" not in body
 
 
 def test_week_home_hidden_calls_fall_back_to_linked_identity(client, flags_off):
@@ -420,35 +421,22 @@ def test_week_home_is_translated(client, flags_on):
         assert LABELS[language]["voice"] in body
 
 
-@pytest.mark.parametrize("flags", ["off", "on"])
-@pytest.mark.parametrize("language", ["en", "de", "fr"])
-def test_the_coach_reviewed_pill_drops_a_row_under_the_in_person_pill(
-    client, settings, flags, language
-):
-    """DE/FR in-person labels ran 25-49 px under the coach-reviewed pill at 375 px.
-
-    The right-hand pill keeps the top row it always had, so the left-hand one
-    moves, and only on a card that carries both. Flags do not matter: the door
-    badge never did.
-    """
-    settings.CONNECT_REAL_PERSON_CHECK_ENABLED = flags == "on"
-    settings.CONNECT_REAL_PERSON_BADGE_VISIBLE = flags == "on"
-    viewer, _ = home_world(["in_person", None])
-    body = logged_in(client, viewer).get(f"/{language}/crush-connect/week/")
-
-    assert coach_reviewed_rows(text_of(body)) == ["top-11", "top-3"]
-
-
-def test_the_coach_reviewed_pill_keeps_its_row_beside_video_and_voice_pills(
-    client, flags_on
-):
-    # Their pills sit on the second row of the right-hand edge; the left-hand
-    # pill has the top row to itself, as before.
-    viewer, _ = home_world(["video", "voice"])
+@pytest.mark.parametrize("kind", ["in_person", "video", "voice", None])
+def test_week_home_pills_share_a_wrapping_row_under_the_photo(client, flags_on, kind):
+    """The DE and FR labels are too long for two pills beside each other on a
+    photo: under it they wrap."""
+    viewer, _ = home_world([kind, None])
     body = text_of(logged_in(client, viewer).get(WEEK_HOME_URL))
 
-    assert coach_reviewed_rows(body) == ["top-3", "top-3"]
-    assert body.count(CHECK_OVERLAY_CLASS) == 2
+    assert coach_reviewed_rows(body) == []
+    assert CHECK_OVERLAY_CLASS not in body
+    rows = re.findall(
+        r'<div class="flex flex-wrap items-center gap-1\.5">(.*?)</div>', body, re.S
+    )
+    assert len(rows) == 2
+    assert all("Coach-reviewed photo" in row for row in rows)
+    if kind:
+        assert sum(LABELS["en"][kind] in row for row in rows) == 1
 
 
 def test_week_home_cost_does_not_depend_on_badges(client, settings):
@@ -517,8 +505,8 @@ def test_the_review_shows_inline_pills_in_the_card_body(client, flags_on):
     assert body.count(LABELS["en"]["video"]) == 1
     assert body.count(LABELS["en"]["voice"]) == 1
     assert body.count(LABELS["en"]["in_person"]) == 1
-    # Inline: not the dark photo overlay, and aligned in the flex column.
-    assert "self-start" in body and "bg-emerald-50" in body
+    # Inline: not the dark photo overlay.
+    assert "bg-emerald-50" in body
     assert "absolute top-3 right-3" not in body
 
 

@@ -29,11 +29,12 @@
     X.  Excluded by coach     → nothing (exclusion is never surfaced — checked
                                 FIRST so an excluded member is never prompted,
                                 even with no LuxID linked).
-    0.  Not verified          → indigo "get verified" card, both routes.
-    1.  Verified, not opted in→ purple "join" CTA, tier-aware copy.
-    2a. Opted in, no photo    → amber "almost there" (not actually discoverable).
-    2b. Opted in + Week open  → green Connect Week card → connect_week_home.
-    2c. Opted in, Week closed → blue In the Mix card → catalogue status.
+    0.  Not verified          → "get verified" card, both routes.
+    1.  Verified, not opted in→ "join" CTA, tier-aware copy.
+    2a. Opted in, no photo    → "almost there" (not actually discoverable).
+    2b. Opted in + Week open  → Connect Week card → connect_week_home.
+    2c. Opted in, Week closed → In the Mix card → catalogue status.
+  Every state is the same .app-card; only a missing step tints the icon amber.
 
   States 1/2 render only when ``crush_connect_visible`` (launch flag, beta
   candidate-open, or staff) — the verification card at state 0 is deliberately
@@ -46,32 +47,32 @@
    never invited into a Connect flow the onboarding gate would only bounce.
 {% endcomment %}
 {% elif connect_paused %}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-purple-200 dark:border-purple-700 bg-purple-50 dark:bg-purple-900/20">
-    <div class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center flex-shrink-0" aria-hidden="true">⏸</div>
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon" aria-hidden="true">⏸</div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-purple-900 dark:text-purple-200 text-sm mb-0">{% trans "Crush Connect is paused" %}</p>
-        <p class="text-purple-800 dark:text-purple-300 text-xs mb-2">{% trans "You are hidden from new Connect activity. Your profile and existing chats are preserved." %}</p>
-        <a href="{% url 'crush_lu:crush_connect_hub' %}" class="inline-flex items-center gap-1 rounded-lg bg-purple-600 hover:bg-purple-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Crush Connect is paused" %}</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "You are hidden from new Connect activity. Your profile and existing chats are preserved." %}</p>
+        <a href="{% url 'crush_lu:crush_connect_hub' %}" class="btn-crush-solid btn-sm min-h-11 no-underline">
             {% trans "Review or reactivate" %}
         </a>
     </div>
 </div>
 {% elif not is_identity_verified %}
 {# ─── State 0: not verified — the only two doors into Connect ─── #}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20">
-    <div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/shield-check.html" with class="w-5 h-5 text-indigo-600 dark:text-indigo-400" %}
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon">
+        {% include "shared/icons/shield-check.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-indigo-900 dark:text-indigo-200 text-sm mb-0">{% trans "Get verified to join Crush Connect" %}</p>
-        <p class="text-indigo-800 dark:text-indigo-300 text-xs mb-2">{% trans "Everyone in Connect has a verified profile. Link your LuxID, or check in with a Crush Coach at an event — a coach check-in also opens the full Connect Week and earns the gold “Met in person” badge." %}</p>
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Get verified to join Crush Connect" %}</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "Everyone in Connect has a verified profile. Link your LuxID, or check in with a Crush Coach at an event — a coach check-in also opens the full Connect Week and earns the gold “Met in person” badge." %}</p>
         <div class="flex flex-wrap items-center gap-2">
             {% if luxid_connect_url %}
-            <a href="{{ luxid_connect_url }}" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+            <a href="{{ luxid_connect_url }}" class="btn-crush-solid btn-sm min-h-11 no-underline">
                 {% trans "Connect LuxID" %}
             </a>
             {% endif %}
-            <a href="{% url 'crush_lu:event_list' %}" class="inline-flex items-center gap-1 rounded-lg border border-indigo-300 dark:border-indigo-600 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 no-underline hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors">
+            <a href="{% url 'crush_lu:event_list' %}" class="btn-crush-outline btn-sm inline-flex items-center min-h-11 no-underline">
                 {% trans "See events" %}
             </a>
         </div>
@@ -81,15 +82,15 @@
 {% if connect_onboarded and not connect_photo_consent %}
 {# ─── State 2a: opted in, photo sharing off → not actually discoverable ─── #}
 {# Mirrors services.crush_connect.is_catalogue_eligible, which requires photo_share_consent. #}
-<div class="flex items-center gap-3 mb-5 p-4 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
-    <div class="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5 text-amber-600 dark:text-amber-400" %}
+<div class="app-card flex flex-wrap items-center gap-3 mb-5">
+    <div class="app-icon app-icon-warning">
+        {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-amber-900 dark:text-amber-200 text-sm mb-0">{% trans "Almost in Crush Connect" %}</p>
-        <p class="text-amber-800 dark:text-amber-300 text-xs mb-0">{% trans "Photo sharing is off, so nobody can see you yet. Turn it on to appear in Connect." %}</p>
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Almost in Crush Connect" %}</p>
+        <p class="text-sm text-muted-fg mb-0">{% trans "Photo sharing is off, so nobody can see you yet. Turn it on to appear in Connect." %}</p>
     </div>
-    <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="flex-shrink-0 inline-flex items-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+    <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="btn-crush-solid btn-sm min-h-11 no-underline max-sm:w-full">
         {% trans "Turn on photo sharing" %}
     </a>
 </div>
@@ -97,30 +98,30 @@
 {# ─── State 2b-: event-verified, but the 3 questions are missing → not dealt in the Week ─── #}
 {# Members onboarded before the questions existed. Crush ID shows this as step 5 of 5; #}
 {# "Your Connect Week is open ✓" here contradicted it (thread 2026-12-02). #}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20">
-    <div class="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5 text-amber-600 dark:text-amber-400" %}
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon app-icon-warning">
+        {% include "shared/icons/exclamation-triangle.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-amber-900 dark:text-amber-200 text-sm mb-0">{% trans "Your three Connect questions" %}</p>
-        <p class="text-amber-800 dark:text-amber-300 text-xs mb-2">{% trans "Pick 3 yes/no questions about you. Members who get your profile guess your answers. Without them, your profile isn't shown in Connect Week." %}</p>
-        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="inline-flex items-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Your three Connect questions" %}</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "Pick 3 yes/no questions about you. Members who get your profile guess your answers. Without them, your profile isn't shown in Connect Week." %}</p>
+        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}?section=questions" class="btn-crush-solid btn-sm min-h-11 no-underline">
             {% trans "Choose my questions" %}
         </a>
     </div>
 </div>
 {% elif connect_onboarded and connect_week_open %}
 {# ─── State 2b: event-verified (incl. dual) → the active Connect Week ─── #}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-green-200 dark:border-green-700 bg-green-50 dark:bg-green-900/20">
-    <div class="w-9 h-9 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/calendar-check.html" with class="w-5 h-5 text-green-600 dark:text-green-400" %}
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon">
+        {% include "shared/icons/calendar-check.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-green-900 dark:text-green-200 text-sm mb-0">{% trans "Your Connect Week is open" %} ✓</p>
-        <p class="text-green-800 dark:text-green-300 text-xs mb-2">
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Your Connect Week is open" %} ✓</p>
+        <p class="text-sm text-muted-fg mb-3">
             {% if met_in_person %}{% trans "A Crush Coach met you at an event." %} {% elif connect_week_route == 'video' %}{% trans "Your video verification opens Connect Week." %} {% endif %}{% trans "Two new profiles a day for five days, then 24 hours to choose the one person you ask to meet." %}
         </p>
-        <a href="{% url 'crush_lu:connect_week_home' %}" class="inline-flex items-center gap-1 rounded-lg bg-green-600 hover:bg-green-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+        <a href="{% url 'crush_lu:connect_week_home' %}" class="btn-crush-solid btn-sm min-h-11 no-underline">
             {% trans "Open my Connect Week" %}
         </a>
     </div>
@@ -129,18 +130,18 @@
 {# ─── State 2c: LuxID-only → In the Mix (visible + reply-capable, cannot browse) ─── #}
 {# Never link connect_week_home here: cycle_access_open is False without event #}
 {# verification, so the Week would bounce them straight back to the teaser. #}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-blue-200 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20">
-    <div class="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/check-circle.html" with class="w-5 h-5 text-blue-600 dark:text-blue-400" %}
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon">
+        {% include "shared/icons/check-circle.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
-        <p class="font-semibold text-blue-900 dark:text-blue-200 text-sm mb-0">{% trans "You're in the Mix" %} ✓</p>
-        <p class="text-blue-800 dark:text-blue-300 text-xs mb-2">{% trans "Members can see you and ask to meet you — you decide who to answer. Check in with a coach at a Crush.lu event to also browse two profiles a day yourself." %}</p>
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "You're in the Mix" %} ✓</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "Members can see you and ask to meet you — you decide who to answer. Check in with a coach at a Crush.lu event to also browse two profiles a day yourself." %}</p>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{% url 'crush_lu:connect_week_inbox' %}" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+            <a href="{% url 'crush_lu:connect_week_inbox' %}" class="btn-crush-solid btn-sm min-h-11 no-underline">
                 {% trans "My requests" %}
             </a>
-            <a href="{% url 'crush_lu:crush_connect_catalogue_status' %}" class="inline-flex items-center gap-1 rounded-lg border border-blue-300 dark:border-blue-600 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 no-underline hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors">
+            <a href="{% url 'crush_lu:crush_connect_catalogue_status' %}" class="btn-crush-outline btn-sm inline-flex items-center min-h-11 no-underline">
                 {% trans "View my status" %}
             </a>
         </div>
@@ -148,19 +149,19 @@
 </div>
 {% else %}
 {# ─── State 1: verified but not opted in — tier-aware invitation ─── #}
-<div class="flex items-start gap-3 mb-5 p-4 rounded-xl border border-purple-200 dark:border-purple-700 bg-purple-50 dark:bg-purple-900/20">
-    <div class="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center flex-shrink-0">
-        {% include "shared/icons/sparkles.html" with class="w-5 h-5 text-purple-600 dark:text-purple-400" %}
+<div class="app-card flex items-start gap-3 mb-5">
+    <div class="app-icon">
+        {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
     </div>
     <div class="flex-1 min-w-0">
         {% if connect_week_open %}
-        <p class="font-semibold text-purple-900 dark:text-purple-200 text-sm mb-0">{% trans "Your Connect Week is waiting" %}</p>
-        <p class="text-purple-800 dark:text-purple-300 text-xs mb-2">{% trans "The full Connect Week is open to you: two profiles a day for five days, then one request to the person you'd most like to meet. Opt in free — you choose what you share." %}</p>
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "Your Connect Week is waiting" %}</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "The full Connect Week is open to you: two profiles a day for five days, then one request to the person you'd most like to meet. Opt in free — you choose what you share." %}</p>
         {% else %}
-        <p class="font-semibold text-purple-900 dark:text-purple-200 text-sm mb-0">{% trans "You're not in Crush Connect yet" %}</p>
-        <p class="text-purple-800 dark:text-purple-300 text-xs mb-2">{% trans "Opt in free to become visible in the Mix: members can ask to meet you, and you decide who to answer. You choose what you share." %}</p>
+        <p class="font-semibold text-crush-dark dark:text-white text-base mb-0.5">{% trans "You're not in Crush Connect yet" %}</p>
+        <p class="text-sm text-muted-fg mb-3">{% trans "Opt in free to become visible in the Mix: members can ask to meet you, and you decide who to answer. You choose what you share." %}</p>
         {% endif %}
-        <a href="{% url 'crush_lu:crush_connect_onboarding' %}" class="inline-flex items-center gap-1 rounded-lg bg-purple-600 hover:bg-purple-700 px-3 py-2 text-xs font-semibold text-white no-underline transition-colors">
+        <a href="{% url 'crush_lu:crush_connect_onboarding' %}" class="btn-crush-solid btn-sm min-h-11 no-underline">
             {% if connect_week_open %}{% trans "Start my Connect Week" %}{% else %}{% trans "Join the Mix" %}{% endif %}
         </a>
     </div>

@@ -11,7 +11,7 @@ Plain forms (no JS dependency); each posts and redirects back via referer.
 {% endcomment %}
 {% if variant == "icon" %}
 <details class="relative shrink-0 group" data-safety-menu>
-    <summary class="list-none cursor-pointer flex items-center justify-center w-11 h-11 rounded-full text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 ring-1 ring-gray-200 dark:ring-slate-700 hover:text-crush-purple dark:hover:text-crush-pink select-none [&::-webkit-details-marker]:hidden"
+    <summary class="list-none cursor-pointer flex items-center justify-center w-11 h-11 rounded-full text-muted-fg hover:bg-(--app-tint) hover:text-(--app-accent) select-none [&::-webkit-details-marker]:hidden"
              aria-label="{% trans 'Safety options' %}" title="{% trans 'Safety options' %}">
         {% include "shared/icons/shield-check.html" with class="w-5 h-5" %}
     </summary>

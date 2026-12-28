@@ -1,7 +1,7 @@
 {% load i18n %}
 {% load math_filters %}
 {% load crush_price %}
-<div class="flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 h-full overflow-hidden {% if event.is_private_invitation %}vip-event-card relative{% endif %} {% if is_past %}opacity-75{% endif %}" data-event-type="{{ event.event_type }}">
+<div class="app-list flex flex-col h-full {% if event.is_private_invitation %}vip-event-card relative{% endif %} {% if is_past %}opacity-75{% endif %}" data-event-type="{{ event.event_type }}">
     {# Event banner image or gradient placeholder #}
     {% if event.image %}
     <div class="w-full relative">
@@ -25,7 +25,7 @@
     Drop the decorative band while keeping live and past status visible.
     Other callers (Home and Coaching) keep their illustrated header.
     {% endcomment %}
-    <div class="w-full h-24 bg-gradient-to-br from-crush-purple to-crush-pink rounded-t-xl items-center justify-between px-4 relative overflow-hidden {% if compact_list %}max-sm:contents sm:flex{% else %}flex{% endif %} {% if is_past %}grayscale-[30%]{% endif %}">
+    <div class="w-full h-24 bg-gradient-to-br from-crush-purple to-crush-pink items-center justify-between px-4 relative overflow-hidden {% if compact_list %}max-sm:contents sm:flex{% else %}flex{% endif %} {% if is_past %}grayscale-[30%]{% endif %}">
         <div class="absolute right-2 top-1/2 -translate-y-1/2 w-16 h-16 opacity-20 select-none {% if compact_list %}max-sm:hidden{% endif %}" aria-hidden="true">
             {% if event.event_type == 'speed_dating' %}{% include "crush_lu/includes/ghost-story-nervous.html" with class="w-full h-full" %}
             {% elif event.event_type == 'mixer' %}{% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
@@ -52,25 +52,25 @@
     </div>
     {% endif %}
 
-    <div class="p-4 sm:p-6 flex flex-col min-h-0 flex-1 {% if compact_list %}max-sm:wrap-anywhere{% endif %}">
+    <div class="border-0 p-4 sm:p-5 flex flex-col min-h-0 flex-1 {% if compact_list %}max-sm:wrap-anywhere{% endif %}">
         {% if is_past %}
         {# Simplified past event card body #}
         <div class="flex justify-between items-start mb-3 {% if compact_list %}max-sm:flex-wrap max-sm:gap-2{% endif %}">
             <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
-            <span class="badge-crush-soft">{% trans event.get_event_type_display %}</span>
+            <span class="app-pill">{% trans event.get_event_type_display %}</span>
         </div>
 
-        <p class="text-gray-500 dark:text-gray-400 mb-3 text-sm inline-flex items-center gap-1">
-            {% include "shared/icons/calendar.html" with class="w-3.5 h-3.5 inline text-crush-purple" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }}
+        <p class="app-line mb-3">
+            {% include "shared/icons/calendar.html" with class="w-4 h-4" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }}
         </p>
 
         <div class="mt-auto flex flex-col gap-2">
             {% if user_attended %}
-            <a href="{% url 'crush_lu:event_attendees' event.id %}" class="btn-crush-solid w-full text-center block py-2 min-h-11">
+            <a href="{% url 'crush_lu:event_attendees' event.id %}" class="btn-crush-solid w-full">
                 {% trans "My Matches" %}
             </a>
             {% endif %}
-            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-outline btn-sm text-base w-full min-h-11 inline-flex items-center justify-center">
+            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-outline w-full inline-flex items-center justify-center">
                 {% trans "View Recap" %}
             </a>
         </div>
@@ -82,23 +82,37 @@
         </div>
         {% endif %}
         {% with reg_status_chip=event_status_chip|get_item:event.id is_eligible=event_eligibility|get_item:event.id %}
-        <p data-event-card-date class="mb-2 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-crush-purple-dark dark:text-purple-300">
-            {% include "shared/icons/calendar.html" with class="w-3.5 h-3.5" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"j M Y" }} · {{ event.date_time|date:"TIME_FORMAT" }}
+        <p data-event-card-date class="app-line app-line-date mb-1.5">
+            {% include "shared/icons/calendar.html" with class="w-4 h-4" %} {{ event.date_time|date:"D" }}, {{ event.date_time|date:"j M Y" }} · {{ event.date_time|date:"TIME_FORMAT" }}
         </p>
-        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
-            <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-0 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
-            <span class="badge-crush-soft shrink-0">{% trans event.get_event_type_display %}</span>
+        <h{{ heading_level|default:"3" }} class="font-semibold text-lg mb-1.5 dark:text-white">{{ event.title }}</h{{ heading_level|default:"3" }}>
+
+        {% comment %}
+        One or two compact lines: date/time, then place (+ ages, unless the
+        bounds are the unfilled 18-99 placeholder — finding 1-05/4-07).
+        A curated event gets a third line instead of the bare ages: there the
+        range only says who may apply, and each member dates only people
+        inside their own chosen range, so "Ages 20-70" alone scared people off.
+        {% endcomment %}
+        <div class="flex flex-col gap-1.5 mb-3">
+            <span class="app-line">{% include "shared/icons/map-pin.html" with class="w-4 h-4" %} {% if user.is_authenticated and user_profile %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}{% if not event.uses_curated_registration %}{% if event.min_age > 18 or event.max_age < 99 %} · {% include "shared/icons/users.html" with class="w-4 h-4" %} {% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}{% endif %}</span>
+            {% if event.uses_curated_registration %}
+            {# The range sits in a nowrap span so a narrow card never splits "20-" from "70". #}
+            <span data-curated-age-promise class="app-line">{% include "shared/icons/users.html" with class="w-4 h-4" %} <span>{% trans "You choose the ages you meet" %}{% if event.min_age > 18 or event.max_age < 99 %} <span class="whitespace-nowrap">· {% blocktrans with min=event.min_age max=event.max_age %}open to {{ min }}-{{ max }}{% endblocktrans %}</span>{% endif %}</span></span>
+            {% endif %}
         </div>
 
-        {% if reg_status_chip or is_eligible == False or entry_filter and event.profile_requirement == "completed" %}
-        <div class="flex flex-wrap gap-1.5 mb-2">
+        {# Pills and price share one row, as on the Flutter app's event card. #}
+        <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex flex-wrap gap-1.5">
+            <span class="app-pill">{% trans event.get_event_type_display %}</span>
             {% if entry_filter and event.profile_requirement == "completed" %}
             {# Only on event_list?entry=1 ("See entry events", #1082). #}
             {% trans "Entry event" as entry_label %}
-            {% include "crush_lu/components/status_badge.html" with tone="success" label=entry_label icon="check-circle" %}
+            {% include "crush_lu/components/status_badge.html" with tone="success" label=entry_label icon="check-circle" extra="app-pill app-pill-success" %}
             {% endif %}
             {% if reg_status_chip %}
-            {% include "crush_lu/components/status_badge.html" with tone=reg_status_chip.tone label=reg_status_chip.label %}
+            {% with "app-pill app-pill-"|add:reg_status_chip.tone as chip_look %}{% include "crush_lu/components/status_badge.html" with tone=reg_status_chip.tone label=reg_status_chip.label extra=chip_look %}{% endwith %}
             {% endif %}
             {% if is_eligible == False and not reg_status_chip %}
             {% comment %}
@@ -111,75 +125,55 @@
             {% endcomment %}
             {% if event.is_private_invitation %}
                 {% trans "This event requires a Crush profile." as private_profile_label %}
-                {% include "crush_lu/components/status_badge.html" with tone="warning" label=private_profile_label %}
+                {% include "crush_lu/components/status_badge.html" with tone="warning" label=private_profile_label extra="app-pill app-pill-warning" %}
             {% else %}
-                {% include "crush_lu/components/status_badge.html" with tone="warning" label=event.get_profile_requirement_display %}
+                {% include "crush_lu/components/status_badge.html" with tone="warning" label=event.get_profile_requirement_display extra="app-pill app-pill-warning" %}
             {% endif %}
+            {% endif %}
+            {% if event.uses_curated_registration %}
+                {# Applications hold no seat, so a seat count would sit frozen at the venue ceiling while the pool grows. #}
+                <span class="app-pill">
+                    {% if event.is_registration_accepting %}{% trans "Curated groups · applications open" %}{% else %}{% trans "Curated groups · applications closed" %}{% endif %}
+                </span>
+            {% elif event.is_full %}
+                <span class="app-pill app-pill-danger">{% trans "Full" %}</span>
+            {% elif event.public_spots_remaining is not None and event.public_spots_remaining <= 10 %}
+                {# Only surface urgency, not raw demand — a big number reads as low interest, not a reason to hurry (finding 1-05). public_spots_remaining is None below CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, so a small event with few sign-ups never reads "Only 9 spots left". #}
+                <span class="app-pill app-pill-warning">{% blocktrans count counter=event.public_spots_remaining %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}</span>
             {% endif %}
         </div>
-        {% endif %}
-
-        {% comment %}
-        One or two compact lines: date/time, then place (+ ages, unless the
-        bounds are the unfilled 18-99 placeholder — finding 1-05/4-07).
-        A curated event gets a third line instead of the bare ages: there the
-        range only says who may apply, and each member dates only people
-        inside their own chosen range, so "Ages 20-70" alone scared people off.
-        {% endcomment %}
-        <div class="text-gray-500 dark:text-gray-400 mb-3 text-sm flex flex-col gap-1">
-            <span class="inline-flex items-center gap-1.5">{% include "shared/icons/map-pin.html" with class="w-3.5 h-3.5 text-crush-purple" %} {% if user.is_authenticated and user_profile %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}{% if not event.uses_curated_registration %}{% if event.min_age > 18 or event.max_age < 99 %} · {% include "shared/icons/users.html" with class="w-3.5 h-3.5 text-crush-purple inline" %} {% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}{% endif %}</span>
-            {% if event.uses_curated_registration %}
-            {# The range sits in a nowrap span so a narrow card never splits "20-" from "70". #}
-            <span data-curated-age-promise class="inline-flex items-start gap-1.5">{% include "shared/icons/users.html" with class="w-3.5 h-3.5 mt-0.5 text-crush-purple flex-shrink-0" %} <span>{% trans "You choose the ages you meet" %}{% if event.min_age > 18 or event.max_age < 99 %} <span class="whitespace-nowrap">· {% blocktrans with min=event.min_age max=event.max_age %}open to {{ min }}-{{ max }}{% endblocktrans %}</span>{% endif %}</span></span>
+        <div class="shrink-0 text-right">
+            {% if event.registration_fee > 0 %}
+                <strong class="font-semibold dark:text-white">{{ event.registration_fee|price }}</strong>
+            {% else %}
+                <strong class="font-semibold text-green-800 dark:text-green-300">{% trans "Free" context "price" %}</strong>
             {% endif %}
+            {% if event.has_tasting_options %}
+                <span class="block text-xs text-muted-fg">+ {% trans "Tasting formulas" %}</span>
+            {% endif %}
+        </div>
         </div>
 
         {% if event.get_languages_display %}
         <div class="flex flex-wrap gap-1.5 mb-3">
             {% for lang in event.get_languages_display %}
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full">
+            <span class="app-pill gap-1">
                 {{ lang.flag }} {{ lang.name }}
             </span>
             {% endfor %}
         </div>
         {% endif %}
 
-        <p class="mb-4 dark:text-gray-300">{{ event.description|truncatewords:15 }}</p>
+        <p class="mb-4 text-sm text-muted-fg">{{ event.description|truncatewords:15 }}</p>
 
         <div class="mt-auto">
-            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-                <small class="text-gray-500 dark:text-gray-400">
-                    {% if event.uses_curated_registration %}
-                        {# Applications hold no seat, so a seat count would sit frozen at the venue ceiling while the pool grows. #}
-                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full">
-                            {% if event.is_registration_accepting %}{% trans "Curated groups · applications open" %}{% else %}{% trans "Curated groups · applications closed" %}{% endif %}
-                        </span>
-                    {% elif event.is_full %}
-                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-red-600 text-white rounded-full">{% trans "Full" %}</span>
-                    {% elif event.public_spots_remaining is not None and event.public_spots_remaining <= 10 %}
-                        {# Only surface urgency, not raw demand — a big number reads as low interest, not a reason to hurry (finding 1-05). public_spots_remaining is None below CRUSH_EVENT_SEATS_PUBLIC_FROM_PERCENT, so a small event with few sign-ups never reads "Only 9 spots left". #}
-                        {% blocktrans count counter=event.public_spots_remaining %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
-                    {% endif %}
-                </small>
-                <div>
-                    {% if event.registration_fee > 0 %}
-                        <strong class="dark:text-white">{{ event.registration_fee|price }}</strong>
-                    {% else %}
-                        <strong class="text-green-600 dark:text-green-300">{% trans "Free" context "price" %}</strong>
-                    {% endif %}
-                    {% if event.has_tasting_options %}
-                        <span class="text-sm text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</span>
-                    {% endif %}
-                </div>
-            </div>
-
             {% if reg_status_chip.tone == "success" %}
             {# "View ticket" should actually land on the ticket page, not detail — finding WP7-5. #}
-            <a href="{% url 'crush_lu:event_ticket' event.id %}" class="btn-crush-solid w-full text-center block py-2 min-h-11">
+            <a href="{% url 'crush_lu:event_ticket' event.id %}" class="btn-crush-solid w-full">
                 {% trans "View ticket" %}
             </a>
             {% else %}
-            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-solid w-full text-center block py-2 min-h-11">
+            <a href="{% url 'crush_lu:event_detail' event.id %}" class="btn-crush-solid w-full">
                 {% if reg_status_chip.tone == "warning" and not online_payments_paused %}{% trans "Complete payment" %}
                 {% else %}{% trans "View Details" %}
                 {% endif %}

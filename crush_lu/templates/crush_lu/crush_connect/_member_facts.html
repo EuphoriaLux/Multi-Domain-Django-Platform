@@ -1,0 +1,30 @@
+{% load i18n %}
+{% comment %}
+What a member may see about another one, under the photo (MemberFacts in
+mobile/app/lib/src/connect_widgets.dart): what a coach checked, languages and
+interests. First name and age range belong to the caller's heading; the exact
+age is never shown.
+Context: target_profile, target_membership.
+{% endcomment %}
+{% with verification=target_profile.public_verification %}
+<div class="flex flex-col gap-2.5">
+    <div class="flex flex-wrap items-center gap-1.5">
+        {% include "crush_lu/components/coach_verified_badge.html" with profile=target_profile variant="inline" %}
+        {% if target_profile.is_photo_review_approved %}
+        <span class="app-pill app-pill-muted" title="{% trans 'A Crush Coach reviewed this specific photo' %}">{% trans "Coach-reviewed photo" %}</span>
+        {% endif %}
+    </div>
+    {% include "crush_lu/components/event_verification_detail.html" with profile=target_profile %}
+    {% if target_membership.languages %}
+    <p class="app-line mb-0">
+        {% include "shared/icons/language.html" %}
+        <span>{% for lang in target_membership.languages_display %}{{ lang }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+    </p>
+    {% endif %}
+    {% if target_membership.interests.all %}
+    <div class="flex flex-wrap gap-1.5">
+        {% for interest in target_membership.interests.all|slice:":3" %}<span class="app-pill">{{ interest.label }}</span>{% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endwith %}

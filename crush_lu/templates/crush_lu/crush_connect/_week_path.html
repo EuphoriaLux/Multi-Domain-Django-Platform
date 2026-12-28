@@ -17,8 +17,8 @@ daily_completed, daily_total.
     <p class="text-sm text-gray-600 dark:text-gray-300 mb-0 max-sm:sr-only">{% trans "Five steps, one week, one real coffee." %}</p>
 
     {# What happens next #}
-    <div class="mobile-flat flex items-center gap-3 rounded-xl px-3 py-2.5 mt-3 mb-4 bg-crush-purple/10 ring-1 ring-crush-purple/30" data-week-next>
-        <span class="w-9 h-9 rounded-lg bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center shrink-0" aria-hidden="true">
+    <div class="flex items-center gap-3 rounded-lg px-3 py-3 mt-3 mb-4 bg-(--app-tint)" data-week-next>
+        <span class="app-icon bg-surface-card dark:bg-slate-800" aria-hidden="true">
             {% if step == 1 %}{% include "shared/icons/calendar-days.html" with class="w-5 h-5" %}
             {% elif step == 2 or step == 3 %}{% include "shared/icons/hourglass.html" with class="w-5 h-5" %}
             {% elif step == 4 %}{% include "shared/icons/chat-bubble-left-right.html" with class="w-5 h-5" %}
@@ -59,7 +59,7 @@ daily_completed, daily_total.
             <div class="min-w-0 flex-1 pt-0.5">
                 <p class="connect-week-path-title text-sm font-semibold mb-0 flex items-center gap-2">
                     {% if num == 1 %}{% trans "Discover" context "connect week step" %}{% elif num == 2 %}{% trans "Review" context "connect week step" %}{% elif num == 3 %}{% trans "One request" %}{% elif num == 4 %}{% trans "Chat" %}{% else %}{% trans "Coffee" %}{% endif %}
-                    {% if num == step %}<span class="rounded-full bg-crush-pink text-white text-[10px] font-extrabold uppercase tracking-wide px-1.5 py-0.5">{% trans "Now" context "connect week step" %}</span>{% endif %}
+                    {% if num == step %}<span class="app-pill py-0.5">{% trans "Now" context "connect week step" %}</span>{% endif %}
                 </p>
                 <p class="connect-week-path-when text-xs font-semibold mb-0">
                     {% if num == 1 %}{% if num == step and day_number %}{% blocktrans with total=cycle_length %}Days 1–{{ total }}{% endblocktrans %} · {% blocktrans with day=day_number total=cycle_length %}Day {{ day }} of {{ total }}{% endblocktrans %}{% else %}{% blocktrans with total=cycle_length %}Days 1–{{ total }}{% endblocktrans %}{% endif %}

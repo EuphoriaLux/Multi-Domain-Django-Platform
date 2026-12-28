@@ -11,18 +11,18 @@ Context:
 <div class="space-y-4">
     {% for row in gate_stat_rows %}
     <div>
-        <p class="text-sm font-medium text-gray-900 dark:text-white mb-1.5">{{ row.question.text }}</p>
+        <p class="text-[15px] mb-1.5">{{ row.question.text }}</p>
         {% if row.total %}
         <div class="flex items-center gap-2.5">
-            <div class="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-700 overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-crush-purple to-crush-pink" style="width: {% widthratio row.yes row.total 100 %}%"></div>
+            <div class="flex-1 h-1.5 rounded-full bg-(--app-tint) overflow-hidden">
+                <div class="h-full rounded-full bg-(--app-accent)" style="width: {% widthratio row.yes row.total 100 %}%"></div>
             </div>
-            <span class="text-xs font-medium text-gray-500 dark:text-gray-400 shrink-0">
+            <span class="text-sm text-muted-fg shrink-0">
                 {% blocktrans with yes=row.yes total=row.total %}{{ yes }} of {{ total }} said Yes{% endblocktrans %}
             </span>
         </div>
         {% else %}
-        <p class="text-xs text-gray-400 dark:text-gray-500 mb-0">{% trans "No guesses yet — you'll see how people read you here." %}</p>
+        <p class="text-sm text-muted-fg mb-0">{% trans "No guesses yet — you'll see how people read you here." %}</p>
         {% endif %}
     </div>
     {% endfor %}

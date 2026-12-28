@@ -15,6 +15,25 @@
  * for cards added later (HTMX) and needs no Alpine component per card.
  */
 (() => {
+    // The photos at the top of a card, side by side (_member_photos.html):
+    // one dot each, and the one in view is lit.
+    document.querySelectorAll("[data-gallery]").forEach((gallery) => {
+        const strip = gallery.querySelector("[data-gallery-strip]");
+        const dots = gallery.querySelector("[data-gallery-dots]");
+        const count = strip.children.length;
+        if (count < 2) return;
+        dots.append(...Array.from({ length: count }, () => document.createElement("span")));
+        const light = () => {
+            const current = Math.round(strip.scrollLeft / (strip.clientWidth || 1));
+            Array.from(dots.children).forEach((dot, position) =>
+                dot.classList.toggle("is-current", position === current),
+            );
+        };
+        strip.addEventListener("scroll", light, { passive: true });
+        light();
+        dots.hidden = false;
+    });
+
     const dialog = document.querySelector("[data-photo-viewer]");
     if (!dialog || typeof dialog.showModal !== "function") return;
 
