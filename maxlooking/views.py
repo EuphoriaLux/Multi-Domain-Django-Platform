@@ -9,7 +9,9 @@ from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.csp import CSP
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csp import csp_override
 from django.views.decorators.http import (
     require_http_methods,
     require_POST,
@@ -41,6 +43,29 @@ def home(request):
     if request.user.is_authenticated:
         return redirect("profile")
     return render(request, "maxlooking/home.html")
+
+
+@never_cache
+@require_safe
+@csp_override(
+    {
+        "default-src": [CSP.NONE],
+        "base-uri": [CSP.NONE],
+        "connect-src": [CSP.NONE],
+        "frame-ancestors": [CSP.NONE],
+        "font-src": [CSP.SELF],
+        "script-src": [CSP.SELF],
+        "style-src": [CSP.SELF],
+        "img-src": [CSP.SELF, "blob:"],
+        "form-action": [CSP.SELF],  # The signed-in header has a logout form.
+    }
+)
+def compare(request):
+    """Local files are handled only by the browser. There is no upload endpoint."""
+    response = render(request, "maxlooking/compare.html")
+    response["X-Robots-Tag"] = "noindex, noarchive"
+    response["Referrer-Policy"] = "same-origin"
+    return response
 
 
 def open_periods(user):
