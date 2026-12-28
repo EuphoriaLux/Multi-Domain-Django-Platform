@@ -30,13 +30,15 @@ logger = logging.getLogger(__name__)
 
 @crush_login_required
 @require_http_methods(["POST"])
-def submit_challenge(request):
+def submit_challenge(request, data=None):
     """
     Handle challenge answer submission.
     Returns JSON with success status and points earned.
+
+    ``data``: what the member app sent, in place of the body.
     """
     try:
-        data = json.loads(request.body)
+        data = data or json.loads(request.body)
         challenge_id = data.get("challenge_id")
         user_answer = data.get("answer", "")
 
@@ -224,15 +226,17 @@ def submit_challenge(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def unlock_hint(request):
+def unlock_hint(request, data=None):
     """
     Unlock a hint for a challenge.
 
     Security: Stores hint usage in database (ChallengeAttempt.hints_used)
     instead of session to prevent user tampering.
+
+    ``data``: what the member app sent, in place of the body.
     """
     try:
-        data = json.loads(request.body)
+        data = data or json.loads(request.body)
         challenge_id = data.get("challenge_id")
         hint_number = data.get("hint_number")
 
@@ -587,13 +591,15 @@ def record_final_response(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def unlock_puzzle_piece(request):
+def unlock_puzzle_piece(request, data=None):
     """
     Unlock a jigsaw puzzle piece using points.
     Tracks progress persistently in RewardProgress model.
+
+    ``data``: what the member app sent, in place of the body.
     """
     try:
-        data = json.loads(request.body)
+        data = data or json.loads(request.body)
         reward_id = data.get("reward_id")
         piece_index = data.get("piece_index")
 

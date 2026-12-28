@@ -1234,5 +1234,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "playMedia": "Play",
+  "pauseMedia": "Pause",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "shareEvent": "Share this event"
 }

@@ -85,45 +85,6 @@ class FakePhone extends GeolocatorPlatform {
   }
 }
 
-class FakeScanner extends MobileScannerPlatform {
-  final codes = StreamController<BarcodeCapture?>.broadcast();
-
-  void see(String code) =>
-      codes.add(BarcodeCapture(barcodes: [Barcode(rawValue: code)]));
-
-  @override
-  Stream<BarcodeCapture?> get barcodesStream => codes.stream;
-
-  @override
-  Stream<TorchState> get torchStateStream => const Stream.empty();
-
-  @override
-  Stream<double> get zoomScaleStateStream => const Stream.empty();
-
-  @override
-  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async =>
-      const MobileScannerViewAttributes(
-        cameraDirection: CameraFacing.back,
-        currentTorchMode: TorchState.off,
-        size: Size(720, 1280),
-      );
-
-  @override
-  Widget buildCameraView() => const SizedBox.expand();
-
-  @override
-  Future<void> updateScanWindow(Rect? window) async {}
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> pause() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
 class FakeCamera extends ImagePickerPlatform {
   ImageSource? source;
 

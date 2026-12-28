@@ -653,5 +653,10 @@
   "phoneAlertsSettings": "Handy-Einstellungen öffnen",
   "showPassword": "Passwort anzeigen",
   "hidePassword": "Passwort verbergen",
-  "photoFrom": "Foto von {account}"
+  "photoFrom": "Foto von {account}",
+  "playMedia": "Abspielen",
+  "pauseMedia": "Pause",
+  "moveUp": "Nach oben",
+  "moveDown": "Nach unten",
+  "shareEvent": "Dieses Event teilen"
 }

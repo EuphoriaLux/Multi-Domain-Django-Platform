@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import 'media_view.dart';
 import 'quiz.dart';
 import 'scope.dart';
-import 'theme.dart';
 
 /// The picture, film or music of a quiz question.
 class QuizMediaView extends StatelessWidget {
@@ -20,64 +20,31 @@ class QuizMediaView extends StatelessWidget {
   Widget build(BuildContext context) {
     final origin = Uri.parse(context.session.api.origin);
     final url = origin.resolve(media.url ?? '');
+    final label = media.description.isEmpty
+        ? context.l10n.quizMedia
+        : media.description;
     final child = switch (media) {
-      _ when url.scheme != origin.scheme => const _Unavailable(),
-      QuizMedia(kind: 'image', isEmbed: false) => _picture(context, '$url'),
-      _ => _Player(media, url),
+      _ when url.scheme != origin.scheme => const MediaUnavailable(),
+      QuizMedia(isEmbed: true) => _Embed(media, url),
+      QuizMedia(kind: 'image') => PictureView('$url', label: label),
+      _ => MediaPlayer('$url', isFilm: media.kind != 'audio', label: label),
     };
     return ClipRRect(borderRadius: BorderRadius.circular(16), child: child);
   }
-
-  Widget _picture(BuildContext context, String url) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
-    ),
-    child: Image.network(
-      url,
-      headers: context.session.api.photoHeaders(url),
-      fit: BoxFit.contain,
-      semanticLabel: media.description.isEmpty
-          ? context.l10n.quizMedia
-          : media.description,
-      errorBuilder: (_, _, _) => const _Unavailable(),
-      frameBuilder: (_, child, frame, _) => frame == null
-          ? const SizedBox(
-              height: 180,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          : child,
-    ),
-  );
 }
 
-class _Unavailable extends StatelessWidget {
-  const _Unavailable();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 96,
-    color: context.crush.card,
-    alignment: Alignment.center,
-    child: Text(
-      context.l10n.quizMediaUnavailable,
-      style: TextStyle(color: context.crush.muted),
-    ),
-  );
-}
-
-/// Films and music play in a small page: the web view has the players, and
-/// YouTube and the like only offer theirs there.
-class _Player extends StatefulWidget {
-  const _Player(this.media, this.url);
+/// YouTube and the like only offer their players on a page.
+class _Embed extends StatefulWidget {
+  const _Embed(this.media, this.url);
 
   final QuizMedia media;
   final Uri url;
 
   @override
-  State<_Player> createState() => _PlayerState();
+  State<_Embed> createState() => _EmbedState();
 }
 
-class _PlayerState extends State<_Player> {
+class _EmbedState extends State<_Embed> {
   late final WebViewController _page =
       WebViewController.fromPlatformCreationParams(
         Platform.isIOS
@@ -125,7 +92,7 @@ class _PlayerState extends State<_Player> {
   Widget build(BuildContext context) {
     final player = WebViewWidget(controller: _page);
     return widget.media.kind == 'audio'
-        ? SizedBox(height: widget.media.isEmbed ? 152 : 64, child: player)
+        ? SizedBox(height: 152, child: player)
         : AspectRatio(aspectRatio: 16 / 9, child: player);
   }
 }
@@ -133,21 +100,14 @@ class _PlayerState extends State<_Player> {
 @visibleForTesting
 String playerPage(QuizMedia media, Uri url) {
   const escape = HtmlEscape(HtmlEscapeMode.attribute);
-  final source = escape.convert('$url');
-  final label = escape.convert(media.description);
-  final player = switch (media) {
-    QuizMedia(isEmbed: true) =>
-      '<iframe src="$source" title="$label" '
-          'allow="encrypted-media; picture-in-picture" '
-          'referrerpolicy="strict-origin-when-cross-origin"></iframe>',
-    QuizMedia(kind: 'audio') =>
-      '<audio src="$source" aria-label="$label" controls></audio>',
-    _ =>
-      '<video src="$source" aria-label="$label" controls playsinline></video>',
-  };
   return '<!DOCTYPE html><html><head>'
       '<meta name="viewport" content="width=device-width, initial-scale=1">'
       '<style>html,body{margin:0;height:100%;background:#000}'
-      'iframe,video,audio{display:block;border:0;width:100%;height:100%}'
-      '</style></head><body>$player</body></html>';
+      'iframe{display:block;border:0;width:100%;height:100%}'
+      '</style></head><body>'
+      '<iframe src="${escape.convert('$url')}" '
+      'title="${escape.convert(media.description)}" '
+      'allow="encrypted-media; picture-in-picture" '
+      'referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+      '</body></html>';
 }

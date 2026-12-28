@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'api.dart' show Json;
 import 'home_models.dart';
@@ -314,17 +313,10 @@ class _MembershipCardState extends State<MembershipCard> {
     if (mounted) setState(() => _isBusy = false);
   }
 
-  Future<void> _share(BuildContext button) async {
-    final membership = widget.membership;
-    // Where the sheet points to on an iPad.
-    final box = button.findRenderObject()! as RenderBox;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${membership.shareText}\n${membership.shareUrl}',
-        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
-  }
+  Future<void> _share(BuildContext button) => share(
+    button,
+    '${widget.membership.shareText}\n${widget.membership.shareUrl}',
+  );
 
   @override
   Widget build(BuildContext context) {
