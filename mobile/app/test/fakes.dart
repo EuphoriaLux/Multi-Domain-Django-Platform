@@ -7,6 +7,7 @@ import 'package:crush_app/src/app.dart';
 import 'package:crush_app/src/config.dart';
 import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -104,6 +105,15 @@ class FakePages extends WebViewPlatform {
   /// What pages of the app's own show, newest last. Empty once closed.
   final shown = <String>[];
 
+  int reloads = 0;
+  NavigationRequestCallback? _onNavigation;
+  ProgressCallback? _onProgress;
+
+  /// The newest page wants to go to [url]. Whether the app lets it.
+  Future<bool> goTo(String url) async =>
+      await _onNavigation!(NavigationRequest(url: url, isMainFrame: true)) ==
+      NavigationDecision.navigate;
+
   @override
   PlatformWebViewController createPlatformWebViewController(
     PlatformWebViewControllerCreationParams params,
@@ -112,7 +122,7 @@ class FakePages extends WebViewPlatform {
   @override
   PlatformNavigationDelegate createPlatformNavigationDelegate(
     PlatformNavigationDelegateCreationParams params,
-  ) => _FakeNavigation(params);
+  ) => _FakeNavigation(params, this);
 
   @override
   PlatformWebViewWidget createPlatformWebViewWidget(
@@ -126,12 +136,17 @@ class _FakePage extends PlatformWebViewController {
   final FakePages pages;
 
   @override
-  Future<void> loadRequest(LoadRequestParams params) async =>
-      pages.opened.add('${params.uri}');
+  Future<void> loadRequest(LoadRequestParams params) async {
+    pages.opened.add('${params.uri}');
+    pages._onProgress?.call(100);
+  }
 
   @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async =>
       pages.shown.add(html);
+
+  @override
+  Future<void> reload() async => pages.reloads++;
 
   @override
   Future<String?> getUserAgent() async => 'WebView';
@@ -167,12 +182,14 @@ class _FakePage extends PlatformWebViewController {
 }
 
 class _FakeNavigation extends PlatformNavigationDelegate {
-  _FakeNavigation(super.params) : super.implementation();
+  _FakeNavigation(super.params, this.pages) : super.implementation();
+
+  final FakePages pages;
 
   @override
   Future<void> setOnNavigationRequest(
     NavigationRequestCallback onNavigationRequest,
-  ) async {}
+  ) async => pages._onNavigation = onNavigationRequest;
 
   @override
   Future<void> setOnPageFinished(PageEventCallback onPageFinished) async {}
@@ -181,7 +198,8 @@ class _FakeNavigation extends PlatformNavigationDelegate {
   Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {}
 
   @override
-  Future<void> setOnProgress(ProgressCallback onProgress) async {}
+  Future<void> setOnProgress(ProgressCallback onProgress) async =>
+      pages._onProgress = onProgress;
 
   @override
   Future<void> setOnWebResourceError(
@@ -296,5 +314,38 @@ Future<void> useSmallPhone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(320 * 3, 568 * 3);
   tester.platformDispatcher.textScaleFactorTestValue = 2;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpAndSettle();
+}
+
+/// The phone's browser: remembers what was opened.
+List<String> fakeBrowser(WidgetTester tester, {bool works = true}) {
+  final opened = <String>[];
+  const channel = MethodChannel('plugins.flutter.io/url_launcher');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    call,
+  ) async {
+    opened.add((call.arguments as Map)['url'] as String);
+    return works;
+  });
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      null,
+    ),
+  );
+  return opened;
+}
+
+/// The member goes to another app and comes back, maybe through a link.
+Future<void> leaveAndReturn(WidgetTester tester, {String? link}) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  if (link != null) await tester.binding.handlePushRoute(link);
   await tester.pumpAndSettle();
 }

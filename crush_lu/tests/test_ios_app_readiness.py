@@ -76,6 +76,7 @@ def test_apple_app_site_association_exposes_universal_links(client, settings):
         "/en/login/",
         "/fr/signup/",
         "/api/mobile/ios/auth/handoff/",
+        "/coach-playground/sso/callback/",
     ]
     for url_path in must_be_excluded:
         assert is_excluded(url_path), (

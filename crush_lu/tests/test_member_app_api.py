@@ -11,9 +11,11 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from allauth.socialaccount.models import SocialApp
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.contrib.sessions.models import Session
+from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
@@ -353,6 +355,18 @@ def test_a_page_opens_signed_in_with_its_own_session(app, member, settings):
     assert webview.session["_auth_user_id"] == str(member.pk)
     name = settings.SESSION_COOKIE_NAME
     assert webview.cookies[name].value != app.cookies[name].value
+
+
+def test_linking_an_account_begins_signed_in_in_the_browser(app, member):
+    luxid = SocialApp.objects.create(provider="luxid", name="LuxID", client_id="x")
+    luxid.sites.set(Site.objects.all())
+    target = "/accounts/luxid/login/?process=connect"
+    browser = Client()
+    assert _open_page(app, target, browser)["Location"] == target
+    page = browser.get(target)
+    assert page.status_code == 200
+    assert page.context["process"] == "connect"
+    assert page.context["user"] == member
 
 
 @pytest.mark.parametrize(

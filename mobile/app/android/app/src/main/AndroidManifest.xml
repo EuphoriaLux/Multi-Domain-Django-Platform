@@ -57,7 +57,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- crush.lu links open in the app once /.well-known/assetlinks.json
-                 names this build's signing certificate. -->
+                 names this build's signing certificate.
+                 The sections are listed one by one, because Android before 15
+                 cannot leave any out: signing in and signing up must stay in the
+                 browser they started in. Its return address (/accounts/,
+                 /oauth/, on staging /coach-playground/) opened here finds no
+                 sign-in to finish. "/../" stands for the language. A new section
+                 of crush.lu belongs here or in `crush_lu/tests/test_app_links.py`. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -65,6 +71,47 @@
                 <data
                     android:host="${appHost}"
                     android:scheme="https" />
+                <data android:path="/" />
+                <data android:pathPattern="/../" />
+                <data android:pathPattern="/../account/.*" />
+                <data android:pathPattern="/../advent/.*" />
+                <data android:pathPattern="/../book/.*" />
+                <data android:pathPattern="/../cache/.*" />
+                <data android:pathPattern="/../coaching/.*" />
+                <data android:pathPattern="/../compatibility/.*" />
+                <data android:pathPattern="/../connections/.*" />
+                <data android:pathPattern="/../crush-connect/.*" />
+                <data android:pathPattern="/../dashboard/.*" />
+                <data android:pathPattern="/../event-alerts/.*" />
+                <data android:pathPattern="/../events/.*" />
+                <data android:pathPattern="/../founders/.*" />
+                <data android:pathPattern="/../id/.*" />
+                <data android:pathPattern="/../journey/.*" />
+                <data android:pathPattern="/../matches/.*" />
+                <data android:pathPattern="/../membership/.*" />
+                <data android:pathPattern="/../my-coach/.*" />
+                <data android:pathPattern="/../my-events/.*" />
+                <data android:pathPattern="/../notifications/.*" />
+                <data android:pathPattern="/../payments/.*" />
+                <data android:pathPattern="/../polls/.*" />
+                <data android:pathPattern="/../premium/.*" />
+                <data android:pathPattern="/../profile/.*" />
+                <data android:pathPattern="/../quiz/.*" />
+                <data android:pathPattern="/../quiz-night/.*" />
+                <data android:pathPattern="/../settings/.*" />
+                <data android:pathPattern="/../single-parents-night/.*" />
+                <data android:pathPattern="/../sparks/.*" />
+                <data android:pathPattern="/../special-welcome/.*" />
+                <data android:pathPattern="/../speed-dating/.*" />
+                <data android:pathPattern="/../themes/.*" />
+                <data android:pathPattern="/../verification/.*" />
+                <data android:pathPattern="/../video-call/.*" />
+                <data android:pathPattern="/../women-1-year/.*" />
+                <!-- Without a language: printed codes, and the way back from
+                     paying. -->
+                <data android:pathPrefix="/cache/" />
+                <data android:pathPrefix="/events/" />
+                <data android:pathPrefix="/payments/" />
             </intent-filter>
         </activity>
 

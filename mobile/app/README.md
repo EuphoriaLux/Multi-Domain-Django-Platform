@@ -47,6 +47,11 @@ app, which swaps it for a session together with a secret only it knows (PKCE).
 On staging the account must be in the Django group for private testers of that
 platform (see the README files of the two shells).
 
+Every address on the way through a sign-in must stay in that browser, so the
+Android app opens only the sections of crush.lu listed in its manifest;
+`crush_lu/tests/test_app_links.py` checks the list. Linking LuxID or another
+account also begins in the browser, signed in with a one-time address.
+
 Connect shares its rules with the website's pages. Where the website sends a
 member to another page first, for example to add a photo, the server answers
 `open_page` with that page and the app shows it. Nothing about other members is

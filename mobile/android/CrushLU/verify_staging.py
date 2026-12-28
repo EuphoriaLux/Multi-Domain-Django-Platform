@@ -76,7 +76,10 @@ def check_manifest(badging, tree, code):
     routes = []
     for node in re.split(r"(?m)^\s*E: ", application):
         if node.startswith("data "):
-            routes.append(dict(re.findall(r':(scheme|host)\([^)]+\)="([^"]+)"', node)))
+            data = dict(re.findall(r':(\w+)\([^)]+\)="([^"]+)"', node))
+            # A path only narrows the link of its filter.
+            if not data or set(data) - {"path", "pathPrefix", "pathPattern"}:
+                routes.append(data)
     if len(routes) != 2 or any(
         route not in routes
         for route in (

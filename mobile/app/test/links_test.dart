@@ -72,6 +72,35 @@ void main() {
     );
   });
 
+  test('linking an account happens in the browser', () {
+    const luxid = '/accounts/luxid/login/?process=connect';
+    String? begin(String url) => linkingPath(Uri.parse(url), origin);
+    String provider(String back) => Uri.https('login.luxid.lu', '/authorize', {
+      'redirect_uri': back,
+      'state': 'x',
+    }).toString();
+
+    for (final url in [
+      'https://crush.lu$luxid',
+      provider('https://crush.lu/accounts/luxid/login/callback/'),
+    ]) {
+      expect(classify(url), LinkAction.linkAccount);
+      expect(begin(url), luxid);
+    }
+    expect(
+      begin(provider('https://crush.lu/accounts/oidc/x/login/callback/')),
+      '/accounts/oidc/x/login/?process=connect',
+    );
+    // Somebody else's sign-in, and a payment.
+    for (final back in [
+      'https://evil.example/accounts/luxid/login/callback/',
+      'https://crush.lu/payments/mollie/return/',
+      '::',
+    ]) {
+      expect(classify(provider(back)), LinkAction.outside, reason: back);
+    }
+  });
+
   test('nothing else may load inside the app', () {
     for (final url in [
       'https://www.mollie.com/checkout/x',
