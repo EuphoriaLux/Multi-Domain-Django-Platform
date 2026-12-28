@@ -31,6 +31,7 @@ from crush_lu.real_person_check_rules import (
     COACH_ATTESTED_VERIFICATION_METHODS,
     COACH_CALL_VERIFICATION_METHOD,
 )
+from crush_lu.request_memo import remember
 from crush_lu.services.photo_publication import primary_photo_in_review
 
 if TYPE_CHECKING:
@@ -263,8 +264,13 @@ def assigned_coach_pair_user_ids(user) -> set:
     assigned_coach_pk = getattr(profile, "assigned_coach_id", None)
     if assigned_coach_pk:
         ids.update(
-            CrushCoach.objects.filter(pk=assigned_coach_pk).values_list(
-                "user_id", flat=True
+            remember(
+                ("coach_user_ids", assigned_coach_pk),
+                lambda: tuple(
+                    CrushCoach.objects.filter(pk=assigned_coach_pk).values_list(
+                        "user_id", flat=True
+                    )
+                ),
             )
         )
 

@@ -31,3 +31,10 @@ def test_web_concurrency_can_override_slot_default() -> None:
     assert 'GUNICORN_WORKERS="${WEB_CONCURRENCY:-}"' in script
     assert "WEB_CONCURRENCY must be a positive integer" in script
     assert "WEB_CONCURRENCY must be at least 1" in script
+
+
+def test_workers_are_recycled_but_not_every_hour() -> None:
+    """1000 meant 24-49 slow restarts a day; none at all loses the safety net."""
+    script = _startup_script()
+
+    assert "--max-requests 5000 --max-requests-jitter 1000" in script

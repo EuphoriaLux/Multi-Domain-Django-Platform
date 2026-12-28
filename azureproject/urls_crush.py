@@ -174,7 +174,7 @@ urlpatterns = (
         # disagree with the language prefix of the page doing the fetching.
         path(
             "jsi18n/<str:lang>/",
-            LanguageScopedJavaScriptCatalog.as_view(packages=["crush_lu"]),
+            LanguageScopedJavaScriptCatalog.as_view(),
             name="javascript-catalog-lang",
         ),
         path(
