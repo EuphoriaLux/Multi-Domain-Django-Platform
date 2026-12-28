@@ -16,12 +16,12 @@
   "connectBadge": 0,
   "nextBooking": {
     "event": {
-      "id": 2,
+      "id": 4,
       "title": "Quiz Night",
       "type": "quiz_night",
       "typeLabel": "Quiz Night",
-      "startsAt": "2027-01-04T14:29:12.236322+01:00",
-      "endsAt": "2027-01-04T16:29:12.236322+01:00",
+      "startsAt": "2027-01-04T15:33:50.161811+01:00",
+      "endsAt": "2027-01-04T17:33:50.161811+01:00",
       "imageUrl": null,
       "place": {
         "name": "Café Saga",
@@ -37,7 +37,7 @@
         "tone": "warning",
         "label": "Payment due"
       },
-      "webPath": "/en/events/2/"
+      "webPath": "/en/events/4/"
     },
     "hasTicket": true,
     "paymentState": null
@@ -77,7 +77,7 @@
       "actions": [
         {
           "button": "Pay now",
-          "path": "/en/events/2/"
+          "path": "/en/events/4/"
         }
       ]
     }
@@ -112,11 +112,12 @@
     }
   ],
   "coach": {
-    "title": "Your Crush Coach",
     "name": "Coco",
     "photoUrl": null,
     "languages": [],
+    "skills": "",
     "bio": "Test coach",
+    "title": "Your Crush Coach",
     "text": "This coach is your contact for questions about Crush.lu. Personal coaching is part of Premium.",
     "contact": "Contact Coach",
     "email": "coco@example.com",
@@ -129,6 +130,7 @@
   "membership": {
     "title": "Membership Card",
     "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "badge": null,
     "wallet": {
       "button": "Add to Google Wallet",
       "send": "/api/app/v1/home/wallet/"
@@ -137,7 +139,21 @@
     "referral": {
       "button": "Share Referral Link",
       "text": "Join me on Crush.lu",
-      "url": "http://testserver/en/r/D4V6K245/"
+      "url": "http://testserver/en/r/8TF9RZFV/"
     }
-  }
+  },
+  "links": [
+    {
+      "title": "Crush.lu Premium",
+      "path": "/en/premium/",
+      "text": "Ticket + your personal coach + the community.",
+      "icon": "star"
+    },
+    {
+      "title": "Membership",
+      "path": "/en/membership/",
+      "text": "Reward Levels",
+      "icon": "gift"
+    }
+  ]
 }

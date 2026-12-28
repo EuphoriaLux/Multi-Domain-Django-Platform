@@ -20,13 +20,21 @@ The rules and the texts are those of the website's pages: the functions here use
 the ones behind the pages.
 """
 
+import json
+
 from django.contrib.messages import get_messages
 from django.http import HttpResponse, JsonResponse
-from django.urls import Resolver404, resolve
+from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 
-from .api_member_app import _error, _json_object, member_app_api, signed_in
+from .api_member_app import (
+    _error,
+    _json_object,
+    _refused,
+    member_app_api,
+    signed_in,
+)
 
 _SCREENS = {}
 
@@ -48,6 +56,11 @@ def screens(request, page):
     from . import (  # noqa: F401
         api_member_app_screens_account,
         api_member_app_screens_connect,
+        api_member_app_screens_event,
+        api_member_app_screens_extras,
+        api_member_app_screens_joining,
+        api_member_app_screens_journey,
+        api_member_app_screens_premium,
     )
 
     data = None
@@ -110,6 +123,15 @@ def follow(request, response):
     return go_to(response.url, said(request))
 
 
+def after(request, response, here, *args):
+    """What a page would do after an answer. The app stays on this screen when the
+    page comes back to it: ``here`` is the name of its address."""
+    if response.status_code == 429:
+        return _refused("rate_limited", json.loads(response.content)["error"])
+    path = None if response.url == reverse(here, args=args) else response.url
+    return done(said(request), path=path)
+
+
 def said(request):
     """What a page wanted to say. The message is taken out of the session: the
     app says it now."""
@@ -121,10 +143,17 @@ def said(request):
 # --------------------------------------------------------------------------
 
 
-def to(button, path, look=None, instead=False):
+def to(button, path, look=None, instead=False, browser=False):
     """A button that opens a page of crush.lu, or another app. ``instead``: in
-    the place of this screen, so that Back does not lead here again."""
-    return {"button": str(button), "path": path, "look": look, "instead": instead}
+    the place of this screen, so that Back does not lead here again. ``browser``:
+    always the page itself, in the phone's browser, with the member signed in."""
+    return {
+        "button": str(button),
+        "path": path,
+        "look": look,
+        "instead": instead,
+        "browser": browser,
+    }
 
 
 def act(request, button, look=None, ask=None, **data):
@@ -158,7 +187,7 @@ def points(*items):
 
 
 def chips(items, tone="info"):
-    items = [str(item) for item in items]
+    items = [words for item in items if (words := str(item))]
     return items and {"kind": "chips", "items": items, "tone": tone}
 
 
@@ -241,6 +270,90 @@ def member(who, source=None, source_id=None, rows=()):
     }
 
 
+def coaches(items):
+    """A few faces, each from ``api_member_app_home.coach_facts``."""
+    items = list(items)
+    return items and {"kind": "coaches", "items": items}
+
+
+def own_photos(items):
+    """The member's three photos, to add, change and remove, from
+    ``api_member_app_id.own_photo_json``."""
+    return {"kind": "ownPhotos", "items": list(items)}
+
+
+def coach(who, words="", *actions, note=""):
+    """``who`` from ``api_member_app_home.coach_facts``."""
+    return {
+        "kind": "coach",
+        "coach": who,
+        "text": str(words),
+        "note": str(note),
+        "actions": list(actions),
+    }
+
+
+def membership_card(membership):
+    """The card for the phone's wallet and the link to invite friends, from
+    ``api_member_app_home.membership_json``."""
+    return {"kind": "membership", "membership": membership}
+
+
+def picture(request, url, words=""):
+    """``words``: what the picture shows, for who can't see it."""
+    return url and {
+        "kind": "picture",
+        "url": request.build_absolute_uri(url),
+        "text": str(words),
+    }
+
+
+def media(request, kind, url, words=""):
+    """A film ("video") or a recording ("audio"), with the buttons to play it."""
+    return url and {
+        "kind": "media",
+        "type": kind,
+        "url": request.build_absolute_uri(url),
+        "text": str(words),
+    }
+
+
+def puzzle(request, url, pieces, action, *, piece, open_piece):
+    """A picture below a grid of pieces, four in a row. ``pieces`` says of each
+    whether it is open; a tap on another sends ``action`` with its number as
+    ``piece_index``. ``piece`` and ``open_piece``: such a piece in words, for who
+    can't see it."""
+    return {
+        "kind": "puzzle",
+        "url": request.build_absolute_uri(url),
+        "pieces": list(pieces),
+        "action": action,
+        "piece": str(piece),
+        "openPiece": str(open_piece),
+    }
+
+
+def tiles(*items):
+    """A grid of ``tile(...)``, such as the doors of an Advent calendar."""
+    return {"kind": "tiles", "items": list(items)}
+
+
+def tile(title, words="", path=None, *, tone=None, label=""):
+    """``label``: the tile in words, for who can't see it."""
+    return {
+        "title": str(title),
+        "text": str(words),
+        "path": path,
+        "tone": tone,
+        "label": str(label),
+    }
+
+
+def scanner(action):
+    """The camera. A QR code in front of it is sent with ``action`` as ``code``."""
+    return {"kind": "scanner", "action": action}
+
+
 def bar(title, words, share=None):
     return {
         "kind": "bar",
@@ -260,18 +373,39 @@ def facts(*rows):
     }
 
 
+def table(columns, *lines, no):
+    """Each of ``lines`` is a label and what stands below every column: words,
+    or True and False for a tick and none. ``no``: the missing tick in words, for
+    who can't see it."""
+    return {
+        "kind": "table",
+        "columns": [str(column) for column in columns],
+        "rows": [
+            {
+                "label": str(label),
+                "cells": [
+                    cell if isinstance(cell, bool) else str(cell) for cell in cells
+                ],
+            }
+            for label, *cells in lines
+        ],
+        "no": str(no),
+    }
+
+
 def rows(*items):
     """Things in a list, from ``row(...)``."""
     return items and {"kind": "rows", "items": list(items)}
 
 
-def row(title, words="", note="", actions=()):
+def row(title, words="", note="", actions=(), photos=()):
     """``note`` stands at the end of the row, where its state belongs."""
     return {
         "title": str(title),
         "text": str(words),
         "note": str(note),
         "actions": list(actions),
+        "photos": list(photos),
     }
 
 

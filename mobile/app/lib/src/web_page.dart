@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -31,11 +32,43 @@ Future<void> openOutside(Uri uri) async {
   }
 }
 
+/// Offers [text] to the phone's other apps, from the [button] that was tapped.
+Future<void> share(BuildContext button, String text) async {
+  // Where the sheet points to on an iPad.
+  final box = button.findRenderObject()! as RenderBox;
+  await SharePlus.instance.share(
+    ShareParams(
+      text: text,
+      sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+    ),
+  );
+}
+
 /// Opens a crush.lu address in the phone's browser, signed in as this member:
 /// what begins there can also end there.
 Future<void> openSignedIn(Session session, String path) async {
   final address = await session.signedInPage(path);
   await launchUrl(address, mode: LaunchMode.externalApplication);
+}
+
+/// In the place of a page that the app has no screen for.
+class WebsiteNotice extends StatelessWidget {
+  const WebsiteNotice(this.path, {super.key});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Notice(
+    icon: Icons.public,
+    title: context.l10n.onlyOnWebsite,
+    actions: [
+      FilledButton(
+        onPressed: () =>
+            attempt(context, () => openSignedIn(context.session, path)),
+        child: Text(context.l10n.openInBrowser),
+      ),
+    ],
+  );
 }
 
 /// The page view's session. It is separate from the app's (see

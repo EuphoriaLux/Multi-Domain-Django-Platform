@@ -1,7 +1,8 @@
 import 'api.dart' show Json, listOf, maybe;
-import 'connect_models.dart' show ConnectMember;
+import 'connect_models.dart' show ConnectMember, MemberPhoto;
 import 'form_models.dart';
-import 'home_models.dart' show CardAction, ActionCard;
+import 'home_models.dart' show ActionCard, CardAction, Coach, Link, Membership;
+import 'profile_models.dart' show OwnPhoto;
 
 /// The JSON of `crush_lu/api_member_app_screens.py`: a screen that the server
 /// describes and the app draws. New screens need no new version of the app.
@@ -51,6 +52,11 @@ sealed class Block {
     'links' => LinksBlock.fromJson(json),
     'people' => PeopleBlock.fromJson(json),
     'member' => MemberBlock.fromJson(json),
+    'coach' => CoachBlock.fromJson(json),
+    'coaches' => CoachesBlock.fromJson(json),
+    'ownPhotos' => OwnPhotosBlock.fromJson(json),
+    'membership' => MembershipBlock.fromJson(json),
+    'table' => TableBlock.fromJson(json),
     'bar' => BarBlock.fromJson(json),
     'facts' => FactsBlock.fromJson(json),
     'rows' => RowsBlock.fromJson(json),
@@ -59,6 +65,11 @@ sealed class Block {
     'buttons' => ButtonsBlock.fromJson(json),
     'form' => FormBlock.fromJson(json),
     'notice' => NoticeBlock.fromJson(json),
+    'picture' => PictureBlock.fromJson(json),
+    'media' => MediaBlock.fromJson(json),
+    'puzzle' => PuzzleBlock.fromJson(json),
+    'tiles' => TilesBlock.fromJson(json),
+    'scanner' => ScannerBlock.fromJson(json),
     _ => null,
   };
 }
@@ -162,19 +173,6 @@ class LinksBlock extends Block {
   final List<Link> items;
 }
 
-class Link {
-  Link.fromJson(Json json)
-    : title = json['title'] as String,
-      text = json['text'] as String?,
-      path = json['path'] as String,
-      icon = json['icon'] as String?;
-
-  final String title;
-  final String? text;
-  final String path;
-  final String? icon;
-}
-
 class PeopleBlock extends Block {
   PeopleBlock.fromJson(Json json)
     : items = listOf(json['items'], PersonRow.fromJson);
@@ -211,6 +209,63 @@ class MemberBlock extends Block {
   final List<Fact> rows;
 }
 
+/// A coach with what the member can do about them.
+class CoachBlock extends Block {
+  CoachBlock.fromJson(Json json)
+    : coach = Coach.fromJson(json['coach'] as Json),
+      text = json['text'] as String,
+      note = json['note'] as String,
+      actions = listOf(json['actions'], CardAction.fromJson);
+
+  final Coach coach;
+  final String text;
+  final String note;
+  final List<CardAction> actions;
+}
+
+/// A few coaches, only to see who they are.
+class CoachesBlock extends Block {
+  CoachesBlock.fromJson(Json json)
+    : items = listOf(json['items'], Coach.fromJson);
+
+  final List<Coach> items;
+}
+
+/// The member's three photos, to add, change and remove.
+class OwnPhotosBlock extends Block {
+  OwnPhotosBlock.fromJson(Json json)
+    : items = listOf(json['items'], OwnPhoto.fromJson);
+
+  final List<OwnPhoto> items;
+}
+
+/// The card for the phone's wallet and the link to invite friends.
+class MembershipBlock extends Block {
+  MembershipBlock.fromJson(Json json)
+    : membership = Membership.fromJson(json['membership'] as Json);
+
+  final Membership membership;
+}
+
+/// What each of a few plans has.
+class TableBlock extends Block {
+  TableBlock.fromJson(Json json)
+    : columns = (json['columns'] as List).cast<String>(),
+      no = json['no'] as String,
+      rows = [
+        for (final row in (json['rows'] as List).cast<Json>())
+          (row['label'] as String, (row['cells'] as List).cast<Object>()),
+      ];
+
+  final List<String> columns;
+
+  /// "Not included".
+  final String no;
+
+  /// A cell is a [String], or a [bool] for a tick or none.
+  final List<(String label, List<Object> cells)> rows;
+}
+
 typedef Fact = (String label, String text);
 
 List<Fact> factsFromJson(Object? json) => [
@@ -237,11 +292,13 @@ class RowItem {
     : title = json['title'] as String,
       text = json['text'] as String,
       note = json['note'] as String,
+      photos = listOf(json['photos'] ?? const [], MemberPhoto.fromJson),
       actions = listOf(json['actions'], CardAction.fromJson);
 
   final String title;
   final String text;
   final String note;
+  final List<MemberPhoto> photos;
   final List<CardAction> actions;
 }
 
@@ -321,6 +378,86 @@ class NoticeBlock extends Block {
   final String title;
   final String text;
   final List<CardAction> actions;
+}
+
+class PictureBlock extends Block {
+  PictureBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      text = json['text'] as String;
+
+  final String url;
+
+  /// What it shows, for who can't see it.
+  final String text;
+}
+
+/// A film or a recording.
+class MediaBlock extends Block {
+  MediaBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      text = json['text'] as String,
+      isFilm = json['type'] == 'video';
+
+  final String url;
+  final String text;
+  final bool isFilm;
+}
+
+/// A picture under pieces, four in a row, that a tap takes away.
+class PuzzleBlock extends Block {
+  PuzzleBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      pieces = (json['pieces'] as List).cast<bool>(),
+      action = CardAction.fromJson(json['action'] as Json),
+      piece = json['piece'] as String,
+      openPiece = json['openPiece'] as String;
+
+  final String url;
+
+  /// Which of them are open.
+  final List<bool> pieces;
+
+  /// Gets the number of the piece as `piece_index`.
+  final CardAction action;
+
+  /// A piece in words, for who can't see it.
+  final String piece;
+  final String openPiece;
+}
+
+/// Small squares, such as the doors of an Advent calendar.
+class TilesBlock extends Block {
+  TilesBlock.fromJson(Json json) : items = listOf(json['items'], Tile.fromJson);
+
+  final List<Tile> items;
+}
+
+class Tile {
+  Tile.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      path = json['path'] as String?,
+      tone = json['tone'] as String?,
+      label = json['label'] as String;
+
+  final String title;
+  final String text;
+  final String? path;
+
+  /// "done", "open" or "locked".
+  final String? tone;
+
+  /// The tile in words, for who can't see it; empty when it says enough.
+  final String label;
+}
+
+/// The camera, looking for a QR code.
+class ScannerBlock extends Block {
+  ScannerBlock.fromJson(Json json)
+    : action = CardAction.fromJson(json['action'] as Json);
+
+  /// Gets what the QR code says as `code`.
+  final CardAction action;
 }
 
 /// What the server answers to a button or a form.

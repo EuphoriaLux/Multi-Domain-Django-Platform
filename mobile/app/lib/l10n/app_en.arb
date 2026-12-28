@@ -31,7 +31,6 @@
   "browseEvents": "See the events",
   "finishProfile": "Finish your profile",
   "finishProfileText": "Complete your profile so you can book events.",
-  "moreOnDashboard": "Open my dashboard",
   "notifications": "Notifications",
   "upcoming": "Upcoming",
   "myEvents": "My events",
@@ -102,6 +101,8 @@
   "needsAnswer": "One more step on Crush.lu",
   "needsAnswerText": "Your account needs your attention before you can go on.",
   "openPage": "Open the page",
+  "onlyOnWebsite": "This page is only on the website.",
+  "openInBrowser": "Open in the browser",
   "updateTitle": "Please update the app",
   "updateText": "This version is too old to work with Crush.lu.",
   "today": "Today",
@@ -1233,5 +1234,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "playMedia": "Play",
+  "pauseMedia": "Pause",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "shareEvent": "Share this event"
 }

@@ -38,8 +38,8 @@ enum LinkAction {
   /// "Log out" on the website means the app too.
   signOut,
 
-  /// A download, such as a pass for Apple Wallet or the member's own data: the
-  /// phone's browser can keep it.
+  /// A download, such as a pass for Apple Wallet or the member's own data, that
+  /// the phone's browser can keep, or a call that only works there.
   signedInBrowser,
 
   /// Linking LuxID, Google, ... to the account.
@@ -58,6 +58,11 @@ final _loginPage = RegExp(
 );
 
 final _providerLogin = RegExp(r'^/accounts/([^/]+/){1,2}login/$');
+
+/// The file for the phone's calendar, and a call with camera and microphone.
+final _browserPage = RegExp(
+  r'^/(events/\d+/calendar|crush-connect/real-person-call/[^/]+)/$',
+);
 
 final _huntPage = RegExp(r'^/events/\d+/cache/(play/)?$');
 
@@ -101,7 +106,9 @@ LinkAction classifyLink(Uri uri, Uri origin) {
   if (path == '/logout/' || path == '/accounts/logout/') {
     return LinkAction.signOut;
   }
-  if (path.startsWith('/wallet/apple/') || path.endsWith('/gdpr/export/')) {
+  if (path.startsWith('/wallet/apple/') ||
+      path.endsWith('/gdpr/export/') ||
+      _browserPage.hasMatch(path)) {
     return LinkAction.signedInBrowser;
   }
   if (_huntPage.hasMatch(path)) return LinkAction.screen;
@@ -110,8 +117,9 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 
 final _eventPath = RegExp(
   r'^/events/(\d+)/'
-  r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|presentations'
-  r'|attendees|cache|cache/play|cache/scanner)/)?$',
+  r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|voting/results'
+  r'|presentations|presentations/my-scores|attendees|cache|cache/play'
+  r'|cache/scanner)/)?$',
 );
 
 /// Where the payment provider sends a member after paying.
@@ -120,6 +128,16 @@ bool isPaymentReturn(String path) =>
 
 /// Crush ID, which is also where a member without Connect finds the steps.
 bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
+
+/// The website's start pages. The app has the first tab for them.
+bool isHome(String path) =>
+    const {'/', '/dashboard/'}.contains(_withoutLanguage(Uri.parse(path).path));
+
+/// Closes everything above the tabs and shows the first one.
+Future<void> goHome(NavigatorState navigator) async {
+  navigator.popUntil((route) => route.isFirst);
+  navigator.context.session.showHome?.call();
+}
 
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
 final _matchPath = RegExp(r'^/connections/(\d+)/(messages/)?$');
@@ -151,8 +169,11 @@ Widget? screenFor(String path, {required bool signedIn}) {
       'cancel' when signedIn => EventPage(id, next: CancelPage(id)),
       'quiz' when signedIn => QuizPage(id),
       'lobby' when signedIn => LobbyPage(id),
-      'voting' || 'voting/lobby' when signedIn => VotingPage(id),
-      'presentations' when signedIn => PresentationsPage(id),
+      'voting' ||
+      'voting/lobby' ||
+      'voting/results' when signedIn => VotingPage(id),
+      'presentations' ||
+      'presentations/my-scores' when signedIn => PresentationsPage(id),
       'attendees' when signedIn => DeckPage(id),
       'cache' || 'cache/play' || 'cache/scanner' when signedIn => HuntPage(id),
       _ => EventPage(id),
@@ -221,8 +242,40 @@ Future<void> openCrushPath(NavigatorState navigator, String path) {
     }
   }
   if (Uri.parse(path).hasScheme) return openOutside(Uri.parse(path));
-  final page = pageFor(path, signedIn: signedIn);
-  return navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+  if (signedIn && isHome(path)) return goHome(navigator);
+  String? below;
+  navigator.popUntil((route) {
+    below = route.settings.name;
+    return true;
+  });
+  return navigator.push(
+    routeTo(path, pageFor(path, signedIn: signedIn), below: below),
+  );
+}
+
+/// A route that knows its [path] and the one of the page [below] it.
+Route<void> routeTo(String path, Widget page, {String? below}) =>
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: path, arguments: below),
+      builder: (_) => page,
+    );
+
+/// Goes on to [path] in the place of the page of [context]. When that is the
+/// page below, this one only closes: Back would lead to the same page twice.
+void replaceWithPath(BuildContext context, String path) {
+  final navigator = Navigator.of(context);
+  if (isHome(path)) {
+    goHome(navigator);
+    return;
+  }
+  final below = ModalRoute.settingsOf(context)?.arguments as String?;
+  if (path == below) {
+    navigator.pop();
+  } else {
+    navigator.pushReplacement(
+      routeTo(path, pageFor(path, signedIn: true), below: below),
+    );
+  }
 }
 
 /// What shows a crush.lu path: the app's own screen, one that the server

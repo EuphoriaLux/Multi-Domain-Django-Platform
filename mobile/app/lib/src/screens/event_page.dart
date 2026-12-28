@@ -14,6 +14,7 @@ import '../web_page.dart';
 import '../widgets.dart';
 import 'booking_page.dart';
 import 'cancel_page.dart';
+import 'server_page.dart';
 import 'sign_in_page.dart';
 import 'ticket_page.dart';
 
@@ -145,27 +146,36 @@ class _EventPageState extends State<EventPage> {
                   label: Text(l10n.openMap),
                 ),
               Text(detail.description, style: const TextStyle(height: 1.55)),
-              if (detail.seat case final seat?)
-                Wrap(
-                  spacing: 24,
-                  children: [
-                    if (seat.cancel case final cancel?)
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          foregroundColor: context.crush.danger,
-                        ),
-                        onPressed: _cancel,
-                        child: Text(cancel),
+              Wrap(
+                spacing: 24,
+                children: [
+                  if (detail.seat?.cancel case final cancel?)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        foregroundColor: context.crush.danger,
                       ),
-                    // Tables, calendar and the evening itself are there.
+                      onPressed: _cancel,
+                      child: Text(cancel),
+                    ),
+                  // How the evening goes, its coaches, the calendar, ...
+                  if (signedIn)
                     TextButton(
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: () => openWebPage(context, event.webPath),
+                      onPressed: () =>
+                          openScreen(context, ServerPage(event.webPath)),
                       child: Text(l10n.moreOnEventPage),
                     ),
-                  ],
-                ),
+                  if (detail.shareUrl case final url?)
+                    Builder(
+                      builder: (button) => TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => share(button, '${event.title}\n$url'),
+                        child: Text(l10n.shareEvent),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

@@ -6,6 +6,7 @@ This module handles all views related to the personalized journey experience.
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.translation import get_language, gettext as _
 from .decorators import crush_login_required
@@ -32,12 +33,31 @@ def render_no_journey(request, kind="journey"):
     return render(request, "crush_lu/no_journey.html", {"kind": kind})
 
 
+# The functions named ``..._state`` find out what a page shows. They return its
+# context, a response that leads somewhere else, or None when there is nothing
+# here for this member. The member app draws its screens from them.
+
+
+def show_state(request, template, state, kind="journey"):
+    if state is None:
+        return render_no_journey(request, kind)
+    if isinstance(state, HttpResponse):
+        return state
+    return render(request, template, state)
+
+
 @crush_login_required
 def journey_selector(request):
     """
     Journey selection view - shows all available journeys when user has multiple.
     If user has only one journey, redirects directly to that journey.
     """
+    return show_state(
+        request, "crush_lu/journey/journey_selector.html", selector_state(request)
+    )
+
+
+def selector_state(request):
     logger.info(f"🎮 journey_selector called for user: {request.user.username}")
 
     from .models import SpecialUserExperience
@@ -46,7 +66,7 @@ def journey_selector(request):
     special_experience = SpecialUserExperience.active_for_user(request.user)
 
     if not special_experience:
-        return render_no_journey(request)
+        return None
 
     # Get all active journeys for this user
     journeys = JourneyConfiguration.objects.filter(
@@ -57,7 +77,7 @@ def journey_selector(request):
         # special_welcome only opens for sessions flagged at login; anyone
         # else would bounce home with "This page is not available."
         if not request.session.get("special_experience_active"):
-            return render_no_journey(request)
+            return None
         messages.info(request, _("Welcome! Your journey is being prepared."))
         return redirect("crush_lu:special_welcome")
 
@@ -119,12 +139,10 @@ def journey_selector(request):
             }
         )
 
-    context = {
+    return {
         "journeys": journey_data,
         "special_experience": special_experience,
     }
-
-    return render(request, "crush_lu/journey/journey_selector.html", context)
 
 
 @crush_login_required
@@ -141,6 +159,12 @@ def journey_map_wonderland(request):
     """
     Wonderland journey map view - shows visual progress through all chapters.
     """
+    return show_state(
+        request, "crush_lu/journey/journey_map.html", wonderland_state(request)
+    )
+
+
+def wonderland_state(request):
     logger.info(
         f"🎮 journey_map_wonderland called for user: {request.user.username} (first: '{request.user.first_name}', last: '{request.user.last_name}')"
     )
@@ -156,7 +180,7 @@ def journey_map_wonderland(request):
         logger.info(f"Special experience found: {special_experience is not None}")
 
         if not special_experience:
-            return render_no_journey(request)
+            return None
 
         # Get the Wonderland journey specifically
         try:
@@ -229,14 +253,12 @@ def journey_map_wonderland(request):
                 }
             )
 
-        context = {
+        return {
             "journey": journey,
             "journey_progress": journey_progress,
             "chapters": chapter_data,
             "completion_percentage": journey_progress.completion_percentage,
         }
-
-        return render(request, "crush_lu/journey/journey_map.html", context)
 
     except Exception as e:
         logger.error(f"❌ Error loading journey map: {e}", exc_info=True)
@@ -256,6 +278,14 @@ def chapter_view(request, chapter_number):
     """
     Display a specific chapter with its story and challenges.
     """
+    return show_state(
+        request,
+        "crush_lu/journey/chapter_view.html",
+        chapter_state(request, chapter_number),
+    )
+
+
+def chapter_state(request, chapter_number):
     journey_id = request.GET.get("journey_id")
     try:
         if journey_id:
@@ -276,12 +306,12 @@ def chapter_view(request, chapter_number):
                 else None
             )
             if journey_progress is None:
-                return render_no_journey(request)
+                return None
         else:
             journey_progress = JourneyProgress.wonderland_for(request.user)
 
         if not journey_progress:
-            return render_no_journey(request)
+            return None
 
         # Get the chapter
         chapter = get_object_or_404(
@@ -363,7 +393,7 @@ def chapter_view(request, chapter_number):
                 f"✅ {request.user.username} completed Chapter {chapter_number}"
             )
 
-        context = {
+        return {
             "chapter": chapter,
             "chapter_progress": chapter_progress,
             "journey_progress": journey_progress,
@@ -377,8 +407,6 @@ def chapter_view(request, chapter_number):
                 else ""
             ),
         }
-
-        return render(request, "crush_lu/journey/chapter_view.html", context)
 
     except Exception as e:
         logger.error(f"❌ Error loading chapter {chapter_number}: {e}", exc_info=True)
@@ -549,16 +577,42 @@ def _get_timeline_events_with_fallback(challenge, requested_lang="en"):
     return []
 
 
+# The kinds of challenges and rewards that can be shown.
+CHALLENGE_PAGES = {
+    "multiple_choice",
+    "open_text",
+    "riddle",
+    "timeline_sort",
+    "word_scramble",
+    "would_you_rather",
+}
+REWARD_PAGES = {
+    "certificate",
+    "future_letter",
+    "photo_reveal",
+    "photo_slideshow",
+    "poem",
+    "video_message",
+    "voice_message",
+}
+
+
 @crush_login_required
 def challenge_view(request, chapter_number, challenge_id):
     """
     Display and handle a specific challenge.
     """
+    state = challenge_state(request, chapter_number, challenge_id)
+    kind = state["challenge"].challenge_type if isinstance(state, dict) else None
+    return show_state(request, f"crush_lu/journey/challenges/{kind}.html", state)
+
+
+def challenge_state(request, chapter_number, challenge_id):
     journey_query = ""
     try:
         accessible = JourneyProgress.accessible_to(request.user)
         if not accessible.exists():
-            return render_no_journey(request)
+            return None
 
         # The challenge must sit in this chapter of one of the user's journeys
         challenge = get_object_or_404(
@@ -568,6 +622,8 @@ def challenge_view(request, chapter_number, challenge_id):
             chapter__journey__in=accessible.values("journey"),  # SECURITY
         )
         chapter = challenge.chapter
+        if challenge.challenge_type not in CHALLENGE_PAGES:
+            raise LookupError(f"No page for a {challenge.challenge_type}")
 
         # The progress row of the challenge's own journey, not the oldest row
         journey_progress = accessible.get(journey=chapter.journey)
@@ -612,10 +668,7 @@ def challenge_view(request, chapter_number, challenge_id):
         if challenge.challenge_type == "multiple_choice" and challenge.options:
             context["localized_options"] = challenge.options
 
-        # Render challenge template based on type
-        template_name = f"crush_lu/journey/challenges/{challenge.challenge_type}.html"
-
-        return render(request, template_name, context)
+        return context
 
     except Exception as e:
         logger.error(
@@ -639,10 +692,16 @@ def reward_view(request, reward_id):
     Security: Verifies the reward belongs to a journey the user has access to
     before displaying any content (prevents IDOR attacks).
     """
+    state = reward_state(request, reward_id)
+    kind = state["reward"].reward_type if isinstance(state, dict) else None
+    return show_state(request, f"crush_lu/journey/rewards/{kind}.html", state)
+
+
+def reward_state(request, reward_id):
     try:
         accessible = JourneyProgress.accessible_to(request.user)
         if not accessible.exists():
-            return render_no_journey(request)
+            return None
 
         # SECURITY: Fetch reward AND verify it belongs to one of the user's
         # journeys in ONE query. This prevents IDOR attacks where users guess
@@ -652,6 +711,8 @@ def reward_view(request, reward_id):
             id=reward_id,
             chapter__journey__in=accessible.values("journey"),
         )
+        if reward.reward_type not in REWARD_PAGES:
+            raise LookupError(f"No page for a {reward.reward_type}")
 
         # The progress row of the reward's own journey, not the oldest row
         journey_progress = accessible.get(journey=reward.chapter.journey)
@@ -700,10 +761,7 @@ def reward_view(request, reward_id):
                 json_str = json_str.replace("</", "<\\/")
                 context["slideshow_images_json"] = json_str
 
-        # Render reward template based on type
-        template_name = f"crush_lu/journey/rewards/{reward.reward_type}.html"
-
-        return render(request, template_name, context)
+        return context
 
     except Exception as e:
         logger.error(f"❌ Error loading reward {reward_id}: {e}", exc_info=True)
@@ -719,6 +777,12 @@ def certificate_view(request):
     """
     Generate and display completion certificate.
     """
+    return show_state(
+        request, "crush_lu/journey/certificate.html", certificate_state(request)
+    )
+
+
+def certificate_state(request):
     try:
         # The certificate of the journey the map shows (its only link)
         journey_progress = JourneyProgress.wonderland_for(request.user)
@@ -738,7 +802,7 @@ def certificate_view(request):
         hours = total_seconds // 3600
         minutes = (total_seconds % 3600) // 60
 
-        context = {
+        return {
             "journey_progress": journey_progress,
             "journey": journey_progress.journey,
             "total_chapters": total_chapters,
@@ -747,8 +811,6 @@ def certificate_view(request):
             "minutes_spent": minutes,
             "completion_date": journey_progress.completed_at,
         }
-
-        return render(request, "crush_lu/journey/certificate.html", context)
 
     except Exception as e:
         logger.error(

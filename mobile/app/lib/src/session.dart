@@ -46,6 +46,9 @@ class Session extends ChangeNotifier {
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
 
+  /// Goes to the first tab. Set while the tabs are there.
+  VoidCallback? showHome;
+
   /// Events whose payment page is open in the phone's browser.
   final openPayments = <int>{};
 

@@ -12,7 +12,18 @@ import 'fakes.dart';
 /// Real screens; `test_member_app_screens*.py` keep them honest.
 final connectScreens = fixture('screens').cast<String, Json>();
 final accountScreens = fixture('account').cast<String, Json>();
-final screens = {...connectScreens, ...accountScreens};
+final premiumScreens = fixture('premium').cast<String, Json>();
+final joiningScreens = fixture('joining').cast<String, Json>();
+final extraScreens = fixture('extras').cast<String, Json>();
+final journeyScreens = fixture('journey').cast<String, Json>();
+final screens = {
+  ...connectScreens,
+  ...accountScreens,
+  ...premiumScreens,
+  ...joiningScreens,
+  ...extraScreens,
+  ...journeyScreens,
+};
 
 String pathOf(String name) => screens[name]!['path'] as String;
 String addressOf(String name) =>
@@ -63,11 +74,23 @@ extension ServerScreens on FakeServer {
       jsonDecode(sentTo(address).last.body) as Json;
 }
 
+/// Opens the page at [path] above the tabs.
 Future<Fake> open(
   WidgetTester tester,
   String path, {
   required void Function(FakeServer server) serve,
 }) async {
+  final fake = await start(tester, serve);
+  openCrushPath(tester.state<NavigatorState>(find.byType(Navigator)), path);
+  await tester.pumpAndSettle();
+  return fake;
+}
+
+/// The app as it opens, signed in.
+Future<Fake> start(
+  WidgetTester tester,
+  void Function(FakeServer server) serve,
+) async {
   final fake = fakeSession(signedIn: true);
   serveEverything(fake.server);
   fake.server.serve(arrangedPath, {
@@ -76,8 +99,6 @@ Future<Fake> open(
   }, status: 409);
   serve(fake.server);
   await openApp(tester, fake);
-  openCrushPath(tester.state<NavigatorState>(find.byType(Navigator)), path);
-  await tester.pumpAndSettle();
   return fake;
 }
 

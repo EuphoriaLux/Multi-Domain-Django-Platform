@@ -17,6 +17,36 @@ class FormAnswers {
 
   Object of(FormQuestion question) => _values[question.name] ?? question.value;
 
+  void _answer(
+    List<FormSection> sections,
+    FormQuestion question,
+    Object value,
+  ) {
+    _values[question.name] = value;
+    for (final other in _all(sections)) {
+      if (other.within != question.name) continue;
+      final chosen = value as List;
+      _values[other.name] = [
+        for (final option in of(other) as List<Object?>)
+          if (chosen.contains(option)) option!,
+      ];
+    }
+  }
+
+  /// The options there are for [question], given the other answers.
+  List<FormOption> _optionsOf(
+    List<FormSection> sections,
+    FormQuestion question,
+  ) {
+    if (question.within == null) return question.options;
+    final other = _all(sections).firstWhere((q) => q.name == question.within);
+    final chosen = of(other) as List;
+    return [
+      for (final option in question.options)
+        if (chosen.contains(option.value)) option,
+    ];
+  }
+
   /// As the server expects them.
   Json toJson(List<FormSection> sections) => {
     for (final question in _all(sections)) question.name: of(question),
@@ -70,9 +100,10 @@ class FormSections extends StatelessWidget {
                 key: answers._places[question.name] ??= GlobalKey(),
                 child: _Question(
                   question,
+                  options: answers._optionsOf(sections, question),
                   value: answers.of(question),
                   onChanged: (value) {
-                    answers._values[question.name] = value;
+                    answers._answer(sections, question, value);
                     onChanged();
                   },
                 ),
@@ -152,9 +183,15 @@ class FormError extends StatelessWidget {
 
 /// One question with its label, its help and what is wrong with the answer.
 class _Question extends StatelessWidget {
-  const _Question(this.field, {required this.value, required this.onChanged});
+  const _Question(
+    this.field, {
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
 
   final FormQuestion field;
+  final List<FormOption> options;
   final Object value;
   final ValueChanged<Object> onChanged;
 
@@ -164,7 +201,14 @@ class _Question extends StatelessWidget {
     // These carry their label themselves.
     final hasLabel =
         field.label.isNotEmpty &&
-        !const {'check', 'text', 'email', 'password'}.contains(field.kind);
+        !const {
+          'check',
+          'text',
+          'email',
+          'password',
+          'phone',
+          'date',
+        }.contains(field.kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -199,17 +243,20 @@ class _Question extends StatelessWidget {
   }
 
   Widget _answer(BuildContext context) => switch (field.kind) {
-    'choice' when field.options.any((option) => option.price != null) => Column(
-      spacing: 10,
-      children: [
-        for (final option in field.options)
-          _OptionCard(
-            option,
-            isSelected: value == option.value,
-            onTap: () => onChanged(option.value),
-          ),
-      ],
-    ),
+    'choice'
+        when field.isLarge ||
+            field.options.any((option) => option.price != null) =>
+      Column(
+        spacing: 10,
+        children: [
+          for (final option in field.options)
+            _OptionCard(
+              option,
+              isSelected: value == option.value,
+              onTap: () => onChanged(option.value),
+            ),
+        ],
+      ),
     'choice' => Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -222,7 +269,21 @@ class _Question extends StatelessWidget {
           ),
       ],
     ),
+    'choices' when field.isLarge => Column(
+      spacing: 10,
+      children: [
+        for (final option in field.options)
+          _OptionCard(
+            option,
+            isSelected: (value as List).contains(option.value),
+            isOneOfMany: true,
+            onTap: () => _flip(option),
+          ),
+      ],
+    ),
     'choices' => _choices(context),
+    'scale' => _Scale(field, value as String, onChanged),
+    'order' => _Order(field, value as List, onChanged),
     'select' => DropdownButtonFormField<String>(
       isExpanded: true,
       initialValue: field.options.any((option) => option.value == value)
@@ -257,6 +318,18 @@ class _Question extends StatelessWidget {
       style: const TextStyle(fontSize: 28, letterSpacing: 8),
       decoration: const InputDecoration(border: OutlineInputBorder()),
     ),
+    'phone' => TextFormField(
+      initialValue: value as String,
+      onChanged: onChanged,
+      keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      decoration: InputDecoration(
+        labelText: field.label,
+        hintText: field.hint,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+    'date' => _DateField(field, value as String, onChanged),
     'password' => _PasswordField(
       field.label,
       value: value as String,
@@ -288,12 +361,25 @@ class _Question extends StatelessWidget {
     ),
   };
 
+  /// Adds an option to the chosen ones, or takes it away.
+  void _flip(FormOption option) {
+    final chosen = (value as List).cast<String>();
+    onChanged([
+      for (final other in field.options)
+        if (chosen.contains(other.value) != (other == option)) other.value,
+    ]);
+  }
+
   Widget _choices(BuildContext context) {
+    if (options.isEmpty) {
+      return Text(field.hint, style: TextStyle(color: context.crush.muted));
+    }
     final groups = <String?, List<FormOption>>{};
-    for (final option in field.options) {
+    for (final option in options) {
       (groups[option.group] ??= []).add(option);
     }
-    if (groups.length < 2) return _chips(field.options);
+    // Only a few of them are left.
+    if (groups.length < 2 || field.within != null) return _chips(options);
     final chosen = (value as List).cast<String>();
     return Column(
       children: [
@@ -324,35 +410,41 @@ class _Question extends StatelessWidget {
             selected: chosen.contains(option.value),
             onSelected: isFull && !chosen.contains(option.value)
                 ? null
-                : (isOn) => onChanged([
-                    for (final other in field.options)
-                      if (other == option ? isOn : chosen.contains(other.value))
-                        other.value,
-                  ]),
+                : (_) => _flip(option),
           ),
       ],
     );
   }
 }
 
-/// One formula of the menu with its price.
+/// An option with more to say than its name, such as a formula of the menu.
 class _OptionCard extends StatelessWidget {
   const _OptionCard(
     this.option, {
     required this.isSelected,
+    this.isOneOfMany = false,
     required this.onTap,
   });
 
   final FormOption option;
   final bool isSelected;
+
+  /// More than one can be chosen.
+  final bool isOneOfMany;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final accent = context.crush.accent;
     final price = option.price;
+    final icon = switch ((isOneOfMany, isSelected)) {
+      (true, true) => Icons.check_box,
+      (true, false) => Icons.check_box_outline_blank,
+      (false, true) => Icons.radio_button_checked,
+      (false, false) => Icons.radio_button_unchecked,
+    };
     return Semantics(
-      inMutuallyExclusiveGroup: true,
+      inMutuallyExclusiveGroup: !isOneOfMany,
       checked: isSelected,
       child: Material(
         color: isSelected ? accent.withValues(alpha: 0.1) : Colors.transparent,
@@ -372,12 +464,7 @@ class _OptionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
-                Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: isSelected ? accent : context.crush.muted,
-                ),
+                Icon(icon, color: isSelected ? accent : context.crush.muted),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,6 +500,19 @@ class _OptionCard extends StatelessWidget {
                           option.text,
                           style: TextStyle(color: context.crush.muted),
                         ),
+                      if (option.imageUrl case final url?)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            url,
+                            headers: context.session.api.photoHeaders(url),
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
                       if (option.badges.isNotEmpty)
                         Wrap(
                           spacing: 6,
@@ -427,6 +527,52 @@ class _OptionCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A day, chosen in the phone's calendar.
+class _DateField extends StatelessWidget {
+  const _DateField(this.field, this.value, this.onChanged);
+
+  final FormQuestion field;
+
+  /// 2001-12-31, or empty.
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  Future<void> _choose(BuildContext context, DateTime? day) async {
+    final chosen = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: field.first!,
+      lastDate: field.last!,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: field.label,
+    );
+    if (chosen != null) onChanged(chosen.toIso8601String().substring(0, 10));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final day = DateTime.tryParse(value);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: () => _choose(context, day),
+        child: InputDecorator(
+          isEmpty: day == null,
+          decoration: InputDecoration(
+            labelText: field.label,
+            border: const OutlineInputBorder(),
+            suffixIcon: const Icon(Icons.calendar_today_outlined),
+          ),
+          child: day == null
+              ? null
+              : Text(MaterialLocalizations.of(context).formatShortDate(day)),
         ),
       ),
     );
@@ -508,6 +654,131 @@ class _AgeRange extends StatelessWidget {
               onChanged([range.start.round(), range.end.round()]),
         ),
       ],
+    );
+  }
+}
+
+/// One point between two numbers.
+class _Scale extends StatelessWidget {
+  const _Scale(this.field, this.value, this.onChanged);
+
+  final FormQuestion field;
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final point = (int.tryParse(value) ?? field.min).clamp(
+      field.min,
+      field.max,
+    );
+    final end = TextStyle(color: context.crush.muted);
+    return Column(
+      children: [
+        Text(
+          '$point',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: context.crush.accent,
+          ),
+        ),
+        Row(
+          children: [
+            Text('${field.min}', style: end),
+            Expanded(
+              child: Slider(
+                min: field.min.toDouble(),
+                max: field.max.toDouble(),
+                divisions: field.max - field.min,
+                label: '$point',
+                semanticFormatterCallback: (value) => '${value.round()}',
+                value: point.toDouble(),
+                onChanged: (value) => onChanged('${value.round()}'),
+              ),
+            ),
+            Text('${field.max}', style: end),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Options to put in order, by dragging or with the arrows.
+class _Order extends StatelessWidget {
+  const _Order(this.field, this.value, this.onChanged);
+
+  final FormQuestion field;
+  final List<Object?> value;
+  final ValueChanged<Object> onChanged;
+
+  void _move(int from, int to) {
+    final order = value.cast<String>().toList();
+    order.insert(to, order.removeAt(from));
+    onChanged(order);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final options = {for (final option in field.options) option.value: option};
+    return ReorderableListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      onReorderItem: _move,
+      children: [
+        for (final (index, item) in value.indexed)
+          _row(context, options[item]!, index),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, FormOption option, int index) {
+    final l10n = context.l10n;
+    return Padding(
+      key: ValueKey(option.value),
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.crush.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.crush.border),
+        ),
+        child: Row(
+          children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Icon(Icons.drag_handle, color: context.crush.muted),
+              ),
+            ),
+            Expanded(
+              // Held for a moment, so that the page can still be scrolled.
+              child: ReorderableDelayedDragStartListener(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text('${index + 1}. ${option.label}'),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.moveUp,
+              onPressed: index == 0 ? null : () => _move(index, index - 1),
+              icon: const Icon(Icons.arrow_upward),
+            ),
+            IconButton(
+              tooltip: l10n.moveDown,
+              onPressed: index == value.length - 1
+                  ? null
+                  : () => _move(index, index + 1),
+              icon: const Icon(Icons.arrow_downward),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

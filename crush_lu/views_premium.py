@@ -259,24 +259,20 @@ def _available_coaches():
     return coaches
 
 
-def _founder_coach_step(request, membership):
+def _founder_coach_context(user, membership):
     """The Premium onboarding step for a founder: choose a coach or wait."""
     from .services.founder_premium import waitlist_position
 
     coaches = list(_coaches_with_free_places())
     position = waitlist_position(membership) or 1
     can_choose = position <= _free_coach_places(coaches)
-    return render(
-        request,
-        "crush_lu/premium/choose_coach.html",
-        {
-            "founder_membership": membership,
-            "founder_waitlist_position": position,
-            "coaches": coaches if can_choose else [],
-            "founder_waiting": not can_choose,
-            **premium_pricing_context(request.user),
-        },
-    )
+    return {
+        "founder_membership": membership,
+        "founder_waitlist_position": position,
+        "coaches": coaches if can_choose else [],
+        "founder_waiting": not can_choose,
+        **premium_pricing_context(user),
+    }
 
 
 def _leave_premium(request):
@@ -299,17 +295,25 @@ def premium_overview(request):
     No price is printed here on purpose: the page states the offer, and the
     amount stays on /membership/ where it is read from the pricing settings.
     """
+    if premium_hidden(request):
+        return _leave_premium(request)
+    return render(
+        request,
+        "crush_lu/premium/overview.html",
+        premium_overview_context(request.user),
+    )
+
+
+def premium_overview_context(user):
+    """Where ``user`` stands with Premium, for the page and the app."""
     from django.conf import settings as _settings
 
     from .models.crush_connect import CrushConnectWaitlist
 
-    if premium_hidden(request):
-        return _leave_premium(request)
-    user = request.user
     authenticated = user.is_authenticated
     profile = getattr(user, "crushprofile", None) if authenticated else None
     invite_only = getattr(_settings, "PREMIUM_REDIRECTS_TO_BETA", False)
-    context = {
+    return {
         "is_premium": bool(profile and profile.has_active_premium),
         "pending_premium_state": pending_premium_state(user),
         "premium_recovery_case": open_recovery_case(user),
@@ -330,7 +334,6 @@ def premium_overview(request):
         # are switched off: no "See coaching" link to a page with nothing on it.
         "coaching_open": _coaching_open(user),
     }
-    return render(request, "crush_lu/premium/overview.html", context)
 
 
 def _coaching_open(user):
@@ -366,6 +369,15 @@ def premium_notify_me(request):
 @login_required
 def premium_choose_coach(request):
     """Show the premium coach directory."""
+    context = choose_coach_context(request)
+    if not isinstance(context, dict):
+        return context
+    return render(request, "crush_lu/premium/choose_coach.html", context)
+
+
+def choose_coach_context(request):
+    """What the coach directory shows this member, for the page and the app, or
+    the redirect of who has nothing to choose there."""
     from django.conf import settings as _settings
 
     if premium_hidden(request):
@@ -375,7 +387,7 @@ def premium_choose_coach(request):
 
     founder = waiting_for_coach(request.user)
     if founder is not None:
-        return _founder_coach_step(request, founder)
+        return _founder_coach_context(request.user, founder)
 
     pending = pending_premium_membership(request.user)
 
@@ -413,7 +425,7 @@ def premium_choose_coach(request):
     # (premium_select_coach) -- show the notice, not "Choose" buttons that
     # can only bounce back here.
     recovery_case = None if pending else open_recovery_case(request.user)
-    context = {
+    return {
         "coaches": _available_coaches(),
         "premium_recovery_case": recovery_case,
         # A staff-only case shows no notice but still blocks a fresh request
@@ -430,7 +442,6 @@ def premium_choose_coach(request):
         # would have advertised one price and billed another.
         **premium_pricing_context(request.user),
     }
-    return render(request, "crush_lu/premium/choose_coach.html", context)
 
 
 def _refuse_own_coach(request):

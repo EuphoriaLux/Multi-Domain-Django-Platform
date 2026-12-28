@@ -126,6 +126,7 @@ class CrushEventDetail {
       minAge = json['minAge'] as int,
       maxAge = json['maxAge'] as int,
       languages = (json['languages'] as List).cast<String>(),
+      shareUrl = json['shareUrl'] as String?,
       hasTicket = json['hasTicket'] as bool,
       evening = EveningAction.listFromJson(json['evening']),
       paymentStatus = maybe(json['paymentStatus'], StatusText.fromJson),
@@ -137,6 +138,10 @@ class CrushEventDetail {
   final int minAge;
   final int maxAge;
   final List<String> languages;
+
+  /// The page of the event, with the member's own invitation code. Null from
+  /// a server that is older than this app.
+  final String? shareUrl;
   final bool hasTicket;
   final List<EveningAction> evening;
 
@@ -218,11 +223,8 @@ class Ticket {
 
 /// Pages of the website that the app opens itself.
 class WebTabs {
-  WebTabs.fromJson(Json json)
-    : coaching = json['coaching'] as String,
-      dashboard = json['dashboard'] as String;
+  WebTabs.fromJson(Json json) : dashboard = json['dashboard'] as String;
 
-  final String coaching;
   final String dashboard;
 }
 
@@ -242,7 +244,8 @@ class Home {
       connect = maybe(json['connect'], ActionCard.fromJson),
       stats = listOf(json['stats'] ?? const [], Stat.fromJson),
       coach = maybe(json['coach'], MyCoach.fromJson),
-      membership = maybe(json['membership'], Membership.fromJson);
+      membership = maybe(json['membership'], Membership.fromJson),
+      links = listOf(json['links'] ?? const [], Link.fromJson);
 
   final Member member;
   final WebTabs tabs;
@@ -268,4 +271,7 @@ class Home {
   final List<Stat> stats;
   final MyCoach? coach;
   final Membership? membership;
+
+  /// Pages beside the tabs, such as the rewards.
+  final List<Link> links;
 }

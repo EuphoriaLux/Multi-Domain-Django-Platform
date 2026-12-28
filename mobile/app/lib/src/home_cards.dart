@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'api.dart' show Json;
 import 'home_models.dart';
@@ -29,7 +28,12 @@ Future<Json?> runAction(
     if (!isSure || !context.mounted) return null;
   }
   if (action.path case final path?) {
-    await openPath(context, path);
+    if (action.isInBrowser) {
+      final session = context.session;
+      await attempt(context, () => openSignedIn(session, path));
+    } else {
+      await openPath(context, path);
+    }
     return null;
   }
   final api = context.session.api;
@@ -61,15 +65,24 @@ class ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Text(action.button, textAlign: TextAlign.center);
+    final icon = action.isInBrowser ? const Icon(Icons.open_in_new) : null;
     return switch (action.look ?? (isMain ? 'main' : 'second')) {
-      'main' => FilledButton(onPressed: onPressed, child: label),
-      'quiet' => TextButton(onPressed: onPressed, child: label),
+      'main' => FilledButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
+      'quiet' => TextButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
       'danger' => TextButton(
         style: TextButton.styleFrom(foregroundColor: context.crush.danger),
         onPressed: onPressed,
         child: label,
       ),
-      _ => OutlinedButton(onPressed: onPressed, child: label),
+      _ => OutlinedButton.icon(onPressed: onPressed, icon: icon, label: label),
     };
   }
 }
@@ -182,32 +195,7 @@ class CoachCard extends StatelessWidget {
           spacing: 12,
           children: [
             Text(coach.title, style: context.headline(22)),
-            Row(
-              spacing: 14,
-              children: [
-                _CoachPhoto(coach.photoUrl),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        coach.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (coach.languages.isNotEmpty)
-                        Text(
-                          context.l10n.speaks(coach.languages.join(' · ')),
-                          style: muted,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            CoachHead(coach),
             if (coach.bio.isNotEmpty) Text(coach.bio),
             Text(coach.text, style: muted),
             FilledButton.icon(
@@ -234,8 +222,47 @@ class CoachCard extends StatelessWidget {
   }
 }
 
-class _CoachPhoto extends StatelessWidget {
-  const _CoachPhoto(this.url);
+/// Photo, name and languages of a coach.
+class CoachHead extends StatelessWidget {
+  const CoachHead(this.coach, {super.key});
+
+  final Coach coach;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(color: context.crush.muted);
+    return Row(
+      spacing: 14,
+      children: [
+        CoachPhoto(coach.photoUrl),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(
+                coach.name,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (coach.skills.isNotEmpty) Text(coach.skills, style: muted),
+              if (coach.languages.isNotEmpty)
+                Text(
+                  context.l10n.speaks(coach.languages.join(' · ')),
+                  style: muted,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class CoachPhoto extends StatelessWidget {
+  const CoachPhoto(this.url, {super.key});
 
   static const _size = 64.0;
 
@@ -286,17 +313,10 @@ class _MembershipCardState extends State<MembershipCard> {
     if (mounted) setState(() => _isBusy = false);
   }
 
-  Future<void> _share(BuildContext button) async {
-    final membership = widget.membership;
-    // Where the sheet points to on an iPad.
-    final box = button.findRenderObject()! as RenderBox;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${membership.shareText}\n${membership.shareUrl}',
-        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
-  }
+  Future<void> _share(BuildContext button) => share(
+    button,
+    '${widget.membership.shareText}\n${widget.membership.shareUrl}',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +329,11 @@ class _MembershipCardState extends State<MembershipCard> {
           spacing: 12,
           children: [
             Text(membership.title, style: context.headline(22)),
+            if (membership.badge case final badge?)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Pill(badge, icon: Icons.favorite),
+              ),
             Text(membership.text, style: TextStyle(color: context.crush.muted)),
             if (membership.wallet case final wallet?)
               FilledButton.icon(
@@ -336,6 +361,46 @@ class _MembershipCardState extends State<MembershipCard> {
   }
 }
 
+/// The names the server uses in `api_member_app_screens.link`.
+const _icons = {
+  'block': Icons.block,
+  'calendar': Icons.calendar_today_outlined,
+  'chat': Icons.chat_bubble_outline,
+  'coach': Icons.school_outlined,
+  'edit': Icons.edit_outlined,
+  'gift': Icons.card_giftcard,
+  'heart': Icons.favorite_border,
+  'lock': Icons.lock_outline,
+  'mail': Icons.mail_outline,
+  'pause': Icons.pause_circle_outline,
+  'people': Icons.people_outline,
+  'question': Icons.help_outline,
+  'star': Icons.star_outline,
+  'verified': Icons.verified_user_outlined,
+};
+
+/// Lines that lead somewhere.
+class LinksCard extends StatelessWidget {
+  const LinksCard(this.links, {super.key});
+
+  final List<Link> links;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        for (final link in links)
+          LinkTile(
+            _icons[link.icon] ?? Icons.arrow_circle_right_outlined,
+            link.title,
+            text: link.text,
+            onTap: () => openPath(context, link.path),
+          ),
+      ],
+    ),
+  );
+}
+
 /// Where the member stands: Crush Connect, the numbers, the coach, the card.
 List<Widget> standingCards(
   Home home, {
@@ -345,4 +410,5 @@ List<Widget> standingCards(
   if (home.stats.isNotEmpty) StatsRow(home.stats),
   if (home.coach case final coach?) CoachCard(coach),
   if (home.membership case final membership?) MembershipCard(membership),
+  if (home.links.isNotEmpty) LinksCard(home.links),
 ];

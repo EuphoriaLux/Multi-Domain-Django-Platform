@@ -11,6 +11,7 @@ class CardAction {
       data = json['data'] as Json? ?? const {},
       look = json['look'] as String?,
       isInstead = json['instead'] as bool? ?? false,
+      isInBrowser = json['browser'] as bool? ?? false,
       question = maybe(json['question'], ActionQuestion.fromJson);
 
   final String button;
@@ -28,6 +29,9 @@ class CardAction {
 
   /// [path] takes the place of this screen, so that Back does not lead here.
   final bool isInstead;
+
+  /// [path] is always the page itself, in the phone's browser.
+  final bool isInBrowser;
 
   /// Asked before anything happens.
   final ActionQuestion? question;
@@ -58,6 +62,20 @@ class ActionCard {
   final List<CardAction> actions;
 }
 
+/// A line that leads somewhere.
+class Link {
+  Link.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String?,
+      path = json['path'] as String,
+      icon = json['icon'] as String?;
+
+  final String title;
+  final String? text;
+  final String path;
+  final String? icon;
+}
+
 /// "3 Attended", and the way to them.
 class Stat {
   Stat.fromJson(Json json)
@@ -70,24 +88,33 @@ class Stat {
   final String path;
 }
 
-class MyCoach {
-  MyCoach.fromJson(Json json)
-    : title = json['title'] as String,
-      name = json['name'] as String,
+/// Who a coach is.
+class Coach {
+  Coach.fromJson(Json json)
+    : name = json['name'] as String,
       photoUrl = json['photoUrl'] as String?,
       languages = (json['languages'] as List).cast<String>(),
-      bio = json['bio'] as String,
+      skills = json['skills'] as String? ?? '',
+      bio = json['bio'] as String;
+
+  final String name;
+  final String? photoUrl;
+  final List<String> languages;
+  final String skills;
+  final String bio;
+}
+
+class MyCoach extends Coach {
+  MyCoach.fromJson(super.json)
+    : title = json['title'] as String,
       text = json['text'] as String,
       contact = json['contact'] as String,
       email = json['email'] as String,
       whatsapp = maybe(json['whatsapp'], CoachWhatsApp.fromJson),
-      change = CardAction.fromJson(json['change'] as Json);
+      change = CardAction.fromJson(json['change'] as Json),
+      super.fromJson();
 
   final String title;
-  final String name;
-  final String? photoUrl;
-  final List<String> languages;
-  final String bio;
   final String text;
   final String contact;
   final String email;
@@ -111,6 +138,7 @@ class Membership {
   Membership.fromJson(Json json)
     : title = json['title'] as String,
       text = json['text'] as String,
+      badge = json['badge'] as String?,
       wallet = maybe(json['wallet'], CardAction.fromJson),
       applePass = maybe(json['applePass'], CardAction.fromJson),
       shareButton = (json['referral'] as Json)['button'] as String,
@@ -119,6 +147,9 @@ class Membership {
 
   final String title;
   final String text;
+
+  /// "Community Supporter".
+  final String? badge;
 
   /// Google Wallet, on Android.
   final CardAction? wallet;
