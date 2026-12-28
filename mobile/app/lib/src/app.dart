@@ -29,6 +29,7 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.session.addListener(_onSession);
+    widget.session.settings.addListener(_onSettings);
     _useLanguage();
     unawaited(_start());
   }
@@ -47,6 +48,7 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    widget.session.settings.removeListener(_onSettings);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -64,15 +66,21 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
     }
   }
 
+  void _onSettings() {
+    _useLanguage();
+    setState(() {});
+  }
+
   @override
   void didChangeLocales(List<Locale>? locales) => _useLanguage();
 
   void _useLanguage() {
-    final locale = basicLocaleListResolution(
-      WidgetsBinding.instance.platformDispatcher.locales,
-      L10n.supportedLocales,
-    );
-    widget.session.api.language = locale.languageCode;
+    widget.session.api.language =
+        widget.session.settings.language ??
+        basicLocaleListResolution(
+          WidgetsBinding.instance.platformDispatcher.locales,
+          L10n.supportedLocales,
+        ).languageCode;
   }
 
   /// A crush.lu link that Android or the iPhone handed to the running app.
@@ -117,6 +125,11 @@ class _CrushAppState extends State<CrushApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: crushTheme(Brightness.light),
       darkTheme: crushTheme(Brightness.dark),
+      themeMode: widget.session.settings.theme,
+      locale: switch (widget.session.settings.language) {
+        final language? => Locale(language),
+        null => null,
+      },
       supportedLocales: L10n.supportedLocales,
       localizationsDelegates: [
         L10n.delegate,

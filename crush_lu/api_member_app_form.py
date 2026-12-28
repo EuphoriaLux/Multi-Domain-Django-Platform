@@ -1,8 +1,8 @@
 """A Django form as questions for the member app, and its answers back.
 
 The app draws the kinds it knows ("choice", "choices", "select", "text",
-"check", "range"), so a new question needs no new version of the app. The Dart
-side is ``mobile/app/lib/src/form_models.dart``.
+"email", "password", "code", "check", "range"), so a new question needs no new
+version of the app. The Dart side is ``mobile/app/lib/src/form_models.dart``.
 """
 
 from django.http import QueryDict
@@ -11,7 +11,9 @@ from django.http import QueryDict
 def field_json(form, name, kind, label="", **more):
     bound = form[name]
     value = bound.value()
-    if kind == "choices":
+    if kind == "password":
+        value = ""  # A browser does not get it back either.
+    elif kind == "choices":
         value = [str(getattr(item, "pk", item)) for item in value or []]
     elif kind == "check":
         value = bool(value)

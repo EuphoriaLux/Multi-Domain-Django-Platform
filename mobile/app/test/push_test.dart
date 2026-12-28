@@ -12,6 +12,13 @@ import 'fakes.dart';
 class FakePermissions extends PermissionHandlerPlatform {
   FakePermissions(this.status);
   PermissionStatus status;
+  int settingsOpened = 0;
+
+  @override
+  Future<bool> openAppSettings() async {
+    settingsOpened++;
+    return true;
+  }
 
   @override
   Future<PermissionStatus> checkPermissionStatus(Permission permission) async =>

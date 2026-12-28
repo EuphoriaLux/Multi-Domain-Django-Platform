@@ -192,6 +192,30 @@ void main() {
       expect(fake.server.requests.last.url.path, profile);
     });
 
+    testWidgets('a photo of a linked account', (tester) async {
+      final fake = await openPhotos(tester);
+      fake.server
+        ..serve('$crushIdPath/photos/linked/', {
+          'photos': [
+            {
+              'accountId': 7,
+              'name': 'Microsoft',
+              'url': 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+            },
+          ],
+        })
+        ..serve('$crushIdPath/photos/2/import/', {
+          'slot': 2,
+          'photo': null,
+          'review': null,
+        });
+      await tapOn(tester, find.text('Add a photo'));
+      await tapOn(tester, find.text('Photo from Microsoft'));
+      final sent = fake.server.last('$crushIdPath/photos/2/import/');
+      expect(jsonDecode(sent.body), {'accountId': 7});
+      expect(fake.server.requests.last.url.path, profile);
+    });
+
     testWidgets('crush.lu says why it refuses a photo', (tester) async {
       ImagePickerPlatform.instance = FakePicker(
         (_) async => XFile.fromData(Uint8List(3), name: 'a.jpg', path: 'a.jpg'),

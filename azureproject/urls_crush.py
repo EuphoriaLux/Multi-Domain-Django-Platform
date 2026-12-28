@@ -333,6 +333,7 @@ urlpatterns = (
             api_member_app.web_session,
             name="api_app_auth_web_session",
         ),
+        path("api/app/v1/language/", api_member_app.language, name="api_app_language"),
         path("api/app/v1/home/", api_member_app.home, name="api_app_home"),
         path(
             "api/app/v1/home/resume/", api_member_app_home.resume, name="api_app_resume"
@@ -658,6 +659,16 @@ urlpatterns = (
             "api/app/v1/id/photos/<int:slot>/",
             api_member_app_id.photo_upload,
             name="api_app_photo_upload",
+        ),
+        path(
+            "api/app/v1/id/photos/linked/",
+            api_member_app_id.social_photos,
+            name="api_app_social_photos",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/import/",
+            api_member_app_id.photo_import,
+            name="api_app_photo_import",
         ),
         path(
             "api/app/v1/id/photos/<int:slot>/remove/",

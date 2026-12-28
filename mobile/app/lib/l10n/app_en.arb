@@ -1199,5 +1199,39 @@
   },
   "leaveQuestion": "Leave without saving?",
   "leaveText": "Your answers on this page are lost.",
-  "leaveYes": "Leave"
+  "leaveYes": "Leave",
+  "accountSettings": "Account settings",
+  "accountSettingsText": "Email, linked accounts, password",
+  "notificationSettingsText": "Emails, WhatsApp and alerts on this phone",
+  "support": "Help and contact",
+  "supportText": "Questions, privacy, safety",
+  "language": "Language",
+  "appearance": "Appearance",
+  "appearancePhone": "Like the phone",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
+  "signOutHere": "Only on this phone",
+  "dangerZone": "Break, data and deletion",
+  "dangerZoneText": "Take a break, download your data, delete your profile",
+  "appVersion": "Crush.lu app, version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAlertsOn": "Alerts are on for this phone.",
+  "phoneAlertsOff": "Alerts are off for this phone.",
+  "phoneAlertsSettings": "Open the phone's settings",
+  "showPassword": "Show the password",
+  "hidePassword": "Hide the password",
+  "photoFrom": "Photo from {account}",
+  "@photoFrom": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  }
 }

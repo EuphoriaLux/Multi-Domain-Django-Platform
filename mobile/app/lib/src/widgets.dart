@@ -321,8 +321,22 @@ class ErrorNotice extends StatelessWidget {
         text: l10n.offlineText,
         actions: [retry],
       ),
-      // Consent, a ban, a check for testers: the website explains each on its
-      // own page, so open that instead of guessing here.
+      // Something has to be settled somewhere else first: a question, the
+      // consent, a ban.
+      ApiException(:final status, :final path?, :final message) => Notice(
+        title: l10n.needsAnswer,
+        text: message ?? (status == 403 ? l10n.needsAnswerText : null),
+        actions: [
+          FilledButton(
+            onPressed: () async {
+              await openPath(context, path);
+              onRetry();
+            },
+            child: Text(l10n.openPage),
+          ),
+        ],
+      ),
+      // A check for testers: the website explains it on its own page.
       ApiException(status: 403) => Notice(
         title: l10n.needsAnswer,
         text: l10n.needsAnswerText,
@@ -331,20 +345,6 @@ class ErrorNotice extends StatelessWidget {
             onPressed: () async {
               final language = Localizations.localeOf(context).languageCode;
               await openWebPage(context, '/$language/dashboard/');
-              onRetry();
-            },
-            child: Text(l10n.openPage),
-          ),
-        ],
-      ),
-      // Something has to be settled on a page of the website first.
-      ApiException(:final path?, :final message) => Notice(
-        title: l10n.needsAnswer,
-        text: message,
-        actions: [
-          FilledButton(
-            onPressed: () async {
-              await openPath(context, path);
               onRetry();
             },
             child: Text(l10n.openPage),
@@ -448,14 +448,15 @@ class StatusCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: color,
+                      if (title.isNotEmpty)
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
                         ),
-                      ),
                       if (text.isNotEmpty) Text(text),
                     ],
                   ),

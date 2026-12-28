@@ -174,6 +174,8 @@ class CrushConsentMiddleware:
     def __call__(self, request):
         if self.is_on_crush_domain(request):
             path = self._strip_language_prefix(request.path)
+            if self._is_open_app_screen(request, path):
+                return self.get_response(request)
             if path.startswith("/api/"):
                 # Every identity the request could act as is gated (see
                 # _resolve_api_users); resolved lazily, once.
@@ -187,7 +189,13 @@ class CrushConsentMiddleware:
                             banned.id,
                             request.path,
                         )
-                        return JsonResponse({"error": "banned"}, status=403)
+                        return JsonResponse(
+                            {
+                                "error": "banned",
+                                **self._screen_for_app(path, "account_banned"),
+                            },
+                            status=403,
+                        )
                 # Consent comes after the ban check so a deletion tombstone
                 # (banned, consent False) keeps its "banned" answer.
                 if not self._is_api_consent_exempt_path(path):
@@ -203,7 +211,13 @@ class CrushConsentMiddleware:
                             unconsented.id,
                             request.path,
                         )
-                        return JsonResponse({"code": "consent_required"}, status=403)
+                        return JsonResponse(
+                            {
+                                "code": "consent_required",
+                                **self._screen_for_app(path, "consent_confirm"),
+                            },
+                            status=403,
+                        )
                 return self.get_response(request)
 
             # Exempt non-API paths without triggering request.user.is_authenticated
@@ -211,44 +225,10 @@ class CrushConsentMiddleware:
             if self._is_exempt_path(path):
                 return self.get_response(request)
 
-        # A checkout retirement can temporarily pause profile deletion after
-        # committing a payment-blocking tombstone.  Let that member resume
-        # only the exact deletion endpoints; every payment and product route
-        # remains banned, and successful deletion replaces this transient
-        # reason with the permanent user-deletion reason.
-        if (
-            self.is_on_crush_domain(request)
-            and request.user.is_authenticated
-            and self._is_deletion_retry_path(request.path, request.GET)
+        if self.is_on_crush_domain(request) and self._may_open_while_banned(
+            request, request.path
         ):
-            consent = getattr(request.user, "data_consent", None)
-            if (
-                consent is not None
-                and consent.crushlu_banned
-                and consent.crushlu_ban_reason == "deletion_in_progress"
-            ):
-                return self.get_response(request)
-
-        # A member who deleted only their profile keeps a login account, and
-        # may want that gone too. The data page is the one place that does
-        # it, so it stays open to them (verification review of 2026-12-13,
-        # finding M15: they could not "erase the rest"). The same goes for an
-        # account that was suspended because it was recognised as a banned
-        # member's: its login stays on, and it must be able to see and erase
-        # its own data. Nothing else opens: coming back is the button on the
-        # banned page, and an appeal goes to the team.
-        if (
-            self.is_on_crush_domain(request)
-            and request.user.is_authenticated
-            and self._is_own_data_path(request.path)
-        ):
-            consent = getattr(request.user, "data_consent", None)
-            if (
-                consent is not None
-                and consent.crushlu_banned
-                and consent.crushlu_ban_reason in self.OWN_DATA_BAN_REASONS
-            ):
-                return self.get_response(request)
+            return self.get_response(request)
 
         # Check ban status before anything else (for authenticated Crush.lu users)
         if self.is_on_crush_domain(request) and request.user.is_authenticated:
@@ -295,6 +275,55 @@ class CrushConsentMiddleware:
 
         response = self.get_response(request)
         return response
+
+    #: What the server describes for the member app, before the address of the
+    #: website's page (``api_member_app_screens``).
+    APP_SCREENS = "/api/app/v1/screens"
+
+    def _is_open_app_screen(self, request, path):
+        """A screen of the member app stays open to a member without consent, or
+        shut out, exactly when the page of the website behind it does."""
+        page = path.removeprefix(self.APP_SCREENS)
+        return page != path and (
+            self._is_exempt_path(page) or self._may_open_while_banned(request, page)
+        )
+
+    @staticmethod
+    def _screen_for_app(path, name):
+        """The member app opens this next. The other clients of ``/api/`` keep
+        the answers they know."""
+        if not path.startswith("/api/app/"):
+            return {}
+        return {"path": reverse(f"crush_lu:{name}", urlconf=CRUSH_URLCONF)}
+
+    def _may_open_while_banned(self, request, path):
+        """The few pages an account that is shut out still needs."""
+        # A checkout retirement can temporarily pause profile deletion after
+        # committing a payment-blocking tombstone.  Let that member resume
+        # only the exact deletion endpoints; every payment and product route
+        # remains banned, and successful deletion replaces this transient
+        # reason with the permanent user-deletion reason.
+        reasons = ()
+        if self._is_deletion_retry_path(path, request.GET):
+            reasons += ("deletion_in_progress",)
+        # A member who deleted only their profile keeps a login account, and
+        # may want that gone too. The data page is the one place that does
+        # it, so it stays open to them (verification review of 2026-12-13,
+        # finding M15: they could not "erase the rest"). The same goes for an
+        # account that was suspended because it was recognised as a banned
+        # member's: its login stays on, and it must be able to see and erase
+        # its own data. Nothing else opens: coming back is the button on the
+        # banned page, and an appeal goes to the team.
+        if self._is_own_data_path(path):
+            reasons += self.OWN_DATA_BAN_REASONS
+        if not reasons or not request.user.is_authenticated:
+            return False
+        consent = getattr(request.user, "data_consent", None)
+        return (
+            consent is not None
+            and consent.crushlu_banned
+            and consent.crushlu_ban_reason in reasons
+        )
 
     def _is_exempt_path(self, path):
         """

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'app_settings.dart';
 import 'config.dart';
 import 'models.dart';
 import 'pkce.dart';
@@ -22,6 +23,7 @@ class Session extends ChangeNotifier {
     required this.api,
     required this.environment,
     required this.appVersion,
+    required this.settings,
     required this._openSignIn,
     this._clearPages,
     this.push,
@@ -32,6 +34,7 @@ class Session extends ChangeNotifier {
   final CrushApi api;
   final CrushEnvironment environment;
   final String appVersion;
+  final AppSettings settings;
   final OpenSignIn _openSignIn;
 
   /// Removes the web view's own session.
@@ -51,6 +54,7 @@ class Session extends ChangeNotifier {
   bool _signedOutHere = false;
 
   Future<void> start() async {
+    await settings.restore();
     await api.restore();
     _set(api.hasSession ? SessionPhase.signedIn : SessionPhase.signedOut);
     try {
@@ -98,16 +102,18 @@ class Session extends ChangeNotifier {
       // Signing out on the phone must work without the server.
     }
     _signedOutHere = true;
-    await _leave();
+    await leave();
   }
 
   void _sessionEnded() {
-    if (_phase == SessionPhase.signedIn) _leave();
+    if (_phase == SessionPhase.signedIn) leave();
   }
 
-  Future<void> _leave() async {
+  /// The server has ended the session already.
+  Future<void> leave() async {
     openPayments.clear();
     await api.forget();
+    await settings.save();
     await _clearPages?.call();
     _set(SessionPhase.signedOut);
   }

@@ -8,6 +8,7 @@ import 'form_view.dart';
 import 'home_cards.dart';
 import 'home_models.dart' show CardAction;
 import 'links.dart';
+import 'phone_alerts.dart';
 import 'safety.dart';
 import 'scope.dart';
 import 'screen_models.dart';
@@ -46,6 +47,9 @@ class ServerViewState extends State<ServerView> {
   final _page = GlobalKey<DataPageState<ServerScreen>>();
   final _top = GlobalKey();
   final _answers = FormAnswers();
+
+  /// Switches that were tapped, until the server's own state is back.
+  final _tapped = <String, bool>{};
 
   /// What the server showed after an answer. It stays until the member leaves:
   /// loading again would drop what is wrong in their form.
@@ -137,7 +141,20 @@ class ServerViewState extends State<ServerView> {
     await _show(SendResult.fromJson(answer));
   }
 
+  Future<void> _flip(SwitchItem item, bool isOn) async {
+    setState(() => _tapped[item.key] = isOn);
+    final answer = await runAction(
+      context,
+      item.action,
+      answers: {'value': isOn},
+    );
+    // Quietly: the next switch may be on its way already.
+    if (answer != null) await _page.currentState?.reload();
+    if (mounted) setState(() => _tapped.remove(item.key));
+  }
+
   Future<void> _show(SendResult result) async {
+    if (result.isSignedOut) return context.session.leave();
     if (result.screen case final screen?) {
       final wrong = screen.forms.where((form) => form.isWrong).firstOrNull;
       setState(() {
@@ -299,6 +316,27 @@ class ServerViewState extends State<ServerView> {
       ),
       MemberBlock() => _member(block),
       BarBlock() => _Bar(block),
+      FactsBlock(:final rows) => _facts(rows),
+      RowsBlock(:final items) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [for (final item in items) _row(item)],
+      ),
+      SwitchesBlock(:final items) => Column(
+        children: [
+          for (final item in items)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(item.title),
+              subtitle: item.text.isEmpty
+                  ? null
+                  : Text(item.text, style: muted),
+              value: _tapped[item.key] ?? item.isOn,
+              onChanged: (isOn) => _flip(item, isOn),
+            ),
+        ],
+      ),
+      PhoneAlertsBlock() => PhoneAlerts(onChanged: reload),
       ButtonsBlock(:final actions) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
@@ -332,6 +370,38 @@ class ServerViewState extends State<ServerView> {
         onPressed: _isSending ? null : () => _run(action, form: form),
       ),
   ];
+
+  Widget _facts(List<Fact> rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      for (final (label, text) in rows)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            Text(
+              label,
+              style: TextStyle(fontSize: 13, color: context.crush.muted),
+            ),
+            Text(text),
+          ],
+        ),
+    ],
+  );
+
+  Widget _row(RowItem row) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      Text(row.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      if (row.text.isNotEmpty)
+        Text(row.text, style: TextStyle(color: context.crush.muted)),
+      if (row.note.isNotEmpty) Pill(row.note),
+      if (row.actions.isNotEmpty)
+        Wrap(spacing: 8, children: _buttons(row.actions)),
+    ],
+  );
 
   Widget _person(PersonRow person) => ListTile(
     leading: MemberAvatar(person.member.photos.firstOrNull),
@@ -381,21 +451,7 @@ class ServerViewState extends State<ServerView> {
                           onBlocked: reload,
                         ),
                 ),
-                for (final (label, text) in block.rows)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: context.crush.muted,
-                        ),
-                      ),
-                      Text(text),
-                    ],
-                  ),
+                if (block.rows.isNotEmpty) _facts(block.rows),
               ],
             ),
           ),
@@ -407,12 +463,14 @@ class ServerViewState extends State<ServerView> {
 
 /// The names the server uses in `api_member_app_screens.link`.
 const _icons = {
+  'block': Icons.block,
   'calendar': Icons.calendar_today_outlined,
   'chat': Icons.chat_bubble_outline,
   'coach': Icons.school_outlined,
   'edit': Icons.edit_outlined,
   'heart': Icons.favorite_border,
   'lock': Icons.lock_outline,
+  'mail': Icons.mail_outline,
   'pause': Icons.pause_circle_outline,
   'people': Icons.people_outline,
   'question': Icons.help_outline,

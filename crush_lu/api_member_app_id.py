@@ -444,6 +444,48 @@ def photo_upload(request, slot):
     return JsonResponse(_own_photo_json(request, profile, slot))
 
 
+@member_get
+def social_photos(request):
+    """The photos of the member's linked accounts, to choose one from."""
+    from .social_photos import get_all_social_photos
+
+    _profile, answer = _own_profile(request, "photos")
+    if answer:
+        return answer
+    return JsonResponse(
+        {
+            "photos": [
+                {
+                    "accountId": photo["account_id"],
+                    "name": photo["provider_display"],
+                    "url": photo["photo_url"],
+                }
+                for photo in get_all_social_photos(request.user)
+                if photo["available"]
+            ]
+        }
+    )
+
+
+@member_post
+def photo_import(request, data, slot):
+    from .views_profile import PHOTO_SLOTS, take_social_photo
+
+    if slot not in PHOTO_SLOTS:
+        raise Http404
+    profile, answer = _own_profile(request, "photos")
+    if answer:
+        return answer
+    account = data.get("accountId")
+    if not isinstance(account, int):
+        return _error("invalid_request", 400)
+    result, _status = take_social_photo(request.user, account, slot)
+    if not result["success"]:
+        return _refused("photo_refused", result["error"])
+    profile.refresh_from_db()
+    return JsonResponse(_own_photo_json(request, profile, slot))
+
+
 @member_post
 def photo_remove(request, data, slot):
     from .views_profile import PHOTO_SLOTS, remove_profile_photo

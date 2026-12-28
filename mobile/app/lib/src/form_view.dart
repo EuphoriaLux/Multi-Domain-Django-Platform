@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart' show Json;
 import 'form_models.dart';
+import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -160,9 +161,10 @@ class _Question extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final error = field.error;
-    // These two carry their label themselves.
+    // These carry their label themselves.
     final hasLabel =
-        field.label.isNotEmpty && field.kind != 'check' && field.kind != 'text';
+        field.label.isNotEmpty &&
+        !const {'check', 'text', 'email', 'password'}.contains(field.kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -254,6 +256,21 @@ class _Question extends StatelessWidget {
       maxLength: field.max,
       style: const TextStyle(fontSize: 28, letterSpacing: 8),
       decoration: const InputDecoration(border: OutlineInputBorder()),
+    ),
+    'password' => _PasswordField(
+      field.label,
+      value: value as String,
+      onChanged: onChanged,
+    ),
+    'email' => TextFormField(
+      initialValue: value as String,
+      onChanged: onChanged,
+      keyboardType: TextInputType.emailAddress,
+      autocorrect: false,
+      decoration: InputDecoration(
+        labelText: field.label,
+        border: const OutlineInputBorder(),
+      ),
     ),
     _ => TextFormField(
       initialValue: value as String,
@@ -414,6 +431,47 @@ class _OptionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PasswordField extends StatefulWidget {
+  const _PasswordField(
+    this.label, {
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final ValueChanged<Object> onChanged;
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  bool _isHidden = true;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    initialValue: widget.value,
+    onChanged: widget.onChanged,
+    obscureText: _isHidden,
+    enableSuggestions: false,
+    autocorrect: false,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      border: const OutlineInputBorder(),
+      suffixIcon: IconButton(
+        tooltip: _isHidden
+            ? context.l10n.showPassword
+            : context.l10n.hidePassword,
+        onPressed: () => setState(() => _isHidden = !_isHidden),
+        icon: Icon(
+          _isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
+      ),
+    ),
+  );
 }
 
 class _AgeRange extends StatelessWidget {

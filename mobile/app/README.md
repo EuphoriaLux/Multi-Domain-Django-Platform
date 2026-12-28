@@ -70,7 +70,16 @@ a screen without a new app version, as long as it needs no new kind of block; an
 older app leaves out the kinds it does not know. Joining Connect, the Connect
 profile, the Mix, Coach's Pick, pausing, People I've Met, matches shown live and
 matches that a coach arranges are such screens
-(`crush_lu/api_member_app_screens_connect.py`).
+(`crush_lu/api_member_app_screens_connect.py`), and so are the account, the
+member's own data, blocked members and help
+(`crush_lu/api_member_app_screens_account.py`).
+
+The language, light or dark, and signing out belong to the phone
+(`lib/src/app_settings.dart`, `lib/src/screens/account_page.dart`). A language
+picked there is also the one of the member's emails and alerts. An account that is
+suspended, was deleted or has not agreed to the terms yet gets a 403 with the path
+of the page that explains it; exactly the screens stay open whose pages do
+(`crush_lu/consent_middleware.py`).
 
 Connect shares its rules with the website's pages. Where the website sends a
 member to another page first, for example to add a photo, the server answers
@@ -80,8 +89,7 @@ saved on the phone. An open chat asks for new messages every four seconds.
 Crush ID and the profile use the same functions as the website's pages, so the
 texts, limits and photo review are the same in both. Changes save themselves
 after a short pause (`lib/src/autosave.dart`); one that could not be sent goes
-along with the next. Sign-up, verification, account and login, and "My data"
-stay website pages.
+along with the next. Sign-up and verification stay website pages.
 
 Booking and cancelling run the same functions as the website's pages
 (`booking_gate`, `booking_forms`, `book_event` and `cancel_booking` in

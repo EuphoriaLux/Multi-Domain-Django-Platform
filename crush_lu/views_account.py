@@ -1877,35 +1877,57 @@ def _whatsapp_preference_redirect(request):
 @require_http_methods(["POST"])
 def update_whatsapp_preference(request):
     """Update only the WhatsApp opt-in preference without touching email settings."""
+    refusal = save_message_preference(
+        request.user, "whatsapp_opt_in", "whatsapp_opt_in" in request.POST
+    )
+    if refusal:
+        messages.error(request, refusal)
+    else:
+        messages.success(request, _("WhatsApp notification preference updated."))
+    return _whatsapp_preference_redirect(request)
+
+
+#: The switches for emails and WhatsApp on the notifications page.
+MESSAGE_PREFERENCES = frozenset(
+    {
+        "unsubscribed_all",
+        "email_profile_updates",
+        "email_event_reminders",
+        "email_new_connections",
+        "email_new_messages",
+        "email_marketing",
+        "email_newsletter",
+        "whatsapp_opt_in",
+    }
+)
+
+
+def save_message_preference(user, key, value):
+    """Turn one of ``MESSAGE_PREFERENCES`` on or off. Returns why not, or None.
+
+    WhatsApp needs a verified phone number whatever the page shows: the switch
+    is hidden without one, but a crafted request must not turn it on.
+    """
     from .models import EmailPreference
 
-    wants_opt_in = "whatsapp_opt_in" in request.POST
-
-    # Server-side guard: opt-in requires a verified phone number regardless of
-    # what the UI shows — the form toggle is hidden for unverified users but
-    # a crafted POST must not create inconsistent state.
-    if wants_opt_in:
-        try:
-            profile = request.user.crushprofile
-            has_verified_phone = bool(profile.phone_number and profile.phone_verified)
-        except Exception:
-            has_verified_phone = False
-
-        if not has_verified_phone:
-            messages.error(
-                request,
-                _(
-                    "A verified phone number is required to enable WhatsApp notifications."
-                ),
+    if key == "whatsapp_opt_in" and value:
+        profile = CrushProfile.objects.filter(user=user).first()
+        if profile is None or not (profile.phone_number and profile.phone_verified):
+            return _(
+                "A verified phone number is required to enable WhatsApp notifications."
             )
-            return _whatsapp_preference_redirect(request)
 
-    email_prefs = EmailPreference.get_or_create_for_user(request.user)
-    email_prefs.whatsapp_opt_in = wants_opt_in
-    email_prefs.save(update_fields=["whatsapp_opt_in"])
-
-    messages.success(request, _("WhatsApp notification preference updated."))
-    return _whatsapp_preference_redirect(request)
+    preferences = EmailPreference.get_or_create_for_user(user)
+    setattr(preferences, key, value)
+    update_fields = [key]
+    if key == "email_marketing":
+        # The "Marketing & Promotions" toggle is described as covering
+        # newsletters, so it must also drive the flag the newsletter and
+        # campaign senders actually read (#1185).
+        preferences.email_newsletter = value
+        update_fields.append("email_newsletter")
+    preferences.save(update_fields=update_fields)
+    return None
 
 
 @login_required
@@ -1916,19 +1938,6 @@ def api_update_email_preference(request):
     Called from Alpine.js emailPreferences component via fetch(), which sends
     the X-CSRFToken header — standard Django CSRF protection applies (SEC-10).
     """
-    from .models import EmailPreference
-
-    VALID_KEYS = {
-        "unsubscribed_all",
-        "email_profile_updates",
-        "email_event_reminders",
-        "email_new_connections",
-        "email_new_messages",
-        "email_marketing",
-        "email_newsletter",
-        "whatsapp_opt_in",
-    }
-
     try:
         data = json.loads(request.body)
         key = data.get("key", "")
@@ -1936,33 +1945,15 @@ def api_update_email_preference(request):
     except (json.JSONDecodeError, TypeError):
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
 
-    if key not in VALID_KEYS:
+    if key not in MESSAGE_PREFERENCES:
         return JsonResponse(
             {"success": False, "error": "Invalid preference key"}, status=400
         )
 
-    if key == "whatsapp_opt_in" and value:
-        try:
-            profile = request.user.crushprofile
-            has_verified_phone = bool(profile.phone_number and profile.phone_verified)
-        except Exception:
-            has_verified_phone = False
-        if not has_verified_phone:
-            return JsonResponse(
-                {"success": False, "error": "Verified phone number required"},
-                status=400,
-            )
-
-    email_prefs = EmailPreference.get_or_create_for_user(request.user)
-    setattr(email_prefs, key, value)
-    update_fields = [key]
-    if key == "email_marketing":
-        # The "Marketing & Promotions" toggle is described as covering
-        # newsletters, so it must also drive the flag the newsletter and
-        # campaign senders actually read (#1185).
-        email_prefs.email_newsletter = value
-        update_fields.append("email_newsletter")
-    email_prefs.save(update_fields=update_fields)
+    if save_message_preference(request.user, key, value):
+        return JsonResponse(
+            {"success": False, "error": "Verified phone number required"}, status=400
+        )
     return JsonResponse({"success": True})
 
 
@@ -2050,6 +2041,27 @@ def email_unsubscribe(request, token):
     )
 
 
+def no_password_to_set(user):
+    """Why this member can't set a first password, or None: only an account
+    that signs in through a provider and has no password yet can."""
+    if not user.socialaccount_set.exists():
+        return _("This feature is only for users who signed up with Facebook.")
+    if user.has_usable_password():
+        return _('You already have a password set. Use "Change Password" to update it.')
+    return None
+
+
+def save_first_password(request, form):
+    """Save the valid ``form``, keep the member signed in, and say so."""
+    from django.contrib.auth import update_session_auth_hash
+
+    form.save()
+    update_session_auth_hash(request, request.user)
+    return _(
+        "Password set successfully! You can now log in with your email and password."
+    )
+
+
 @crush_login_required
 @require_http_methods(["GET", "POST"])
 def set_password(request):
@@ -2062,41 +2074,17 @@ def set_password(request):
 
     This enables dual login (Facebook OR email+password).
     """
-    from django.contrib.auth import update_session_auth_hash
     from .forms import CrushSetPasswordForm
 
-    # Check if user has social account
-    has_social = request.user.socialaccount_set.exists()
-    has_password = request.user.has_usable_password()
-
-    # Only allow if user has social account but no password
-    if not has_social:
-        messages.info(
-            request, _("This feature is only for users who signed up with Facebook.")
-        )
-        return redirect(account_settings_url("settings"))
-
-    if has_password:
-        messages.info(
-            request,
-            _('You already have a password set. Use "Change Password" to update it.'),
-        )
+    refusal = no_password_to_set(request.user)
+    if refusal:
+        messages.info(request, refusal)
         return redirect(account_settings_url("settings"))
 
     if request.method == "POST":
         form = CrushSetPasswordForm(request.user, request.POST)
         if form.is_valid():
-            form.save()
-
-            # Keep user logged in after password change
-            update_session_auth_hash(request, request.user)
-
-            messages.success(
-                request,
-                _(
-                    "Password set successfully! You can now log in with your email and password."
-                ),
-            )
+            messages.success(request, save_first_password(request, form))
             return redirect(account_settings_url("settings"))
     else:
         form = CrushSetPasswordForm(request.user)
@@ -2114,8 +2102,14 @@ def set_password(request):
 @crush_login_required
 @require_http_methods(["POST"])
 def disconnect_social_account(request, social_account_id):
-    """
-    Disconnect a linked social account.
+    """Disconnect a linked social account."""
+    level, text = disconnect_account(request.user, social_account_id)
+    messages.add_message(request, level, text)
+    return redirect(account_settings_url("settings"))
+
+
+def disconnect_account(user, social_account_id):
+    """Remove a way to sign in. Returns the message level and what to say.
 
     Security checks:
     - User must have at least one other login method (password OR another social account)
@@ -2124,29 +2118,18 @@ def disconnect_social_account(request, social_account_id):
     from allauth.socialaccount.models import SocialAccount
 
     try:
-        social_account = SocialAccount.objects.get(
-            id=social_account_id, user=request.user
-        )
+        social_account = SocialAccount.objects.get(id=social_account_id, user=user)
     except SocialAccount.DoesNotExist:
-        messages.error(request, _("Social account not found."))
-        return redirect(account_settings_url("settings"))
+        return messages.ERROR, _("Social account not found.")
 
     # Security check: ensure user has another login method
-    other_social_accounts = request.user.socialaccount_set.exclude(
-        id=social_account_id
-    ).count()
-    has_password = request.user.has_usable_password()
+    other_social_accounts = user.socialaccount_set.exclude(id=social_account_id).count()
 
-    if not has_password and other_social_accounts == 0:
-        messages.error(
-            request,
-            _(
-                "Cannot disconnect %(provider)s - you need at least one login method. "
-                "Set a password first or connect another social account."
-            )
-            % {"provider": social_account.provider.title()},
-        )
-        return redirect(account_settings_url("settings"))
+    if not user.has_usable_password() and other_social_accounts == 0:
+        return messages.ERROR, _(
+            "Cannot disconnect %(provider)s - you need at least one login method. "
+            "Set a password first or connect another social account."
+        ) % {"provider": social_account.provider.title()}
 
     provider_name = social_account.provider.title()
 
@@ -2160,20 +2143,16 @@ def disconnect_social_account(request, social_account_id):
             social_account.delete()
     except Exception:
         logger.exception(
-            f"Could not disconnect {provider_name} for user {request.user.id}; "
+            f"Could not disconnect {provider_name} for user {user.id}; "
             f"account left connected"
         )
-        messages.error(request, _("An error occurred. Please try again."))
-        return redirect(account_settings_url("settings"))
+        return messages.ERROR, _("An error occurred. Please try again.")
 
-    logger.info(f"User {request.user.id} disconnected {provider_name} account")
+    logger.info(f"User {user.id} disconnected {provider_name} account")
 
-    messages.success(
-        request,
-        _("%(provider_name)s account has been disconnected.")
-        % {"provider_name": provider_name},
-    )
-    return redirect(account_settings_url("settings"))
+    return messages.SUCCESS, _("%(provider_name)s account has been disconnected.") % {
+        "provider_name": provider_name
+    }
 
 
 @crush_login_required
@@ -2206,6 +2185,33 @@ def apple_relay_link_prompt(request):
     return render(request, "crush_lu/apple_link_prompt.html")
 
 
+def erase_at_request(request, full_account=False):
+    """Delete the member's Crush.lu profile, or the whole login account and sign
+    them out. Returns whether it worked: after a failure they can try again."""
+    user_id = request.user.id
+    try:
+        if full_account:
+            delete_full_account(request.user)
+            logout(request)
+        else:
+            _leave_crush(request)
+    except Exception as e:
+        what = "full account" if full_account else "Crush.lu profile"
+        logger.exception(f"Error deleting {what} for user {user_id}: {e}")
+        return False
+    return True
+
+
+def deletion_is_unfinished(user):
+    """A deletion that stopped after erasing the CrushProfile leaves the account
+    banned as "deletion_in_progress"."""
+    from crush_lu.models.profiles import UserDataConsent
+
+    return UserDataConsent.objects.filter(
+        user=user, crushlu_banned=True, crushlu_ban_reason="deletion_in_progress"
+    ).exists()
+
+
 @crush_login_required
 @require_http_methods(["GET", "POST"])
 def delete_crushlu_profile_view(request):
@@ -2215,23 +2221,14 @@ def delete_crushlu_profile_view(request):
     again with a new, unverified profile (``account_rejoin``).
     """
     from crush_lu.forms_account import DeletionEmailConfirmForm
-    from crush_lu.models.profiles import UserDataConsent
     from crush_lu.services import return_blocks
 
     profile = CrushProfile.objects.filter(user=request.user).first()
-    deletion_retry_in_progress = (
-        profile is None
-        and UserDataConsent.objects.filter(
-            user=request.user,
-            crushlu_banned=True,
-            crushlu_ban_reason="deletion_in_progress",
-        ).exists()
-    )
 
     # A partially completed deletion may already have removed CrushProfile.
     # Only the transient, payment-blocking deletion state may resume without
     # one; ordinary profile-less accounts keep the existing safe redirect.
-    if profile is None and not deletion_retry_in_progress:
+    if profile is None and not deletion_is_unfinished(request.user):
         messages.info(request, _("You do not have a Crush.lu profile to delete."))
         return redirect(account_settings_url("danger"))
 
@@ -2244,8 +2241,7 @@ def delete_crushlu_profile_view(request):
 
         # Delete the Crush.lu profile. The account is shut out of Crush.lu
         # until the member comes back by themselves (account_rejoin).
-        try:
-            _leave_crush(request)
+        if erase_at_request(request):
             messages.success(
                 request,
                 _("Your Crush.lu profile and its data have been permanently deleted."),
@@ -2253,15 +2249,11 @@ def delete_crushlu_profile_view(request):
             # Straight to the page that says what happens now and offers the
             # way back. Every other page would only redirect there.
             return redirect("crush_lu:account_banned")
-        except Exception as e:
-            logger.exception(
-                f"Error deleting Crush.lu profile for user {request.user.id}: {e}"
-            )
-            messages.error(
-                request,
-                _("An error occurred while deleting your profile. Please try again."),
-            )
-            return redirect("crush_lu:delete_crushlu_profile")
+        messages.error(
+            request,
+            _("An error occurred while deleting your profile. Please try again."),
+        )
+        return redirect("crush_lu:delete_crushlu_profile")
 
     context = {
         "profile": profile,
@@ -2270,6 +2262,23 @@ def delete_crushlu_profile_view(request):
         "keeps_fingerprint": return_blocks.keeps_fingerprint(request.user),
     }
     return render(request, "crush_lu/delete_crushlu_profile_confirm.html", context)
+
+
+def no_break_to_take(profile):
+    """Why the member can't pause now, or None."""
+    if profile is None:
+        return _("You do not have a Crush.lu profile to pause.")
+    if profile.is_on_break:
+        return _("You're already taking a break.")
+    return None
+
+
+def take_a_break(profile):
+    profile.take_a_break()
+    return _(
+        "You're taking a break. You're hidden from events, Connect "
+        "matching and marketing emails until you resume."
+    )
 
 
 @crush_login_required
@@ -2282,23 +2291,13 @@ def take_a_break_view(request):
     Connect matching. Existing event registrations are left untouched.
     """
     profile = CrushProfile.objects.filter(user=request.user).first()
-    if profile is None:
-        messages.info(request, _("You do not have a Crush.lu profile to pause."))
-        return redirect(account_settings_url("danger"))
-
-    if profile.is_on_break:
-        messages.info(request, _("You're already taking a break."))
+    refusal = no_break_to_take(profile)
+    if refusal:
+        messages.info(request, refusal)
         return redirect(account_settings_url("danger"))
 
     if request.method == "POST":
-        profile.take_a_break()
-        messages.success(
-            request,
-            _(
-                "You're taking a break. You're hidden from events, Connect "
-                "matching and marketing emails until you resume."
-            ),
-        )
+        messages.success(request, take_a_break(profile))
         return redirect("crush_lu:dashboard")
 
     return render(request, "crush_lu/take_a_break_confirm.html", {"profile": profile})
@@ -2315,21 +2314,21 @@ def resume_from_break_view(request):
     return redirect("crush_lu:dashboard")
 
 
-@crush_login_required
-@require_http_methods(["GET", "POST"])
-def gdpr_data_management(request):
-    """
-    GDPR data management dashboard.
-    Shows two deletion options:
-    1. Delete Crush.lu profile only (keeps the shared login account)
-    2. Delete the entire login account (erases everything)
-    """
-    from crush_lu.forms_account import DeletionEmailConfirmForm
+PROFILE_DELETED = _(
+    "Your Crush.lu profile has been deleted. Your login account remains active."
+)
+ACCOUNT_DELETED = _(
+    "Your account has been deleted. We keep only what we need to: payment and credit records, a record of this deletion, and safety reports."
+)
+
+
+def data_management_state(user):
+    """What the data page shows, on the website and in the member app."""
     from crush_lu.models.profiles import UserDataConsent
     from crush_lu.services import return_blocks
 
-    consent, created = UserDataConsent.objects.get_or_create(
-        user=request.user,
+    consent, _created = UserDataConsent.objects.get_or_create(
+        user=user,
         defaults={
             "powerup_consent_given": True,
             "powerup_consent_date": timezone.now(),
@@ -2342,6 +2341,23 @@ def gdpr_data_management(request):
         "user_deletion",
         "deletion_in_progress",
     )
+    return {
+        "consent": consent,
+        "has_crushlu_profile": hasattr(user, "crushprofile") and not left_crushlu,
+        "keeps_fingerprint": return_blocks.keeps_fingerprint(user),
+    }
+
+
+@crush_login_required
+@require_http_methods(["GET", "POST"])
+def gdpr_data_management(request):
+    """
+    GDPR data management dashboard.
+    Shows two deletion options:
+    1. Delete Crush.lu profile only (keeps the shared login account)
+    2. Delete the entire login account (erases everything)
+    """
+    from crush_lu.forms_account import DeletionEmailConfirmForm
 
     if request.method == "POST":
         deletion_type = request.POST.get("deletion_type")
@@ -2353,46 +2369,22 @@ def gdpr_data_management(request):
 
         if deletion_type == "crushlu_only":
             # Delete Crush.lu profile only
-            try:
-                _leave_crush(request)
-                messages.success(
-                    request,
-                    _(
-                        "Your Crush.lu profile has been deleted. Your login account remains active."
-                    ),
-                )
+            if erase_at_request(request):
+                messages.success(request, PROFILE_DELETED)
                 return redirect("crush_lu:account_banned")
-            except Exception as e:
-                logger.exception(
-                    f"Error deleting Crush.lu profile for user {request.user.id}: {e}"
-                )
-                messages.error(request, _("An error occurred. Please try again."))
-                return redirect("crush_lu:gdpr_data_management")
+            messages.error(request, _("An error occurred. Please try again."))
+            return redirect("crush_lu:gdpr_data_management")
 
         elif deletion_type == "full_account":
             # Delete entire PowerUp account
-            try:
-                delete_full_account(request.user)
-                logout(request)
-                messages.success(
-                    request,
-                    _(
-                        "Your account has been deleted. We keep only what we need to: payment and credit records, a record of this deletion, and safety reports."
-                    ),
-                )
+            if erase_at_request(request, full_account=True):
+                messages.success(request, ACCOUNT_DELETED)
                 return redirect("crush_lu:home")
-            except Exception as e:
-                logger.exception(
-                    f"Error deleting full account for user {request.user.id}: {e}"
-                )
-                messages.error(request, _("An error occurred. Please try again."))
-                return redirect("crush_lu:gdpr_data_management")
+            messages.error(request, _("An error occurred. Please try again."))
+            return redirect("crush_lu:gdpr_data_management")
 
     context = {
-        "consent": consent,
-        "has_crushlu_profile": hasattr(request.user, "crushprofile")
-        and not left_crushlu,
-        "keeps_fingerprint": return_blocks.keeps_fingerprint(request.user),
+        **data_management_state(request.user),
         "profile_confirm_form": DeletionEmailConfirmForm(auto_id="id_profile_%s"),
         "account_confirm_form": DeletionEmailConfirmForm(auto_id="id_account_%s"),
     }
@@ -2409,8 +2401,6 @@ def consent_confirm(request):
     Typically this only applies to users who signed up before the consent tracking
     was implemented.
     """
-    from crush_lu.models.profiles import UserDataConsent
-
     # The page the consent gate interrupted (CrushConsentMiddleware), if safe.
     next_url = _safe_consent_next(
         request, request.POST.get("next") or request.GET.get("next")
@@ -2446,17 +2436,22 @@ def consent_confirm(request):
                 retry = f"{retry}?{urlencode({'next': next_url})}"
             return redirect(retry)
 
-        # Update or create consent record
-        consent, created = UserDataConsent.objects.get_or_create(user=request.user)
-        _give_crushlu_consent(request, consent, marketing_consent)
-
-        logger.info(f"User {request.user.id} retroactively gave Crush.lu consent")
-        messages.success(request, _("Thank you for confirming your consent!"))
+        messages.success(request, confirm_consent(request, marketing_consent))
         return _done()
 
     # GET request - show consent form
     context = {"next_url": next_url}
     return render(request, "crush_lu/consent_confirm.html", context)
+
+
+def confirm_consent(request, marketing_consent):
+    """Record that a member from before the consent system agreed just now."""
+    from crush_lu.models.profiles import UserDataConsent
+
+    consent, _created = UserDataConsent.objects.get_or_create(user=request.user)
+    _give_crushlu_consent(request, consent, marketing_consent)
+    logger.info(f"User {request.user.id} retroactively gave Crush.lu consent")
+    return _("Thank you for confirming your consent!")
 
 
 def _give_crushlu_consent(request, consent, marketing_consent):
@@ -2515,12 +2510,20 @@ def account_banned(request):
     - a deletion stopped half-way ("deletion_in_progress"): they can finish it;
     - the team banned the account: the only one that is a suspension.
     """
+    context = shut_out_state(request.user)
+    if context is None:
+        return redirect("crush_lu:dashboard")
+    return render(request, "crush_lu/account_banned.html", context)
+
+
+def shut_out_state(user):
+    """Why the account can't use Crush.lu, or None when it can."""
     from crush_lu.models.profiles import UserDataConsent
     from crush_lu.services import return_blocks
 
-    consent = UserDataConsent.objects.filter(user=request.user).first()
+    consent = UserDataConsent.objects.filter(user=user).first()
     if consent is None or not consent.crushlu_banned:
-        return redirect("crush_lu:dashboard")
+        return None
 
     reason = consent.crushlu_ban_reason
     if reason == "user_deletion":
@@ -2542,7 +2545,7 @@ def account_banned(request):
         ),
     }
 
-    context = {
+    return {
         "state": state,
         "ban_reason": reason_display.get(reason, _("Your account has been suspended.")),
         "ban_date": consent.crushlu_ban_date,
@@ -2552,15 +2555,23 @@ def account_banned(request):
         # A member whose profile the team had rejected reads, before they
         # press the button, that coming back does not clear it.
         "rejection_on_record": state == "left"
-        and return_blocks.REJECTED in return_blocks.blocks_that_apply(request.user),
+        and return_blocks.REJECTED in return_blocks.blocks_that_apply(user),
     }
-    return render(request, "crush_lu/account_banned.html", context)
 
 
 @login_required
 @require_http_methods(["POST"])
 def account_rejoin(request):
-    """A member who deleted their own profile comes back.
+    """A member who deleted their own profile comes back."""
+    return come_back(
+        request,
+        agreed=request.POST.get("crushlu_consent") == "on",
+        marketing_consent=request.POST.get("marketing_consent") == "on",
+    )
+
+
+def come_back(request, *, agreed, marketing_consent):
+    """The way back in for a member who left. Answers with where to go next.
 
     Owner decision D7 of 2026-12-13: leaving never bans. Deleting only the
     profile used to shut the account out for good, until an administrator
@@ -2582,9 +2593,6 @@ def account_rejoin(request):
     from crush_lu.utils.i18n import validate_language
 
     return_blocks.enforce(request.user)
-
-    agreed = request.POST.get("crushlu_consent") == "on"
-    marketing_consent = request.POST.get("marketing_consent") == "on"
 
     with transaction.atomic():
         consent = (

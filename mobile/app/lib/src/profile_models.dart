@@ -164,6 +164,20 @@ class PhotoReview {
   final String note;
 }
 
+/// The photo of a linked account, such as Google or Facebook.
+class LinkedPhoto {
+  LinkedPhoto.fromJson(Json json)
+    : accountId = json['accountId'] as int,
+      name = json['name'] as String,
+      url = Uri.parse(json['url'] as String);
+
+  final int accountId;
+  final String name;
+
+  /// On the account's own site, or the picture itself (`data:`).
+  final Uri url;
+}
+
 class OwnPhoto {
   OwnPhoto.fromJson(Json json)
     : slot = json['slot'] as int,

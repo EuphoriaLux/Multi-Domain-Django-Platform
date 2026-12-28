@@ -52,6 +52,10 @@ sealed class Block {
     'people' => PeopleBlock.fromJson(json),
     'member' => MemberBlock.fromJson(json),
     'bar' => BarBlock.fromJson(json),
+    'facts' => FactsBlock.fromJson(json),
+    'rows' => RowsBlock.fromJson(json),
+    'switches' => SwitchesBlock.fromJson(json),
+    'phoneAlerts' => const PhoneAlertsBlock(),
     'buttons' => ButtonsBlock.fromJson(json),
     'form' => FormBlock.fromJson(json),
     'notice' => NoticeBlock.fromJson(json),
@@ -197,17 +201,78 @@ class MemberBlock extends Block {
     : member = ConnectMember.fromJson(json['member'] as Json),
       source = json['source'] as String?,
       sourceId = json['sourceId'] as int?,
-      rows = [
-        for (final row in (json['rows'] as List? ?? const []).cast<Json>())
-          (row['label'] as String, row['text'] as String),
-      ];
+      rows = factsFromJson(json['rows'] ?? const []);
 
   final ConnectMember member;
 
   /// For a report (`UserReport.SOURCE_CHOICES`). Null: the member themselves.
   final String? source;
   final int? sourceId;
-  final List<(String label, String text)> rows;
+  final List<Fact> rows;
+}
+
+typedef Fact = (String label, String text);
+
+List<Fact> factsFromJson(Object? json) => [
+  for (final row in (json! as List).cast<Json>())
+    (row['label'] as String, row['text'] as String),
+];
+
+class FactsBlock extends Block {
+  FactsBlock.fromJson(Json json) : rows = factsFromJson(json['rows']);
+
+  final List<Fact> rows;
+}
+
+/// Things in a list, each with its state and its buttons.
+class RowsBlock extends Block {
+  RowsBlock.fromJson(Json json)
+    : items = listOf(json['items'], RowItem.fromJson);
+
+  final List<RowItem> items;
+}
+
+class RowItem {
+  RowItem.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      note = json['note'] as String,
+      actions = listOf(json['actions'], CardAction.fromJson);
+
+  final String title;
+  final String text;
+  final String note;
+  final List<CardAction> actions;
+}
+
+class SwitchesBlock extends Block {
+  SwitchesBlock.fromJson(Json json)
+    : items = listOf(json['items'], SwitchItem.fromJson);
+
+  final List<SwitchItem> items;
+}
+
+class SwitchItem {
+  SwitchItem.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      isOn = json['isOn'] as bool,
+      action = CardAction.fromJson({...json, 'button': json['title']});
+
+  final String title;
+  final String text;
+  final bool isOn;
+
+  /// Gets the new value as `value`.
+  final CardAction action;
+
+  /// Which one it is, also after the screen was loaded again.
+  String get key => '${action.data}';
+}
+
+/// Whether this phone lets the app show alerts. The server can't know.
+class PhoneAlertsBlock extends Block {
+  const PhoneAlertsBlock();
 }
 
 /// A line with a bar below it that is filled up to [share].
@@ -263,6 +328,7 @@ class SendResult {
   SendResult.fromJson(Json json)
     : path = json['path'] as String?,
       goesBack = json['back'] as bool? ?? false,
+      isSignedOut = json['signedOut'] as bool? ?? false,
       screen = maybe(json['screen'], ServerScreen.fromJson);
 
   /// Go on there, instead of this screen.
@@ -270,6 +336,9 @@ class SendResult {
 
   /// This screen is done.
   final bool goesBack;
+
+  /// The account is gone, and the session with it.
+  final bool isSignedOut;
 
   /// Show this instead, for example with what is wrong in the form.
   final ServerScreen? screen;
