@@ -22,13 +22,17 @@ class _ServerPageState extends State<ServerPage> {
       Navigator.of(context)
           .pushReplacement(MaterialPageRoute<void>(builder: (_) => page));
 
+  void _goOn(String path) => isHome(path)
+      ? goHome(Navigator.of(context))
+      : _replaceWith(pageFor(path, signedIn: true));
+
   @override
   Widget build(BuildContext context) => CrushScaffold(
     title: _title,
     body: ServerView(
       widget.path,
       onTitle: (title) => setState(() => _title = title),
-      onMoved: (path) => _replaceWith(pageFor(path, signedIn: true)),
+      onMoved: _goOn,
       onNoScreen: () => _replaceWith(WebPage(widget.path)),
     ),
   );

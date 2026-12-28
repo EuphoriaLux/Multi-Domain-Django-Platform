@@ -373,6 +373,21 @@ def test_the_iphone_app_does_not_name_premium(lea, coach):
     assert "Premium" not in str(_home(lea, "ios"))
 
 
+def test_a_supporter_has_the_badge(lea):
+    assert _home(lea)["membership"]["badge"] is None
+    _change(lea, is_community_supporter=True)
+    badge = _home(lea)["membership"]["badge"]
+    _assert_page_says(lea, DASHBOARD.format("en"), badge)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_pages_beside_the_tabs(lea, language):
+    premium, rewards = _home(lea, language=language)["links"]
+    assert premium["path"] == f"/{language}/premium/"
+    assert rewards["path"] == f"/{language}/membership/"
+    _assert_page_says(lea, DASHBOARD.format(language), [premium["text"]])
+
+
 def test_the_membership_card(lea, settings):
     card = _home(lea)["membership"]
     code = ReferralCode.objects.get(referrer=lea.crushprofile).code

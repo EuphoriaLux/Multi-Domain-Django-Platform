@@ -99,6 +99,11 @@ def _tier_cards(campaign, now):
 
 
 def founders_campaign(request):
+    return render(request, "crush_lu/founders/campaign.html", campaign_context(request))
+
+
+def campaign_context(request):
+    """The campaign and where it stands, for the page and the app."""
     # Every tier unlocks Premium, which the iOS app must not offer or mention.
     if premium_hidden(request):
         raise Http404
@@ -129,34 +134,30 @@ def founders_campaign(request):
         selected = selectable[min(1, len(selectable) - 1)]["tier"].pk
 
     user = request.user
-    return render(
-        request,
-        "crush_lu/founders/campaign.html",
-        {
-            "campaign": campaign,
-            "raised": raised,
-            "goal": goal,
-            "remaining": max(goal - raised, 0),
-            "pct": pct,
-            "founder_count": founder_count,
-            "days_left": campaign.days_left(now),
-            "coach_places_left": coach_places_left,
-            "has_coach_tiers": any(c["tier"].includes_coach_place for c in tiers),
-            "tiers": tiers,
-            "selected_tier": selected,
-            "wall": wall[:WALL_LIMIT],
-            "more_founders": max(0, len(wall) - WALL_LIMIT),
-            "partners": partners,
-            "is_founder": is_founder(user),
-            "founder_waiting_coach": waiting_for_coach(user) is not None,
-            "is_open": campaign.is_open(now),
-            "can_pay": campaign.is_published and campaign.is_open(now),
-            "staff_preview": not campaign.is_published,
-            "default_wall_name": (user.first_name if user.is_authenticated else "")[
-                :WALL_NAME_MAX
-            ],
-        },
-    )
+    return {
+        "campaign": campaign,
+        "raised": raised,
+        "goal": goal,
+        "remaining": max(goal - raised, 0),
+        "pct": pct,
+        "founder_count": founder_count,
+        "days_left": campaign.days_left(now),
+        "coach_places_left": coach_places_left,
+        "has_coach_tiers": any(c["tier"].includes_coach_place for c in tiers),
+        "tiers": tiers,
+        "selected_tier": selected,
+        "wall": wall[:WALL_LIMIT],
+        "more_founders": max(0, len(wall) - WALL_LIMIT),
+        "partners": partners,
+        "is_founder": is_founder(user),
+        "founder_waiting_coach": waiting_for_coach(user) is not None,
+        "is_open": campaign.is_open(now),
+        "can_pay": campaign.is_published and campaign.is_open(now),
+        "staff_preview": not campaign.is_published,
+        "default_wall_name": (user.first_name if user.is_authenticated else "")[
+            :WALL_NAME_MAX
+        ],
+    }
 
 
 def _back(request, level, text, tier=None):

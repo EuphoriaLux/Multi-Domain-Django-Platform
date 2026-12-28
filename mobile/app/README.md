@@ -56,9 +56,8 @@ account also begins in the browser, signed in with a one-time address.
 The start page is the website's dashboard (`crush_lu/api_member_app_home.py`). What
 needs the member comes as a list of cards, each with a sentence and its buttons: one
 opens a crush.lu address, the app's own screen where it has one, or sends an empty
-POST to an address of the API. A new card needs no new app version. Premium, the
-support card and getting verified are only on the dashboard page so far, so links
-to `/dashboard/` open that page.
+POST to an address of the API. A new card needs no new app version. A link to
+`/dashboard/` closes what is open and shows the start page.
 
 Many screens are not written in Dart: the server describes them
 (`crush_lu/api_member_app_screens.py`) as a title and a list of blocks, such as a
@@ -72,7 +71,14 @@ profile, the Mix, Coach's Pick, pausing, People I've Met, matches shown live and
 matches that a coach arranges are such screens
 (`crush_lu/api_member_app_screens_connect.py`), and so are the account, the
 member's own data, blocked members and help
-(`crush_lu/api_member_app_screens_account.py`).
+(`crush_lu/api_member_app_screens_account.py`), and coaching, Premium, the rewards
+and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`).
+
+The app sells places at events and nothing else: Premium and contributions are
+"available outside the mobile app", as on the website's pages in the native apps
+while `ANDROID_NATIVE_COMMERCE_ENABLED` is off. Switching that on changes nothing
+here, because Google and Apple want their own payment for such things. The iPhone
+app does not mention Premium at all (`premium_hidden` in `crush_lu/ios_app_utils.py`).
 
 The language, light or dark, and signing out belong to the phone
 (`lib/src/app_settings.dart`, `lib/src/screens/account_page.dart`). A language

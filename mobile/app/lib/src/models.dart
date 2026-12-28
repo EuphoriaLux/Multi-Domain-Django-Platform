@@ -218,11 +218,8 @@ class Ticket {
 
 /// Pages of the website that the app opens itself.
 class WebTabs {
-  WebTabs.fromJson(Json json)
-    : coaching = json['coaching'] as String,
-      dashboard = json['dashboard'] as String;
+  WebTabs.fromJson(Json json) : dashboard = json['dashboard'] as String;
 
-  final String coaching;
   final String dashboard;
 }
 
@@ -242,7 +239,8 @@ class Home {
       connect = maybe(json['connect'], ActionCard.fromJson),
       stats = listOf(json['stats'] ?? const [], Stat.fromJson),
       coach = maybe(json['coach'], MyCoach.fromJson),
-      membership = maybe(json['membership'], Membership.fromJson);
+      membership = maybe(json['membership'], Membership.fromJson),
+      links = listOf(json['links'] ?? const [], Link.fromJson);
 
   final Member member;
   final WebTabs tabs;
@@ -268,4 +266,7 @@ class Home {
   final List<Stat> stats;
   final MyCoach? coach;
   final Membership? membership;
+
+  /// Pages beside the tabs, such as the rewards.
+  final List<Link> links;
 }

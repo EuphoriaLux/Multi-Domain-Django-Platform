@@ -170,12 +170,6 @@ class HomePageState extends State<HomePage> {
           const SizedBox(height: 20),
           card,
         ],
-        const SizedBox(height: 12),
-        // Premium and getting verified are not in the app yet.
-        TextButton(
-          onPressed: () => openWebPage(context, home.tabs.dashboard),
-          child: Text(l10n.moreOnDashboard),
-        ),
       ],
     );
   }

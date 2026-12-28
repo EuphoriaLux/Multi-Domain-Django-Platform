@@ -460,6 +460,20 @@ def _coach_photo(request, coach):
     return request.build_absolute_uri(path)
 
 
+def coach_facts(request, coach):
+    """Who a coach is, in a list of coaches."""
+    return {
+        "name": coach.user.first_name or coach.user.username,
+        "photoUrl": _coach_photo(request, coach),
+        "languages": [
+            f"{language['flag']} {language['name']}".strip()
+            for language in coach.get_spoken_languages_display or []
+        ],
+        "skills": coach.specializations or "",
+        "bio": coach.bio or "",
+    }
+
+
 def _coach_json(request, profile, coach):
     """The dashboard's card "Your Crush Coach"."""
     from .services.public_verification import met_in_person_evidence
@@ -470,17 +484,13 @@ def _coach_json(request, profile, coach):
     evidence = met_in_person_evidence(profile)
     met = bool(evidence and evidence.checkin_scanned_by_coach_id == coach.pk)
     return {
+        **coach_facts(request, coach),
         "title": (
             _("The coach who met you")
             if met and not is_premium
             else _("Your Crush Coach")
         ),
-        "name": coach.user.first_name,
-        "photoUrl": _coach_photo(request, coach),
-        "languages": [
-            f"{language['flag']} {language['name']}".strip()
-            for language in coach.get_spoken_languages_display or []
-        ],
+        "skills": "",  # The dashboard does not name them.
         "bio": Truncator(coach.bio or "").words(30),
         "text": _coach_text(request, profile, coach, met=met),
         "contact": _("Contact Coach"),
@@ -492,7 +502,7 @@ def _coach_json(request, profile, coach):
     }
 
 
-def _membership_json(request, profile):
+def membership_json(request, profile):
     """The dashboard's "Membership Card"."""
     from .models import ReferralCode
     from .referrals import build_referral_url
@@ -506,6 +516,7 @@ def _membership_json(request, profile):
             "Save your Crush.lu card to your mobile wallet and share your referral "
             "link."
         ),
+        "badge": _("Community Supporter") if profile.is_community_supporter else None,
         "wallet": (
             {"button": _("Add to Google Wallet"), "send": reverse("api_app_wallet")}
             if not is_ios and _is_google_wallet_configured()
@@ -524,6 +535,25 @@ def _membership_json(request, profile):
     }
 
 
+def _links_json(request):
+    """What the dashboard and the website's menu lead to besides the tabs."""
+    from .api_member_app_screens import link
+
+    premium = link(
+        _("Crush.lu Premium"),
+        reverse("crush_lu:premium_overview"),
+        _("Ticket + your personal coach + the community."),
+        "star",
+    )
+    rewards = link(
+        _("Membership"),
+        reverse("crush_lu:membership"),
+        _("Reward Levels"),
+        "gift",
+    )
+    return [rewards] if premium_hidden(request) else [premium, rewards]
+
+
 def dashboard_json(request, upcoming, statuses):
     """What ``home`` adds to the next event and the evenings."""
     from .services.member_context import member_context_data
@@ -539,7 +569,8 @@ def dashboard_json(request, upcoming, statuses):
         "connect": _connect_card(request, profile) if profile else None,
         "stats": _stats_json(data, upcoming) if profile else [],
         "coach": _coach_json(request, profile, coach) if profile else None,
-        "membership": _membership_json(request, profile) if profile else None,
+        "membership": membership_json(request, profile) if profile else None,
+        "links": _links_json(request) if profile else [],
     }
 
 

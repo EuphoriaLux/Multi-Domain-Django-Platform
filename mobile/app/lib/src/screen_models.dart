@@ -1,7 +1,7 @@
 import 'api.dart' show Json, listOf, maybe;
 import 'connect_models.dart' show ConnectMember;
 import 'form_models.dart';
-import 'home_models.dart' show CardAction, ActionCard;
+import 'home_models.dart' show ActionCard, CardAction, Coach, Link, Membership;
 
 /// The JSON of `crush_lu/api_member_app_screens.py`: a screen that the server
 /// describes and the app draws. New screens need no new version of the app.
@@ -51,6 +51,9 @@ sealed class Block {
     'links' => LinksBlock.fromJson(json),
     'people' => PeopleBlock.fromJson(json),
     'member' => MemberBlock.fromJson(json),
+    'coach' => CoachBlock.fromJson(json),
+    'membership' => MembershipBlock.fromJson(json),
+    'table' => TableBlock.fromJson(json),
     'bar' => BarBlock.fromJson(json),
     'facts' => FactsBlock.fromJson(json),
     'rows' => RowsBlock.fromJson(json),
@@ -162,19 +165,6 @@ class LinksBlock extends Block {
   final List<Link> items;
 }
 
-class Link {
-  Link.fromJson(Json json)
-    : title = json['title'] as String,
-      text = json['text'] as String?,
-      path = json['path'] as String,
-      icon = json['icon'] as String?;
-
-  final String title;
-  final String? text;
-  final String path;
-  final String? icon;
-}
-
 class PeopleBlock extends Block {
   PeopleBlock.fromJson(Json json)
     : items = listOf(json['items'], PersonRow.fromJson);
@@ -209,6 +199,47 @@ class MemberBlock extends Block {
   final String? source;
   final int? sourceId;
   final List<Fact> rows;
+}
+
+/// A coach with what the member can do about them.
+class CoachBlock extends Block {
+  CoachBlock.fromJson(Json json)
+    : coach = Coach.fromJson(json['coach'] as Json),
+      text = json['text'] as String,
+      note = json['note'] as String,
+      actions = listOf(json['actions'], CardAction.fromJson);
+
+  final Coach coach;
+  final String text;
+  final String note;
+  final List<CardAction> actions;
+}
+
+/// The card for the phone's wallet and the link to invite friends.
+class MembershipBlock extends Block {
+  MembershipBlock.fromJson(Json json)
+    : membership = Membership.fromJson(json['membership'] as Json);
+
+  final Membership membership;
+}
+
+/// What each of a few plans has.
+class TableBlock extends Block {
+  TableBlock.fromJson(Json json)
+    : columns = (json['columns'] as List).cast<String>(),
+      no = json['no'] as String,
+      rows = [
+        for (final row in (json['rows'] as List).cast<Json>())
+          (row['label'] as String, (row['cells'] as List).cast<Object>()),
+      ];
+
+  final List<String> columns;
+
+  /// "Not included".
+  final String no;
+
+  /// A cell is a [String], or a [bool] for a tick or none.
+  final List<(String label, List<Object> cells)> rows;
 }
 
 typedef Fact = (String label, String text);

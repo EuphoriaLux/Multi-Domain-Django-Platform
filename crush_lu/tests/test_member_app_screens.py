@@ -130,7 +130,11 @@ def _tap(app, screen, button):
     return _send(app, action["send"], action["data"])
 
 
-READ = ("title", "text", "label", "button", "help", "hint", "error", "name", "note")
+READ = (
+    *("title", "text", "label", "button", "help", "hint", "error", "name", "note"),
+    *("skills", "bio", "badge"),
+)
+LISTS = ("items", "languages", "columns", "cells")
 
 
 def _words(value, key=None):
@@ -142,7 +146,7 @@ def _words(value, key=None):
     elif isinstance(value, list):
         for item in value:
             yield from _words(item, key)
-    elif isinstance(value, str) and (key in READ or key == "items"):
+    elif isinstance(value, str) and (key in READ or key in LISTS):
         yield from filter(None, value.split("\n"))
 
 
