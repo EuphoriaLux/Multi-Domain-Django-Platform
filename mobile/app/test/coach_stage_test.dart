@@ -83,30 +83,24 @@ void main() {
       expect(fake.server.lastSentTo(target).keys, {'team_id', 'station_id'});
     });
 
-    testWidgets('with rounds shows the time that is left', (tester) async {
-      final round = screenOf('walkOn');
-      final change = {
-        ...round,
-        'blocks': [
-          for (final block in (round['blocks'] as List).cast<Json>())
-            block['kind'] == 'clock'
-                ? {'kind': 'clock', 'text': 'Starts in', 'seconds': 50}
-                : block,
-        ],
-      };
-      final screens = [round, change];
-      await open(
+    testWidgets('with rounds starts them and shows the time that is left', (
+      tester,
+    ) async {
+      final target = targetOf('walkWaits', 'Start the round');
+      final fake = await open(
         tester,
-        pathOf('walkOn'),
-        serve: (server) => server.answers[addressOf('walkOn')] = (_) =>
-            FakeServer.json(
-              screens.length > 1 ? screens.removeAt(0) : screens.single,
-            ),
+        pathOf('walkWaits'),
+        serve: (server) => server
+          ..serveScreen('walkWaits')
+          ..serve(target, done),
       );
+      expect(find.textContaining(RegExp(r'^0\d:\d\d$')), findsNothing);
+      fake.server.answers[addressOf('walkWaits')] = (_) =>
+          FakeServer.json(screenOf('walkOn'));
+      await tap(tester, find.text('Start the round'));
+      expect(fake.server.lastSentTo(target), {'start_round': 1});
+      expect(find.text('Start the round'), findsNothing);
       expect(find.textContaining(RegExp(r'^0[45]:\d\d$')), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(RegExp(r'^Starts in 00:')), findsOneWidget);
     });
   });
 }
