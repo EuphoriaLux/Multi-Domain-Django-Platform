@@ -65,7 +65,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -113,7 +115,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "buttons",
@@ -200,7 +204,9 @@
        "text": "Free via POST. LuxID verifies you through your mobile number — Luxembourg or abroad, no Luxembourg ID required.",
        "isQuiet": true
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "form",
@@ -228,7 +234,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "panel",
@@ -246,7 +253,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null
@@ -291,7 +300,8 @@
         },
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "buttons",
@@ -359,7 +369,8 @@
         },
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "card",
@@ -472,7 +483,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -495,7 +508,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "buttons",
@@ -685,7 +700,8 @@
       },
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -1517,7 +1533,8 @@
       },
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -1626,7 +1643,8 @@
       },
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -1803,7 +1821,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "text",
@@ -1876,7 +1896,9 @@
        "text": "The call can come from a number you don't know, so please pick up.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -1916,7 +1938,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -1939,7 +1963,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "buttons",
@@ -2027,9 +2053,13 @@
         "data": {},
         "look": "second",
         "question": null
-       }
+       },
+       "actions": []
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "fold",
@@ -2045,7 +2075,10 @@
         "It's a friendly chat to verify your identity - not an interview!"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "heading",
@@ -2085,7 +2118,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -2108,7 +2143,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null

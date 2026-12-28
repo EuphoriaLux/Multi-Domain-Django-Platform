@@ -63,7 +63,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -95,7 +97,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -126,7 +130,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -146,7 +152,9 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -166,7 +174,9 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -186,7 +196,9 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     }
    ],
    "refresh": null
@@ -222,7 +234,9 @@
        "text": "Once upon a time, in a world full of ordinary connections, something extraordinary happened. On February 14, 2024, a doorway opened to a wonderland I never knew existed. But this wonderland isn't about talking cats or mad hatters - it's about discovering someone who makes every moment feel like magic. Are you ready to follow the white rabbit and see where this journey leads? Your first challenge awaits...",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "heading",
@@ -257,7 +271,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "panel",
@@ -287,7 +303,9 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "card",
@@ -380,7 +398,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "heading",
@@ -481,7 +500,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "heading",
@@ -582,7 +602,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "heading",
@@ -710,7 +731,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -796,11 +818,11 @@
          "kind": "order",
          "label": "Touch and drag the events, or use the up and down buttons, to arrange them in chronological order",
          "value": [
-          "0",
-          "2",
+          "1",
           "3",
           "4",
-          "1"
+          "0",
+          "2"
          ],
          "error": null,
          "options": [
@@ -836,7 +858,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -926,7 +949,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "buttons",
@@ -981,7 +1005,7 @@
     },
     {
      "kind": "puzzle",
-     "url": "http://testserver/media/users/3/journey_rewards/photos/ea6b73274dcb4f5bb10d13e48a1ed5de.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/96477ff830f84bc4a7369af43eaf4be7.jpg",
      "pieces": [
       false,
       false,
@@ -1065,7 +1089,9 @@
        "text": "With love, 💜",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "text",
@@ -1074,7 +1100,7 @@
     },
     {
      "kind": "picture",
-     "url": "http://testserver/media/users/3/journey_rewards/photos/8ccb0d410d7840c09ac441b77bcfeb04.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/a3c7cc40921b4d51ab6a89c22c7fda58.jpg",
      "text": "Special Memory"
     },
     {
@@ -1085,7 +1111,7 @@
     {
      "kind": "media",
      "type": "audio",
-     "url": "http://testserver/media/users/3/journey_rewards/audio/e76f1898a61c48638aa4fbccaca8ccb2.mp3",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/audio/9ffa5b637e2f4b518b717a078f97d390.mp3",
      "text": ""
     },
     {
@@ -1096,7 +1122,7 @@
     {
      "kind": "media",
      "type": "video",
-     "url": "http://testserver/media/users/3/journey_rewards/video/6a111d306be541fc9ea3ad0905b5430b.mp4",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/video/f9baa69ddca94bf288dc460a86993ef9.mp4",
      "text": ""
     },
     {
@@ -1124,7 +1150,7 @@
   "answers": []
  },
  "gift": {
-  "path": "/en/journey/gift/WOY-4NRB4KCJ/claim/",
+  "path": "/en/journey/gift/WOY-W2YUKSW7/claim/",
   "screen": {
    "title": "Claim Your Journey",
    "blocks": [
@@ -1154,7 +1180,9 @@
        "text": "\"For you.\"",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "path": null
     },
     {
      "kind": "text",
@@ -1166,7 +1194,7 @@
      "actions": [
       {
        "button": "Claim Your Journey",
-       "send": "/api/app/v1/screens/journey/gift/WOY-4NRB4KCJ/claim/",
+       "send": "/api/app/v1/screens/journey/gift/WOY-W2YUKSW7/claim/",
        "data": {
         "claim": true
        },
@@ -1185,7 +1213,7 @@
      "actions": [
       {
        "button": "This isn't for me / Report",
-       "send": "/api/app/v1/screens/journey/gift/WOY-4NRB4KCJ/claim/",
+       "send": "/api/app/v1/screens/journey/gift/WOY-W2YUKSW7/claim/",
        "data": {
         "report": true
        },
@@ -1331,7 +1359,7 @@
     },
     {
      "kind": "picture",
-     "url": "http://testserver/media/advent_doors/one_b03NFeV.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/advent_doors/one_zGNZAmP.jpg",
      "text": "Behind the door"
     },
     {
@@ -1409,7 +1437,8 @@
       "data": {},
       "look": "second",
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -1461,7 +1490,8 @@
         "data": {},
         "look": "second",
         "question": null
-       }
+       },
+       "actions": []
       }
      ],
      "refresh": null

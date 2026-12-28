@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -128,7 +129,7 @@ def coach_call(request, profile_id):
                 earliest=now,
                 latest=now + HORIZON,
             )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_call.html",
         {

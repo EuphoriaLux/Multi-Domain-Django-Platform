@@ -22,6 +22,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -1273,7 +1274,7 @@ def cache_coach_dashboard(request, event_id):
                     practice["rehearsal_url"]
                 )
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/cache/coach_dashboard.html",
         {
@@ -1644,7 +1645,7 @@ def cache_rehearsal_join(request, event_id):
         hunt, request.user, request.POST.get("code", "")
     ):
         return redirect("crush_lu:cache_lobby", event_id=hunt.event_id)
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/cache/rehearsal_join.html",
         {
@@ -1769,7 +1770,7 @@ def cache_rehearsal_hub(request):
         for hunt in list_existing_staging_hunts(preset_event_ids)
     ]
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/cache/rehearsal.html",
         {

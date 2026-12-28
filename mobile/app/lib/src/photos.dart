@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
+/// A photo that is ready to be sent.
+typedef ChosenPhoto = ({Uint8List bytes, String name});
+
 /// A photo from the camera or the phone's pictures, at most [size] pixels wide
 /// and high: crush.lu keeps 1200, and this saves the member mobile data. Null
 /// when the member changed their mind, or when it did not work and a message

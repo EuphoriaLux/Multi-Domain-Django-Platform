@@ -7,6 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils import timezone
@@ -1411,7 +1412,7 @@ def coach_connect_members(request):
                 "pick": pick,
             }
         )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/crush_connect/coach_members.html",
         {"rows": rows},
@@ -1482,7 +1483,7 @@ def coach_connect_member(request, user_id: int):
         .select_related("candidate")
         .order_by("-created_at")[:10]
     )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/crush_connect/coach_member_detail.html",
         {

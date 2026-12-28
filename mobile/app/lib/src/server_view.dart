@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'connect_widgets.dart';
 import 'form_view.dart';
+import 'framing.dart';
 import 'game_blocks.dart';
 import 'home_cards.dart';
 import 'home_models.dart' show CardAction;
@@ -12,6 +13,7 @@ import 'links.dart';
 import 'media_view.dart';
 import 'own_photos.dart';
 import 'phone_alerts.dart';
+import 'photos.dart' show ChosenPhoto;
 import 'safety.dart';
 import 'scope.dart';
 import 'screen_models.dart';
@@ -49,7 +51,9 @@ class ServerView extends StatefulWidget {
 class ServerViewState extends State<ServerView> {
   final _page = GlobalKey<DataPageState<ServerScreen>>();
   final _top = GlobalKey();
-  final _answers = FormAnswers();
+
+  /// Of each form by its button, because two may ask for the same.
+  final _answers = <String, FormAnswers>{};
 
   /// Switches that were tapped, until the server's own state is back.
   final _tapped = <String, bool>{};
@@ -124,7 +128,17 @@ class ServerViewState extends State<ServerView> {
   }
 
   /// [more] goes to the server with what the button itself sends.
-  Future<void> _run(CardAction action, {FormBlock? form, Json? more}) async {
+  FormAnswers _answersOf(FormBlock form) => _answers.putIfAbsent(
+    '${form.submit.send} ${form.submit.button}',
+    FormAnswers.new,
+  );
+
+  Future<void> _run(
+    CardAction action, {
+    FormBlock? form,
+    Json? more,
+    ChosenPhoto? photo,
+  }) async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (action.isInstead) {
       if (await _mayLeave()) widget.onMoved(action.path!);
@@ -138,7 +152,8 @@ class ServerViewState extends State<ServerView> {
     final answer = await runAction(
       context,
       action,
-      answers: form == null ? more : _answers.toJson(form.sections),
+      answers: form == null ? more : _answersOf(form).toJson(form.sections),
+      photo: photo,
     );
     if (!mounted) return;
     setState(() => _isSending = false);
@@ -175,10 +190,10 @@ class ServerViewState extends State<ServerView> {
       showMessage(context, context.l10n.checkAnswers);
       // The mistakes must be on the screen to be scrolled to.
       await WidgetsBinding.instance.endOfFrame;
-      return _answers.showMistake(wrong.sections, _top);
+      return _answersOf(wrong).showMistake(wrong.sections, _top);
     }
     _answers.clear();
-    if (result.path case final path?) {
+    if (result.path case final path? when !_isHere(path)) {
       widget.onMoved(path);
     } else if (result.goesBack && Navigator.canPop(context)) {
       Navigator.pop(context);
@@ -188,9 +203,15 @@ class ServerViewState extends State<ServerView> {
     }
   }
 
+  /// The page that took the answers shows itself again.
+  bool _isHere(String path) =>
+      withoutLanguage(path) == withoutLanguage(widget.path);
+
+  bool get _hasAnswers => _answers.values.any((answers) => !answers.isEmpty);
+
   /// Asks before answers that were not sent are lost.
   Future<bool> _mayLeave() async {
-    if (_answers.isEmpty) return true;
+    if (!_hasAnswers) return true;
     final l10n = context.l10n;
     final isSure = await confirm(
       context,
@@ -209,7 +230,7 @@ class ServerViewState extends State<ServerView> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: _answers.isEmpty,
+    canPop: !_hasAnswers,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) unawaited(_leave());
     },
@@ -265,11 +286,12 @@ class ServerViewState extends State<ServerView> {
             ),
         ],
       ),
-      ChipsBlock(:final items, :final tone) => Wrap(
+      ChipsBlock(:final items) => Wrap(
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final item in items) Pill(item, color: context.crush.tone(tone)),
+          for (final (index, item) in items.indexed)
+            Pill(item, color: context.crush.tone(block.toneAt(index))),
         ],
       ),
       StepsBlock() => _Steps(block),
@@ -286,13 +308,14 @@ class ServerViewState extends State<ServerView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              if (title.isNotEmpty) Text(title, style: context.headline(22)),
+              if (title.isNotEmpty) _panelHead(block),
               _column(blocks, spacing: 12),
             ],
           ),
         ),
       ),
-      FoldBlock(:final title, :final blocks) => ExpansionTile(
+      FoldBlock(:final title, :final blocks, :final isOpen) => ExpansionTile(
+        initiallyExpanded: isOpen,
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.symmetric(vertical: 8),
         shape: const Border(),
@@ -358,6 +381,8 @@ class ServerViewState extends State<ServerView> {
         spacing: 10,
         children: _buttons(actions),
       ),
+      ToolsBlock(:final actions) => _tools(actions),
+      TabsBlock(:final items) => _tabs(items),
       FormBlock() => _form(block),
       NoticeBlock(:final title, :final text, :final actions) => Notice(
         title: title,
@@ -388,6 +413,21 @@ class ServerViewState extends State<ServerView> {
         isBusy: _isSending,
         onCode: (code) => _run(action, more: {'code': code}),
       ),
+      PhotoChoiceBlock(:final action) => PhotoChoiceView(
+        block,
+        onPhoto: _isSending ? null : (photo) => _run(action, photo: photo),
+      ),
+      FramingBlock(:final save, :final reset) => FramingView(
+        block,
+        key: ValueKey(block.url),
+        onSave: _isSending
+            ? null
+            : (point) => _run(
+                save,
+                more: {'focus_x': point.x.round(), 'focus_y': point.y.round()},
+              ),
+        onReset: _isSending || reset == null ? null : () => _run(reset),
+      ),
     };
   }
 
@@ -396,8 +436,60 @@ class ServerViewState extends State<ServerView> {
     spacing: 16,
     children: [
       if (form.error case final error?) FormError(error),
-      FormSections(form.sections, _answers, onChanged: () => setState(() {})),
-      ..._buttons([form.submit], form: form),
+      FormSections(
+        form.sections,
+        _answersOf(form),
+        onChanged: () => setState(() {}),
+      ),
+      ..._buttons([form.submit, ...form.others], form: form),
+    ],
+  );
+
+  Widget _panelHead(PanelBlock panel) {
+    final title = Text(panel.title, style: context.headline(22));
+    final path = panel.path;
+    if (panel.photo == null && path == null) return title;
+    return InkWell(
+      onTap: path == null ? null : () => openPath(context, path),
+      child: Row(
+        spacing: 12,
+        children: [
+          MemberAvatar(panel.photo, size: 56),
+          Expanded(child: title),
+          if (path != null) const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+
+  Widget _tools(List<CardAction> actions) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final action in actions)
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          onPressed: _isSending ? null : () => _run(action),
+          child: Text(action.button, textAlign: TextAlign.center),
+        ),
+    ],
+  );
+
+  Widget _tabs(List<TabItem> items) => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final item in items)
+        ChoiceChip(
+          label: Text(item.action.button),
+          selected: item.isOn,
+          onSelected: (_) {
+            if (!item.isOn) _run(item.action);
+          },
+        ),
     ],
   );
 

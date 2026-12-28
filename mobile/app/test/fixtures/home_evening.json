@@ -1,5 +1,6 @@
 {
   "member": {
+    "isCoach": false,
     "firstName": "Lea",
     "displayName": "Lea",
     "verificationStatus": "incomplete"
@@ -14,14 +15,15 @@
   },
   "unreadNotifications": 0,
   "connectBadge": 0,
+  "coachBadge": 0,
   "nextBooking": {
     "event": {
       "id": 1,
       "title": "Quiz Night",
       "type": "quiz_night",
       "typeLabel": "Quiz Night",
-      "startsAt": "2026-12-28T13:53:14.926261+01:00",
-      "endsAt": "2026-12-28T15:53:14.926261+01:00",
+      "startsAt": "2026-12-28T17:02:20.325189+01:00",
+      "endsAt": "2026-12-28T19:02:20.325189+01:00",
       "imageUrl": null,
       "place": {
         "name": "Café Saga",
@@ -50,8 +52,8 @@
         "title": "Quiz Night",
         "type": "quiz_night",
         "typeLabel": "Quiz Night",
-        "startsAt": "2026-12-28T13:53:14.926261+01:00",
-        "endsAt": "2026-12-28T15:53:14.926261+01:00",
+        "startsAt": "2026-12-28T17:02:20.325189+01:00",
+        "endsAt": "2026-12-28T19:02:20.325189+01:00",
         "imageUrl": null,
         "place": {
           "name": "Café Saga",
@@ -91,7 +93,7 @@
     "referral": {
       "button": "Share Referral Link",
       "text": "Join me on Crush.lu",
-      "url": "http://testserver/en/r/22KY5YC2/"
+      "url": "http://testserver/en/r/LCSDWT6C/"
     }
   },
   "links": [

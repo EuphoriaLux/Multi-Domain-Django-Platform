@@ -277,7 +277,7 @@ def _form_block(request, cfg, form_, submit):
     return form(
         _SECTIONS[cfg.key](form_, profile),
         submit,
-        errors_text(form_.non_field_errors()),
+        error=errors_text(form_.non_field_errors()),
     )
 
 

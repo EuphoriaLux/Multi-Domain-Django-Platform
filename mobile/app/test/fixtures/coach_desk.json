@@ -1,0 +1,1088 @@
+{
+ "coachSettings": {
+  "path": "/en/coach/settings/",
+  "screen": {
+   "title": "Coach Settings",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Coach Settings",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "How you want the Hybrid Coach Review System to route submissions to you.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Your weekly hours",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "When members can book you: verification calls and coaching sessions. Times in Europe/Luxembourg.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Monday",
+     "blocks": [
+      {
+       "kind": "fold",
+       "title": "18:00–20:00 · Evenings",
+       "blocks": [
+        {
+         "kind": "form",
+         "sections": [
+          {
+           "title": "",
+           "text": "",
+           "fields": [
+            {
+             "name": "start",
+             "kind": "time",
+             "label": "Start",
+             "value": "18:00",
+             "error": null
+            },
+            {
+             "name": "end",
+             "kind": "time",
+             "label": "End",
+             "value": "20:00",
+             "error": null
+            },
+            {
+             "name": "label",
+             "kind": "text",
+             "label": "Label (optional)",
+             "value": "Evenings",
+             "error": null,
+             "max": 60,
+             "hint": "e.g. Evenings"
+            }
+           ]
+          }
+         ],
+         "error": null,
+         "submit": {
+          "button": "Save",
+          "send": "/api/app/v1/screens/coach/settings/availability/0/update/",
+          "data": {},
+          "look": "second",
+          "question": null
+         },
+         "actions": [
+          {
+           "button": "Remove",
+           "send": "/api/app/v1/screens/coach/settings/availability/0/remove/",
+           "data": {},
+           "look": "quiet",
+           "question": null
+          }
+         ]
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Tuesday",
+       "text": "Not available"
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Wednesday",
+       "text": "Not available"
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Thursday",
+       "text": "Not available"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Friday",
+     "blocks": [
+      {
+       "kind": "fold",
+       "title": "12:00–12:30",
+       "blocks": [
+        {
+         "kind": "form",
+         "sections": [
+          {
+           "title": "",
+           "text": "",
+           "fields": [
+            {
+             "name": "start",
+             "kind": "time",
+             "label": "Start",
+             "value": "12:00",
+             "error": null
+            },
+            {
+             "name": "end",
+             "kind": "time",
+             "label": "End",
+             "value": "12:30",
+             "error": null
+            },
+            {
+             "name": "label",
+             "kind": "text",
+             "label": "Label (optional)",
+             "value": "",
+             "error": null,
+             "max": 60,
+             "hint": "e.g. Evenings"
+            }
+           ]
+          }
+         ],
+         "error": null,
+         "submit": {
+          "button": "Save",
+          "send": "/api/app/v1/screens/coach/settings/availability/1/update/",
+          "data": {},
+          "look": "second",
+          "question": null
+         },
+         "actions": [
+          {
+           "button": "Remove",
+           "send": "/api/app/v1/screens/coach/settings/availability/1/remove/",
+           "data": {},
+           "look": "quiet",
+           "question": null
+          }
+         ]
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Saturday",
+       "text": "Not available"
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Sunday",
+       "text": "Not available"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "2 h 30 min per week · Tap a time to edit or remove it.",
+     "isQuiet": true
+    },
+    {
+     "kind": "card",
+     "title": "",
+     "text": "Friday 12:00–12:30 is shorter than “First date coaching” (45 min), so that session can't be booked then.",
+     "tone": "warning",
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "Add",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "Pick one or more days, then the hours, and press Add. Booking-first mode needs at least one window. Spontaneous mode skips them for verification calls only, coaching sessions always use them.",
+         "fields": [
+          {
+           "name": "days",
+           "kind": "choices",
+           "label": "Days",
+           "value": [],
+           "error": null,
+           "options": [
+            {
+             "value": "monday",
+             "label": "Monday"
+            },
+            {
+             "value": "tuesday",
+             "label": "Tuesday"
+            },
+            {
+             "value": "wednesday",
+             "label": "Wednesday"
+            },
+            {
+             "value": "thursday",
+             "label": "Thursday"
+            },
+            {
+             "value": "friday",
+             "label": "Friday"
+            },
+            {
+             "value": "saturday",
+             "label": "Saturday"
+            },
+            {
+             "value": "sunday",
+             "label": "Sunday"
+            }
+           ]
+          },
+          {
+           "name": "start",
+           "kind": "time",
+           "label": "Start",
+           "value": "",
+           "error": null
+          },
+          {
+           "name": "end",
+           "kind": "time",
+           "label": "End",
+           "value": "",
+           "error": null
+          },
+          {
+           "name": "label",
+           "kind": "text",
+           "label": "Label (optional)",
+           "value": "",
+           "error": null,
+           "max": 60,
+           "hint": "e.g. Evenings"
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Add",
+        "send": "/api/app/v1/screens/coach/settings/availability/add/",
+        "data": {},
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "How do you prefer to schedule screening calls?",
+       "text": "You can change this any time. It only affects new submissions.",
+       "fields": [
+        {
+         "name": "working_mode",
+         "kind": "choice",
+         "label": "",
+         "value": "spontaneous",
+         "error": null,
+         "options": [
+          {
+           "value": "spontaneous",
+           "label": "Spontaneous — I call users on my own schedule",
+           "text": "No calendar — you reach out on your own cadence."
+          },
+          {
+           "value": "hybrid",
+           "label": "Hybrid — I call users but also accept bookings",
+           "text": "You keep calling, but users can also pick a slot from your availability."
+          },
+          {
+           "value": "booking",
+           "label": "Booking-first — users pick a slot from my calendar",
+           "text": "Users always pick a slot — you review the queue afterwards."
+          }
+         ],
+         "isLarge": true
+        }
+       ]
+      },
+      {
+       "title": "Coaching sessions you give",
+       "text": "Tick the one-to-one sessions you want to offer. Premium members see you on the Coaching page for each one.\n\nYou work spontaneously, so members don't pick a time with you: they send a request and you call them back to set one.",
+       "fields": [
+        {
+         "name": "coaching_offers",
+         "kind": "choices",
+         "label": "",
+         "value": [
+          "1"
+         ],
+         "error": null,
+         "options": [
+          {
+           "value": "1",
+           "label": "First date coaching",
+           "text": "Video call · 45 min"
+          }
+         ],
+         "isLarge": true
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "is_away",
+         "kind": "check",
+         "label": "I'm currently away",
+         "value": false,
+         "error": null,
+         "help": "Temporarily stop receiving new assignments. Leave 'Away until' empty for indefinite."
+        },
+        {
+         "name": "away_until",
+         "kind": "datetime",
+         "label": "Away until",
+         "value": "",
+         "error": null,
+         "first": "2026-12-28T17:28",
+         "last": "2028-12-27T17:28"
+        },
+        {
+         "name": "max_active_reviews",
+         "kind": "scale",
+         "label": "Max concurrent reviews",
+         "value": "10",
+         "error": null,
+         "min": 5,
+         "max": 30,
+         "help": "Upper limit on your pending review queue. Assignments are skipped once you hit this."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save settings",
+      "send": "/api/app/v1/screens/coach/settings/",
+      "data": {
+       "coaching_offers_shown": "1"
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coachProfile": {
+  "path": "/en/coach/profile/edit/",
+  "screen": {
+   "title": "Edit Coach Profile",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Edit Coach Profile",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Update your coaching bio and specializations that users see when assigned to you.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Coach Photo",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "This photo is shown to users when they're assigned to you as their coach.",
+       "isQuiet": true
+      },
+      {
+       "kind": "photoChoice",
+       "url": null,
+       "text": "No photo",
+       "action": {
+        "button": "Upload Photo",
+        "send": "/api/app/v1/screens/coach/profile/edit/",
+        "data": {},
+        "look": null,
+        "question": null
+       }
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "phone_number",
+         "kind": "phone",
+         "label": "Phone Number",
+         "value": "",
+         "error": null,
+         "hint": "+352 621 123 456",
+         "max": 20,
+         "help": "Your direct phone number for WhatsApp and calls with users. Leave blank to use the site default number."
+        }
+       ]
+      },
+      {
+       "title": "Coach Bio & Specializations",
+       "text": "Provide your bio and specializations in each language. English is the default.",
+       "fields": []
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "bio_en",
+         "kind": "text",
+         "label": "Coach Bio (English)",
+         "value": "",
+         "error": null,
+         "hint": "Share your coaching philosophy and approach...",
+         "max": 500,
+         "help": "Tell users about your coaching style and experience (max 500 characters)"
+        },
+        {
+         "name": "specializations_en",
+         "kind": "text",
+         "label": "Specializations (English)",
+         "value": "",
+         "error": null,
+         "hint": "e.g., Young professionals, Students, 35+, LGBTQ+",
+         "max": 200,
+         "help": "What groups or demographics do you specialize in coaching?"
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "bio_de",
+         "kind": "text",
+         "label": "Coach Bio (Deutsch)",
+         "value": "",
+         "error": null,
+         "hint": "Coach bio in German...",
+         "max": 500,
+         "help": "German translation of your coaching bio"
+        },
+        {
+         "name": "specializations_de",
+         "kind": "text",
+         "label": "Specializations (Deutsch)",
+         "value": "",
+         "error": null,
+         "hint": "e.g., Junge Berufstätige, Studenten, 35+",
+         "max": 200,
+         "help": "German translation of your specializations"
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "bio_fr",
+         "kind": "text",
+         "label": "Coach Bio (Français)",
+         "value": "",
+         "error": null,
+         "hint": "Coach bio in French...",
+         "max": 500,
+         "help": "French translation of your coaching bio"
+        },
+        {
+         "name": "specializations_fr",
+         "kind": "text",
+         "label": "Specializations (Français)",
+         "value": "",
+         "error": null,
+         "hint": "e.g., Jeunes professionnels, Étudiants, 35+",
+         "max": 200,
+         "help": "French translation of your specializations"
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "spoken_languages",
+         "kind": "choices",
+         "label": "Spoken Languages",
+         "value": [],
+         "error": null,
+         "options": [
+          {
+           "value": "en",
+           "label": "English"
+          },
+          {
+           "value": "de",
+           "label": "Deutsch"
+          },
+          {
+           "value": "fr",
+           "label": "Français"
+          },
+          {
+           "value": "lu",
+           "label": "Lëtzebuergesch"
+          }
+         ],
+         "help": "Which languages can you speak for profile reviews?"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save Changes",
+      "send": "/api/app/v1/screens/coach/profile/edit/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Your Coach Stats",
+     "isSmall": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Max Active Reviews",
+       "text": "10"
+      },
+      {
+       "label": "Status",
+       "text": "Active"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "",
+     "text": "Want to use Crush.lu for dating too?",
+     "tone": "info",
+     "actions": [
+      {
+       "button": "Create a dating profile",
+       "path": "/en/create-profile/",
+       "look": "quiet",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "history": {
+  "path": "/en/coach/verifications/",
+  "screen": {
+   "title": "Verification History",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Verification History",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "4 total reviews",
+     "isQuiet": true
+    },
+    {
+     "kind": "fold",
+     "title": "Filter",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "status",
+           "kind": "select",
+           "label": "Status",
+           "value": "all",
+           "error": null,
+           "options": [
+            {
+             "value": "all",
+             "label": "All"
+            },
+            {
+             "value": "approved",
+             "label": "Approved"
+            },
+            {
+             "value": "rejected",
+             "label": "Rejected"
+            },
+            {
+             "value": "revision",
+             "label": "Revision"
+            },
+            {
+             "value": "recontact_coach",
+             "label": "Recontact"
+            }
+           ]
+          },
+          {
+           "name": "gender",
+           "kind": "select",
+           "label": "Gender",
+           "value": "all",
+           "error": null,
+           "options": [
+            {
+             "value": "all",
+             "label": "All"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "other",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "date_from",
+           "kind": "date",
+           "label": "From",
+           "value": "",
+           "error": null,
+           "first": "2021-12-29",
+           "last": "2026-12-28"
+          },
+          {
+           "name": "date_to",
+           "kind": "date",
+           "label": "To",
+           "value": "",
+           "error": null,
+           "first": "2021-12-29",
+           "last": "2026-12-28"
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Filter",
+        "send": "/api/app/v1/screens/coach/verifications/",
+        "data": {
+         "filter": true
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "panel",
+     "title": "Member0",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Approved"
+       ],
+       "tones": [
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Male · Dec 28, 2026 5:28 PM",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/3/"
+    },
+    {
+     "kind": "panel",
+     "title": "Member1",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Rejected"
+       ],
+       "tones": [
+        "danger"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Male · Dec 27, 2026 5:28 PM",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/4/"
+    },
+    {
+     "kind": "panel",
+     "title": "Member2",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Revision"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Male · Dec 26, 2026 5:28 PM",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/5/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/5/"
+    },
+    {
+     "kind": "panel",
+     "title": "Member3",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Recontact"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Male · Dec 25, 2026 5:28 PM",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/6/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/6/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "sessions": {
+  "path": "/en/coach/sessions/",
+  "screen": {
+   "title": "Coach Sessions",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Coach Sessions",
+     "isSmall": false
+    },
+    {
+     "kind": "panel",
+     "title": "Hana",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Onboarding Session"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Scheduled: Dec 28, 2026 5:28 PM\nCompleted: Dec 28, 2026 5:28 PM",
+       "isQuiet": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Notes",
+         "text": "Went well."
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "team": {
+  "path": "/en/coach/team-stats/",
+  "screen": {
+   "title": "Team Stats",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Coach Team Stats",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Team performance overview and workload balancing",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Cam",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "You"
+       ],
+       "tones": [
+        "accent"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "bar",
+       "title": "Capacity",
+       "text": "0 / 10",
+       "share": 0.0
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "1 Approved",
+        "1 Rejected",
+        "1 Revision",
+        "1 Recontact"
+       ],
+       "tones": [
+        "success",
+        "danger",
+        "warning",
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Approval rate: 25% · Avg time: N/A",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Dana",
+     "blocks": [
+      {
+       "kind": "bar",
+       "title": "Capacity",
+       "text": "0 / 10",
+       "share": 0.0
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "0 Approved",
+        "0 Rejected",
+        "0 Revision",
+        "0 Recontact"
+       ],
+       "tones": [
+        "success",
+        "danger",
+        "warning",
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Approval rate: 0% · Avg time: N/A",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "1 Unassigned Submission",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ina",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Submitted: 0 minutes ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Claim",
+         "send": "/api/app/v1/screens/api/coach/team/claim/",
+         "data": {
+          "submission_id": 5
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Suggested Reassignments · 1",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Based on language matching and workload balancing. Claim profiles suggested for you.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ina",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Unassigned → Cam",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Load balancing",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Claim",
+         "send": "/api/app/v1/screens/api/coach/team/claim/",
+         "data": {
+          "submission_id": 5
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

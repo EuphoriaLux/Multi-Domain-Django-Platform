@@ -55,6 +55,11 @@ def screens(request, page):
     # Registers the screens. Not at the top: they need this module.
     from . import (  # noqa: F401
         api_member_app_screens_account,
+        api_member_app_screens_coach,
+        api_member_app_screens_coach_checks,
+        api_member_app_screens_coach_desk,
+        api_member_app_screens_coach_member,
+        api_member_app_screens_coach_photos,
         api_member_app_screens_connect,
         api_member_app_screens_event,
         api_member_app_screens_extras,
@@ -64,11 +69,19 @@ def screens(request, page):
     )
 
     data = None
-    if request.method == "POST":
+    if request.content_type == "multipart/form-data":
+        # A photo, from ``photo_choice``.
+        data = request.POST.dict() if request.FILES else None
+    elif request.method == "POST":
         data = _json_object(request)
-        if data is None:
-            return _error("invalid_request", 400)
-    match = _page_at(f"/{get_language()}/{page}") or _page_at(f"/{page}")
+    if data is None and request.method == "POST":
+        return _error("invalid_request", 400)
+    # The page of the website that this screen stands for.
+    request.website_path = f"/{get_language()}/{page}"
+    match = _page_at(request.website_path)
+    if not match:
+        request.website_path = f"/{page}"
+        match = _page_at(request.website_path)
     build = match and _SCREENS.get(match.url_name)
     if not build:
         # The app then opens the page itself.
@@ -191,6 +204,17 @@ def chips(items, tone="info"):
     return items and {"kind": "chips", "items": items, "tone": tone}
 
 
+def labels(*items):
+    """Chips in more than one colour: each is ``(words, tone)`` or left out."""
+    items = [(str(words), tone) for words, tone in filter(None, items) if words]
+    return items and {
+        "kind": "chips",
+        "items": [words for words, _tone in items],
+        "tones": [tone for _words, tone in items],
+        "tone": "info",
+    }
+
+
 def steps(label, step, of):
     return {"kind": "steps", "label": str(label), "step": step, "of": of}
 
@@ -205,17 +229,21 @@ def card(title, words="", tone="info", *actions):
     }
 
 
-def panel(title, *blocks):
+def panel(title, *blocks, photo=None, path=None):
+    """Blocks on a card. ``photo`` stands beside the title, as from
+    ``api_member_app_connect._photo_json``; a tap on both opens ``path``."""
     return {
         "kind": "panel",
         "title": str(title),
         "blocks": [block for block in blocks if block],
+        "photo": photo,
+        "path": path,
     }
 
 
-def fold(title, *blocks):
+def fold(title, *blocks, is_open=False):
     """Blocks that the member opens with a tap on the title."""
-    return {**panel(title, *blocks), "kind": "fold"}
+    return {**panel(title, *blocks), "kind": "fold", "isOpen": is_open}
 
 
 def stages(*items):
@@ -280,6 +308,12 @@ def own_photos(items):
     """The member's three photos, to add, change and remove, from
     ``api_member_app_id.own_photo_json``."""
     return {"kind": "ownPhotos", "items": list(items)}
+
+
+def photo_choice(url, words, action):
+    """A picture and a button that takes another one, from the phone's camera or
+    its photos. ``action`` gets it as the file ``photo``. ``url`` may be None."""
+    return {"kind": "photoChoice", "url": url, "text": str(words), "action": action}
 
 
 def coach(who, words="", *actions, note=""):
@@ -435,13 +469,34 @@ def buttons(*actions):
     return actions and {"kind": "buttons", "actions": actions}
 
 
-def form(sections, submit, error=None):
-    """``sections`` from ``api_member_app_form``; ``submit`` from ``act``."""
+def tools(*actions):
+    """Small buttons side by side, for what somebody does again and again."""
+    actions = [action for action in actions if action]
+    return actions and {"kind": "tools", "actions": actions}
+
+
+def tabs(*items):
+    """The parts of a page to choose from, from ``tab(...)``."""
+    return {"kind": "tabs", "items": [item for item in items if item]}
+
+
+def tab(title, path, is_on, count=None):
+    return {
+        "title": str(title) if count is None else f"{title} {count}",
+        "path": path,
+        "isOn": is_on,
+    }
+
+
+def form(sections, submit, *others, error=None):
+    """``sections`` from ``api_member_app_form``; ``submit`` from ``act``, and
+    ``others`` too: more buttons that send the same answers."""
     return {
         "kind": "form",
         "sections": list(sections),
         "error": error,
         "submit": submit,
+        "actions": list(others),
     }
 
 
