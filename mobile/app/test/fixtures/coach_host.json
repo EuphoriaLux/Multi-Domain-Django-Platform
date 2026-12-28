@@ -1,0 +1,1228 @@
+{
+ "hostDraft": {
+  "path": "/en/events/1/quiz/coach/",
+  "screen": {
+   "title": "Quiz Host Panel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Host Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Draft"
+     ],
+     "tones": [
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Start Quiz",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "start_quiz"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Leaderboard",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "show_leaderboard"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Current Standings",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "#1 Table 1",
+         "text": "",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "#2 Table 2",
+         "text": "",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Rounds · 0 / 2 complete",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Icebreaker",
+         "text": "2 questions · 30s",
+         "note": "",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "2. Pictures",
+         "text": "1 questions · 20s · BONUS x2",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": true
+    },
+    {
+     "kind": "fold",
+     "title": "Table Setup",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "Unassigned attendees",
+         "text": "These people are checked in but have no table. Pick a destination for each.",
+         "fields": [
+          {
+           "name": "user_id",
+           "kind": "choice",
+           "label": "",
+           "value": "6",
+           "error": null,
+           "options": [
+            {
+             "value": "6",
+             "label": "Mona · 🔄 Rotator"
+            }
+           ]
+          },
+          {
+           "name": "table_number",
+           "kind": "select",
+           "label": "",
+           "value": "1",
+           "error": null,
+           "options": [
+            {
+             "value": "1",
+             "label": "Table 1"
+            },
+            {
+             "value": "2",
+             "label": "Table 2"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Assign",
+        "send": "/api/app/v1/screens/events/1/quiz/coach/",
+        "data": {
+         "action": "seat"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Consolidate Tables (after no-shows)",
+         "send": "/api/app/v1/screens/events/1/quiz/coach/",
+         "data": {
+          "action": "fewer_tables"
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Table 1",
+         "text": "Lea · 🔄 Rotator\nPaul · 📌 Anchor",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "Table 2",
+         "text": "Marie · 🔄 Rotator\nJean · 📌 Anchor",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": true
+    }
+   ],
+   "refresh": 10,
+   "socket": "/ws/quiz/1/"
+  }
+ },
+ "hostQuestion": {
+  "path": "/en/events/1/quiz/coach/",
+  "screen": {
+   "title": "Quiz Host Panel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Host Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Active"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Q1 / 2 · Icebreaker",
+       "isQuiet": true
+      },
+      {
+       "kind": "heading",
+       "text": "What is the capital of Luxembourg?",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Correct Answer",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Luxembourg City",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "scores",
+     "title": "Score Tables · 1 / 2",
+     "text": "Mark each table correct or wrong. Results reveal when all tables are scored.",
+     "tables": [
+      {
+       "id": 1,
+       "title": "T1",
+       "isScored": true,
+       "isCorrect": null,
+       "yes": "Mark Table 1 correct",
+       "no": "Mark Table 1 wrong"
+      },
+      {
+       "id": 2,
+       "title": "T2",
+       "isScored": false,
+       "isCorrect": null,
+       "yes": "Mark Table 2 correct",
+       "no": "Mark Table 2 wrong"
+      }
+     ],
+     "action": {
+      "button": "",
+      "send": "/api/app/v1/screens/events/1/quiz/coach/",
+      "data": {
+       "action": "score_table",
+       "question_id": 1
+      },
+      "look": null,
+      "question": null
+     },
+     "held": "Revealing in {n}s",
+     "undo": "Undo"
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Leaderboard",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "show_leaderboard"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "Pause",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "pause_quiz"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "End Quiz",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "end_quiz"
+       },
+       "look": "danger",
+       "question": {
+        "title": "End Quiz",
+        "text": "Confirm End?",
+        "yes": "End Quiz"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Current Standings",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "#1 Table 1",
+         "text": "",
+         "note": "10 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "#2 Table 2",
+         "text": "",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Rounds · 0 / 2 complete",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Icebreaker",
+         "text": "2 questions · 30s",
+         "note": "▶ NOW",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "2. Pictures",
+         "text": "1 questions · 20s · BONUS x2",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Table Setup",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "Unassigned attendees",
+         "text": "These people are checked in but have no table. Pick a destination for each.",
+         "fields": [
+          {
+           "name": "user_id",
+           "kind": "choice",
+           "label": "",
+           "value": "6",
+           "error": null,
+           "options": [
+            {
+             "value": "6",
+             "label": "Mona · 🔄 Rotator"
+            }
+           ]
+          },
+          {
+           "name": "table_number",
+           "kind": "select",
+           "label": "",
+           "value": "1",
+           "error": null,
+           "options": [
+            {
+             "value": "1",
+             "label": "Table 1"
+            },
+            {
+             "value": "2",
+             "label": "Table 2"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Assign",
+        "send": "/api/app/v1/screens/events/1/quiz/coach/",
+        "data": {
+         "action": "seat"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Table 1",
+         "text": "Lea · 🔄 Rotator\nPaul · 📌 Anchor",
+         "note": "10 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "Table 2",
+         "text": "Marie · 🔄 Rotator\nJean · 📌 Anchor",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": 10,
+   "socket": "/ws/quiz/1/"
+  }
+ },
+ "hostScored": {
+  "path": "/en/events/1/quiz/coach/",
+  "screen": {
+   "title": "Quiz Host Panel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Host Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Active"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Q1 / 2 · Icebreaker",
+       "isQuiet": true
+      },
+      {
+       "kind": "heading",
+       "text": "What is the capital of Luxembourg?",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Correct Answer",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Luxembourg City",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "scores",
+     "title": "Score Tables · 2 / 2",
+     "text": "Mark each table correct or wrong. Results reveal when all tables are scored.",
+     "tables": [
+      {
+       "id": 1,
+       "title": "T1",
+       "isScored": true,
+       "isCorrect": true,
+       "yes": "Mark Table 1 correct",
+       "no": "Mark Table 1 wrong"
+      },
+      {
+       "id": 2,
+       "title": "T2",
+       "isScored": true,
+       "isCorrect": false,
+       "yes": "Mark Table 2 correct",
+       "no": "Mark Table 2 wrong"
+      }
+     ],
+     "action": {
+      "button": "",
+      "send": "/api/app/v1/screens/events/1/quiz/coach/",
+      "data": {
+       "action": "score_table",
+       "question_id": 1
+      },
+      "look": null,
+      "question": null
+     },
+     "held": "Revealing in {n}s",
+     "undo": "Undo"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Next Question",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "next_question"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Leaderboard",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "show_leaderboard"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "Pause",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "pause_quiz"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "End Quiz",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "end_quiz"
+       },
+       "look": "danger",
+       "question": {
+        "title": "End Quiz",
+        "text": "Confirm End?",
+        "yes": "End Quiz"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Current Standings",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "#1 Table 1",
+         "text": "",
+         "note": "10 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "#2 Table 2",
+         "text": "",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Rounds · 0 / 2 complete",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Icebreaker",
+         "text": "2 questions · 30s",
+         "note": "▶ NOW",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "2. Pictures",
+         "text": "1 questions · 20s · BONUS x2",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Table Setup",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "Unassigned attendees",
+         "text": "These people are checked in but have no table. Pick a destination for each.",
+         "fields": [
+          {
+           "name": "user_id",
+           "kind": "choice",
+           "label": "",
+           "value": "6",
+           "error": null,
+           "options": [
+            {
+             "value": "6",
+             "label": "Mona · 🔄 Rotator"
+            }
+           ]
+          },
+          {
+           "name": "table_number",
+           "kind": "select",
+           "label": "",
+           "value": "1",
+           "error": null,
+           "options": [
+            {
+             "value": "1",
+             "label": "Table 1"
+            },
+            {
+             "value": "2",
+             "label": "Table 2"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Assign",
+        "send": "/api/app/v1/screens/events/1/quiz/coach/",
+        "data": {
+         "action": "seat"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Table 1",
+         "text": "Lea · 🔄 Rotator\nPaul · 📌 Anchor",
+         "note": "10 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "Table 2",
+         "text": "Marie · 🔄 Rotator\nJean · 📌 Anchor",
+         "note": "0 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": 10,
+   "socket": "/ws/quiz/1/"
+  }
+ },
+ "hostBreak": {
+  "path": "/en/events/1/quiz/coach/",
+  "screen": {
+   "title": "Quiz Host Panel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Host Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Active"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "card",
+     "title": "Round Complete!",
+     "text": "Score any remaining tables, then rotate or select the next round.",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Rotate Tables",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "rotate"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Leaderboard",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "show_leaderboard"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "Pause",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "pause_quiz"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "End Quiz",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "end_quiz"
+       },
+       "look": "danger",
+       "question": {
+        "title": "End Quiz",
+        "text": "Confirm End?",
+        "yes": "End Quiz"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Current Standings",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "#1 Table 1",
+         "text": "",
+         "note": "15 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "#2 Table 2",
+         "text": "",
+         "note": "5 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Rounds · 1 / 2 complete",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Icebreaker",
+         "text": "2 questions · 30s",
+         "note": "✓ DONE",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "2. Pictures",
+         "text": "1 questions · 20s · BONUS x2",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Table Setup",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "Unassigned attendees",
+         "text": "These people are checked in but have no table. Pick a destination for each.",
+         "fields": [
+          {
+           "name": "user_id",
+           "kind": "choice",
+           "label": "",
+           "value": "6",
+           "error": null,
+           "options": [
+            {
+             "value": "6",
+             "label": "Mona · 🔄 Rotator"
+            }
+           ]
+          },
+          {
+           "name": "table_number",
+           "kind": "select",
+           "label": "",
+           "value": "1",
+           "error": null,
+           "options": [
+            {
+             "value": "1",
+             "label": "Table 1"
+            },
+            {
+             "value": "2",
+             "label": "Table 2"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Assign",
+        "send": "/api/app/v1/screens/events/1/quiz/coach/",
+        "data": {
+         "action": "seat"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Table 1",
+         "text": "Lea · 🔄 Rotator\nPaul · 📌 Anchor",
+         "note": "15 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "Table 2",
+         "text": "Marie · 🔄 Rotator\nJean · 📌 Anchor",
+         "note": "5 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": 10,
+   "socket": "/ws/quiz/1/"
+  }
+ },
+ "hostFinished": {
+  "path": "/en/events/1/quiz/coach/",
+  "screen": {
+   "title": "Quiz Host Panel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Host Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Finished"
+     ],
+     "tones": [
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "card",
+     "title": "Quiz Complete!",
+     "text": "This quiz has ended. Final results are shown below.",
+     "tone": "success",
+     "actions": []
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Leaderboard",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "show_leaderboard"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Reopen Quiz",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "reopen_quiz"
+       },
+       "look": "second",
+       "question": {
+        "title": "Reopen Quiz",
+        "text": "Confirm reopen?",
+        "yes": "Reopen Quiz"
+       }
+      },
+      {
+       "button": "Reset Quiz (clears scores)",
+       "send": "/api/app/v1/screens/events/1/quiz/coach/",
+       "data": {
+        "action": "reset_quiz",
+        "clear_scores": true
+       },
+       "look": "danger",
+       "question": {
+        "title": "Reset Quiz (clears scores)",
+        "text": "Confirm — wipe scores and reset?",
+        "yes": "Reset Quiz (clears scores)"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Current Standings",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "#1 Table 1",
+         "text": "",
+         "note": "15 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "#2 Table 2",
+         "text": "",
+         "note": "5 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": true
+    },
+    {
+     "kind": "fold",
+     "title": "Rounds · 1 / 2 complete",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Icebreaker",
+         "text": "2 questions · 30s",
+         "note": "✓ DONE",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "2. Pictures",
+         "text": "1 questions · 20s · BONUS x2",
+         "note": "",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Table Setup",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "Unassigned attendees",
+         "text": "These people are checked in but have no table. Pick a destination for each.",
+         "fields": [
+          {
+           "name": "user_id",
+           "kind": "choice",
+           "label": "",
+           "value": "6",
+           "error": null,
+           "options": [
+            {
+             "value": "6",
+             "label": "Mona · 🔄 Rotator"
+            }
+           ]
+          },
+          {
+           "name": "table_number",
+           "kind": "select",
+           "label": "",
+           "value": "1",
+           "error": null,
+           "options": [
+            {
+             "value": "1",
+             "label": "Table 1"
+            },
+            {
+             "value": "2",
+             "label": "Table 2"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Assign",
+        "send": "/api/app/v1/screens/events/1/quiz/coach/",
+        "data": {
+         "action": "seat"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Table 1",
+         "text": "Lea · 🔄 Rotator\nPaul · 📌 Anchor",
+         "note": "15 pts",
+         "actions": [],
+         "photos": []
+        },
+        {
+         "title": "Table 2",
+         "text": "Marie · 🔄 Rotator\nJean · 📌 Anchor",
+         "note": "5 pts",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": 10,
+   "socket": "/ws/quiz/1/"
+  }
+ }
+}

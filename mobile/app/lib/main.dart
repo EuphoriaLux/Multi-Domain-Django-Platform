@@ -10,7 +10,6 @@ import 'src/config.dart';
 import 'src/push.dart';
 import 'src/secure_store.dart';
 import 'src/session.dart';
-import 'src/web_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +35,6 @@ Future<void> main() async {
       callbackUrlScheme: scheme,
       options: FlutterWebAuth2Options(preferEphemeral: fresh),
     ),
-    clearPages: PageSession.clear,
     push: Push(api, store, package),
   );
   runApp(CrushApp(session: session));

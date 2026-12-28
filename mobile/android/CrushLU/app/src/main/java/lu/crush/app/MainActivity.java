@@ -1,6 +1,7 @@
 package lu.crush.app;
 
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -185,6 +186,8 @@ public class MainActivity extends AppCompatActivity {
         Uri launchUri = launchIntent != null ? launchIntent.getData() : null;
         String targetUrl = launchIntent != null ? pendingTargetUrl(launchIntent) : null;
         consumeLaunchIntent(launchIntent);
+        // A link given up halfway must not catch a later sign-in.
+        setAccountLinkReturn(false);
 
         if (launchUri != null) {
             handleUri(launchUri);
@@ -493,10 +496,50 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (isInternal(uri)) {
+            if (isProviderCallback(uri)) {
+                setAccountLinkReturn(false);
+            }
             loadInternal(uri.toString());
         } else {
             openExternal(uri);
         }
+    }
+
+    /** {@code /accounts/<provider>/login/callback/}, where a provider returns to. */
+    private static boolean isProviderCallback(Uri uri) {
+        String path = uri.getPath();
+        return path != null && path.startsWith("/accounts/") && path.contains("/login/callback/");
+    }
+
+    /**
+     * A provider's page opened from the WebView, so from a page that links an
+     * account ("Connect LuxID"). Signing in never gets here:
+     * {@link #startNativeAuth} moves it to the browser before the provider.
+     */
+    private static boolean isAccountLink(Uri uri) {
+        String callback = uri.isHierarchical() ? uri.getQueryParameter("redirect_uri") : null;
+        if (callback == null) {
+            return false;
+        }
+        Uri callbackUri = Uri.parse(callback);
+        return isInternal(callbackUri) && isProviderCallback(callbackUri);
+    }
+
+    /**
+     * Whether a provider's return address opens in this app or in the browser.
+     *
+     * <p>Only the side that began knows the OAuth state. A sign-in begins in
+     * the browser, linking an account in the WebView. The manifest leaves the
+     * address to the browser; its AccountLinkReturn alias claims it for as long
+     * as a link is under way.
+     */
+    private void setAccountLinkReturn(boolean opensHere) {
+        getPackageManager().setComponentEnabledSetting(
+                new ComponentName(this, "lu.crush.app.AccountLinkReturn"),
+                opensHere
+                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                PackageManager.DONT_KILL_APP);
     }
 
     /**
@@ -572,6 +615,7 @@ public class MainActivity extends AppCompatActivity {
      * cookie jar and cannot be instrumented by the host app.
      */
     private boolean startNativeAuth() {
+        setAccountLinkReturn(false);
         Uri handoff = Uri.parse(LOGIN_HANDOFF_URL);
         String browserPackage = CustomTabsClient.getPackageName(this, null);
         if (browserPackage != null) {
@@ -889,6 +933,9 @@ public class MainActivity extends AppCompatActivity {
             if (isInternal(uri)) {
                 loadInternal(uri.toString());
                 return true;
+            }
+            if (isAccountLink(uri)) {
+                setAccountLinkReturn(true);
             }
             openExternal(uri);
             return true;

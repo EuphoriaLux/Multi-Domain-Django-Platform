@@ -40,15 +40,20 @@ BROWSER = {
     "about",
     "changelog",
     "child-safety-standards",
+    "compatibility",
     "crush-coach",
     "data-deletion",
     "facebook",
     "how-it-works",
     "members",
     "privacy-policy",
+    "quiz-night",
+    "single-parents-night",
+    "speed-dating",
     "support",
     "terms-of-service",
     "unsubscribe",
+    "women-1-year",
 }
 NOT_FOR_MEMBERS = {
     "api",
@@ -57,7 +62,10 @@ NOT_FOR_MEMBERS = {
     "media",
     "playground",
     "pwa-debug",
+    # The screens of a venue.
+    "quiz",
     "test-upstair",
+    "video-call",
     "voting-demo",
 }
 

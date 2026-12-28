@@ -51,6 +51,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -170,6 +171,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -231,6 +233,7 @@
       "url": "http://testserver/en/media/profile/4/photo_1/",
       "focus": null
      },
+     "isPerson": true,
      "path": "/en/coach/member/4/"
     }
    ],
@@ -290,6 +293,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -348,6 +352,7 @@
       "url": "http://testserver/en/media/profile/4/photo_1/",
       "focus": null
      },
+     "isPerson": true,
      "path": null
     },
     {
@@ -376,6 +381,7 @@
       "url": "http://testserver/en/media/profile/3/photo_1/",
       "focus": null
      },
+     "isPerson": true,
      "path": null
     }
    ],
@@ -529,6 +535,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -645,6 +652,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -861,6 +869,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },

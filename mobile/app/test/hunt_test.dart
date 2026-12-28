@@ -9,13 +9,11 @@ import 'package:crush_app/src/screens/scanner_page.dart';
 import 'package:crush_app/src/way_finder.dart';
 import 'package:crush_app/src/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 
@@ -102,12 +100,6 @@ class FakeCamera extends ImagePickerPlatform {
   }
 }
 
-class NoTiles extends TileProvider {
-  @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
-      MemoryImage(TileProvider.transparentImage);
-}
-
 void main() {
   late FakePhone phone;
   late FakeScanner scanner;
@@ -115,10 +107,9 @@ void main() {
   late List<String> native;
 
   setUp(() {
-    WebViewPlatform.instance = FakePages();
     GeolocatorPlatform.instance = phone = FakePhone();
     MobileScannerPlatform.instance = scanner = FakeScanner();
-    HuntMapView.tiles = NoTiles.new;
+    fakeMap();
     compass = null;
     native = [];
     final messenger =
@@ -131,8 +122,6 @@ void main() {
       },
     );
   });
-
-  tearDown(() => HuntMapView.tiles = null);
 
   Future<Fake> openHunt(
     WidgetTester tester,

@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart' show Json;
+import 'choices_field.dart';
+import 'files.dart';
 import 'form_models.dart';
 import 'media_view.dart';
 import 'scope.dart';
@@ -48,17 +51,21 @@ class FormAnswers {
     ];
   }
 
-  /// As the server expects them.
+  /// As the server expects them. A file that nobody asks for any more stays here.
   Json toJson(List<FormSection> sections) => {
-    for (final question in _all(sections)) question.name: of(question),
+    for (final question in _all(sections))
+      if (of(question) is! ChosenFile || _isShown(sections, question))
+        question.name: of(question),
   };
 
+  /// A question that depends on a hidden one is hidden too.
   bool _isShown(List<FormSection> sections, FormQuestion question) {
-    final other = question.shownWith;
-    return other == null ||
-        _all(
-          sections,
-        ).any((q) => q.name == other && of(q) == (question.shownFor ?? true));
+    if (question.shownWith == null) return true;
+    final other = _all(sections)
+        .where((other) => other.name == question.shownWith)
+        .firstOrNull;
+    if (other == null || !_isShown(sections, other)) return false;
+    return question.shownFor?.contains(of(other)) ?? of(other) == true;
   }
 
   static Iterable<FormQuestion> _all(List<FormSection> sections) =>
@@ -215,9 +222,11 @@ class _Question extends StatelessWidget {
           'email',
           'password',
           'phone',
+          'number',
           'date',
           'datetime',
           'time',
+          'file',
         }.contains(field.kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,6 +326,16 @@ class _Question extends StatelessWidget {
       value: value == true,
       onChanged: (isOn) => onChanged(isOn ?? false),
     ),
+    'file' => FileField(
+      field,
+      value: value is ChosenFile ? value as ChosenFile : null,
+      onChanged: onChanged,
+    ),
+    'answers' => ChoicesField(
+      field,
+      value: value as List,
+      onChanged: onChanged,
+    ),
     'range' => _AgeRange(field, value as List, onChanged),
     'code' => TextFormField(
       initialValue: value as String,
@@ -327,6 +346,20 @@ class _Question extends StatelessWidget {
       maxLength: field.max,
       style: const TextStyle(fontSize: 28, letterSpacing: 8),
       decoration: const InputDecoration(border: OutlineInputBorder()),
+    ),
+    'number' => TextFormField(
+      initialValue: value as String,
+      onChanged: onChanged,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        if (field.max > 0) LengthLimitingTextInputFormatter(field.max),
+      ],
+      decoration: InputDecoration(
+        labelText: field.label,
+        hintText: field.hint,
+        border: const OutlineInputBorder(),
+      ),
     ),
     'phone' => TextFormField(
       initialValue: value as String,
@@ -713,6 +746,9 @@ class _TextAnswerState extends State<_TextAnswer> {
   @override
   Widget build(BuildContext context) {
     final field = widget.field;
+    // More than a few words: with paragraphs, if the coach likes.
+    final isLong =
+        field.isLarge || field.options.isNotEmpty || field.max >= 1000;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -732,11 +768,9 @@ class _TextAnswerState extends State<_TextAnswer> {
         TextField(
           controller: _words,
           onChanged: widget.onChanged,
-          keyboardType: field.options.isEmpty
-              ? TextInputType.text
-              : TextInputType.multiline,
+          keyboardType: isLong ? TextInputType.multiline : TextInputType.text,
           minLines: 1,
-          maxLines: field.options.isEmpty ? 4 : 8,
+          maxLines: isLong ? 8 : 4,
           maxLength: field.max > 0 ? field.max : null,
           decoration: InputDecoration(
             labelText: field.label.isEmpty ? null : field.label,

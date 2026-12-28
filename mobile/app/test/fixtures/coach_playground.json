@@ -1,0 +1,628 @@
+{
+ "playground": {
+  "path": "/en/coach/playground/",
+  "screen": {
+   "title": "Coach playground",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "test.crush.lu",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Coach playground",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Play the member side yourself. Nothing here reaches real members: this is the test server.",
+     "isQuiet": false
+    },
+    {
+     "kind": "fold",
+     "title": "How it works",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Pick a starting scenario below. It creates your practice member, an ordinary member account that belongs to you.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "On your phone, open test.crush.lu, sign in as yourself, open this page and press \"Switch to my practice member\".",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Keep this laptop as the coach. Play both sides, then start again whenever you like.",
+         "text": "",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Your practice member",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ana Practice",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "practice-1-1@crush.test",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Connect Week ready",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Video-verified and Connect onboarding done. On the phone, open Connect Week; use the test member buttons below to play the other side.",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "LuxID ✓\nProfile verified ✓ (luxid)\nPhoto approved\nHuman verification: video\nConnect Week ✓",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Switch to my practice member",
+         "send": "/api/app/v1/screens/coach/playground/switch/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "This device then becomes the member. Use \"Back to coach\" in the practice bar to return.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Start again with a scenario",
+       "text": "",
+       "fields": [
+        {
+         "name": "preset",
+         "kind": "choice",
+         "label": "",
+         "value": "connect_ready",
+         "error": null,
+         "isLarge": true,
+         "options": [
+          {
+           "value": "luxid_ready",
+           "label": "LuxID linked, ready to request a video check",
+           "text": "Verified with LuxID, photo approved. On the phone, request a video verification; then claim it in the channel."
+          },
+          {
+           "value": "video_requested",
+           "label": "Video check requested",
+           "text": "The member already pressed \"Request a video verification\". Start in the Verification Channel: claim, book, call, decide."
+          },
+          {
+           "value": "call_booked",
+           "label": "Video call booked in 3 minutes",
+           "text": "Claimed by you and booked to start in 3 minutes, so the call buttons are already open. Practise the call, a no-show or a connection problem."
+          },
+          {
+           "value": "video_approved",
+           "label": "Video verification approved",
+           "text": "You already passed this member on video. See what Connect Week asks for next."
+          },
+          {
+           "value": "video_without_luxid",
+           "label": "Asks for video, no LuxID",
+           "text": "Verified by Crush.lu but without LuxID. The video route asks them to link LuxID first, or to come to an event."
+          },
+          {
+           "value": "old_voice_screening",
+           "label": "Old voice screening only",
+           "text": "Approved after an old voice screening call. That does not count as a video verification: they can still request one."
+          },
+          {
+           "value": "photo_replaced",
+           "label": "New photo after verification",
+           "text": "Video-verified, then uploaded a new photo that waits for review. Others still see the approved photo."
+          },
+          {
+           "value": "premium",
+           "label": "Premium member assigned to you",
+           "text": "LuxID-verified with an active Premium membership and you as their coach. Other coaches cannot verify them."
+          },
+          {
+           "value": "event_verified_no_luxid",
+           "label": "Event route, no LuxID",
+           "text": "Verified by you at your practice mixer, without LuxID. The event route opens Connect Week; the Event Lobby still needs LuxID."
+          },
+          {
+           "value": "connect_ready",
+           "label": "Connect Week ready",
+           "text": "Video-verified and Connect onboarding done. On the phone, open Connect Week; use the test member buttons below to play the other side."
+          },
+          {
+           "value": "connect_onboarding_todo",
+           "label": "Connect onboarding still to do",
+           "text": "Video-verified, but Connect setup not started. Walk through the onboarding on the phone like a new member."
+          },
+          {
+           "value": "event_ticket_pending",
+           "label": "First-time guest with a ticket",
+           "text": "Profile submitted, not verified, no LuxID, registered for your practice mixer. Scan the ticket at the door: the scan verifies them."
+          },
+          {
+           "value": "event_lobby_ready",
+           "label": "Event Lobby ready",
+           "text": "Connect Week ready and registered for your practice mixer. Scan the ticket, fill the room, then open the Lobby on the phone."
+          }
+         ]
+        },
+        {
+         "name": "gender",
+         "kind": "select",
+         "label": "Practice member gender",
+         "value": "F",
+         "error": null,
+         "options": [
+          {
+           "value": "F",
+           "label": "Woman"
+          },
+          {
+           "value": "M",
+           "label": "Man"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Start again",
+      "send": "/api/app/v1/screens/coach/playground/scenario/",
+      "data": {},
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "text",
+     "text": "Starting again retires the current practice member: its requests and appointments are released and its phone session ends.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Practise a video verification",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "How it works",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Phone (member): open your verification page and press \"Request a video verification\".",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Laptop (coach): claim the request in the Verification Channel.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Book the call 1 to 15 minutes ahead: the call buttons open 15 minutes before the start.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Start the video on the laptop and join it on the phone. Allow the camera and microphone on both.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Tick the checklist and record your decision. Ending the call alone approves nobody.",
+         "text": "",
+         "isDone": false
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Other coaches' practice members are hidden in the channel unless you choose to show them, so nobody claims yours by accident.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Open the Verification Channel",
+       "path": "/en/coach/channel/",
+       "look": "second",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Practise Connect Week",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Test members never act on their own: pick one and tell them what to do.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "cast",
+         "kind": "select",
+         "label": "Test member",
+         "value": "alexandre",
+         "error": null,
+         "options": [
+          {
+           "value": "alexandre",
+           "label": "Alexandre"
+          },
+          {
+           "value": "camille",
+           "label": "Camille"
+          },
+          {
+           "value": "charlotte",
+           "label": "Charlotte"
+          },
+          {
+           "value": "julien",
+           "label": "Julien"
+          },
+          {
+           "value": "laura",
+           "label": "Laura"
+          },
+          {
+           "value": "lea",
+           "label": "Lea"
+          },
+          {
+           "value": "lucas",
+           "label": "Lucas"
+          },
+          {
+           "value": "marie",
+           "label": "Marie"
+          },
+          {
+           "value": "nicolas",
+           "label": "Nicolas"
+          },
+          {
+           "value": "sam",
+           "label": "Sam (no LuxID)"
+          },
+          {
+           "value": "sophie",
+           "label": "Sophie"
+          },
+          {
+           "value": "thomas",
+           "label": "Thomas"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Sends me a request",
+      "send": "/api/app/v1/screens/coach/playground/connect/",
+      "data": {
+       "action": "send"
+      },
+      "look": "second",
+      "question": null
+     },
+     "actions": [
+      {
+       "button": "Accepts my request",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "accept"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "Declines my request",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "decline"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "Replies in the chat",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "reply"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "Lets the request expire",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "expire"
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Next day",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "next_day"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "Jump to review day",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "review"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "Reset my Connect history",
+       "send": "/api/app/v1/screens/coach/playground/connect/",
+       "data": {
+        "action": "reset"
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "\"Next day\" and \"Jump to review day\" move your practice member's own Connect Week. Open Connect Week once on the phone first.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Practise an event",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Practice mixer (coach 1) · 28 Dec 19:44",
+     "isQuiet": false
+    },
+    {
+     "kind": "card",
+     "title": "",
+     "text": "The Event Lobby is switched off on this server, so the Lobby and its recap will not open. Ask Tom to switch on CRUSH_EVENT_LOBBY_ENABLED, then press \"Fill the room\" again.",
+     "tone": "warning",
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "How it works",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Phone (member): open Events, find your practice mixer and register.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Laptop (coach): open the door page and scan the ticket on the phone.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Fill the room with test members, then try the Event Lobby on the phone.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "End the mixer to see the recap and My Crush. Sam has no LuxID, so choosing him leads to My Crush.",
+         "text": "",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Mixer page",
+       "path": "/en/events/1/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Door page",
+       "path": "/en/coach/events/1/checkin/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Fill the room",
+       "send": "/api/app/v1/screens/coach/playground/mixer/",
+       "data": {
+        "action": "fill"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "End the mixer now",
+       "send": "/api/app/v1/screens/coach/playground/mixer/",
+       "data": {
+        "action": "end"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "Fresh mixer",
+       "send": "/api/app/v1/screens/coach/playground/mixer/",
+       "data": {
+        "action": "fresh"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Practice inbox",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Emails your practice member would have received. They are kept here and never sent.",
+     "isQuiet": true
+    },
+    {
+     "kind": "fold",
+     "title": "Your ticket · 28 Dec 18:44",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Here it is: https://testserver/en/events/\nSee https://example.com/",
+       "isQuiet": false
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "https://testserver/en/events/",
+         "path": "/en/events/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "https://example.com/",
+         "path": "https://example.com/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Quiz Night rehearsal",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Open the quiz rehearsal",
+       "path": "/en/coach/quiz-rehearsal/",
+       "text": "Practise hosting a quiz with test guests. Reset it any time from the host panel.",
+       "icon": null
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Crush Cache field-test",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Crush Cache is switched off on this server. Ask Tom to switch on CRUSH_CACHE_ENABLED, then try again.",
+     "isQuiet": false
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Open Crush Cache field-test",
+       "path": "/en/coach/cache-rehearsal/",
+       "text": "Test GPS & QR scavenger hunts outdoors in Safari. Runs stay live all day and auto-reset overnight.",
+       "icon": null
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

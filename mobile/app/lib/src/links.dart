@@ -24,47 +24,34 @@ import 'screens/review_page.dart';
 import 'screens/server_page.dart';
 import 'screens/ticket_page.dart';
 import 'screens/voting_page.dart';
-import 'web_page.dart';
-import 'widgets.dart';
+import 'outside.dart';
 
-/// What to do with an address the member taps on a page inside the app.
+/// What to do with an address that a member opens.
 enum LinkAction {
-  /// Stay in the page view.
+  /// Show it in the app, if there is a screen for it.
   open,
 
-  /// The page's own session ended: open the page again through the app's.
+  /// They are signed in already.
   signIn,
 
   /// "Log out" on the website means the app too.
   signOut,
 
-  /// A download, such as a pass for Apple Wallet or the member's own data, that
-  /// the phone's browser can keep, or a call that only works there.
-  signedInBrowser,
-
-  /// Linking LuxID, Google, ... to the account.
-  linkAccount,
-
-  /// A hunt: play it in the app, which finds the way better than a page.
-  screen,
+  /// A page or a file for the phone's browser, signed in as this member: a pass
+  /// for Apple Wallet, their own data, a call, linking LuxID or Google.
+  browser,
 
   /// Another site, a phone number, an email address, a payment page.
   outside,
 }
 
 final _language = RegExp(r'^/(en|de|fr)(?=/|$)');
-final _loginPage = RegExp(
-  r'^/(login|accounts/login|accounts/([^/]+/){1,2}login)/$',
-);
-
-final _providerLogin = RegExp(r'^/accounts/([^/]+/){1,2}login/$');
-
-/// The file for the phone's calendar, and a call with camera and microphone.
+final _loginPage = RegExp(r'^/(accounts/)?login/$');
+final _logoutPage = RegExp(r'^/(accounts/)?logout/$');
 final _browserPage = RegExp(
-  r'^/(events/\d+/calendar|crush-connect/real-person-call/[^/]+)/$',
+  r'^/(accounts/([^/]+/){1,2}login/|wallet/apple/.*|.*/gdpr/export/|events/\d+/calendar/'
+  r'|crush-connect/real-person-call/[^/]+/)$',
 );
-
-final _huntPage = RegExp(r'^/events/\d+/cache/(play/)?$');
 
 /// `/de/events/?x=1` is `/events/?x=1`.
 String withoutLanguage(String path) => path.replaceFirst(_language, '');
@@ -74,44 +61,13 @@ String _withoutLanguage(String path) {
   return rest.endsWith('/') ? rest : '$rest/';
 }
 
-bool _isAt(Uri origin, Uri uri) =>
-    uri.scheme == origin.scheme &&
-    uri.host == origin.host &&
-    uri.port == origin.port;
-
-/// Where linking an account begins, when [uri] is that page or the provider's
-/// that follows it. A page can go to the provider without asking the app:
-/// Android does not report a form that is sent.
-///
-/// The provider sends the member back to the phone's browser, which can only
-/// finish what began there.
-String? linkingPath(Uri uri, Uri origin) {
-  if (_isAt(origin, uri)) {
-    return _providerLogin.hasMatch(uri.path) &&
-            uri.queryParameters['process'] == 'connect'
-        ? Uri(path: uri.path, query: uri.query).toString()
-        : null;
-  }
-  final back = Uri.tryParse(uri.queryParameters['redirect_uri'] ?? '');
-  if (back == null || !_isAt(origin, back)) return null;
-  final path = back.path.replaceFirst(RegExp(r'callback/$'), '');
-  return _providerLogin.hasMatch(path) ? '$path?process=connect' : null;
-}
-
-LinkAction classifyLink(Uri uri, Uri origin) {
-  if (linkingPath(uri, origin) != null) return LinkAction.linkAccount;
-  if (!_isAt(origin, uri)) return LinkAction.outside;
-  final path = _withoutLanguage(uri.path);
-  if (_loginPage.hasMatch(path)) return LinkAction.signIn;
-  if (path == '/logout/' || path == '/accounts/logout/') {
-    return LinkAction.signOut;
-  }
-  if (path.startsWith('/wallet/apple/') ||
-      path.endsWith('/gdpr/export/') ||
-      _browserPage.hasMatch(path)) {
-    return LinkAction.signedInBrowser;
-  }
-  if (_huntPage.hasMatch(path)) return LinkAction.screen;
+LinkAction classifyLink(String path) {
+  final uri = Uri.parse(path);
+  if (uri.hasScheme || uri.hasAuthority) return LinkAction.outside;
+  final plain = _withoutLanguage(uri.path);
+  if (_loginPage.hasMatch(plain)) return LinkAction.signIn;
+  if (_logoutPage.hasMatch(plain)) return LinkAction.signOut;
+  if (_browserPage.hasMatch(plain)) return LinkAction.browser;
   return LinkAction.open;
 }
 
@@ -155,9 +111,8 @@ const _profileSections = {
 /// The parts of the account that the server describes.
 const _accountParts = {'settings', 'notifications', 'danger'};
 
-/// The app's own screen for a crush.lu path, or null when it has none yet.
-/// Connect and Crush ID are for members only: a visitor gets the page, which
-/// asks them to sign in.
+/// The app's own screen for a crush.lu path, or null when it has none. Most are
+/// for members only.
 Widget? screenFor(String path, {required bool signedIn}) {
   final uri = Uri.parse(path);
   final plain = _withoutLanguage(uri.path);
@@ -222,35 +177,46 @@ Widget? screenFor(String path, {required bool signedIn}) {
 Future<void> openScreen(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
-/// Opens a crush.lu path as the app's own screen, or as a page.
+/// Opens a crush.lu path as a screen, or in the phone's browser when the app has
+/// none for it.
 Future<void> openPath(BuildContext context, String path) =>
     openCrushPath(Navigator.of(context), path);
 
 /// Opens a crush.lu path from outside a page: a link into the app or a
 /// notification.
-Future<void> openCrushPath(NavigatorState navigator, String path) {
+Future<void> openCrushPath(NavigatorState navigator, String path) async {
   final session = navigator.context.session;
-  final signedIn = session.api.hasSession;
-  if (signedIn) {
-    final origin = Uri.parse(session.api.origin);
-    switch (classifyLink(origin.resolve(path), origin)) {
-      case LinkAction.linkAccount || LinkAction.signedInBrowser:
-        return attempt(navigator.context, () => openSignedIn(session, path));
-      case LinkAction.signOut:
-        return askToSignOut(navigator.context);
-      case _:
-    }
+  final action = classifyLink(path);
+  if (action == LinkAction.outside) {
+    await openOutside(Uri.parse(path));
+    return;
   }
-  if (Uri.parse(path).hasScheme) return openOutside(Uri.parse(path));
-  if (signedIn && isHome(path)) return goHome(navigator);
-  String? below;
-  navigator.popUntil((route) {
-    below = route.settings.name;
-    return true;
-  });
-  return navigator.push(
-    routeTo(path, pageFor(path, signedIn: signedIn), below: below),
-  );
+  final signedIn = session.api.hasSession;
+  final screen = screenFor(path, signedIn: signedIn);
+  if (!signedIn && screen == null) {
+    session.wantedPath = path;
+    // The sign-in screen is the first one.
+    return navigator.popUntil((route) => route.isFirst);
+  }
+  switch (action) {
+    case LinkAction.browser:
+      await openInBrowser(navigator.context, path);
+    case LinkAction.signOut:
+      await askToSignOut(navigator.context);
+    case LinkAction.signIn:
+      await goHome(navigator);
+    case _ when signedIn && isHome(path):
+      await goHome(navigator);
+    case _:
+      String? below;
+      navigator.popUntil((route) {
+        below = route.settings.name;
+        return true;
+      });
+      await navigator.push(
+        routeTo(path, screen ?? ServerPage(path), below: below),
+      );
+  }
 }
 
 /// A route that knows its [path] and the one of the page [below] it.
@@ -272,14 +238,10 @@ void replaceWithPath(BuildContext context, String path) {
   if (path == below) {
     navigator.pop();
   } else {
-    navigator.pushReplacement(
-      routeTo(path, pageFor(path, signedIn: true), below: below),
-    );
+    navigator.pushReplacement(routeTo(path, _screenOf(path), below: below));
   }
 }
 
-/// What shows a crush.lu path: the app's own screen, one that the server
-/// describes, or a page of the website.
-Widget pageFor(String path, {required bool signedIn}) =>
-    screenFor(path, signedIn: signedIn) ??
-    (signedIn ? ServerPage(path) : WebPage(path));
+/// The app's own screen for a member, or one that the server describes.
+Widget _screenOf(String path) =>
+    screenFor(path, signedIn: true) ?? ServerPage(path);

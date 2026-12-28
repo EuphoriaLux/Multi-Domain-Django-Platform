@@ -43098,6 +43098,23 @@ msgstr "Connect-Week-Karte für %(name)s"
 msgid "Your guess:"
 msgstr "Dein Tipp:"
 
+#: crush_lu/templates/crush_lu/crush_connect/week_chats.html
+#, python-format
+msgid "You: %(text)s"
+msgstr "Du: %(text)s"
+
+#: crush_lu/templates/crush_lu/crush_connect/chat_detail.html
+msgid "Plan a coffee"
+msgstr "Kaffee-Date planen"
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Swipe right for yes, left for no."
+msgstr "Wische nach rechts für Ja, nach links für Nein."
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Tap one to change it."
+msgstr "Tippe auf einen, um ihn zu ändern."
+
 msgid "These are your guesses, not their answers. Their answers stay private."
 msgstr ""
 "Das sind deine Tipps, nicht ihre Antworten. Ihre Antworten bleiben privat."
@@ -55108,19 +55125,10 @@ msgstr "„%(hunt)s“ ist geschlossen."
 msgid "Close team hunt on crush.lu"
 msgstr "Team-Schnitzeljagd auf crush.lu schließen"
 
-#: crush_lu/templates/crush_lu/crush_connect/week_chats.html
-#, python-format
-msgid "You: %(text)s"
-msgstr "Du: %(text)s"
+#: crush_lu/api_member_app_screens_coach_stage.py
+msgid "Advance to the next presenter?"
+msgstr "Zur nächsten Vorstellung wechseln?"
 
-#: crush_lu/templates/crush_lu/crush_connect/chat_detail.html
-msgid "Plan a coffee"
-msgstr "Kaffee-Date planen"
-
-#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
-msgid "Swipe right for yes, left for no."
-msgstr "Wische nach rechts für Ja, nach links für Nein."
-
-#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
-msgid "Tap one to change it."
-msgstr "Tippe auf einen, um ihn zu ändern."
+#: crush_lu/api_member_app_screens_coach_door.py
+msgid "This QR code is not a Crush.lu ticket."
+msgstr "Dieser QR-Code ist kein Crush.lu-Ticket."

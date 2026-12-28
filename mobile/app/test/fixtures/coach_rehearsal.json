@@ -1,0 +1,476 @@
+{
+ "cacheTests": {
+  "path": "/en/coach/cache-rehearsal/",
+  "screen": {
+   "title": "Crush Cache field-test",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Crush Cache field-test",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Always-live Crush Cache courses on Safari. Your personal run auto-resets at midnight, or reset any time before walking a route.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Standard courses",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Old Town GPS Hunt",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Luxembourg City — Place de la Constitution, Luxembourg",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS + QR",
+        "5 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Coach walker · Join code: NDDYCC",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Station 1 · 0 pts",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/1/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/1/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Reset my run",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/1/reset/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Coach Control",
+         "path": "/en/events/1/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "QR sheet (PDF)",
+         "path": "/en/events/1/cache/coach/qr-sheet/",
+         "look": null,
+         "instead": false,
+         "browser": true
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Crush Cache \"Minette\"",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Fond-de-Gras — Fond-de-Gras, L-4570 Differdange",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS + QR",
+        "6 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/2/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/2/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Coach Control",
+         "path": "/en/events/2/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "QR sheet (PDF)",
+         "path": "/en/events/2/cache/coach/qr-sheet/",
+         "look": null,
+         "instead": false,
+         "browser": true
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Echternach Lake Prototype",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Echternach Lake — 100 Rue Grégoire Schouppe, L-6479 Echternach",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS",
+        "6 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/3/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/3/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Coach Control",
+         "path": "/en/events/3/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Crush Cache \"Um See\"",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Echternach — Rue des Romains, L-6478 Echternach",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS + QR",
+        "6 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/4/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/4/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Coach Control",
+         "path": "/en/events/4/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "QR sheet (PDF)",
+         "path": "/en/events/4/cache/coach/qr-sheet/",
+         "look": null,
+         "instead": false,
+         "browser": true
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Parc de Hesperange Hunt",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Hesperange — 474 Route de Thionville, L-5886 Hesperange",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS",
+        "6 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/5/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/5/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Coach Control",
+         "path": "/en/events/5/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Volmerange Stadium Test Cache",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Volmerange-les-Mines — 27 Rue des Écoles, 57330 Volmerange-les-Mines, France",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "GPS",
+        "4 stations",
+        "Live"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Play solo",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/6/play/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Team Lobby",
+         "send": "/api/app/v1/screens/coach/cache-rehearsal/6/lobby/",
+         "data": {},
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Coach Control",
+         "path": "/en/events/6/cache/coach/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Open Coach Playground",
+       "path": "/en/coach/playground/",
+       "look": "text",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "cacheJoin": {
+  "path": "/en/cache/rehearsal/7/",
+  "screen": {
+   "title": "Private Christmas rehearsal · 8 players",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Private Christmas rehearsal · 8 players",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Use your own staging account. Enter the 10-character code from your coach.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "code",
+         "kind": "text",
+         "label": "Rehearsal code",
+         "value": "",
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Join the rehearsal",
+      "send": "/api/app/v1/screens/cache/rehearsal/7/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

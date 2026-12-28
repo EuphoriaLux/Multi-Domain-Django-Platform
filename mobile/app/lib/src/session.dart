@@ -25,7 +25,6 @@ class Session extends ChangeNotifier {
     required this.appVersion,
     required this.settings,
     required this._openSignIn,
-    this._clearPages,
     this.push,
   }) {
     api.onSignedOut = _sessionEnded;
@@ -37,17 +36,21 @@ class Session extends ChangeNotifier {
   final AppSettings settings;
   final OpenSignIn _openSignIn;
 
-  /// Removes the web view's own session.
-  final Future<void> Function()? _clearPages;
-
   /// Null where there are no notifications, as in most tests.
   final Push? push;
 
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
 
+  /// How often another account took over. What was open belongs to the old one.
+  int get takeovers => _takeovers;
+  int _takeovers = 0;
+
   /// Goes to the first tab. Set while the tabs are there.
   VoidCallback? showHome;
+
+  /// The link that a visitor opened. It waits until they are signed in.
+  String? wantedPath;
 
   /// Events whose payment page is open in the phone's browser.
   final openPayments = <int>{};
@@ -115,17 +118,30 @@ class Session extends ChangeNotifier {
     if (_phase == SessionPhase.signedIn) leave();
   }
 
-  /// The server has ended the session already.
-  Future<void> leave() async {
+  /// The server has ended the session already. [toSignInAgain]: the browser's
+  /// earlier sign-in does not count.
+  Future<void> leave({bool toSignInAgain = false}) async {
+    _signedOutHere = _signedOutHere || toSignInAgain;
+    wantedPath = null;
     openPayments.clear();
     await api.forget();
     await settings.setCoach(false);
     await settings.save();
-    await _clearPages?.call();
     _set(SessionPhase.signedOut);
   }
 
-  /// A one-time address that opens [path] signed in inside the app.
+  /// The server has signed another account in: a coach plays a member.
+  Future<void> becomeOther() async {
+    openPayments.clear();
+    await api.forgetCopies();
+    await settings.setCoach(false);
+    await settings.save();
+    _takeovers++;
+    notifyListeners();
+    push?.register();
+  }
+
+  /// A one-time address that opens [path] signed in in the phone's browser.
   Future<Uri> signedInPage(String path) async {
     final data = await api.post('/api/app/v1/auth/web-session/', {
       'next': path,

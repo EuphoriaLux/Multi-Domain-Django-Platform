@@ -67,6 +67,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -117,6 +118,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -206,6 +208,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -255,6 +258,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     }
    ],
@@ -485,6 +489,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -510,6 +515,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1823,6 +1829,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1898,6 +1905,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1940,6 +1948,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1965,6 +1974,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -2058,6 +2068,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -2077,6 +2088,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -2120,6 +2132,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -2145,6 +2158,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     }
    ],

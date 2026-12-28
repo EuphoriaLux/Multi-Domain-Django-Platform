@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -143,12 +145,15 @@ class _TileView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 4,
               children: [
-                Text(
-                  tile.title,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tile.title,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: foreground,
+                    ),
                   ),
                 ),
                 if (tile.text.isNotEmpty)
@@ -182,9 +187,31 @@ class ScannerView extends StatefulWidget {
 }
 
 class _ScannerViewState extends State<ScannerView> {
+  /// The camera reports a code again and again while it is there.
   String? _seen;
+  Timer? _forget;
+
+  @override
+  void didUpdateWidget(ScannerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // It reports nothing while the last code is on its way.
+    if (oldWidget.isBusy && !widget.isBusy) _forgetSoon();
+  }
+
+  @override
+  void dispose() {
+    _forget?.cancel();
+    super.dispose();
+  }
+
+  /// The same code counts once more after it was gone for a while.
+  void _forgetSoon() {
+    _forget?.cancel();
+    _forget = Timer(const Duration(seconds: 3), () => _seen = null);
+  }
 
   void _onCodes(List<String> codes) {
+    _forgetSoon();
     if (codes.first == _seen) return;
     _seen = codes.first;
     HapticFeedback.mediumImpact();

@@ -8,8 +8,9 @@
     <div class="stack">
       <div><span class="tag">Beta member</span></div>
       <h1>Your <em>space</em></h1>
-      <p>Your MaxLooking membership is active. Your gallery is private. Community feedback is coming later.</p>
-      <a class="primary" href="{% url 'gallery' %}">My private photos {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
+      <p>Compare two photos from your device, adjust the framing and download your favorite. Your gallery stays separate.</p>
+      <a class="primary" href="{% url 'compare' %}">Compare photos {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
+      <a class="secondary" href="{% url 'gallery' %}">My private photos</a>
     </div>
     {% include 'maxlooking/pair.html' %}
   </section>

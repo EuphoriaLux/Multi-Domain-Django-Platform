@@ -235,9 +235,6 @@ Future<void> _leave(BuildContext context, LiveHunt live) async {
   if (isSure && context.mounted) await attempt(context, live.leave);
 }
 
-Color teamColor(String hex) =>
-    Color(int.parse('FF${hex.replaceFirst('#', '')}', radix: 16));
-
 /// Colour and name, in lists and headings.
 class _TeamName extends StatelessWidget {
   const _TeamName(this.name, this.color, {this.isStrong = false});

@@ -115,6 +115,12 @@ class CrushApi {
     await _store.clear();
   }
 
+  /// Another account has the session now: its saved copies are not theirs.
+  Future<void> forgetCopies() async {
+    await _store.clear();
+    await _store.write(_sessionKey, jsonEncode(_cookies));
+  }
+
   /// Members' photos are only served with the session.
   Map<String, String> photoHeaders(String url) => {
     'User-Agent': userAgent,
@@ -165,14 +171,16 @@ class CrushApi {
     return Loaded(parse(jsonDecode(text) as Json), saved: true);
   }
 
-  /// POSTs a file as the form field [field].
+  /// POSTs a file as the form field [field], and [answers] beside it.
   Future<Json> upload(
     String path,
     String field,
     List<int> bytes, {
     required String filename,
+    Json answers = const {},
   }) => _exchange(
     http.MultipartRequest('POST', Uri.parse('$origin$path'))
+      ..fields.addAll({if (answers.isNotEmpty) 'data': jsonEncode(answers)})
       ..files.add(
         http.MultipartFile.fromBytes(field, bytes, filename: filename),
       ),

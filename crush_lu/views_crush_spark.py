@@ -371,7 +371,6 @@ def coach_spark_assign(request, spark_id):
             attendees = attendees.filter(
                 Q(user__first_name__icontains=search)
                 | Q(user__last_name__icontains=search)
-                | Q(user__crushprofile__display_name__icontains=search)
             )
 
     if request.method == "POST":

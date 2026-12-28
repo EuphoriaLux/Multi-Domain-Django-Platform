@@ -1,0 +1,1471 @@
+{
+ "coachEvents": {
+  "path": "/en/coach/events/",
+  "screen": {
+   "title": "Event Management",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Event Management",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "View events and track registrations",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Upcoming Events",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Quiz Night",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Mon, Dec 28, 2026 · 8:44 PM",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Atmos",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Quiz Night",
+        "Private"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "4 / 30 Places held · +1 waitlist",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "♂ 4 · ♀ 0",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": "/en/coach/events/2/"
+    },
+    {
+     "kind": "panel",
+     "title": "Verify Night",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Wed, Dec 30, 2026 · 5:44 PM",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Luxembourg",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Speed Dating"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "0 / 20 Places held",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "♂ 0 · ♀ 0",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": "/en/coach/events/1/"
+    },
+    {
+     "kind": "panel",
+     "title": "Elastic evening",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Mon, Jan 4, 2027 · 5:44 PM",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Luxembourg",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Speed Dating"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Applications",
+         "text": "7"
+        },
+        {
+         "label": "Payment due",
+         "text": "0"
+        },
+        {
+         "label": "Payment complete",
+         "text": "0"
+        },
+        {
+         "label": "Expected",
+         "text": "0"
+        },
+        {
+         "label": "Checked in",
+         "text": "0"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Applications closed",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Review the pool and generate groups",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": "/en/coach/events/4/"
+    },
+    {
+     "kind": "heading",
+     "text": "Past Events",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Mixer",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Dec 26, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Attended",
+         "text": "2"
+        },
+        {
+         "label": "Gender",
+         "text": "2♂ / 0♀"
+        },
+        {
+         "label": "Avg age ♂",
+         "text": "—"
+        },
+        {
+         "label": "Avg age ♀",
+         "text": "—"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": "/en/coach/events/3/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coachEvent": {
+  "path": "/en/coach/events/2/",
+  "screen": {
+   "title": "Quiz Night",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Night",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mon, Dec 28, 2026 at 8:44 PM\nAtmos",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Quiz Night",
+      "Private"
+     ],
+     "tones": [
+      "info",
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "SMS Invite",
+       "path": "/en/coach/events/2/sms-invite/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Manage Invitations",
+       "path": "/en/coach/event/2/invitations/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Configure Quiz",
+       "path": "/en/coach/events/2/quiz/config/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Quiz Host Panel",
+       "path": "/en/events/2/quiz/coach/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Quiz Live View",
+       "path": "/en/events/2/quiz/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Free seats",
+       "text": "26 · 4 of 30 held"
+      }
+     ]
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "🍷 1 White wines (25 €)"
+     ],
+     "tones": [
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "Event Control",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Check-In Scanner",
+       "path": "/en/coach/events/2/checkin/",
+       "text": "Scan attendee QR codes",
+       "icon": "verified"
+      },
+      {
+       "title": "Connect Showcase",
+       "path": "/en/coach/events/2/connect-showcase/",
+       "text": "Swipe Crush Connect members with a guest",
+       "icon": "heart"
+      },
+      {
+       "title": "TV Room Display",
+       "path": "/en/events/2/tv/",
+       "text": "Open on the screen in the room",
+       "icon": null
+      },
+      {
+       "title": "Live Voting Dashboard",
+       "path": "/en/events/2/voting/results/",
+       "text": "Monitor votes & attendance",
+       "icon": "chart"
+      },
+      {
+       "title": "Presentation Control",
+       "path": "/en/coach/events/2/presentations/control/",
+       "text": "Manage presenter queue",
+       "icon": "person"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Attendees",
+     "isSmall": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All 5",
+       "path": "/en/coach/events/2/?status=all",
+       "isOn": true
+      },
+      {
+       "title": "Confirmed 2",
+       "path": "/en/coach/events/2/?status=confirmed",
+       "isOn": false
+      },
+      {
+       "title": "Checked in 1",
+       "path": "/en/coach/events/2/?status=attended",
+       "isOn": false
+      },
+      {
+       "title": "Pending payment 1",
+       "path": "/en/coach/events/2/?status=pending",
+       "isOn": false
+      },
+      {
+       "title": "Waitlist 1",
+       "path": "/en/coach/events/2/?status=waitlist",
+       "isOn": false
+      },
+      {
+       "title": "Cancelled 1",
+       "path": "/en/coach/events/2/?status=cancelled",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "1 member got a seat from the waitlist and was not notified",
+     "text": "No email or push reached them. Contact them before the event, or free the seat for the next person.",
+     "tone": "warning",
+     "actions": []
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Fay",
+       "path": "/en/coach/member/8/",
+       "text": "Dec 28, 5:44 PM",
+       "icon": "person"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "active registrations",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Pending payment · 1",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Ben ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending payment",
+        "Not Verified"
+       ],
+       "tones": [
+        "warning",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment due (Asked, no answer)"
+        },
+        {
+         "label": "Attendance",
+         "text": "Awaiting payment"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "No online checkout started",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/4/"
+    },
+    {
+     "kind": "text",
+     "text": "Confirmed · 2",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Ana ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Confirmed",
+        "Not Verified"
+       ],
+       "tones": [
+        "success",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment complete"
+        },
+        {
+         "label": "Attendance",
+         "text": "Expected"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44 · No nuts",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/3/"
+    },
+    {
+     "kind": "panel",
+     "title": "Fay ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Confirmed",
+        "Not Verified"
+       ],
+       "tones": [
+        "success",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment not recorded"
+        },
+        {
+         "label": "Attendance",
+         "text": "Expected"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44 · 🍷 White wines — 25 € · +1 Gus",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "From waitlist · not notified",
+       "isQuiet": false
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/8/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/8/"
+    },
+    {
+     "kind": "text",
+     "text": "Checked in · 1",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Cleo ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Checked in",
+        "Not Verified"
+       ],
+       "tones": [
+        "success",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment not recorded"
+        },
+        {
+         "label": "Attendance",
+         "text": "In at 17:44"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/5/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/5/"
+    },
+    {
+     "kind": "text",
+     "text": "Waitlist · 1",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Dan ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Waitlist #1",
+        "Not Verified"
+       ],
+       "tones": [
+        "warning",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Not due"
+        },
+        {
+         "label": "Attendance",
+         "text": "Waitlist"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/6/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/6/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coachEventOver": {
+  "path": "/en/coach/events/3/",
+  "screen": {
+   "title": "Mixer",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mixer",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Sat, Dec 26, 2026 at 5:44 PM\nAtmos",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Social Mixer"
+     ],
+     "tones": [
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "SMS Invite",
+       "path": "/en/coach/events/3/sms-invite/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Free seats",
+       "text": "27 · 3 of 30 held"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Event Control",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Check-In Scanner",
+       "path": "/en/coach/events/3/checkin/",
+       "text": "Scan attendee QR codes",
+       "icon": "verified"
+      },
+      {
+       "title": "Connect Showcase",
+       "path": "/en/coach/events/3/connect-showcase/",
+       "text": "Swipe Crush Connect members with a guest",
+       "icon": "heart"
+      },
+      {
+       "title": "TV Room Display",
+       "path": "/en/events/3/tv/",
+       "text": "Open on the screen in the room",
+       "icon": null
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Attendance",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "1 member held a place but was never checked in.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Recording them as no-shows keeps attendance reports accurate. Nobody moves up from the waitlist.",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Mark as no-show",
+         "send": "/api/app/v1/screens/coach/events/3/no-shows/",
+         "data": {
+          "candidates": "9"
+         },
+         "look": null,
+         "question": {
+          "title": "Mark as no-show",
+          "text": "1 member held a place but was never checked in.",
+          "yes": "Yes, mark 1 member as no-show"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Post-Event Activity",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "1 Connections",
+       "path": "/en/coach/connections/?event=3",
+       "text": "1 mutual · See matches",
+       "icon": "people"
+      },
+      {
+       "title": "1 Sparks",
+       "path": "/en/coach/sparks/",
+       "text": "1 pending review",
+       "icon": "star"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Members you coached at this event",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Applied or registered",
+         "text": "1"
+        },
+        {
+         "label": "Attended",
+         "text": "1"
+        },
+        {
+         "label": "Sent ≥1 request",
+         "text": "1"
+        },
+        {
+         "label": "Mutual match",
+         "text": "0"
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "See matches",
+         "path": "/en/coach/connections/?event=3",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Attendee feedback",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Responses",
+         "text": "2"
+        },
+        {
+         "label": "Avg score",
+         "text": "7.5/10"
+        },
+        {
+         "label": "NPS",
+         "text": "0"
+        },
+        {
+         "label": "Would recommend",
+         "text": "50%"
+        }
+       ]
+      },
+      {
+       "kind": "fold",
+       "title": "Show 2 responses",
+       "blocks": [
+        {
+         "kind": "panel",
+         "title": "Ivo",
+         "blocks": [
+          {
+           "kind": "chips",
+           "items": [
+            "5/10"
+           ],
+           "tones": [
+            "danger"
+           ],
+           "tone": "info"
+          },
+          {
+           "kind": "text",
+           "text": "Worked: The quiz",
+           "isQuiet": false
+          },
+          {
+           "kind": "text",
+           "text": "Improve: More time",
+           "isQuiet": false
+          }
+         ],
+         "photo": null,
+         "isPerson": false,
+         "path": null
+        },
+        {
+         "kind": "panel",
+         "title": "Hana",
+         "blocks": [
+          {
+           "kind": "chips",
+           "items": [
+            "10/10"
+           ],
+           "tones": [
+            "success"
+           ],
+           "tone": "info"
+          },
+          {
+           "kind": "text",
+           "text": "Worked: The quiz",
+           "isQuiet": false
+          },
+          {
+           "kind": "text",
+           "text": "Improve: More time",
+           "isQuiet": false
+          }
+         ],
+         "photo": null,
+         "isPerson": false,
+         "path": null
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Attendees",
+     "isSmall": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All 3",
+       "path": "/en/coach/events/3/?status=all",
+       "isOn": true
+      },
+      {
+       "title": "Not checked in 1",
+       "path": "/en/coach/events/3/?status=confirmed",
+       "isOn": false
+      },
+      {
+       "title": "Checked in 2",
+       "path": "/en/coach/events/3/?status=attended",
+       "isOn": false
+      },
+      {
+       "title": "Pending payment 0",
+       "path": "/en/coach/events/3/?status=pending",
+       "isOn": false
+      },
+      {
+       "title": "Waitlist 0",
+       "path": "/en/coach/events/3/?status=waitlist",
+       "isOn": false
+      },
+      {
+       "title": "Cancelled 0",
+       "path": "/en/coach/events/3/?status=cancelled",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "active registrations",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Not checked in · 1",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Jan ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Not checked in",
+        "Not Verified"
+       ],
+       "tones": [
+        "danger",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment not recorded"
+        },
+        {
+         "label": "Attendance",
+         "text": "Never checked in"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/11/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/11/"
+    },
+    {
+     "kind": "text",
+     "text": "Checked in · 2",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Hana ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Checked in",
+        "Not Verified"
+       ],
+       "tones": [
+        "success",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment not recorded"
+        },
+        {
+         "label": "Attendance",
+         "text": "In at 17:44"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/9/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/9/"
+    },
+    {
+     "kind": "panel",
+     "title": "Ivo ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Checked in",
+        "Not Verified"
+       ],
+       "tones": [
+        "success",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Payment",
+         "text": "Payment not recorded"
+        },
+        {
+         "label": "Attendance",
+         "text": "In at 17:44"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Registered Dec 28, 17:44",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/10/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/10/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coachGroups": {
+  "path": "/en/coach/events/4/?status=groups",
+  "screen": {
+   "title": "Elastic evening",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Elastic evening",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mon, Jan 4, 2027 at 5:44 PM\nLuxembourg",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Speed Dating"
+     ],
+     "tones": [
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "SMS Invite",
+       "path": "/en/coach/events/4/sms-invite/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Free seats",
+       "text": "12 · 0 of 12 held"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Group status: Applications closed",
+     "text": "Next step: Run “Generate fair curated groups”.",
+     "tone": "info",
+     "actions": [
+      {
+       "button": "View group details",
+       "path": "/en/coach/events/4/?status=groups",
+       "look": null,
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Event Control",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Check-In Scanner",
+       "path": "/en/coach/events/4/checkin/",
+       "text": "Scan attendee QR codes",
+       "icon": "verified"
+      },
+      {
+       "title": "Connect Showcase",
+       "path": "/en/coach/events/4/connect-showcase/",
+       "text": "Swipe Crush Connect members with a guest",
+       "icon": "heart"
+      },
+      {
+       "title": "TV Room Display",
+       "path": "/en/events/4/tv/",
+       "text": "Open on the screen in the room",
+       "icon": null
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Attendees",
+     "isSmall": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All 7",
+       "path": "/en/coach/events/4/?status=all",
+       "isOn": false
+      },
+      {
+       "title": "Confirmed 0",
+       "path": "/en/coach/events/4/?status=confirmed",
+       "isOn": false
+      },
+      {
+       "title": "Checked in 0",
+       "path": "/en/coach/events/4/?status=attended",
+       "isOn": false
+      },
+      {
+       "title": "Pending payment 0",
+       "path": "/en/coach/events/4/?status=pending",
+       "isOn": false
+      },
+      {
+       "title": "Waitlist 0",
+       "path": "/en/coach/events/4/?status=waitlist",
+       "isOn": false
+      },
+      {
+       "title": "Applications 7",
+       "path": "/en/coach/events/4/?status=applied",
+       "isOn": false
+      },
+      {
+       "title": "Cancelled 0",
+       "path": "/en/coach/events/4/?status=cancelled",
+       "isOn": false
+      },
+      {
+       "title": "Groups 0",
+       "path": "/en/coach/events/4/?status=groups",
+       "isOn": true
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Curated groups",
+     "isSmall": true
+    },
+    {
+     "kind": "card",
+     "title": "No groups generated yet",
+     "text": "Applications closed Dec. 28, 2026, 4:44 p.m.\nNext step: Run “Generate fair curated groups”.",
+     "tone": "info",
+     "actions": [
+      {
+       "button": "Open the coach panel",
+       "path": "/crush-admin/crush_lu/meetupevent/?q=Elastic+evening",
+       "look": null,
+       "instead": false,
+       "browser": true
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "What the projector would do with the pool right now",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Applications",
+         "text": "7"
+        },
+        {
+         "label": "Eligible",
+         "text": "6"
+        },
+        {
+         "label": "Viable groups",
+         "text": "1"
+        },
+        {
+         "label": "Would be left out",
+         "text": "1"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "text",
+     "text": "Preview: the groups the projector would form if you generated them now. Nothing is saved until “Generate fair curated groups” runs.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Group 1",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Preview"
+       ],
+       "tones": [
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "5 rounds · 0 of 6 meet the 7-date target · at least 5 dates each · does not survive a drop-out",
+       "isQuiet": true
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member 0 ⚪ · 31 years",
+         "path": "/en/coach/member/12/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        },
+        {
+         "title": "Member 1 ⚪ · 31 years",
+         "path": "/en/coach/member/13/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        },
+        {
+         "title": "Member 2 ⚪ · 31 years",
+         "path": "/en/coach/member/14/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        },
+        {
+         "title": "Member 3 ⚪ · 31 years",
+         "path": "/en/coach/member/15/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        },
+        {
+         "title": "Member 4 ⚪ · 31 years",
+         "path": "/en/coach/member/16/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        },
+        {
+         "title": "Member 5 ⚪ · 31 years",
+         "path": "/en/coach/member/17/",
+         "text": "Not Verified · Applied — awaiting selection · 5 mini-dates",
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Why this group",
+       "isQuiet": false
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Its members form a compatibility track of their own: no other applicant was mutually compatible with anyone in it."
+       ]
+      },
+      {
+       "kind": "fold",
+       "title": "Show pairing schedule",
+       "blocks": [
+        {
+         "kind": "table",
+         "columns": [
+          "Table 1",
+          "Table 2",
+          "Table 3",
+          "Sitting out"
+         ],
+         "rows": [
+          {
+           "label": "Round 1",
+           "cells": [
+            "Member 0 ↔ Member 2",
+            "Member 1 ↔ Member 5",
+            "Member 3 ↔ Member 4",
+            "—"
+           ]
+          },
+          {
+           "label": "Round 2",
+           "cells": [
+            "Member 0 ↔ Member 4",
+            "Member 1 ↔ Member 2",
+            "Member 3 ↔ Member 5",
+            "—"
+           ]
+          },
+          {
+           "label": "Round 3",
+           "cells": [
+            "Member 0 ↔ Member 1",
+            "Member 2 ↔ Member 3",
+            "Member 4 ↔ Member 5",
+            "—"
+           ]
+          },
+          {
+           "label": "Round 4",
+           "cells": [
+            "Member 0 ↔ Member 3",
+            "Member 1 ↔ Member 4",
+            "Member 2 ↔ Member 5",
+            "—"
+           ]
+          },
+          {
+           "label": "Round 5",
+           "cells": [
+            "Member 0 ↔ Member 5",
+            "Member 1 ↔ Member 3",
+            "Member 2 ↔ Member 4",
+            "—"
+           ]
+          }
+         ],
+         "no": "—"
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Would be left out",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Cannot be placed",
+       "isQuiet": false
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member 50 ⚪ · 31 years",
+         "path": "/en/coach/member/18/",
+         "text": "Applied — awaiting selection · no event preferences on the application",
+         "icon": "person"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

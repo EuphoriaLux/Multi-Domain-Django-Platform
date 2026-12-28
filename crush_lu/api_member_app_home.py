@@ -60,6 +60,34 @@ def _card(key, title, text="", tone="info", actions=()):
 # --------------------------------------------------------------------------
 
 
+def _practice_card(request):
+    """``includes/practice_banner.html``: a coach plays a member (test server only)."""
+    from .context_processors import crush_user_context, playground_context
+
+    shown = playground_context(request)
+    if not shown.get("playground_practice_mode"):
+        return None
+    actions = []
+    if shown["playground_can_go_back"]:
+        back = "playground/back-to-coach/"
+        actions.append(_send(_("Back to coach"), "api_app_screens", back))
+        if crush_user_context(request)["crush_cache_enabled"]:
+            hunts = reverse("crush_lu:cache_rehearsal")
+            actions.append(_open(_("Crush Cache"), hunts))
+    owner = shown["playground_practice_owner"]
+    return _card(
+        "practice",
+        (
+            _("Practice member of %(name)s") % {"name": owner}
+            if owner
+            else _("Practice member")
+        ),
+        _("nothing here is real"),
+        "warning",
+        actions,
+    )
+
+
 def _recovery_cards(user):
     """A payment that arrived and could not be used."""
     from .services.premium_recovery import member_notice
@@ -247,6 +275,7 @@ def _cards(request, data, coach, upcoming, statuses):
     from .services.call_invites import member_invite
 
     user, profile = request.user, data.profile
+    yield _practice_card(request)
     yield from _recovery_cards(user)
     if profile is not None:
         yield from _account_cards(request, profile)

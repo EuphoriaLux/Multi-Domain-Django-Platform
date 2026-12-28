@@ -1,13 +1,12 @@
 import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/connect_widgets.dart';
+import 'package:crush_app/src/outside.dart';
 import 'package:crush_app/src/screens/match_page.dart';
 import 'package:crush_app/src/screens/server_page.dart';
 import 'package:crush_app/src/server_view.dart';
-import 'package:crush_app/src/web_page.dart';
 import 'package:crush_app/src/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 import 'server_screens.dart';
@@ -22,7 +21,7 @@ void main() {
         serve: (server) => server.serveScreen(name),
       );
       expect(find.byType(ServerPage), findsOneWidget);
-      expect(find.byType(Notice), findsNothing);
+      expect(find.byType(ErrorNotice), findsNothing);
       for (final fold in find.byType(ExpansionTile).evaluate().toList()) {
         await tap(tester, find.byWidget(fold.widget));
       }
@@ -288,25 +287,20 @@ void main() {
       expect(find.widgetWithText(Tab, 'Today'), findsOneWidget);
     });
 
-    testWidgets('shows the page while the server has no screen for it', (
+    testWidgets('sends to the website when the server has no screen for it', (
       tester,
     ) async {
-      final pages = FakePages();
-      WebViewPlatform.instance = pages;
       final fake = fakeSession(signedIn: true);
       serveEverything(fake.server);
-      fake.server
-        ..serve('$connectPath/', refusal(pathOf('firstLook')), status: 409)
-        ..serve('/api/app/v1/auth/web-session/', {
-          'url': 'https://test.crush.lu/one-time/',
-        });
+      fake.server.serve(
+        '$connectPath/',
+        refusal(pathOf('firstLook')),
+        status: 409,
+      );
       await openApp(tester, fake);
       await tester.tap(find.text('Connect'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
-      expect(find.byType(CrushWebView), findsOneWidget);
-      expect(pages.opened, hasLength(1));
+      await tester.pumpAndSettle();
+      expect(find.byType(WebsiteNotice), findsOneWidget);
     });
   });
 
@@ -329,6 +323,7 @@ void main() {
   testWidgets('a screen that is not for this member is not a page either', (
     tester,
   ) async {
+    final browser = fakeBrowser(tester);
     await open(
       tester,
       '/en/crush-connect/people-ive-met/9/',
@@ -338,7 +333,7 @@ void main() {
         status: 404,
       ),
     );
-    expect(find.byType(WebPage), findsNothing);
+    expect(browser, isEmpty);
     expect(find.byType(ErrorNotice), findsOneWidget);
   });
 }

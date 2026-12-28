@@ -1,13 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'api.dart' show Json;
+import 'api.dart' show CrushApi, Json;
+import 'files.dart' show ChosenFile;
 import 'home_models.dart';
 import 'links.dart';
-import 'photos.dart' show ChosenPhoto;
 import 'models.dart' show Home;
 import 'scope.dart';
 import 'theme.dart';
-import 'web_page.dart';
+import 'outside.dart';
 import 'widgets.dart';
 
 /// The cards of the start page below the next event.
@@ -18,7 +19,6 @@ Future<Json?> runAction(
   BuildContext context,
   CardAction action, {
   Json? answers,
-  ChosenPhoto? photo,
 }) async {
   if (action.question case final question?) {
     final isSure = await confirm(
@@ -30,25 +30,39 @@ Future<Json?> runAction(
     if (!isSure || !context.mounted) return null;
   }
   if (action.path case final path?) {
-    if (action.isInBrowser) {
-      final session = context.session;
-      await attempt(context, () => openSignedIn(session, path));
-    } else {
-      await openPath(context, path);
-    }
+    await (action.isInBrowser ? openInBrowser : openPath)(context, path);
     return null;
   }
-  final api = context.session.api;
+  if (action.copy case final words?) {
+    await Clipboard.setData(ClipboardData(text: words));
+    if (context.mounted) showMessage(context, context.l10n.copied);
+    return null;
+  }
+  final session = context.session;
   final answer = await attempt(
     context,
-    () => photo == null
-        ? api.post(action.send!, {...action.data, ...?answers})
-        : api.upload(action.send!, 'photo', photo.bytes, filename: photo.name),
+    () => _send(session.api, action.send!, {...action.data, ...?answers}),
   );
+  if (answer?['otherMember'] == true) await session.becomeOther();
   if (answer?['message'] case final String message when context.mounted) {
     showMessage(context, message);
   }
   return answer;
+}
+
+/// A file among the answers needs another kind of request.
+Future<Json> _send(CrushApi api, String path, Json answers) {
+  for (final MapEntry(key: name, value: file) in answers.entries) {
+    if (file is! ChosenFile) continue;
+    return api.upload(
+      path,
+      name,
+      file.bytes,
+      filename: file.name,
+      answers: {...answers}..remove(name),
+    );
+  }
+  return api.post(path, answers);
 }
 
 /// A button that the server describes.
@@ -385,6 +399,7 @@ const _icons = {
   'question': Icons.help_outline,
   'settings': Icons.settings_outlined,
   'star': Icons.star_outline,
+  'unread': Icons.mark_chat_unread_outlined,
   'verified': Icons.verified_user_outlined,
 };
 

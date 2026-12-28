@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'guide.dart';
 import 'hunt.dart';
+import 'map_layers.dart';
 import 'scope.dart';
 import 'theme.dart';
-import 'web_page.dart';
 import 'widgets.dart';
 
 String guideDistance(BuildContext context, int metres) => metres < 1000
@@ -244,10 +244,6 @@ class HuntMapView extends StatefulWidget {
   /// Opens the map over the whole screen.
   final VoidCallback? onLarge;
 
-  /// Tests have no network.
-  @visibleForTesting
-  static TileProvider Function()? tiles;
-
   @override
   State<HuntMapView> createState() => _HuntMapViewState();
 }
@@ -302,7 +298,6 @@ class _HuntMapViewState extends State<HuntMapView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final color = context.crush.accent;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final self = _self;
     return Stack(
       children: [
@@ -325,12 +320,7 @@ class _HuntMapViewState extends State<HuntMapView> {
             onPositionChanged: (_, byHand) => _hasMoved |= byHand,
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'lu.crush.app',
-              tileBuilder: isDark ? darkModeTileBuilder : null,
-              tileProvider: HuntMapView.tiles?.call(),
-            ),
+            const MapTiles(),
             CircleLayer(
               circles: [
                 CircleMarker(
@@ -391,15 +381,7 @@ class _HuntMapViewState extends State<HuntMapView> {
                 null => const SizedBox.shrink(),
               },
             ),
-            SimpleAttributionLayer.singleLink(
-              text: '© OpenStreetMap contributors',
-              backgroundColor: context.crush.card.withValues(alpha: 0.85),
-              foregroundColor: context.crush.text,
-              textStyle: const TextStyle(fontSize: 11),
-              onTap: () => openOutside(
-                Uri.parse('https://www.openstreetmap.org/copyright'),
-              ),
-            ),
+            const MapCredit(),
           ],
         ),
         PositionedDirectional(

@@ -14,7 +14,6 @@ import 'package:crush_app/src/screens/notifications_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 
@@ -31,7 +30,6 @@ Future<FakeServer> start(
   Locale locale = const Locale('en'),
   void Function(FakeServer server)? serve,
 }) async {
-  WebViewPlatform.instance = FakePages();
   final fake = fakeSession(signedIn: true);
   serveEverything(fake.server);
   fake.server

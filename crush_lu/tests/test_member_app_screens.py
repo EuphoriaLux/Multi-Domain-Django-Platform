@@ -109,6 +109,10 @@ def _blocks(blocks):
     for block in blocks:
         yield block
         yield from _blocks(block.get("blocks", []))
+        if block["kind"] == "search":
+            yield from _blocks(item["block"] for item in block["items"])
+        for card in block.get("cards", []):
+            yield from _blocks(card["blocks"])
 
 
 def _kind(screen, kind):
@@ -132,7 +136,8 @@ def _tap(app, screen, button):
 
 READ = (
     *("title", "text", "label", "button", "help", "hint", "error", "name", "note"),
-    *("skills", "bio", "badge"),
+    *("skills", "bio", "badge", "only", "on", "off"),
+    *("undo", "progress", "summary", "end", "add", "mark", "tooLarge", "held"),
 )
 LISTS = ("items", "languages", "columns", "cells")
 
@@ -164,16 +169,23 @@ def _assert_page_says(user, path, screen, language="en", platform="android", but
         path.replace("/en/", f"/{language}/", 1), headers={"Accept-Language": language}
     )
     assert response.status_code == 200, response.get("Location")
-    source = _plain(response.content.decode())
+    source = response.content.decode()
+    # As ``escapejs`` writes the texts of a script.
+    source = re.sub(r"\\u([0-9A-F]{4})", lambda found: chr(int(found[1], 16)), source)
+    source = _plain(source)
     page = _plain(re.sub(r"<[^>]+>", " ", source))
-    words = [_plain(line) for line in _words(screen["blocks"])]
-    words = [line for line in words if line not in but]
+    words = [line for line in _words(screen["blocks"]) if _plain(line) not in but]
     assert words
-    # "First · second" is often two elements on the page.
+    # "First · second", and one line below the other, are often two elements on the
+    # page.
     missing = [
         part
         for line in words
-        for part in ([line] if line in page or line in source else line.split(" · "))
+        for part in (
+            [_plain(line)]
+            if _plain(line) in page or _plain(line) in source
+            else map(_plain, re.split(r" · |\n", line))
+        )
         if part not in page and part not in source
     ]
     assert missing == []
@@ -218,6 +230,33 @@ def test_only_for_members_and_only_while_the_app_api_is_on(lea, settings):
 def test_a_page_without_a_screen(lea, path):
     response = _app(lea).get(SCREENS + path)
     assert (response.status_code, response.json()) == (404, {"code": "no_screen"})
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        ("/profile/", "/en/dashboard/"),
+        ("/en/profile/", "/en/dashboard/"),
+        ("/en/matches/", "/en/dashboard/"),
+        ("/en/profile-submitted/", "/en/id/verify/"),
+        ("/en/crush-connect/verification/?from=x", "/en/id/verify/?from=x"),
+        ("/en/crush-connect/today/", "/en/crush-connect/home/"),
+        ("/en/crush-connect/spark/7/", "/en/crush-connect/home/"),
+        ("/en/crush-connect/sparks/7/respond/", "/en/crush-connect/home/"),
+        ("/en/sparks/", "/en/crush-connect/home/"),
+        ("/en/sparks/7/", "/en/crush-connect/home/"),
+        ("/en/events/7/spark/request/", "/en/crush-connect/"),
+        ("/en/account/settings/", "/en/id/profile/?section=account"),
+        ("/en/account/delete/", "/en/id/data/delete-profile/"),
+        ("/accounts/email/", "/id/account/?sub=settings"),
+        ("/en/women-1-year/go/", "/en/crush-connect/"),
+    ],
+)
+def test_an_old_address_leads_to_the_new_one(lea, old, new):
+    assert _get(_app(lea), old)["path"] == new
+    page = Client()
+    page.force_login(lea)
+    assert page.get(old)["Location"] == new
 
 
 def test_a_browser_form_is_refused(lea):

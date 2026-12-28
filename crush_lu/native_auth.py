@@ -70,6 +70,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import native_staging
+from .middleware import BrowserAddressMiddleware
 from .mobile_auth import handoff_url
 from .models.android_app import AndroidAppDevice
 from .models.ios_app import AUTH_CODE_REPLAYED, IOSAppDevice, IOSNativeAuthCode
@@ -181,6 +182,21 @@ def _landing(request, platform):
     return f"/en/dashboard/?source={_PLATFORMS[platform]['source']}"
 
 
+def _remember_client(request, platform):
+    """From now on the pages of this session know that they are in the app.
+
+    The phone's browser is not the app, also when the Flutter app opened it: what
+    the Android app does not sell is for sale there. On the iPhone it counts as
+    the app all the same, because Apple wants no way from there to Premium.
+    """
+    flag = _PLATFORMS[platform]["session_flag"]
+    in_browser = BrowserAddressMiddleware.is_one(request.GET.get("next", ""))
+    if in_browser and platform == "android":
+        request.session.pop(flag, None)
+    else:
+        request.session[flag] = True
+
+
 def complete_native_auth(request, platform, code, *, code_verifier=None, respond=None):
     """Trade a one-time code for a session in the app.
 
@@ -189,7 +205,6 @@ def complete_native_auth(request, platform, code, *, code_verifier=None, respond
     ``respond`` callable that answers the signed-in request with JSON; every
     check in between is the same.
     """
-    config = _PLATFORMS[platform]
     if respond is None:
 
         def respond(request):
@@ -227,7 +242,7 @@ def complete_native_auth(request, platform, code, *, code_verifier=None, respond
             disable_session_devices(request, request.user)
         login(request, result.user, backend="django.contrib.auth.backends.ModelBackend")
         link_issuer(request, code)
-        request.session[config["session_flag"]] = True
+        _remember_client(request, platform)
         if coach_sign_in is not None:
             request.session[sso.SIGNED_IN_AT_SESSION_KEY] = coach_sign_in
         logger.info(
@@ -244,7 +259,7 @@ def complete_native_auth(request, platform, code, *, code_verifier=None, respond
         # Already signed in as this code's owner: the bridge worked, this is
         # the second delivery of the same callback. Send them where the first
         # one would have.
-        request.session[config["session_flag"]] = True
+        _remember_client(request, platform)
         age = timezone.now() - result.record.consumed_at
         logger.info(
             "[NATIVE-AUTH] %s complete replayed by its own session user=%s age=%ss",

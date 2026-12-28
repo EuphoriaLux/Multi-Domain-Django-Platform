@@ -425,6 +425,10 @@ def _save_question(request, event, quiz_round, question=None):
         for lang in LANGUAGES:
             choices_raw = request.POST.get(f"choices_json_{lang}", "[]")
             parsed = _parse_choices_json(choices_raw, question_type)
+            if parsed and not any(c["text"] for c in parsed):
+                # The form always sends all languages. One that was left empty
+                # must not show guests answers without words.
+                parsed = []
             if parsed is not None and len(parsed) >= 2:
                 if not any(c["is_correct"] for c in parsed):
                     messages.error(
@@ -435,7 +439,8 @@ def _save_question(request, event, quiz_round, question=None):
 
         # At least one language must have valid choices
         if not any(
-            v for v in choices_by_lang.values() if v is not None and len(v) >= 2
+            v and len(v) >= 2 and all(c["text"] for c in v)
+            for v in choices_by_lang.values()
         ):
             messages.error(
                 request, _("Please provide answer choices in at least one language.")

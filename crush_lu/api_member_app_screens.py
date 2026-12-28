@@ -21,12 +21,15 @@ the ones behind the pages.
 """
 
 import json
+from mimetypes import guess_type
 
 from django.contrib.messages import get_messages
 from django.http import HttpResponse, JsonResponse
 from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
+from django.views.generic import RedirectView
 
 from .api_member_app import (
     _error,
@@ -35,6 +38,7 @@ from .api_member_app import (
     member_app_api,
     signed_in,
 )
+from .middleware import PracticeModeGuardMiddleware
 
 _SCREENS = {}
 
@@ -58,8 +62,20 @@ def screens(request, page):
         api_member_app_screens_coach,
         api_member_app_screens_coach_checks,
         api_member_app_screens_coach_desk,
+        api_member_app_screens_coach_door,
+        api_member_app_screens_coach_events,
+        api_member_app_screens_coach_guests,
+        api_member_app_screens_coach_host,
+        api_member_app_screens_coach_journeys,
+        api_member_app_screens_coach_matches,
         api_member_app_screens_coach_member,
         api_member_app_screens_coach_photos,
+        api_member_app_screens_coach_picks,
+        api_member_app_screens_coach_playground,
+        api_member_app_screens_coach_quiz,
+        api_member_app_screens_coach_rehearsal,
+        api_member_app_screens_coach_stage,
+        api_member_app_screens_coach_whatsapp,
         api_member_app_screens_connect,
         api_member_app_screens_event,
         api_member_app_screens_extras,
@@ -70,8 +86,7 @@ def screens(request, page):
 
     data = None
     if request.content_type == "multipart/form-data":
-        # A photo, from ``photo_choice``.
-        data = request.POST.dict() if request.FILES else None
+        data = _answers_beside_a_file(request) if request.FILES else None
     elif request.method == "POST":
         data = _json_object(request)
     if data is None and request.method == "POST":
@@ -84,10 +99,53 @@ def screens(request, page):
         match = _page_at(request.website_path)
     build = match and _SCREENS.get(match.url_name)
     if not build:
-        # The app then opens the page itself.
+        if match and data is None and (moved := _new_address(request, match)):
+            return JsonResponse(go_to(moved))
+        # The app then opens the page in the phone's browser.
         return _error("no_screen", 404)
+    if page_is_off := PracticeModeGuardMiddleware.refusal(request, match):
+        if data is None:
+            return JsonResponse(follow(request, page_is_off))
+        return _refused("refused", said(request))
     answer = build(request, data, **match.kwargs)
     return answer if isinstance(answer, HttpResponse) else JsonResponse(answer)
+
+
+def _new_address(request, match):
+    """Where an old link leads: the website keeps some addresses only to send their
+    visitors on."""
+    from . import urls, views_account, views_crush_connect, views_crush_id
+    from .views_women_1y import women_1y_go
+
+    is_old = getattr(match.func, "view_class", None) is RedirectView or match.route in (
+        "accounts/",
+        "accounts/email/",
+    )
+    if not is_old and match.func not in (
+        urls._spark_to_crush_connect,
+        urls._spark_to_crush_connect_hub,
+        urls._legacy_account_delete,
+        views_account.legacy_account_settings,
+        views_crush_connect.crush_connect_home,
+        views_crush_connect.crush_connect_legacy_spark_redirect,
+        views_crush_id.legacy_verify_redirect,
+        women_1y_go,
+    ):
+        return None
+    return match.func(request, *match.args, **match.kwargs).url
+
+
+def _answers_beside_a_file(request):
+    """The other answers come as JSON, in ``data``. The app leaves it to the name
+    of the file what is in it; the views look at that."""
+    for file in request.FILES.values():
+        if file.content_type == "application/octet-stream":
+            file.content_type = guess_type(file.name)[0] or file.content_type
+    try:
+        data = json.loads(request.POST.get("data", "{}"))
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _page_at(path):
@@ -102,13 +160,15 @@ def _page_at(path):
 # --------------------------------------------------------------------------
 
 
-def page(title, *blocks, refresh=None):
-    """``refresh``: the app asks for the screen again after so many seconds."""
-    return {
+def page(title, *blocks, refresh=None, socket=None):
+    """``refresh``: the app asks for the screen again after so many seconds.
+    ``socket``: the WebSocket that says when to ask sooner."""
+    screen = {
         "title": str(title),
         "blocks": [block for block in blocks if block],
         "refresh": refresh,
     }
+    return {**screen, "socket": socket} if socket else screen
 
 
 def done(message="", *, path=None, back=False, show=None):
@@ -122,9 +182,14 @@ def done(message="", *, path=None, back=False, show=None):
     }
 
 
-def signed_out(message):
+def signed_out(message=""):
     """After an answer that ended the member's session."""
     return {**done(message), "signedOut": True}
+
+
+def somebody_else():
+    """After an answer that signed another account in: a coach plays a member."""
+    return {**done(), "otherMember": True}
 
 
 def go_to(path, message=""):
@@ -167,6 +232,11 @@ def to(button, path, look=None, instead=False, browser=False):
         "instead": instead,
         "browser": browser,
     }
+
+
+def copy(button, words, look=None):
+    """A button that puts ``words`` on the phone's clipboard."""
+    return {"button": str(button), "copy": str(words), "look": look}
 
 
 def act(request, button, look=None, ask=None, **data):
@@ -229,14 +299,20 @@ def card(title, words="", tone="info", *actions):
     }
 
 
-def panel(title, *blocks, photo=None, path=None):
+# The card is about something else than a member.
+NOBODY = object()
+
+
+def panel(title, *blocks, photo=NOBODY, path=None):
     """Blocks on a card. ``photo`` stands beside the title, as from
-    ``api_member_app_connect._photo_json``; a tap on both opens ``path``."""
+    ``api_member_app_connect._photo_json``, or an outline when that is None; a tap
+    on both opens ``path``."""
     return {
         "kind": "panel",
         "title": str(title),
         "blocks": [block for block in blocks if block],
-        "photo": photo,
+        "photo": None if photo is NOBODY else photo,
+        "isPerson": photo is not NOBODY,
         "path": path,
     }
 
@@ -352,6 +428,44 @@ def media(request, kind, url, words=""):
     }
 
 
+def bubbles(*items, no):
+    """A conversation, from ``bubble(...)``, the newest last. The app opens such a
+    screen at its end. ``no``: nobody has written yet."""
+    return {"kind": "bubbles", "items": list(items), "no": str(no)}
+
+
+def bubble(note, *blocks, is_mine, has_failed=False):
+    """A message. ``note`` stands below it: when it was written, and by whom."""
+    return {
+        "note": str(note),
+        "blocks": [block for block in blocks if block],
+        "isMine": is_mine,
+        "hasFailed": has_failed,
+    }
+
+
+def quiz_media(media):
+    """The picture, film or music of a quiz question, from its
+    ``get_media_payload``."""
+    return media["kind"] != "none" and {"kind": "quizMedia", "media": media}
+
+
+def scores(title, words, tables, action, *, held, undo):
+    """The tables of a quiz, each with a button for a right and one for a wrong
+    answer. ``action`` gets ``table_id`` and ``is_correct``. Before the last table
+    the app waits a few seconds, says ``held`` with the seconds in ``{n}`` and offers
+    ``undo``: that score shows the whole room how everybody did."""
+    return {
+        "kind": "scores",
+        "title": str(title),
+        "text": str(words),
+        "tables": tables,
+        "action": action,
+        "held": str(held),
+        "undo": str(undo),
+    }
+
+
 def puzzle(request, url, pieces, action, *, piece, open_piece):
     """A picture below a grid of pieces, four in a row. ``pieces`` says of each
     whether it is open; a tap on another sends ``action`` with its number as
@@ -388,6 +502,65 @@ def scanner(action):
     return {"kind": "scanner", "action": action}
 
 
+def search(hint, only, *items, no):
+    """A field above a long list; the app looks through it by itself. Each of
+    ``items`` is ``(words, is_open, block)``: the words it is found by, and whether
+    it is left when the coach ticks ``only``. ``no``: nothing was found."""
+    return {
+        "kind": "search",
+        "hint": str(hint),
+        "only": str(only),
+        "items": [
+            {"words": str(words), "isOpen": is_open, "block": block}
+            for words, is_open, block in items
+        ],
+        "no": str(no),
+    }
+
+
+def deck(cards, *, yes, no, undo, progress, summary, end, actions):
+    """Cards to swipe, right for ``yes``. The answers stay on the phone: when the
+    last card is gone it says ``summary`` and ``end``, and offers ``actions``. Each
+    of ``cards`` is ``(member, blocks)``. In ``progress`` the app fills in
+    ``{current}`` and ``{total}``, in ``summary`` ``{count}`` and ``{total}``."""
+    return {
+        "kind": "deck",
+        "cards": [
+            {"member": who, "blocks": [block for block in blocks if block]}
+            for who, blocks in cards
+        ],
+        "yes": str(yes),
+        "no": str(no),
+        "undo": str(undo),
+        "progress": str(progress),
+        "summary": str(summary),
+        "end": str(end),
+        "actions": list(actions),
+    }
+
+
+def place_map(places, people=()):
+    """A map. ``places`` are ``{"name", "lat", "lng", "radius"}`` (in metres),
+    ``people`` move about: ``{"name", "color", "lat", "lng"}``. Who has no
+    position is left out."""
+
+    def known(items):
+        return [item for item in items if None not in (item["lat"], item["lng"])]
+
+    return {"kind": "map", "places": known(places), "people": known(people)}
+
+
+def clock(words, seconds):
+    """Counts down from ``seconds``, behind ``words``."""
+    return {"kind": "clock", "text": str(words), "seconds": seconds}
+
+
+def ticket_printer(on, off, test):
+    """Whether this phone prints the tickets at the door (``"print"`` in an
+    answer), with a button to try it. ``on`` and ``off`` say how it stands."""
+    return {"kind": "ticketPrinter", "on": str(on), "off": str(off), "test": test}
+
+
 def bar(title, words, share=None):
     return {
         "kind": "bar",
@@ -402,7 +575,9 @@ def facts(*rows):
     return {
         "kind": "facts",
         "rows": [
-            {"label": str(label), "text": str(words)} for label, words in rows if words
+            {"label": str(label), "text": str(words)}
+            for label, words in filter(None, rows)
+            if words
         ],
     }
 
@@ -441,6 +616,22 @@ def row(title, words="", note="", actions=(), photos=()):
         "actions": list(actions),
         "photos": list(photos),
     }
+
+
+def checks(items):
+    """What must be right before an event can start, from a ``readiness_check``."""
+    return rows(
+        *(
+            row(
+                f"{'✅' if item['ok'] else '❌'} {item['label']}",
+                item["detail"],
+                note=(
+                    _("blocks start") if item.get("blocking") and not item["ok"] else ""
+                ),
+            )
+            for item in items
+        )
+    )
 
 
 def switches(*items):

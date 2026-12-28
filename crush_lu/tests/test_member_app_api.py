@@ -328,33 +328,64 @@ def test_staging_app_admits_testers_only(settings, member, platform, callback, g
     code = parse_qs(urlparse(browser.get(target)["Location"]).query)["code"][0]
     assert _exchange(app, code, platform).status_code == 200
     assert app.get(f"{API}/home/").status_code == 200
-    page = _open_page(app, "/en/events/")
-    assert page.status_code == 302
+    assert _open_page(app, "/en/events/", Client()) == "/browser/en/events/"
 
 
 # --------------------------------------------------------------------------
-# crush.lu pages inside the app
+# crush.lu pages in the phone's browser
 # --------------------------------------------------------------------------
 
 
-def _open_page(app, target, webview=None):
+def _open_page(app, target, browser):
+    """Opens the one-time address. What comes back is where it leads."""
     response = app.post(
         f"{API}/auth/web-session/", {"next": target}, content_type="application/json"
     )
     assert response.status_code == 200, response.content
     url = urlparse(response.json()["url"])
-    return (webview or Client(HTTP_USER_AGENT=app.defaults["HTTP_USER_AGENT"])).get(
-        f"{url.path}?{url.query}"
-    )
+    return browser.get(f"{url.path}?{url.query}")["Location"]
 
 
 def test_a_page_opens_signed_in_with_its_own_session(app, member, settings):
-    webview = Client(HTTP_USER_AGENT=UA["android"])
-    response = _open_page(app, "/fr/events/?type=mixer", webview)
-    assert response["Location"] == "/fr/events/?type=mixer"
-    assert webview.session["_auth_user_id"] == str(member.pk)
+    browser = Client()
+    target = _open_page(app, "/fr/events/?type=mixer", browser)
+    assert target == "/browser/fr/events/?type=mixer"
+    assert browser.session["_auth_user_id"] == str(member.pk)
     name = settings.SESSION_COOKIE_NAME
-    assert webview.cookies[name].value != app.cookies[name].value
+    assert browser.cookies[name].value != app.cookies[name].value
+
+
+def test_a_page_in_the_browser_is_the_same_page(app, member):
+    browser = Client()
+    target = _open_page(app, "/fr/privacy-policy/?from=app", browser)
+    page = browser.get(target)
+    assert page.status_code == 200
+    assert page.wsgi_request.get_full_path() == "/fr/privacy-policy/?from=app"
+    assert page.wsgi_request.user == member
+    assert page["Content-Language"] == "fr"
+
+
+def test_other_sites_do_not_know_the_address(member, settings):
+    settings.MEMBER_APP_API_ENABLED = False
+    assert Client().get("/browser/fr/privacy-policy/").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "platform, flag, counts_as_app",
+    [("android", "crush_android_app", False), ("ios", "crush_ios_app", True)],
+)
+def test_the_browser_is_not_the_app(member, platform, flag, counts_as_app):
+    """The Android app sends members there for what it does not sell. Apple does
+    not even want a way to it."""
+    app = Client(HTTP_USER_AGENT=UA[platform])
+    app.force_login(member)
+    browser = Client()
+    browser.force_login(member)
+    session = browser.session
+    session[flag] = True
+    session.save()
+    _open_page(app, "/en/premium/", browser)
+    assert (browser.session.get(flag) is True) == counts_as_app
 
 
 def test_linking_an_account_begins_signed_in_in_the_browser(app, member):
@@ -362,8 +393,7 @@ def test_linking_an_account_begins_signed_in_in_the_browser(app, member):
     luxid.sites.set(Site.objects.all())
     target = "/accounts/luxid/login/?process=connect"
     browser = Client()
-    assert _open_page(app, target, browser)["Location"] == target
-    page = browser.get(target)
+    page = browser.get(_open_page(app, target, browser))
     assert page.status_code == 200
     assert page.context["process"] == "connect"
     assert page.context["user"] == member
@@ -447,7 +477,7 @@ def test_member_without_consent_can_still_open_the_consent_page():
     app = Client(HTTP_USER_AGENT=UA["android"])
     app.force_login(user)
     assert app.get(f"{API}/home/").status_code == 403
-    assert _open_page(app, "/en/dashboard/").status_code == 302
+    assert _open_page(app, "/en/dashboard/", Client()) == "/browser/en/dashboard/"
 
 
 # --------------------------------------------------------------------------

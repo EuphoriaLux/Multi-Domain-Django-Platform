@@ -10,7 +10,7 @@ import '../models.dart';
 import '../payment.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
+import '../outside.dart';
 import '../widgets.dart';
 import 'booking_page.dart';
 import 'cancel_page.dart';

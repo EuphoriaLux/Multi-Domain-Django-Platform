@@ -397,6 +397,8 @@ MIDDLEWARE = [
     # short-circuits /healthz/ and /readyz/, so the canary fires on a real
     # request rather than on an Azure liveness ping.
     "azureproject.middleware.RuntimeLoggingCanaryMiddleware",
+    # Before everything that looks at the path of the page.
+    "crush_lu.middleware.BrowserAddressMiddleware",
     # Response phase only: deletes the funnel events a page claimed once the
     # response is built, or releases them on a 500. Outermost after the probes,
     # so a failure in any middleware below still counts as a failed page.
@@ -1580,6 +1582,21 @@ if DEBUG:
         ("http", "localhost:3000", "/auth/callback"),
         ("http", "127.0.0.1:3000", "/auth/callback"),
     }
+
+# Independent pilot issuer. Never enable from a staging slot or a debug process.
+HUB_PILOT_EXCHANGE_KEY = os.getenv("HUB_PILOT_EXCHANGE_KEY", "")
+HUB_PILOT_STAFF_IDS = frozenset(
+    value.strip() for value in os.getenv("HUB_PILOT_STAFF_IDS", "").split(",")
+    if value.strip().isdigit()
+)
+HUB_PILOT_ISSUER = (
+    os.getenv("DJANGO_ENV") == "production"
+    and not DEBUG
+    and os.getenv("HUB_PILOT_ISSUER") == "1"
+    and bool(HUB_PILOT_STAFF_IDS)
+    and len(HUB_PILOT_EXCHANGE_KEY) >= 43
+    and HUB_PILOT_EXCHANGE_KEY not in (SECRET_KEY, os.getenv("COACH_PLAYGROUND_SSO_SECRET"))
+)
 
 # Coach playground: "Sign in with crush.lu" on test.crush.lu
 # (crush_lu/services/playground_sso.py). The secret is shared by the two slots

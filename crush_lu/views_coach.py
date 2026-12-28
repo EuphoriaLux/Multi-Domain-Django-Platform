@@ -2927,6 +2927,9 @@ def coach_journey_dashboard(request):
                 "recent_progress": progress_list,
                 "total_users": journey.total_users,
                 "completed_users": journey.completed_users,
+                "total_challenges": sum(
+                    len(chapter.challenges.all()) for chapter in journey.chapters.all()
+                ),
             }
         )
 
@@ -5748,7 +5751,9 @@ def coach_view_user_progress(request, progress_id):
                 if challenge.challenge_type == "timeline_sort" and challenge.options:
                     try:
                         order = result.user_answer.split(",")
-                        items = challenge.options.get("items", [])
+                        items = challenge.options.get("items") or challenge.options.get(
+                            "events", []
+                        )
                         if items:
                             display_answer = [
                                 items[int(i)]

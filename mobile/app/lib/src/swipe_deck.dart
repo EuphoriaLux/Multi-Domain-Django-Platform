@@ -137,6 +137,50 @@ class _SwipeStackState extends State<SwipeStack>
   );
 }
 
+/// The answer that a card leans to, across its corner. Belongs in a [Stack].
+class SwipeStamp extends StatelessWidget {
+  const SwipeStamp(this.lean, {super.key, required this.yes, required this.no});
+
+  final double lean;
+  final String yes;
+  final String no;
+
+  @override
+  Widget build(BuildContext context) {
+    final isYes = lean > 0;
+    final color = isYes ? CrushColors.dark.success : CrushColors.dark.danger;
+    return Positioned(
+      top: 24,
+      left: isYes ? 20 : null,
+      right: isYes ? null : 20,
+      child: Opacity(
+        opacity: lean.abs(),
+        child: ExcludeSemantics(
+          child: Transform.rotate(
+            angle: isYes ? -0.2 : 0.2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: color, width: 3),
+              ),
+              child: Text(
+                (isYes ? yes : no).toUpperCase(),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A yes/no question to swipe.
 class SwipeCard extends StatelessWidget {
   const SwipeCard({
