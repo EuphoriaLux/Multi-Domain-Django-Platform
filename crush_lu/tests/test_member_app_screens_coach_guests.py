@@ -315,7 +315,12 @@ def test_give_the_link_to_a_guest(private):
 
 
 @pytest.fixture
-def showcase(team):
+def showcase(team, monkeypatch):
+    # The deck is shuffled; here Lena always comes first.
+    monkeypatch.setattr(
+        "random.sample",
+        lambda pool, size: sorted(pool, key=lambda user: user.pk)[:size],
+    )
     team = copy.copy(team)
     team.event = make_event(team, title="Mixer")
     team.path = f"/en/coach/events/{team.event.pk}/connect-showcase/"
