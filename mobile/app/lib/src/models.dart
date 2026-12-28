@@ -126,6 +126,7 @@ class CrushEventDetail {
       minAge = json['minAge'] as int,
       maxAge = json['maxAge'] as int,
       languages = (json['languages'] as List).cast<String>(),
+      shareUrl = json['shareUrl'] as String?,
       hasTicket = json['hasTicket'] as bool,
       evening = EveningAction.listFromJson(json['evening']),
       paymentStatus = maybe(json['paymentStatus'], StatusText.fromJson),
@@ -137,6 +138,10 @@ class CrushEventDetail {
   final int minAge;
   final int maxAge;
   final List<String> languages;
+
+  /// The page of the event, with the member's own invitation code. Null from
+  /// a server that is older than this app.
+  final String? shareUrl;
   final bool hasTicket;
   final List<EveningAction> evening;
 

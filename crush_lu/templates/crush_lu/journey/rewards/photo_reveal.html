@@ -58,7 +58,7 @@
                             {% endfor %}
                         {% endwith %}
                     {% else %}
-                        {% static 'crush_lu/images/placeholders/special-memory.svg' as placeholder_url %}
+                        {% static 'crush_lu/images/discovery-between.svg' as placeholder_url %}
                             {% for i in "0123456789abcdef"|make_list %}
                                 <div class="reveal-puzzle-piece locked reveal-piece-{{ forloop.counter0 }}" data-index="{{ forloop.counter0 }}" role="gridcell" tabindex="0" aria-label="{% trans 'Puzzle piece' %} {{ forloop.counter }} - {% trans 'locked, click to unlock for 50 points' %}">
                                     <img src="{{ placeholder_url }}" alt="" class="reveal-piece-image reveal-piece-image-{{ forloop.counter0 }}">

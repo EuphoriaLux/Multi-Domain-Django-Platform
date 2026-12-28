@@ -72,9 +72,16 @@ matches that a coach arranges are such screens
 (`crush_lu/api_member_app_screens_connect.py`), and so are the account, the
 member's own data, blocked members and help
 (`crush_lu/api_member_app_screens_account.py`), coaching, Premium, the rewards
-and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`), and
+and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`),
 joining: the welcome, the phone number, the profile and getting verified
-(`crush_lu/api_member_app_screens_joining.py`).
+(`crush_lu/api_member_app_screens_joining.py`), all there is to know about an event
+(`crush_lu/api_member_app_screens_event.py`), polls, feedback and alerts about events
+(`crush_lu/api_member_app_screens_extras.py`), and journeys, gifts and the Advent
+calendar (`crush_lu/api_member_app_screens_journey.py`).
+
+Pictures, films and music in such a screen are drawn by `lib/src/media_view.dart`,
+the photo puzzle, the calendar's doors and the code scanner by
+`lib/src/game_blocks.dart`. The server checks every answer of a journey.
 
 The app sells places at events and nothing else: Premium and contributions are
 "available outside the mobile app", as on the website's pages in the native apps
@@ -119,7 +126,8 @@ The live quiz (`lib/src/quiz.dart`) follows the host over the same WebSocket as
 the website's page (`QuizConsumer` in `crush_lu/consumers.py`), with the member's
 session cookie. `lib/src/live.dart` connects again after a break, and every new
 connection starts with where the quiz stands. The connection closes while the
-app is not on the screen. A film or music plays in a small web view
+app is not on the screen. Films and music of crush.lu play in the app itself; only
+YouTube, Vimeo, Spotify and SoundCloud need their own player, in a small web view
 (`lib/src/quiz_media.dart`). To try it, any coach can open the practice quiz on
 test.crush.lu from the coach dashboard: host it on a computer and play along as
 a guest in the app.
@@ -173,7 +181,7 @@ of the lobby, one with a vote and two hunts, as a guest's phone got them. The Dj
 tests fail when a real answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_home.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_screens.py crush_lu/tests/test_member_app_voting.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_*.py
 ```
 
 ## Notifications

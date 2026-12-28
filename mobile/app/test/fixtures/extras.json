@@ -1,0 +1,679 @@
+{
+ "polls": {
+  "path": "/en/polls/",
+  "screen": {
+   "title": "Event Polls",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Event Polls",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Help us plan the next events by sharing your preferences!",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Active Polls",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Which days?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "We plan what most of you want.",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "0 votes"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Vote now",
+         "path": "/en/polls/2/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Which night next?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "We plan what most of you want.",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "0 votes"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Vote now",
+         "path": "/en/polls/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Recently Closed",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Where?",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "1 vote",
+        "Closed"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "See results",
+         "path": "/en/polls/3/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "poll": {
+  "path": "/en/polls/1/",
+  "screen": {
+   "title": "Theme nights",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Which night next?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "We plan what most of you want.",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "0 votes",
+      "Active"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "option_ids",
+         "kind": "choice",
+         "label": "",
+         "value": "",
+         "error": null,
+         "isLarge": true,
+         "options": [
+          {
+           "value": "1",
+           "label": "🎤 Karaoke",
+           "text": "Karaoke with everybody.",
+           "image": null
+          },
+          {
+           "value": "2",
+           "label": "🎤 Wine tasting",
+           "text": "Wine tasting with everybody.",
+           "image": "http://testserver/static/crush_lu/images/event-polls/speeddating.png"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Vote",
+      "send": "/api/app/v1/screens/polls/1/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    },
+    {
+     "kind": "text",
+     "text": "When a theme gets enough votes, we plan it. If you voted for it, you'll hear first.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Missing your kind of night?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Suggest a theme. A coach reviews every idea before it goes on the ballot.",
+       "isQuiet": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "idea",
+           "kind": "text",
+           "label": "Your idea",
+           "value": "",
+           "error": null,
+           "max": 200,
+           "hint": "e.g. Salsa night, Escape room date…"
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Send my idea",
+        "send": "/api/app/v1/screens/polls/1/",
+        "data": {},
+        "look": "second",
+        "question": null
+       }
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Theme nights",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "Which night next?",
+       "isSmall": false
+      },
+      {
+       "kind": "text",
+       "text": "We plan what most of you want.",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "0 votes",
+        "Active"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "option_ids",
+           "kind": "choice",
+           "label": "",
+           "value": "",
+           "error": "No options selected",
+           "isLarge": true,
+           "options": [
+            {
+             "value": "1",
+             "label": "🎤 Karaoke",
+             "text": "Karaoke with everybody.",
+             "image": null
+            },
+            {
+             "value": "2",
+             "label": "🎤 Wine tasting",
+             "text": "Wine tasting with everybody.",
+             "image": "http://testserver/static/crush_lu/images/event-polls/speeddating.png"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Submit Vote",
+        "send": "/api/app/v1/screens/polls/1/",
+        "data": {},
+        "look": null,
+        "question": null
+       }
+      },
+      {
+       "kind": "text",
+       "text": "When a theme gets enough votes, we plan it. If you voted for it, you'll hear first.",
+       "isQuiet": true
+      },
+      {
+       "kind": "panel",
+       "title": "Missing your kind of night?",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Suggest a theme. A coach reviews every idea before it goes on the ballot.",
+         "isQuiet": false
+        },
+        {
+         "kind": "form",
+         "sections": [
+          {
+           "title": "",
+           "text": "",
+           "fields": [
+            {
+             "name": "idea",
+             "kind": "text",
+             "label": "Your idea",
+             "value": "",
+             "error": null,
+             "max": 200,
+             "hint": "e.g. Salsa night, Escape room date…"
+            }
+           ]
+          }
+         ],
+         "error": null,
+         "submit": {
+          "button": "Send my idea",
+          "send": "/api/app/v1/screens/polls/1/",
+          "data": {},
+          "look": "second",
+          "question": null
+         }
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   },
+   {
+    "message": "Thanks, your vote is in!",
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "manyChoices": {
+  "path": "/en/polls/2/",
+  "screen": {
+   "title": "Event Polls",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Which days?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "We plan what most of you want.",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "0 votes",
+      "Active",
+      "Multiple choices allowed"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "option_ids",
+         "kind": "choices",
+         "label": "",
+         "value": [],
+         "error": null,
+         "isLarge": true,
+         "options": [
+          {
+           "value": "3",
+           "label": "🎤 Karaoke",
+           "text": "Karaoke with everybody.",
+           "image": null
+          },
+          {
+           "value": "4",
+           "label": "🎤 Wine tasting",
+           "text": "Wine tasting with everybody.",
+           "image": "http://testserver/static/crush_lu/images/event-polls/speeddating.png"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Vote",
+      "send": "/api/app/v1/screens/polls/2/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "results": {
+  "path": "/en/polls/3/",
+  "screen": {
+   "title": "Event Polls",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Where?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "We plan what most of you want.",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "1 vote",
+      "Closed"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "panel",
+     "title": "🎤 Karaoke",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Your vote"
+       ],
+       "tone": "success"
+      },
+      {
+       "kind": "text",
+       "text": "Karaoke with everybody.",
+       "isQuiet": true
+      },
+      {
+       "kind": "bar",
+       "title": "1 vote",
+       "text": "100%",
+       "share": 1.0
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "🎤 Wine tasting",
+     "blocks": [
+      {
+       "kind": "picture",
+       "url": "http://testserver/static/crush_lu/images/event-polls/speeddating.png",
+       "text": ""
+      },
+      {
+       "kind": "text",
+       "text": "Wine tasting with everybody.",
+       "isQuiet": true
+      },
+      {
+       "kind": "bar",
+       "title": "0 votes",
+       "text": "0%",
+       "share": 0.0
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Your vote has been recorded. Thank you!",
+     "isQuiet": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "feedback": {
+  "path": "/en/events/1/feedback/",
+  "screen": {
+   "title": "Event feedback",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "How was it?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Lobby Test Event · Mon, Dec. 28, 2026",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "nps_score",
+         "kind": "scale",
+         "label": "How likely are you to recommend this event to a friend?",
+         "value": "5",
+         "error": null,
+         "min": 0,
+         "max": 10
+        },
+        {
+         "name": "what_worked",
+         "kind": "text",
+         "label": "What worked well?",
+         "value": "",
+         "error": null,
+         "max": 1000
+        },
+        {
+         "name": "what_to_improve",
+         "kind": "text",
+         "label": "What could be better next time?",
+         "value": "",
+         "error": null,
+         "max": 1000
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit feedback",
+      "send": "/api/app/v1/screens/events/1/feedback/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Thanks for the feedback!",
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "event": {
+  "path": "/en/events/2/",
+  "screen": {
+   "title": "Wine tasting",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Wine tasting",
+     "isSmall": false
+    },
+    {
+     "kind": "panel",
+     "title": "🍷 Tasting formulas",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "You choose one formula when you sign up. Drinks are paid on site directly to Café Saga, separately from your Crush.lu registration.",
+       "isQuiet": false
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Big",
+         "text": "7 wines",
+         "note": "16.50 €",
+         "actions": [],
+         "photos": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Capacity",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Max participants: 20",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Requirements",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Registration deadline: Jan. 2, 2027, 4:37 p.m.",
+       "isQuiet": true
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Add to Calendar",
+     "blocks": [
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Google Calendar",
+         "path": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Wine+tasting&dates=20270104T153728Z%2F20270104T173728Z&details=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
+         "text": null,
+         "icon": null
+        },
+        {
+         "title": "Outlook Calendar",
+         "path": "https://outlook.live.com/calendar/0/deeplink/compose?subject=Wine+tasting&startdt=2027-01-04T15%3A37%3A28Z&enddt=2027-01-04T17%3A37%3A28Z&body=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent",
+         "text": null,
+         "icon": null
+        },
+        {
+         "title": "Yahoo Calendar",
+         "path": "https://calendar.yahoo.com/?v=60&title=Wine+tasting&st=20270104T153728Z&et=20270104T173728Z&desc=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&in_loc=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
+         "text": null,
+         "icon": null
+        },
+        {
+         "title": "Apple Calendar (.ics)",
+         "path": "/en/events/2/calendar/",
+         "text": null,
+         "icon": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Email not there? Send it again",
+       "send": "/api/app/v1/screens/events/2/",
+       "data": {},
+       "look": "quiet",
+       "question": null
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

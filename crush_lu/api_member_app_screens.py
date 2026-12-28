@@ -56,7 +56,10 @@ def screens(request, page):
     from . import (  # noqa: F401
         api_member_app_screens_account,
         api_member_app_screens_connect,
+        api_member_app_screens_event,
+        api_member_app_screens_extras,
         api_member_app_screens_joining,
+        api_member_app_screens_journey,
         api_member_app_screens_premium,
     )
 
@@ -120,12 +123,12 @@ def follow(request, response):
     return go_to(response.url, said(request))
 
 
-def after(request, response, here):
+def after(request, response, here, *args):
     """What a page would do after an answer. The app stays on this screen when the
     page comes back to it: ``here`` is the name of its address."""
     if response.status_code == 429:
         return _refused("rate_limited", json.loads(response.content)["error"])
-    path = None if response.url == reverse(here) else response.url
+    path = None if response.url == reverse(here, args=args) else response.url
     return done(said(request), path=path)
 
 
@@ -184,7 +187,7 @@ def points(*items):
 
 
 def chips(items, tone="info"):
-    items = [str(item) for item in items]
+    items = [words for item in items if (words := str(item))]
     return items and {"kind": "chips", "items": items, "tone": tone}
 
 
@@ -294,6 +297,61 @@ def membership_card(membership):
     """The card for the phone's wallet and the link to invite friends, from
     ``api_member_app_home.membership_json``."""
     return {"kind": "membership", "membership": membership}
+
+
+def picture(request, url, words=""):
+    """``words``: what the picture shows, for who can't see it."""
+    return url and {
+        "kind": "picture",
+        "url": request.build_absolute_uri(url),
+        "text": str(words),
+    }
+
+
+def media(request, kind, url, words=""):
+    """A film ("video") or a recording ("audio"), with the buttons to play it."""
+    return url and {
+        "kind": "media",
+        "type": kind,
+        "url": request.build_absolute_uri(url),
+        "text": str(words),
+    }
+
+
+def puzzle(request, url, pieces, action, *, piece, open_piece):
+    """A picture below a grid of pieces, four in a row. ``pieces`` says of each
+    whether it is open; a tap on another sends ``action`` with its number as
+    ``piece_index``. ``piece`` and ``open_piece``: such a piece in words, for who
+    can't see it."""
+    return {
+        "kind": "puzzle",
+        "url": request.build_absolute_uri(url),
+        "pieces": list(pieces),
+        "action": action,
+        "piece": str(piece),
+        "openPiece": str(open_piece),
+    }
+
+
+def tiles(*items):
+    """A grid of ``tile(...)``, such as the doors of an Advent calendar."""
+    return {"kind": "tiles", "items": list(items)}
+
+
+def tile(title, words="", path=None, *, tone=None, label=""):
+    """``label``: the tile in words, for who can't see it."""
+    return {
+        "title": str(title),
+        "text": str(words),
+        "path": path,
+        "tone": tone,
+        "label": str(label),
+    }
+
+
+def scanner(action):
+    """The camera. A QR code in front of it is sent with ``action`` as ``code``."""
+    return {"kind": "scanner", "action": action}
 
 
 def bar(title, words, share=None):

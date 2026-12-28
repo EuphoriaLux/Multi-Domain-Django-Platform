@@ -14,11 +14,15 @@ final connectScreens = fixture('screens').cast<String, Json>();
 final accountScreens = fixture('account').cast<String, Json>();
 final premiumScreens = fixture('premium').cast<String, Json>();
 final joiningScreens = fixture('joining').cast<String, Json>();
+final extraScreens = fixture('extras').cast<String, Json>();
+final journeyScreens = fixture('journey').cast<String, Json>();
 final screens = {
   ...connectScreens,
   ...accountScreens,
   ...premiumScreens,
   ...joiningScreens,
+  ...extraScreens,
+  ...journeyScreens,
 };
 
 String pathOf(String name) => screens[name]!['path'] as String;

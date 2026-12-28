@@ -65,11 +65,18 @@ void main() {
     expect(screenFor(code, signedIn: false), isNull);
   });
 
-  test('wallet passes open in the browser', () {
-    expect(
-      classify('https://crush.lu/wallet/apple/event-ticket/7/pass/'),
-      LinkAction.signedInBrowser,
-    );
+  test('downloads and calls open in the browser', () {
+    for (final path in [
+      '/wallet/apple/event-ticket/7/pass/',
+      '/de/events/7/calendar/',
+      '/en/crush-connect/real-person-call/3/',
+    ]) {
+      expect(
+        classify('https://crush.lu$path'),
+        LinkAction.signedInBrowser,
+        reason: path,
+      );
+    }
   });
 
   test('linking an account happens in the browser', () {
@@ -161,8 +168,8 @@ void main() {
       ('voting', isA<VotingPage>()),
       ('voting/lobby', isA<VotingPage>()),
       ('presentations', isA<PresentationsPage>()),
-      // Also the coach's page.
-      ('voting/results', isNull),
+      ('voting/results', isA<VotingPage>()),
+      ('presentations/my-scores', isA<PresentationsPage>()),
     ]) {
       final path = '/de/events/7/$page/';
       expect(screenFor(path, signedIn: true), screen, reason: path);
