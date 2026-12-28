@@ -1,15 +1,7 @@
 name: Android staging APK
 
+# Started by hand only: a merge must not replace the app the testers have.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'mobile/android/CrushLU/app/**'
-      - 'mobile/android/CrushLU/*.gradle.kts'
-      - 'mobile/android/CrushLU/gradle/**'
-      - 'mobile/android/CrushLU/gradlew'
-      - 'mobile/android/CrushLU/*.py'
-      - '.github/workflows/android-staging.yml'
   workflow_dispatch:
     inputs:
       app:

@@ -80,8 +80,8 @@ Access requires both of these approvals.
    accepting account. Keep public invitation links disabled. Remove revoked
    testers from distribution as well.
 
-`android-staging.yml` runs on Android code changes merged to `main` or
-manual dispatch on `main`. The branch-restricted `android-staging` environment
+`android-staging.yml` runs only when started by hand on `main`, so that a merge
+never replaces the app the testers have. The branch-restricted `android-staging` environment
 holds `STAGING_GOOGLE_SERVICES_JSON`, `STAGING_SIGNING_STORE_BASE64` and
 `STAGING_SIGNING_PASSWORD`. Use the separate `crush-staging` signing alias.
 Keep this key stable for in-place updates. Its certificate is pinned in
