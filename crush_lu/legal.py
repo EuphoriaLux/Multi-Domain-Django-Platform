@@ -10,4 +10,4 @@ re-ask. Always read it as ``legal.CURRENT_TERMS_VERSION`` (module attribute)
 so a bump takes effect everywhere at once.
 """
 
-CURRENT_TERMS_VERSION = "2.2"
+CURRENT_TERMS_VERSION = "2.3"
