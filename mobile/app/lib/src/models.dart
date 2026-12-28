@@ -222,6 +222,7 @@ class Home {
       nextBooking = json['nextBooking'] == null
           ? null
           : Booking.fromJson(json['nextBooking'] as Json),
+      matchesPath = json['matchesPath'] as String?,
       evenings = listOf(json['evenings'] ?? const [], Evening.fromJson);
 
   final Member member;
@@ -231,6 +232,9 @@ class Home {
   /// Connect requests to answer and chats with new messages.
   final int connectBadge;
   final Booking? nextBooking;
+
+  /// "My matches", once there is one.
+  final String? matchesPath;
 
   /// The latest first.
   final List<Evening> evenings;

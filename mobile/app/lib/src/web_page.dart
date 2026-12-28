@@ -22,6 +22,15 @@ Future<void> openWebPage(BuildContext context, String path) =>
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => WebPage(path)));
 
+/// Opens another site, a phone number or an email address.
+Future<void> openOutside(Uri uri) async {
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on Exception {
+    // No app on this phone opens it.
+  }
+}
+
 /// The page view's session. It is separate from the app's (see
 /// `web_session` in `crush_lu/api_member_app.py`) and shared by all page
 /// views, so one signed-in address per app start is enough.
@@ -224,7 +233,7 @@ class CrushWebViewState extends State<CrushWebView> {
       case LinkAction.signedInBrowser:
         unawaited(_openInSignedInBrowser(uri.path));
       case LinkAction.outside:
-        unawaited(_openOutside(uri));
+        unawaited(openOutside(uri));
     }
     return NavigationDecision.prevent;
   }
@@ -260,14 +269,6 @@ class CrushWebViewState extends State<CrushWebView> {
       await launchUrl(address, mode: LaunchMode.externalApplication);
     } on Exception {
       _showOffline();
-    }
-  }
-
-  Future<void> _openOutside(Uri uri) async {
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } on Exception {
-      // No app on this phone opens it.
     }
   }
 

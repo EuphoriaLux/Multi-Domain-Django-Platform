@@ -42,5 +42,6 @@
     "hasTicket": true,
     "paymentState": null
   },
+  "matchesPath": null,
   "evenings": []
 }

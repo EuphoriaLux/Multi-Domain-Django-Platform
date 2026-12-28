@@ -5,30 +5,35 @@ import 'package:material_ui/material_ui.dart';
 import 'scope.dart';
 import 'theme.dart';
 
-/// A yes/no question to swipe: right for yes, left for no. The buttons below
-/// do the same.
-class SwipeCard extends StatefulWidget {
-  const SwipeCard({
+/// A card to swipe: right for yes, left for no. [layout] puts it on the page
+/// together with buttons that do the same.
+class SwipeStack extends StatefulWidget {
+  const SwipeStack({
     super.key,
-    required this.question,
+    required this.height,
+    required this.front,
     this.next,
     required this.onAnswer,
+    required this.layout,
   });
 
-  final String question;
+  /// The height of a card.
+  final double height;
+
+  /// The card. It leans from 0 to 1 on its way to a yes, to -1 for a no.
+  final Widget Function(double lean) front;
 
   /// Waits behind the card.
-  final String? next;
+  final Widget? next;
   final ValueChanged<bool> onAnswer;
+  final Widget Function(Widget cards, ValueChanged<bool> answer) layout;
 
   @override
-  State<SwipeCard> createState() => _SwipeCardState();
+  State<SwipeStack> createState() => _SwipeStackState();
 }
 
-class _SwipeCardState extends State<SwipeCard>
+class _SwipeStackState extends State<SwipeStack>
     with SingleTickerProviderStateMixin {
-  static const _height = 150.0;
-
   /// How far the card is from the middle, in pixels.
   late final _offset = AnimationController.unbounded(vsync: this);
   bool _leaving = false;
@@ -81,110 +86,129 @@ class _SwipeCardState extends State<SwipeCard>
     widget.onAnswer(yes);
   }
 
-  Widget _face(String text, {Color? tint, double strength = 0}) => Container(
-    height: _height,
-    alignment: Alignment.center,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      color: tint == null
-          ? context.crush.card
-          : Color.lerp(context.crush.card, tint, strength * 0.25),
-      border: Border.all(
-        width: 1.5,
-        color: tint == null
-            ? context.crush.border
-            : Color.lerp(context.crush.border, tint, strength)!,
-      ),
-    ),
-    child: SingleChildScrollView(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.headline(22),
-      ),
-    ),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final yes = context.crush.success, no = context.crush.danger;
-    return Column(
-      spacing: 14,
-      children: [
-        SizedBox(
-          height: _height + 10,
-          child: AnimatedBuilder(
-            animation: _offset,
-            builder: (context, _) {
-              final offset = _offset.value;
-              final strength = (offset.abs() / 120).clamp(0.0, 1.0);
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  if (widget.next case final next?)
-                    Positioned.fill(
-                      top: 10 - 10 * strength,
-                      bottom: null,
-                      child: Transform.scale(
-                        scale: 0.95 + 0.05 * strength,
-                        child: ExcludeSemantics(
-                          // Readable only once it is in front.
-                          child: Opacity(
-                            opacity: 0.35 + 0.65 * strength,
-                            child: _face(next),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Positioned.fill(
-                    bottom: null,
-                    child: GestureDetector(
-                      onHorizontalDragUpdate: _drag,
-                      onHorizontalDragEnd: _release,
-                      child: Transform.translate(
-                        offset: Offset(offset, 0),
-                        child: Transform.rotate(
-                          angle: offset / 1400,
-                          child: _face(
-                            widget.question,
-                            tint: offset == 0
-                                ? null
-                                : offset > 0
-                                ? yes
-                                : no,
-                            strength: strength,
-                          ),
-                        ),
+  Widget build(BuildContext context) => widget.layout(
+    SizedBox(
+      height: widget.height + 10,
+      child: AnimatedBuilder(
+        animation: _offset,
+        builder: (context, _) {
+          final offset = _offset.value;
+          final lean = (offset / 120).clamp(-1.0, 1.0);
+          final strength = lean.abs();
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (widget.next case final next?)
+                Positioned.fill(
+                  top: 10 - 10 * strength,
+                  bottom: null,
+                  child: Transform.scale(
+                    scale: 0.95 + 0.05 * strength,
+                    child: ExcludeSemantics(
+                      // Readable only once it is in front.
+                      child: Opacity(
+                        opacity: 0.35 + 0.65 * strength,
+                        child: next,
                       ),
                     ),
                   ),
-                ],
-              );
-            },
-          ),
+                ),
+              Positioned.fill(
+                bottom: null,
+                child: GestureDetector(
+                  onHorizontalDragUpdate: _drag,
+                  onHorizontalDragEnd: _release,
+                  child: Transform.translate(
+                    offset: Offset(offset, 0),
+                    child: Transform.rotate(
+                      angle: offset / 1400,
+                      child: widget.front(lean),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+    _answer,
+  );
+}
+
+/// A yes/no question to swipe.
+class SwipeCard extends StatelessWidget {
+  const SwipeCard({
+    super.key,
+    required this.question,
+    this.next,
+    required this.onAnswer,
+  });
+
+  static const _height = 150.0;
+
+  final String question;
+
+  /// The question after this one.
+  final String? next;
+  final ValueChanged<bool> onAnswer;
+
+  Widget _face(BuildContext context, String text, [double lean = 0]) {
+    final tint = lean < 0 ? context.crush.danger : context.crush.success;
+    final strength = lean.abs();
+    return Container(
+      height: _height,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Color.lerp(context.crush.card, tint, strength * 0.25),
+        border: Border.all(
+          width: 1.5,
+          color: Color.lerp(context.crush.border, tint, strength)!,
         ),
+      ),
+      child: SingleChildScrollView(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: context.headline(22),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SwipeStack(
+    height: _height,
+    front: (lean) => _face(context, question, lean),
+    next: next == null ? null : _face(context, next!),
+    onAnswer: onAnswer,
+    layout: (cards, answer) => Column(
+      spacing: 14,
+      children: [
+        cards,
         Row(
           spacing: 12,
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _answer(false),
+                onPressed: () => answer(false),
                 icon: const Icon(Icons.close),
-                label: Text(l10n.no),
+                label: Text(context.l10n.no),
               ),
             ),
             Expanded(
               child: FilledButton.icon(
-                onPressed: () => _answer(true),
+                onPressed: () => answer(true),
                 icon: const Icon(Icons.check),
-                label: Text(l10n.yes),
+                label: Text(context.l10n.yes),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
+    ),
+  );
 }

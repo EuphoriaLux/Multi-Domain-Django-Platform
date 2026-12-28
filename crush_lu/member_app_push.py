@@ -23,13 +23,19 @@ PREVIEW_LENGTH = 120
 CHAT_ON_SCREEN_SECONDS = 12
 
 
-def _chat_on_screen_key(chat_id, user_id):
-    return f"crush_lu:chat_on_screen:{chat_id}:{user_id}"
+def _chat_on_screen_key(chat, user):
+    # A Connect chat and an event match can have the same number.
+    kind = chat._meta.model_name
+    return f"crush_lu:chat_on_screen:{kind}:{chat.pk}:{user.pk}"
 
 
 def chat_is_on_screen(chat, user):
     """Called on each of those requests: no alert for what is being read."""
-    cache.set(_chat_on_screen_key(chat.pk, user.pk), True, CHAT_ON_SCREEN_SECONDS)
+    cache.set(_chat_on_screen_key(chat, user), True, CHAT_ON_SCREEN_SECONDS)
+
+
+def is_reading(chat, user):
+    return bool(cache.get(_chat_on_screen_key(chat, user)))
 
 
 def _alert(user, title, body, chat, preference_key):
@@ -52,7 +58,7 @@ def alert_chat_message(message):
     try:
         chat = message.chat
         partner = chat.get_other_participant(message.sender)
-        if cache.get(_chat_on_screen_key(chat.pk, partner.pk)):
+        if is_reading(chat, partner):
             return
         text = message.message
         if len(text) > PREVIEW_LENGTH:

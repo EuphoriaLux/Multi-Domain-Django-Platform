@@ -804,5 +804,119 @@
   "presentAfter1": "Your first impressions have been recorded anonymously.",
   "presentAfter2": "People are paired based on mutual positive impressions.",
   "presentAfter3": "You'll discover your matches during the speed dating!",
-  "presentPrivate": "First impressions stay completely private. No one will ever see how you voted."
+  "presentPrivate": "First impressions stay completely private. No one will ever see how you voted.",
+  "deckTitle": "Who caught your eye?",
+  "deckUntil": "Open until {when}",
+  "@deckUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "deckProgress": "{done} of {total} answered",
+  "@deckProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "like": "Like",
+  "pass": "Pass",
+  "likeName": "Like {name}",
+  "@likeName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passName": "Pass on {name}",
+  "@passName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckDone": "You've seen everyone",
+  "deckDoneText": "We'll let you know the moment someone you liked likes you back.",
+  "deckEmpty": "Nobody to show yet",
+  "deckEmptyText": "Check back later: people appear here once the coaches have marked them as attended.",
+  "deckHow": "How it works",
+  "deckHowText": "Say yes to the people you'd like to see again and no to the others. Nobody ever learns about a no. If you both say yes, it's a match and your chat opens right away.",
+  "deckMatches": "Your matches from this event",
+  "deckNoMatches": "No matches yet. Keep going!",
+  "deckNotThere": "This is for guests who were checked in at the event.",
+  "itsAMatch": "It's a match!",
+  "itsAMatchText": "You and {name} liked each other.",
+  "@itsAMatchText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sayHi": "Say hi",
+  "keepGoing": "Keep going",
+  "myMatches": "My matches",
+  "myMatchesText": "The people you connected with after an event",
+  "requestsReceived": "Requests you've received",
+  "requestAnswer": "Answer",
+  "activeMatches": "Active matches",
+  "requestsSent": "Requests you've sent",
+  "peopleMetText": "Real-world encounters you both confirmed.",
+  "noMatches": "Your first connection starts at an event",
+  "noMatchesText": "Meet someone, and if you both say yes afterwards, you're connected: sometimes straight away, sometimes through an introduction by your Crush Coach.",
+  "contactDetails": "Profile and contact details",
+  "contactOf": "Contact {name}",
+  "@contactOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yourContact": "Your contact details",
+  "shareEmail": "Share my email address with {name}",
+  "@shareEmail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharePhone": "Share my phone number with {name}",
+  "@sharePhone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "email": "Email",
+  "phone": "Phone",
+  "coachNamed": "Coach {name}",
+  "@coachNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachNoteFrom": "Message from Coach {name}",
+  "@coachNoteFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachNotePlain": "Message from your coach",
+  "joinConnect": "Join Crush Connect",
+  "joinConnectText": "Matches between Crush Connect members chat in Crush Connect, with venue ideas and a coffee date. Join to get that for your next match."
 }

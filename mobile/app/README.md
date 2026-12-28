@@ -5,8 +5,9 @@ One app for Android and iPhone. It will replace the two web shells in
 it is for private testing only.
 
 Sign-in, home, events, booking, tickets, the live quiz, the Event Lobby with its
-recap, the activity vote with the presentations, Crush Connect with its chats,
-Crush ID and the profile are the app's own screens. Everything else opens as a
+recap, the activity vote with the presentations, swiping and the matches after an
+event, Crush Connect with its chats, Crush ID and the profile are the app's own
+screens. Everything else opens as a
 crush.lu page inside the app, already signed in. The website stays the place to
 join and to pay.
 
@@ -36,7 +37,9 @@ the Xcode project.
 The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
 `crush_lu/api_member_app_connect.py`, Crush ID and the profile in
 `crush_lu/api_member_app_id.py`, booking in `crush_lu/api_member_app_booking.py`,
-the evening itself in `crush_lu/api_member_app_evening.py`). It answers 404 unless `MEMBER_APP_API_ENABLED` is on.
+the evening itself in `crush_lu/api_member_app_evening.py`, what comes after it in
+`crush_lu/api_member_app_matches.py`). It answers 404 unless
+`MEMBER_APP_API_ENABLED` is on.
 `MEMBER_APP_MIN_SUPPORTED_VERSION` makes older apps ask for an update.
 
 Sign-in happens in the phone's browser and hands a one-time code back to the
@@ -89,12 +92,21 @@ WebSocket: the app asks every few seconds, like the website's pages. The coach
 runs both on the website. `LiveAnswer` in `lib/src/live.dart` does the asking,
 for the lobby too.
 
+After an event, `lib/src/screens/deck_page.dart` shows who was there, one card at
+a time. A yes or no is final once crush.lu has stored it; one that did not get
+through brings the card back. Two times yes is a match with an open chat, in
+Crush Connect when both are members there, otherwise in
+`lib/src/screens/match_page.dart`. Both chats are a `ChatThread`
+(`lib/src/chat.dart`). Matches from before swiping, which a coach still arranges,
+open as the website's page until the two can write to each other. The rules are
+the functions in `crush_lu/views_connections.py` that the website's pages use.
+
 `test/fixtures/` holds example answers, two whole evenings of the live quiz, one
 of the lobby and one with a vote, as a guest's phone got them. The Django tests fail when a real
 answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_voting.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
 ```
 
 ## Notifications

@@ -68,6 +68,7 @@ from crush_lu import (
     api_member_app_evening,
     api_member_app_id,
     api_member_app_lobby,
+    api_member_app_matches,
     api_member_app_voting,
     api_android_app,
     views_oauth_popup,
@@ -410,6 +411,41 @@ urlpatterns = (
             "api/app/v1/events/<int:event_id>/presentations/impression/",
             api_member_app_voting.impression,
             name="api_app_event_impression",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/deck/",
+            api_member_app_matches.deck,
+            name="api_app_event_deck",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/deck/swipe/",
+            api_member_app_matches.deck_swipe,
+            name="api_app_event_deck_swipe",
+        ),
+        path(
+            "api/app/v1/matches/",
+            api_member_app_matches.matches,
+            name="api_app_matches",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/",
+            api_member_app_matches.match,
+            name="api_app_match",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/messages/",
+            api_member_app_matches.match_messages,
+            name="api_app_match_messages",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/send/",
+            api_member_app_matches.match_send,
+            name="api_app_match_send",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/contact/",
+            api_member_app_matches.match_contact,
+            name="api_app_match_contact",
         ),
         path(
             "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"
