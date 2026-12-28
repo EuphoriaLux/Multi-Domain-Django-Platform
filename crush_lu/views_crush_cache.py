@@ -44,8 +44,10 @@ from .models.crush_cache import (
 )
 
 from .models.events import SEAT_HOLDING_STATUSES, MeetupEvent
+from .models.moderation import UserBlock
 from .services import (
     cache_access,
+    cache_arrivals,
     cache_attendance,
     cache_private_rehearsal,
     cache_rotations,
@@ -128,6 +130,36 @@ def _get_membership(hunt, user):
         .select_related("team", "registration")
         .first()
     )
+
+
+def _groups_without_blocks(registrations, size):
+    """Even groups of at most ``size``, never pairing members with a block.
+
+    Someone who fits nowhere gets a group of their own, which the coach sees.
+    """
+    ids = [registration.user_id for registration in registrations]
+    blocks = {
+        frozenset(pair)
+        for pair in UserBlock.objects.filter(
+            blocker_id__in=ids, blocked_id__in=ids
+        ).values_list("blocker_id", "blocked_id")
+    }
+    groups = [[] for _index in range(-(-len(registrations) // size))]
+    for registration in registrations:
+        free = [
+            group
+            for group in groups
+            if len(group) < size
+            and not any(
+                frozenset((registration.user_id, other.user_id)) in blocks
+                for other in group
+            )
+        ]
+        if free:
+            min(free, key=len).append(registration)
+        else:
+            groups.append([registration])
+    return groups
 
 
 def _first_station(hunt):
@@ -354,6 +386,17 @@ def cache_join_team(request, event_id):
                 if team.member_count() >= hunt.team_size_max:
                     messages.error(request, _("That team is already full."))
                     return redirect("crush_lu:cache_lobby", event_id=event_id)
+                if team.members.filter(
+                    registration__user__in=UserBlock.objects.blocked_ids_for(
+                        request.user
+                    )
+                ).exists():
+                    # Never say why: that would disclose who blocked whom.
+                    messages.error(
+                        request,
+                        _("You can't join this team. Please ask your coach."),
+                    )
+                    return redirect("crush_lu:cache_lobby", event_id=event_id)
             elif team_name:
                 color = CacheTeam.COLOR_CHOICES[
                     hunt.teams.count() % len(CacheTeam.COLOR_CHOICES)
@@ -525,11 +568,11 @@ def cache_qr_scan(request, token):
     The token only identifies the station — authorization is the scanning
     user's team state. Many teams scan the same physical sticker.
     """
-    if not _cache_enabled(request):
-        raise Http404
     station = get_object_or_404(
         CacheStation.objects.select_related("hunt__event"), qr_token=token
     )
+    # In production this also hides a closed hunt from anyone not playing it.
+    _get_hunt_or_404(station.hunt.event_id, request=request)
     return _process_station_scan(request, station)
 
 
@@ -1037,14 +1080,24 @@ def cache_state_api(request, event_id):
         progress = _ensure_progress(hunt, membership.team)
         current_station_id = progress.current_station_id
         is_finished = progress.is_finished
+        attempt = (
+            CacheStationAttempt.objects.filter(
+                team=membership.team, station_id=current_station_id
+            )
+            .select_related("station")
+            .first()
+        )
+        unlocked = attempt is not None and attempt.is_unlocked
     else:
         current_station_id = None
         is_finished = False
+        unlocked = False
     return JsonResponse(
         {
             "ok": True,
             "status": hunt.status,
             "current_station_id": current_station_id,
+            "unlocked": unlocked,
             "is_finished": is_finished,
             "leaderboard": hunt.get_serialized_leaderboard(),
         }
@@ -1173,6 +1226,7 @@ def cache_coach_dashboard(request, event_id):
             "active_player_count": len(hunt.rotation_roster or []),
             "readiness": hunt.readiness_check(checked_in_plan=checked_in_plan),
             "leaderboard": hunt.get_leaderboard(),
+            "on_the_way": cache_arrivals.on_the_way(hunt),
             "map_data_json": json.dumps(map_data),
             "viewer_is_coach": viewer_is_coach,
             "unassigned_count": EventRegistration.objects.filter(
@@ -1306,6 +1360,35 @@ def cache_coach_finish(request, event_id):
 
 @crush_login_required
 @require_POST
+def cache_coach_mark_arrived(request, event_id):
+    """The coach stands with the team and opens its stop when GPS will not."""
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
+        messages.error(request, _("You are not a coach for this event."))
+        return redirect("crush_lu:dashboard")
+    try:
+        team_id = int(request.POST.get("team_id", ""))
+        station_id = int(request.POST.get("station_id", ""))
+    except ValueError:
+        raise Http404
+    team = cache_arrivals.mark_arrived(hunt, team_id, station_id)
+    if team is None:
+        messages.info(request, _("This team has already arrived or moved on."))
+    else:
+        # Phones without a GPS signal have no other prompt to refresh.
+        _broadcast_cache(
+            hunt.id,
+            "cache.progress",
+            {"team_id": team.pk, "team_name": team.name, "arrived": True},
+        )
+        messages.success(
+            request, _("%(team)s is marked as arrived.") % {"team": team.name}
+        )
+    return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+
+
+@crush_login_required
+@require_POST
 def cache_coach_auto_teams(request, event_id):
     """Split checked-in attendees without a team into teams of ≤ max size."""
     hunt = _coach_hunt(event_id, request)
@@ -1344,11 +1427,12 @@ def cache_coach_auto_teams(request, event_id):
         return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
     size = max(1, hunt.team_size_max)
-    num_teams = -(-len(registrations) // size)  # ceil division
+    groups = _groups_without_blocks(registrations, size)
+    num_teams = len(groups)
     existing = hunt.teams.count()
 
     created = 0
-    for i in range(num_teams):
+    for i, group in enumerate(groups):
         color = CacheTeam.COLOR_CHOICES[(existing + i) % len(CacheTeam.COLOR_CHOICES)][
             0
         ]
@@ -1357,7 +1441,7 @@ def cache_coach_auto_teams(request, event_id):
             name=_("Team %(number)d") % {"number": existing + i + 1},
             color=color,
         )
-        for registration in registrations[i * size : (i + 1) * size]:
+        for registration in group:
             CacheTeamMember.objects.create(
                 hunt=hunt, team=team, registration=registration
             )
@@ -1398,6 +1482,7 @@ def cache_coach_state_api(request, event_id):
         "status": hunt.status,
         "leaderboard": hunt.get_serialized_leaderboard(),
         "positions": positions,
+        "on_the_way": cache_arrivals.on_the_way(hunt),
     }
     if hunt.rotation_mode and hunt.is_live:
         state["rotation"] = cache_rotations.coach_snapshot(hunt)

@@ -112,7 +112,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (msg.type === "position" && data.team_id) {
                 upsertTeamMarker(data.team_id, data.team_name, data.team_color, data.lat, data.lng);
             } else if (msg.type === "progress") {
-                addFeedLine(fillMsg(
+                refreshState();
+                // The coach's own "arrived" is on the page already.
+                if (!data.arrived) addFeedLine(fillMsg(
                     data.is_finished ? msgs.finished : msgs.completed,
                     { team: data.team_name, order: data.station_order, points: data.points }
                 ));
@@ -208,9 +210,44 @@ document.addEventListener("DOMContentLoaded", function () {
                     upsertTeamMarker(p.team_id, p.team_name, p.team_color, p.lat, p.lng);
                 });
                 renderLeaderboard(data.leaderboard || []);
+                renderOnTheWay(data.on_the_way || []);
             })
             .catch(function () {})
             .finally(function () { clearTimeout(timeout); refreshing = false; });
+    }
+
+    // Rows are updated in place: a reload would close the coach's open
+    // question and move the map.
+    var walking = document.getElementById("on-the-way");
+    function renderOnTheWay(teams) {
+        if (!walking) return;
+        var rows = document.getElementById("on-the-way-rows");
+        var template = document.getElementById("on-the-way-template");
+        var stale = {};
+        Array.prototype.forEach.call(rows.querySelectorAll("form"), function (form) {
+            stale[form.elements.namedItem("team_id").value] = form;
+        });
+        teams.forEach(function (team) {
+            var form = stale[team.team_id];
+            delete stale[team.team_id];
+            if (!form) {
+                rows.appendChild(template.content.cloneNode(true));
+                form = rows.lastElementChild;
+                form.elements.namedItem("team_id").value = team.team_id;
+                form.querySelector("[data-team-color]").style.background = team.team_color;
+                form.querySelector("[data-team-name]").textContent = team.team_name;
+            }
+            form.elements.namedItem("station_id").value = team.station_id;
+            form.dataset.confirm = fillMsg(walking.dataset.msgConfirm, {
+                team: team.team_name, station: team.station_name,
+            });
+            form.querySelector("[data-station-name]").textContent = team.station_name;
+            form.querySelector("[data-distance]").textContent = team.distance_m === null
+                ? walking.dataset.msgNoPosition
+                : fillMsg(walking.dataset.msgDistance, { n: team.distance_m });
+        });
+        Object.keys(stale).forEach(function (id) { stale[id].remove(); });
+        walking.hidden = !teams.length;
     }
 
     function renderLeaderboard(entries) {
@@ -263,7 +300,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (rotation) refreshState();
+    // GPS arrivals send no message of their own, so a live hunt is polled too.
     setInterval(function () {
-        if (!wsHealthy || rotations) refreshState();
-    }, rotation || count ? 4000 : (attendance ? 10000 : 30000));
+        if (!wsHealthy || rotations || walking) refreshState();
+    }, rotation || count ? 4000 : (attendance || walking ? 10000 : 30000));
 });

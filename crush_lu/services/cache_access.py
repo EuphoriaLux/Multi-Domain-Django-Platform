@@ -26,13 +26,15 @@ def enabled(hunt=None, *, allow_draft=False):
     """An unscoped check can never open setup, rehearsal or QR scans in production."""
     if not production_scope():
         return getattr(settings, "CRUSH_CACHE_ENABLED", False)
-    return bool(
-        hunt
-        and hunt.production_beta
-        and hunt.rotation_mode
-        and can_host_christmas_walk(hunt.event)
-        and (hunt.event.is_published or allow_draft)
-    )
+    if not hunt or not (hunt.event.is_published or allow_draft):
+        return False
+    if hunt.rotation_mode:
+        return hunt.production_beta and can_host_christmas_walk(hunt.event)
+    return hunt.open_in_production and can_host_team_hunt(hunt.event)
+
+
+def can_host_team_hunt(event):
+    return event.event_type == "crush_cache" and not event.is_cancelled
 
 
 def can_manage(user, hunt):
@@ -73,7 +75,6 @@ def show_entry(request, event, registration):
     return bool(
         registration
         and registration.status in PLAYING
-        and can_host_christmas_walk(event)
         and enabled(getattr(event, "cache_hunt", None))
         and eligible_registrations(event.cache_hunt, request.user).exists()
     )

@@ -103,6 +103,11 @@ class CacheHunt(models.Model):
     production_beta = models.BooleanField(
         default=False, db_default=False, editable=False
     )
+    # The same promise for a team hunt: only a superuser's admin action opens
+    # one, hunt by hunt, so a copied or half-built hunt stays dark.
+    open_in_production = models.BooleanField(
+        default=False, db_default=False, editable=False
+    )
     allow_self_join = models.BooleanField(
         default=True,
         help_text=_(
@@ -138,6 +143,12 @@ class CacheHunt(models.Model):
     @property
     def is_live(self):
         return self.status == "live"
+
+    @property
+    def game_name(self):
+        """Two games, two names, the same in every language: the team hunt and
+        the one-to-one walk with changing partners."""
+        return "Crush Walk" if self.rotation_mode else "Crush Cache"
 
     def can_transition_to(self, new_status):
         return new_status in self.VALID_STATUS_TRANSITIONS.get(self.status, [])
@@ -238,6 +249,8 @@ class CacheHunt(models.Model):
             }
         )
 
+        checks.append(self._arrival_zone_check(stations))
+
         without_challenges = [s.name for s in stations if not s.challenges.exists()]
         checks.append(
             {
@@ -324,6 +337,48 @@ class CacheHunt(models.Model):
             checks.extend(readiness(self, stations))
         return checks
 
+    # Below this a phone between tall buildings may never count as arrived.
+    MIN_ARRIVAL_RADIUS_M = 50
+
+    def _arrival_zone_check(self, stations):
+        """Flag zones a phone can miss, or already be inside at the stop before."""
+        from crush_lu.geo import haversine_m
+
+        problems = []
+        previous = None
+        for station in stations:
+            if station.latitude is None or station.longitude is None:
+                previous = None
+                continue
+            if station.requires_gps:
+                if station.radius_meters < self.MIN_ARRIVAL_RADIUS_M:
+                    problems.append(
+                        _("%(station)s: only %(radius)d m")
+                        % {"station": station.name, "radius": station.radius_meters}
+                    )
+                if previous is not None and station.radius_meters >= haversine_m(
+                    float(previous.latitude),
+                    float(previous.longitude),
+                    station.latitude,
+                    station.longitude,
+                ):
+                    problems.append(
+                        _("%(station)s: reaches back to %(previous)s")
+                        % {"station": station.name, "previous": previous.name}
+                    )
+            previous = station
+        return {
+            "label": _("Arrival zones"),
+            "blocking": False,
+            "ok": not problems,
+            "detail": (
+                "; ".join(str(problem) for problem in problems[:3])
+                + ("..." if len(problems) > 3 else "")
+                if problems
+                else _("Wide enough for phones, and none overlaps the stop before")
+            ),
+        }
+
 
 class CacheStation(models.Model):
     """One stop on the hunt: a place to reach and/or a QR code to scan."""
@@ -368,7 +423,8 @@ class CacheStation(models.Model):
         help_text=_("Station longitude (required for GPS unlock modes)"),
     )
     radius_meters = models.PositiveIntegerField(
-        default=25,
+        # Phones in town are often 20-50 m off the real spot.
+        default=100,
         help_text=_("How close (meters) a team must be to count as arrived"),
     )
     unlock_mode = models.CharField(
