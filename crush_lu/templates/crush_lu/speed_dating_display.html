@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n i18n_catalog %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}" class="dark" data-theme-lock="dark">
 <head>
@@ -451,7 +451,7 @@
 
     {# Scripts: component first, then the JS catalog (plural vote labels), then Alpine CSP runner #}
     <script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/speed-dating-display.js' %}?v=3"></script>
-    <script nonce="{{ csp_nonce }}" defer src="{% url 'javascript-catalog-lang' LANGUAGE_CODE %}"></script>
+    <script nonce="{{ csp_nonce }}" defer src="{% url 'javascript-catalog-lang' LANGUAGE_CODE %}?v={% js_catalog_version LANGUAGE_CODE %}"></script>
     <script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/js/vendor/alpinejs-csp-3.13.3.min.js' %}"></script>
 </body>
 </html>

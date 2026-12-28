@@ -438,6 +438,9 @@ MIDDLEWARE = [
     "django_htmx.middleware.HtmxMiddleware",  # HTMX request detection
     "crush_lu.middleware.PracticeModeGuardMiddleware",  # Coach playground: no-op off staging
     "crush_lu.middleware.PlaygroundSSOFreshnessMiddleware",  # Coach playground: no-op unless staging SSO is configured
+    # Innermost of ours, so it covers the view and its templates: member checks
+    # repeated by several parts of one page ask the database once.
+    "crush_lu.request_memo.RequestMemoMiddleware",
 ]
 
 MIDDLEWARE.append("arborist.middleware.LeadAttributionMiddleware")

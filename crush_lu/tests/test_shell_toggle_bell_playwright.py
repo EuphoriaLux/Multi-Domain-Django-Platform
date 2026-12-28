@@ -3,8 +3,8 @@
 ``test_shell_toggle_bell.py`` pins the server side: the mobile top bar is
 seeded with the unread ``Notification`` count and both bells carry the wiring
 attributes. What only a browser can prove is the runtime bridge in
-``js/alpine/core.js``: the desktop ``notificationBell`` re-reads
-``/api/notifications/`` and broadcasts each new ``unreadCount`` as a window
+``js/alpine/core.js``: the desktop ``notificationBell`` reads
+``/api/notifications/`` when it is opened and broadcasts each new ``unreadCount`` as a window
 ``notif-unread-count`` event, and ``topBarMobile.syncNotificationCount``
 moves the mobile badge and the bell's aria-label with it. A source-level
 string check stays green when either side is broken; this does not.
@@ -89,8 +89,6 @@ def test_mobile_badge_follows_the_desktop_bell(page, live_server):
     page.set_viewport_size(MOBILE_VIEWPORT)
     response = page.goto(f"{live_server.url}/en/dashboard/")
     assert response is not None and response.ok, response and response.status
-    # Let the desktop bell's on-mount /api/notifications/ fetch settle so it
-    # can't land after (and overwrite) the counts driven below.
     page.wait_for_load_state("networkidle")
 
     bell = page.locator("a.top-bar-mobile-bell")
@@ -127,6 +125,54 @@ def test_mobile_badge_follows_the_desktop_bell(page, live_server):
     expect(badge).to_have_text("1")
     expect(bell).to_have_attribute("aria-label", "Unread notifications: 1")
 
-    # One broadcast per change: the desktop bell's init runs twice (x-data
-    # auto-init + x-init), and the watcher must still be wired only once.
+    # One broadcast per change.
     assert page.evaluate("() => window.__bellEvents") == [12, 0, 1]
+
+
+def test_the_list_is_read_when_the_bell_is_opened_not_on_every_page(page, live_server):
+    """Every page used to read it twice, on phones too, where no list exists."""
+    bell_member = _bell_member()
+    for pattern in OPTIONAL_EXTERNAL_RESOURCES:
+        page.route(
+            pattern,
+            lambda route: route.fulfill(status=200, content_type="text/css", body=""),
+        )
+    _log_in(page, live_server, bell_member)
+    reads = []
+
+    def answer(route):
+        reads.append(route.request.url)
+        # First answer fails, the second is held, so each state can be seen.
+        if len(reads) == 1:
+            route.abort()
+        else:
+            held.append(route)
+
+    held = []
+    page.route("**/api/notifications/", answer)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{live_server.url}/en/dashboard/")
+    page.wait_for_load_state("networkidle")
+    assert reads == []
+
+    bell = page.locator(DESKTOP_BELL)
+    button = bell.get_by_role("button", name="Notifications")
+    expect(bell.get_by_text("2", exact=True)).to_be_visible()
+
+    button.click()
+    expect(bell.get_by_text("An error occurred. Please try again.")).to_be_visible()
+    expect(bell.get_by_text("No notifications yet")).to_be_hidden()
+
+    button.click()
+    button.click()
+    expect(bell.get_by_text("Loading...")).to_be_visible()
+    expect(bell.get_by_text("No notifications yet")).to_be_hidden()
+    held[0].continue_()
+    expect(bell.get_by_text("Ticket ready")).to_be_visible()
+    expect(bell.get_by_text("Loading...")).to_be_hidden()
+
+    # Opening it again shows what is already there.
+    button.click()
+    button.click()
+    expect(bell.get_by_text("Ticket ready")).to_be_visible()
+    assert len(reads) == 2

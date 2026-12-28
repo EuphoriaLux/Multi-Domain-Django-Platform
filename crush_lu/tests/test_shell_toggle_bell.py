@@ -435,6 +435,12 @@ class MobileTopBarBellTests(TestCase):
         )[0]
         self.assertIn('this.$watch("unreadCount"', bell)
         self.assertIn('new CustomEvent("notif-unread-count"', bell)
+        # Alpine calls init() itself; a second call from the markup made every
+        # page load the notifications twice.
+        page = (REPO_ROOT / "crush_lu/templates/crush_lu/base.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn('x-data="notificationBell" x-init', page)
         top_bar = js.split('Alpine.data("topBarMobile"', 1)[1].split("Alpine.data(", 1)[
             0
         ]

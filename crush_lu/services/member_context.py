@@ -36,11 +36,15 @@ class MemberContextData:
     @cached_property
     def profile(self):
         try:
-            return CrushProfile.objects.select_related("assigned_coach__user").get(
+            profile = CrushProfile.objects.select_related("assigned_coach__user").get(
                 user=self.user
             )
         except CrushProfile.DoesNotExist:
             return None
+        # One member, one row: ``profile.user`` and ``request.user.crushprofile``
+        # are read all over the page and would each load their own copy.
+        profile.user = self.user
+        return profile
 
     @cached_property
     def submission(self):

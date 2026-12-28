@@ -363,10 +363,10 @@ class RuntimeLoggingCanaryMiddleware:
     A probe that runs in a different process phase from the traffic it vouches
     for certifies nothing. This one runs where the traffic runs.
 
-    Fires once per worker — gunicorn recycles each worker every ~1000 requests
+    Fires once per worker — gunicorn recycles each worker every ~5000 requests
     (``--max-requests`` in startup.sh), so it re-asserts periodically rather
     than once for the life of the instance, at a cost of one record per
-    thousand requests.
+    worker life.
 
     It does two things:
 
@@ -901,7 +901,9 @@ class SessionRenewalMiddleware:
     Must be placed AFTER SessionMiddleware and AuthenticationMiddleware.
     """
 
-    SKIP_PATHS = ("/static/", "/media/", "/healthz/", "/readyz/")
+    # /jsi18n/: reading the session would add "Vary: Cookie" to a file browsers
+    # are meant to keep.
+    SKIP_PATHS = ("/static/", "/media/", "/healthz/", "/readyz/", "/jsi18n/")
     STAMP_KEY = "_session_renewed_at"
 
     def __init__(self, get_response):

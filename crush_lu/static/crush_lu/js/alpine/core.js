@@ -801,8 +801,8 @@ document.addEventListener("alpine:init", function () {
             },
 
             // Bound via x-on:notif-unread-count.window — the desktop
-            // notificationBell re-fetches /api/notifications/ on load and on
-            // mark-read, and broadcasts each new unread count.
+            // notificationBell broadcasts each new unread count (when it is
+            // opened and on mark-read).
             syncNotificationCount: function (event) {
                 var count = parseInt(event.detail, 10);
                 if (!isNaN(count) && count >= 0) {
@@ -9278,9 +9278,10 @@ document.addEventListener("alpine:init", function () {
         return {
             isOpen: false,
             unreadCount: 0,
-            unreadBroadcastWired: false,
             items: [],
             loaded: false,
+            isLoading: false,
+            loadFailed: false,
 
             get hasUnread() {
                 return this.unreadCount > 0;
@@ -9289,7 +9290,9 @@ document.addEventListener("alpine:init", function () {
                 return this.items.length > 0;
             },
             get hasNoItems() {
-                return this.items.length === 0;
+                // Only once the list has been read: "none yet" is not true
+                // while the first answer is still on its way.
+                return this.loaded && this.items.length === 0;
             },
             get badgeText() {
                 if (this.unreadCount > 9) return "9+";
@@ -9305,25 +9308,21 @@ document.addEventListener("alpine:init", function () {
                 });
                 // Seed from the server-rendered count (the same helper the API
                 // uses) so this bell and the mobile top bar start equal, then
-                // broadcast every change so the mobile badge follows. init runs
-                // twice here (x-data auto-init + x-init="init"): wire the
-                // broadcast once.
+                // broadcast every change so the mobile badge follows. Nothing
+                // is fetched here: the page already carries the count, and the
+                // list is read when the bell is first opened. Alpine calls
+                // init() itself, so the markup must not add x-init="init".
                 this.unreadCount = parseInt(
                     this.$el.getAttribute("data-unread-count") || "0",
                     10,
                 ) || 0;
-                if (!this.unreadBroadcastWired) {
-                    this.unreadBroadcastWired = true;
-                    this.$watch("unreadCount", function (count) {
-                        window.dispatchEvent(
-                            new CustomEvent("notif-unread-count", {
-                                detail: count,
-                            }),
-                        );
-                    });
-                }
-                // Fetch unread count on mount so the badge appears immediately
-                this.refresh();
+                this.$watch("unreadCount", function (count) {
+                    window.dispatchEvent(
+                        new CustomEvent("notif-unread-count", {
+                            detail: count,
+                        }),
+                    );
+                });
             },
 
             renderItems: function () {
@@ -9392,7 +9391,7 @@ document.addEventListener("alpine:init", function () {
 
             toggle: function () {
                 this.isOpen = !this.isOpen;
-                if (this.isOpen && !this.loaded) {
+                if (this.isOpen && !this.loaded && !this.isLoading) {
                     this.refresh();
                 }
             },
@@ -9403,6 +9402,8 @@ document.addEventListener("alpine:init", function () {
 
             refresh: function () {
                 var self = this;
+                self.isLoading = !self.loaded;
+                self.loadFailed = false;
                 fetch("/api/notifications/", {
                     credentials: "same-origin",
                     headers: { Accept: "application/json" },
@@ -9421,7 +9422,11 @@ document.addEventListener("alpine:init", function () {
                         self.loaded = true;
                     })
                     .catch(function (err) {
+                        self.loadFailed = !self.loaded;
                         console.warn("notificationBell.refresh:", err);
+                    })
+                    .finally(function () {
+                        self.isLoading = false;
                     });
             },
 

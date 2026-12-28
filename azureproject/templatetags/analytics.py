@@ -116,14 +116,21 @@ def _cookie_group_version(cookie_group):
     "" while the group has no cookies) and treats an acceptance recorded before
     that date as undecided, so adding a cookie to a group asks everyone again.
     None (no such group, or the lookup failed) means no version to check against.
+
+    Read from ``group.cookies``, the list that comes with the library's cached
+    groups. ``get_version()`` goes through ``cookie_set`` instead, which the
+    cache does not fill, so it asks the database on every call.
     """
     try:
-        from cookie_consent.cache import get_cookie_group
+        from cookie_consent.cache import all_cookie_groups
 
-        group = get_cookie_group(cookie_group)
+        group = all_cookie_groups().get(cookie_group)
+        if group is None:
+            return None
+        newest = max(group.cookies, key=lambda cookie: cookie.created, default=None)
+        return newest.get_version() if newest is not None else ""
     except Exception:
         return None
-    return group.get_version() if group is not None else None
 
 
 def _request_cookie_group_version(request, cookie_group):
@@ -165,6 +172,28 @@ def _stamp_is_current(stamp, reference):
     return stamp >= reference
 
 
+def _library_cookie_choice(request, cookie_group):
+    """
+    The choice in django-cookie-consent's own cookie: True, False or None.
+
+    The rule of ``cookie_consent.util.get_cookie_value_from_request``, which
+    asks the database for the group's version on every call. This one shares
+    the version already looked up for the request.
+    """
+    from cookie_consent.conf import settings as consent_settings
+    from cookie_consent.util import get_cookie_dict_from_request
+
+    value = get_cookie_dict_from_request(request).get(cookie_group)
+    if value is None:
+        return None
+    version = _request_cookie_group_version(request, cookie_group)
+    if version is None:  # not an optional group here
+        return None
+    if value == consent_settings.COOKIE_CONSENT_DECLINE:
+        return False
+    return True if value >= version else None
+
+
 def stored_cookie_choice(request, cookie_group):
     """
     The visitor's stored choice for a cookie group: True, False or None.
@@ -199,9 +228,7 @@ def stored_cookie_choice(request, cookie_group):
     reference, looked_up = None, False
 
     try:
-        from cookie_consent.util import get_cookie_value_from_request
-
-        library = get_cookie_value_from_request(request, cookie_group)
+        library = _library_cookie_choice(request, cookie_group)
     except Exception:
         library = None
     flag = request.COOKIES.get(f"cookie_consent_{cookie_group}", "")
