@@ -1799,12 +1799,15 @@ def event_detail(request, event_id):
     return render(request, "crush_lu/event_detail.html", context)
 
 
-def _event_share_url(request, user_profile):
+def _event_share_url(request, user_profile, path=None):
     """4-18: a member with a referral code shares their referral link, landing
     on this event (next=), so a signup from it earns referral points under
-    the existing rules. Everyone else shares the plain page URL."""
+    the existing rules. Everyone else shares the plain page URL. ``path`` is the
+    event page, when the request is for another address."""
     from .models import ReferralCode
     from .referrals import build_referral_url
+
+    path = path or request.path
 
     referral_code = (
         ReferralCode.objects.filter(referrer=user_profile, is_active=True)
@@ -1814,10 +1817,8 @@ def _event_share_url(request, user_profile):
         else None
     )
     if referral_code is None:
-        return request.build_absolute_uri(request.path)
-    return build_referral_url(
-        referral_code.code, request=request, next_url=request.path
-    )
+        return request.build_absolute_uri(path)
+    return build_referral_url(referral_code.code, request=request, next_url=path)
 
 
 def _ical_escape(text):
@@ -2964,9 +2965,37 @@ def event_feedback(request, event_id):
     "thanks" view instead of being able to submit twice.
     """
     event = get_object_or_404(MeetupEvent, id=event_id, is_published=True)
-    now = timezone.now()
+    denied = feedback_denied(request, event)
+    if denied:
+        return denied
 
-    if event.end_time > now:
+    existing = EventFeedback.objects.filter(event=event, user=request.user).first()
+    if existing and request.method != "POST":
+        return render(
+            request,
+            "crush_lu/event_feedback.html",
+            {"event": event, "submitted": True, "feedback": existing, "form": None},
+        )
+
+    if request.method == "POST":
+        form = EventFeedbackForm(request.POST, instance=existing)
+        if form.is_valid():
+            save_feedback(form, event, request.user)
+            messages.success(request, _("Thanks for the feedback!"))
+            return redirect("crush_lu:event_feedback", event_id=event.id)
+    else:
+        form = EventFeedbackForm()
+
+    return render(
+        request,
+        "crush_lu/event_feedback.html",
+        {"event": event, "submitted": False, "feedback": None, "form": form},
+    )
+
+
+def feedback_denied(request, event):
+    """The way back for a member who may not give feedback (yet)."""
+    if event.end_time > timezone.now():
         messages.info(request, _("Feedback opens once the event has ended."))
         return redirect("crush_lu:event_detail", event_id=event.id)
 
@@ -2981,32 +3010,14 @@ def event_feedback(request, event_id):
             _("Only attendees can leave feedback for this event."),
         )
         return redirect("crush_lu:event_detail", event_id=event.id)
+    return None
 
-    existing = EventFeedback.objects.filter(event=event, user=request.user).first()
-    if existing and request.method != "POST":
-        return render(
-            request,
-            "crush_lu/event_feedback.html",
-            {"event": event, "submitted": True, "feedback": existing, "form": None},
-        )
 
-    if request.method == "POST":
-        form = EventFeedbackForm(request.POST, instance=existing)
-        if form.is_valid():
-            feedback = form.save(commit=False)
-            feedback.event = event
-            feedback.user = request.user
-            feedback.save()
-            messages.success(request, _("Thanks for the feedback!"))
-            return redirect("crush_lu:event_feedback", event_id=event.id)
-    else:
-        form = EventFeedbackForm()
-
-    return render(
-        request,
-        "crush_lu/event_feedback.html",
-        {"event": event, "submitted": False, "feedback": None, "form": form},
-    )
+def save_feedback(form, event, user):
+    feedback = form.save(commit=False)
+    feedback.event = event
+    feedback.user = user
+    feedback.save()
 
 
 @crush_login_required

@@ -10,6 +10,7 @@ class FormOption {
       group = json['group'] as String?,
       price = json['price'] as String?,
       text = json['text'] as String? ?? '',
+      imageUrl = json['image'] as String?,
       badges = (json['badges'] as List? ?? const []).cast<String>();
 
   final String value;
@@ -19,6 +20,7 @@ class FormOption {
   final String? group;
   final String? price;
   final String text;
+  final String? imageUrl;
   final List<String> badges;
 }
 
@@ -34,6 +36,7 @@ class FormQuestion {
       hint = json['hint'] as String? ?? '',
       shownWith = json['shownWith'] as String?,
       within = json['within'] as String?,
+      isLarge = json['isLarge'] as bool? ?? false,
       first = _date(json['first']),
       last = _date(json['last']),
       min = json['min'] as int? ?? 0,
@@ -42,12 +45,14 @@ class FormQuestion {
   final String name;
 
   /// "choice", "choices", "select", "text", "email", "password", "phone",
-  /// "code", "date", "check" or "range".
+  /// "code", "date", "check", "range", "scale" or "order".
   final String kind;
   final String label;
 
   /// A text, a list of texts, a yes or no, or the two ends of a range. A date
-  /// is a text as well: 2001-12-31. The answer goes back in the same shape.
+  /// is a text as well: 2001-12-31, and so is a point on a scale. For "order"
+  /// it is the options from the first to the last. The answer goes back in the
+  /// same shape.
   final Object value;
   final String? error;
   final List<FormOption> options;
@@ -60,11 +65,14 @@ class FormQuestion {
   /// The name of the question whose answers are the options of this one.
   final String? within;
 
+  /// The options are cards with a text and a picture.
+  final bool isLarge;
+
   /// The days a date must lie between.
   final DateTime? first;
   final DateTime? last;
 
-  /// The ends of a range; [max] is also how many "choices" or letters fit.
+  /// The ends of a range or a scale; [max] is also how many "choices" or letters fit.
   final int min;
   final int max;
 

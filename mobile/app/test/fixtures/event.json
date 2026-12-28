@@ -30,6 +30,7 @@
   ],
   "bookingClosesAt": "2026-12-31T10:45:50.955095+01:00",
   "bookPath": "/en/events/1/register/",
+  "shareUrl": "http://testserver/en/events/1/",
   "hasTicket": true,
   "evening": [],
   "paymentStatus": null,
