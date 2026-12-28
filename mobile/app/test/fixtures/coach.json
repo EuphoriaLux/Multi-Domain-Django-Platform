@@ -1,0 +1,4616 @@
+{
+ "dashboard": {
+  "path": "/en/coach/dashboard/",
+  "screen": {
+   "title": "Coach Dashboard",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Coach Dashboard",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Welcome, Coach Cam!",
+     "isQuiet": true
+    },
+    {
+     "kind": "tiles",
+     "items": [
+      {
+       "title": "1",
+       "text": "Awaiting Verification",
+       "path": "/en/coach/unverified/?status=pending",
+       "tone": "open",
+       "label": ""
+      },
+      {
+       "title": "2",
+       "text": "Approved Profiles",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "0",
+       "text": "Your Total Reviews",
+       "path": null,
+       "tone": null,
+       "label": ""
+      },
+      {
+       "title": "0",
+       "text": "Connections Pending",
+       "path": null,
+       "tone": null,
+       "label": ""
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Review",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Inbox",
+       "path": "/en/coach/queue/",
+       "text": null,
+       "icon": "mail"
+      },
+      {
+       "title": "Verification",
+       "path": "/en/coach/verify/",
+       "text": "1 · Calls, photos, badges, door check-in, history",
+       "icon": "verified"
+      },
+      {
+       "title": "Matches",
+       "path": "/en/coach/connections/",
+       "text": null,
+       "icon": "heart"
+      },
+      {
+       "title": "Sparks",
+       "path": "/en/coach/sparks/",
+       "text": null,
+       "icon": "star"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "People",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Members",
+       "path": "/en/coach/members/",
+       "text": null,
+       "icon": "people"
+      },
+      {
+       "title": "Match Pairs",
+       "path": "/en/coach/match-pairs/",
+       "text": null,
+       "icon": "heart"
+      },
+      {
+       "title": "Coach Picks",
+       "path": "/en/coach/connect/",
+       "text": null,
+       "icon": "star"
+      },
+      {
+       "title": "Team Stats",
+       "path": "/en/coach/team-stats/",
+       "text": null,
+       "icon": "chart"
+      },
+      {
+       "title": "Settings",
+       "path": "/en/coach/settings/",
+       "text": null,
+       "icon": "settings"
+      },
+      {
+       "title": "Edit Coach Profile",
+       "path": "/en/coach/profile/edit/",
+       "text": null,
+       "icon": "edit"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Activities",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Events",
+       "path": "/en/coach/events/",
+       "text": null,
+       "icon": "calendar"
+      },
+      {
+       "title": "Journeys",
+       "path": "/en/coach/journeys/",
+       "text": null,
+       "icon": "gift"
+      },
+      {
+       "title": "Coach Sessions",
+       "path": "/en/coach/sessions/",
+       "text": null,
+       "icon": "coach"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Pending reviews — by SLA",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Mia",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "On track"
+       ],
+       "tones": [
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "No SLA deadline set · submitted 0 minutes ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Review",
+         "path": "/en/coach/verify/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": "/en/coach/verify/1/"
+    },
+    {
+     "kind": "heading",
+     "text": "Team Stats",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "Gender Breakdown",
+     "blocks": [
+      {
+       "kind": "bar",
+       "title": "Men",
+       "text": "2 (100%)",
+       "share": 1.0
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Age Distribution",
+     "blocks": [
+      {
+       "kind": "table",
+       "columns": [
+        "Women",
+        "Men",
+        "Total"
+       ],
+       "rows": [
+        {
+         "label": "18-24",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "25-29",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "30-34",
+         "cells": [
+          "0",
+          "2",
+          "2"
+         ]
+        },
+        {
+         "label": "35-39",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "40-44",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "45-49",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "50-54",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "55-59",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        },
+        {
+         "label": "60+",
+         "cells": [
+          "0",
+          "0",
+          "0"
+         ]
+        }
+       ],
+       "no": ""
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Event Languages",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No data yet",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Gender x Event Language",
+     "blocks": [
+      {
+       "kind": "table",
+       "columns": [
+        "🇬🇧 English",
+        "🇩🇪 Deutsch",
+        "🇫🇷 Français",
+        "🇱🇺 Lëtzebuergesch",
+        "Total"
+       ],
+       "rows": [
+        {
+         "label": "Total",
+         "cells": [
+          "0",
+          "0",
+          "0",
+          "0",
+          ""
+         ]
+        }
+       ],
+       "no": ""
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Age x Event Language",
+     "blocks": [
+      {
+       "kind": "table",
+       "columns": [
+        "🇬🇧 English",
+        "🇩🇪 Deutsch",
+        "🇫🇷 Français",
+        "🇱🇺 Lëtzebuergesch",
+        "Total"
+       ],
+       "rows": [
+        {
+         "label": "Total",
+         "cells": [
+          "0",
+          "0",
+          "0",
+          "0",
+          ""
+         ]
+        }
+       ],
+       "no": ""
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Ideal Crush Preferences",
+     "blocks": [
+      {
+       "kind": "bar",
+       "title": "0.0%",
+       "text": "0 of 2 profiles",
+       "share": 0.0
+      },
+      {
+       "kind": "fold",
+       "title": "Profiles without preferences (2)",
+       "blocks": [
+        {
+         "kind": "text",
+         "text": "Y\nX",
+         "isQuiet": false
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Preference Breakdown",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "Gender Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "No data yet",
+       "isQuiet": true
+      },
+      {
+       "kind": "heading",
+       "text": "Age Range Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "18–24",
+         "text": "0"
+        },
+        {
+         "label": "25–34",
+         "text": "0"
+        },
+        {
+         "label": "35–44",
+         "text": "0"
+        },
+        {
+         "label": "45–54",
+         "text": "0"
+        },
+        {
+         "label": "55+",
+         "text": "0"
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "First Step Preference",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "No data yet",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Reward Levels",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Basic",
+         "text": "2"
+        },
+        {
+         "label": "Bronze",
+         "text": "0"
+        },
+        {
+         "label": "Silver",
+         "text": "0"
+        },
+        {
+         "label": "Gold",
+         "text": "0"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Your Coach Stats",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Approved",
+         "text": "0"
+        },
+        {
+         "label": "Rejected",
+         "text": "0"
+        },
+        {
+         "label": "Revision Requested",
+         "text": "0"
+        },
+        {
+         "label": "Recontact",
+         "text": "0"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "unverified": {
+  "path": "/en/coach/unverified/",
+  "screen": {
+   "title": "Unverified Profiles",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Unverified Profiles",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Review photos, arrange a call, then record the outcome.",
+     "isQuiet": true
+    },
+    {
+     "kind": "fold",
+     "title": "Filter · Recently updated",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "q",
+           "kind": "text",
+           "label": "Search",
+           "value": "",
+           "error": null,
+           "hint": "Name or email"
+          },
+          {
+           "name": "signal",
+           "kind": "select",
+           "label": "Signal",
+           "value": "",
+           "error": null,
+           "options": [
+            {
+             "value": "attended",
+             "label": "Attended but unverified"
+            },
+            {
+             "value": "upcoming",
+             "label": "Booked on an event"
+            },
+            {
+             "value": "no_photo",
+             "label": "No photo"
+            },
+            {
+             "value": "luxid",
+             "label": "LuxID linked"
+            },
+            {
+             "value": "premium",
+             "label": "Premium"
+            },
+            {
+             "value": "unowned",
+             "label": "No coach owns it"
+            },
+            {
+             "value": "callable",
+             "label": "Can be called"
+            },
+            {
+             "value": "not_called",
+             "label": "Not called yet"
+            },
+            {
+             "value": "new_signups",
+             "label": "New signups (call within 72 h)"
+            }
+           ],
+           "hint": "Any"
+          },
+          {
+           "name": "sort",
+           "kind": "select",
+           "label": "Sort",
+           "value": "recent",
+           "error": null,
+           "options": [
+            {
+             "value": "deadline",
+             "label": "New signups: least time left first"
+            },
+            {
+             "value": "call",
+             "label": "Call queue: not called, waiting longest"
+            },
+            {
+             "value": "recent",
+             "label": "Recently updated"
+            },
+            {
+             "value": "waiting",
+             "label": "Waiting longest"
+            },
+            {
+             "value": "name",
+             "label": "Name (A-Z)"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Apply",
+        "send": "/api/app/v1/screens/coach/unverified/",
+        "data": {
+         "filter": true,
+         "status": "all"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All 1",
+       "path": "/en/coach/unverified/?sort=recent&status=all",
+       "isOn": true
+      },
+      {
+       "title": "Incomplete 0",
+       "path": "/en/coach/unverified/?sort=recent&status=incomplete",
+       "isOn": false
+      },
+      {
+       "title": "Pending 1",
+       "path": "/en/coach/unverified/?sort=recent&status=pending",
+       "isOn": false
+      },
+      {
+       "title": "Rejected 0",
+       "path": "/en/coach/unverified/?sort=recent&status=rejected",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "1 profile waiting",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Mia",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "30 · mia@example.com",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Signed up 0 minutes ago · 2 days, 23 hours left to call"
+       ],
+       "tones": [
+        "warning",
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Not called yet\nLatest submission: Pending Review\nUpdated 0 minutes ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Yours"
+       ],
+       "tones": [
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Review photos",
+         "path": "/en/coach/verify/1/?part=photos",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "fold",
+       "title": "Log call outcome",
+       "blocks": [
+        {
+         "kind": "tools",
+         "actions": [
+          {
+           "button": "Reached",
+           "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+           "data": {
+            "outcome": "reached",
+            "next": "/en/coach/unverified/"
+           },
+           "look": null,
+           "question": null
+          },
+          {
+           "button": "No answer",
+           "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+           "data": {
+            "outcome": "no_answer",
+            "next": "/en/coach/unverified/"
+           },
+           "look": null,
+           "question": null
+          }
+         ]
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/3/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Call with Mia logged.",
+    "path": "/en/coach/unverified/",
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "checkPhotos": {
+  "path": "/en/coach/verify/1/?part=photos",
+  "screen": {
+   "title": "Verification Workspace",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mia, 30",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "English · Luxembourg",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "In your hands"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "1. Photos",
+       "path": "/en/coach/verify/1/?part=photos",
+       "isOn": true
+      },
+      {
+       "title": "2. Schedule",
+       "path": "/en/coach/verify/1/?part=schedule",
+       "isOn": false
+      },
+      {
+       "title": "3. Outcome",
+       "path": "/en/coach/verify/1/?part=outcome-box",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Review photos",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "0 / 2 reviewed",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Flagged uploads stay hidden. The member gets one replacement request.",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Main photo",
+       "text": "",
+       "fields": [
+        {
+         "name": "photo_1_decision",
+         "kind": "choice",
+         "label": "",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "approved",
+           "label": "Approve photo"
+          },
+          {
+           "value": "needs_revision",
+           "label": "Flag photo"
+          }
+         ]
+        },
+        {
+         "name": "photo_1_reason",
+         "kind": "select",
+         "label": "Why does this photo need replacing?",
+         "value": "",
+         "error": null,
+         "hint": "Select a reason...",
+         "options": [
+          {
+           "value": "inappropriate",
+           "label": "Inappropriate or explicit content"
+          },
+          {
+           "value": "unclear_face",
+           "label": "Face unclear or covered"
+          },
+          {
+           "value": "group_photo",
+           "label": "Group photo / cannot identify member"
+          },
+          {
+           "value": "blurry_photo",
+           "label": "Blurry or low-quality photo"
+          },
+          {
+           "value": "poor_lighting",
+           "label": "Photo too dark or poorly lit"
+          },
+          {
+           "value": "heavy_filter",
+           "label": "Heavy filters or altered appearance"
+          },
+          {
+           "value": "not_person",
+           "label": "Does not show the member"
+          },
+          {
+           "value": "cropped_face",
+           "label": "Face cropped or too far away"
+          },
+          {
+           "value": "other",
+           "label": "Other"
+          }
+         ],
+         "shownWith": "photo_1_decision",
+         "shownFor": "needs_revision"
+        }
+       ],
+       "picture": "http://testserver/en/media/profile/3/photo_1/?v=43467db8fb"
+      },
+      {
+       "title": "Photo 2",
+       "text": "",
+       "fields": [
+        {
+         "name": "photo_2_decision",
+         "kind": "choice",
+         "label": "",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "approved",
+           "label": "Approve photo"
+          },
+          {
+           "value": "needs_revision",
+           "label": "Flag photo"
+          }
+         ]
+        },
+        {
+         "name": "photo_2_reason",
+         "kind": "select",
+         "label": "Why does this photo need replacing?",
+         "value": "",
+         "error": null,
+         "hint": "Select a reason...",
+         "options": [
+          {
+           "value": "inappropriate",
+           "label": "Inappropriate or explicit content"
+          },
+          {
+           "value": "unclear_face",
+           "label": "Face unclear or covered"
+          },
+          {
+           "value": "group_photo",
+           "label": "Group photo / cannot identify member"
+          },
+          {
+           "value": "blurry_photo",
+           "label": "Blurry or low-quality photo"
+          },
+          {
+           "value": "poor_lighting",
+           "label": "Photo too dark or poorly lit"
+          },
+          {
+           "value": "heavy_filter",
+           "label": "Heavy filters or altered appearance"
+          },
+          {
+           "value": "not_person",
+           "label": "Does not show the member"
+          },
+          {
+           "value": "cropped_face",
+           "label": "Face cropped or too far away"
+          },
+          {
+           "value": "other",
+           "label": "Other"
+          }
+         ],
+         "shownWith": "photo_2_decision",
+         "shownFor": "needs_revision"
+        }
+       ],
+       "picture": "http://testserver/en/media/profile/3/photo_2/?v=db307d04b3"
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save & suggest call times",
+      "send": "/api/app/v1/screens/coach/verify/1/photos/",
+      "data": {
+       "photo_1_key": "users/1/photos/a.jpg",
+       "photo_2_key": "users/1/photos/b.jpg"
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Frame & Crop Studio",
+       "path": "/en/coach/member/3/photos/?from=verify",
+       "text": null,
+       "icon": "photo"
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Member Overview",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Basic"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member Overview",
+         "path": "/en/coach/member/3/",
+         "text": null,
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Verification overview",
+       "isQuiet": true
+      },
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "About & Event Identity",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Name",
+         "text": "Mia"
+        },
+        {
+         "label": "Age & Gender",
+         "text": "30 · Male"
+        },
+        {
+         "label": "Location",
+         "text": "Luxembourg"
+        },
+        {
+         "label": "Phone",
+         "text": "+352691777001 · ✓ verified"
+        },
+        {
+         "label": "Email",
+         "text": "mia@example.com"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "social_butterfly"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "fold",
+       "title": "Legacy bio & interests (pre-2026 redesign)",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Bio",
+           "text": "I like long walks."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Interests",
+         "isQuiet": true
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Hiking",
+          "Chess"
+         ],
+         "tone": "muted"
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Preferred language",
+         "text": "English"
+        },
+        {
+         "label": "Event languages",
+         "text": "🇬🇧 English\n🇱🇺 Lëtzebuergesch"
+        },
+        {
+         "label": "Age range",
+         "text": "25 – 40"
+        },
+        {
+         "label": "Interested in",
+         "text": "Female, Non-binary"
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Account & Privacy",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Signup",
+         "text": "Email"
+        },
+        {
+         "label": "Joined",
+         "text": "Dec 28, 2026"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "✕ Full name",
+        "✓ Exact age"
+       ],
+       "tones": [
+        "muted",
+        "success"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Conversation guide",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Greeting & 15-min check",
+         "text": "“Hi Mia, it's Cam from Crush.lu. Do you have fifteen minutes?”",
+         "isDone": false
+        },
+        {
+         "title": "Languages & residence",
+         "text": "Which languages are they comfortable with at events? Profile says Luxembourg — confirm Luxembourg or Greater Region.",
+         "isDone": false
+        },
+        {
+         "title": "Who they are looking for",
+         "text": "Confirm gender and age range — update the filters in the live preview.",
+         "isDone": false
+        },
+        {
+         "title": "Help finish profile",
+         "text": "Check if a clear main photo or bio is missing and offer to stay on while they finish it.",
+         "isDone": false
+        },
+        {
+         "title": "Show who they could meet",
+         "text": "Ask them to open the Crush.lu app, then go live with the presentation.",
+         "isDone": false
+        },
+        {
+         "title": "What a crush means to them & next event",
+         "text": "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event.",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Who they could meet",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The ten best fits on Crush Connect. Pick up to 3 to present during the call. They are shown as members see them, and only while you present.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "genders",
+           "kind": "choices",
+           "label": "Looking for",
+           "value": [
+            "F",
+            "NB"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "NB",
+             "label": "Non-binary"
+            },
+            {
+             "value": "O",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "age_min",
+           "kind": "scale",
+           "label": "Age from",
+           "value": "25",
+           "error": null,
+           "min": 18,
+           "max": 99
+          },
+          {
+           "name": "age_max",
+           "kind": "scale",
+           "label": "Age to",
+           "value": "40",
+           "error": null,
+           "min": 18,
+           "max": 99
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Update list",
+        "send": "/api/app/v1/screens/coach/verify/1/?part=photos",
+        "data": {
+         "filter": true,
+         "part": "presentation"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "candidates",
+           "kind": "choices",
+           "label": "",
+           "value": [],
+           "error": null,
+           "max": 3,
+           "isLarge": true,
+           "options": [
+            {
+             "value": "4",
+             "label": "X, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/4/photo_1/",
+             "badges": []
+            },
+            {
+             "value": "5",
+             "label": "Y, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/5/photo_1/",
+             "badges": []
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Prepare these (up to 3)",
+        "send": "/api/app/v1/screens/coach/call/1/prepare/",
+        "data": {
+         "genders": [
+          "F",
+          "NB"
+         ],
+         "age_min": "25",
+         "age_max": "40",
+         "guided_verification": "1"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "How members see it",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 3,
+        "name": "Mia",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         },
+         {
+          "url": "http://testserver/en/media/profile/3/photo_2/",
+          "focus": null
+         }
+        ],
+        "badge": null,
+        "languages": [
+         "🇬🇧 English",
+         "🇱🇺 Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Members see only approved photos.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "framing": {
+  "path": "/en/coach/member/3/photos/",
+  "screen": {
+   "title": "Photo framing",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mia",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mia won’t receive photo updates until verification is complete.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Main photo",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "framing",
+       "url": "http://testserver/en/media/profile/3/photo_1/?v=43467db8fb",
+       "text": "Main photo",
+       "focus": [
+        50,
+        25
+       ],
+       "help": "Drag the marker to the face. Changes save on release.",
+       "save": {
+        "button": "Save framing",
+        "send": "/api/app/v1/screens/coach/member/3/photos/focus/",
+        "data": {
+         "photo_field": "photo_1",
+         "photo_key": "users/1/photos/a.jpg",
+         "next": "/en/coach/member/3/photos/"
+        },
+        "look": null,
+        "question": null
+       },
+       "reset": null,
+       "crops": [
+        {
+         "label": "Avatar",
+         "width": 64,
+         "ratio": 1,
+         "isRound": true
+        },
+        {
+         "label": "Event lobby",
+         "width": 96,
+         "ratio": 1
+        },
+        {
+         "label": "Connect card, phone",
+         "width": 112,
+         "ratio": 0.8
+        },
+        {
+         "label": "Connect card, wider screens",
+         "width": 160,
+         "ratio": 1.25
+        }
+       ],
+       "presets": [
+        {
+         "label": "Upper Face",
+         "focus": [
+          50,
+          20
+         ]
+        },
+        {
+         "label": "Portrait Default",
+         "focus": [
+          50,
+          25
+         ]
+        },
+        {
+         "label": "Center",
+         "focus": [
+          50,
+          50
+         ]
+        },
+        {
+         "label": "Left ⅓",
+         "focus": [
+          35,
+          25
+         ]
+        },
+        {
+         "label": "Right ⅓",
+         "focus": [
+          65,
+          25
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Approve",
+         "send": "/api/app/v1/screens/coach/member/3/photos/approve/",
+         "data": {
+          "photo_field": "photo_1",
+          "photo_key": "users/1/photos/a.jpg",
+          "next": "/en/coach/member/3/photos/"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "↶ Left",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_1",
+          "photo_key": "users/1/photos/a.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "rotate_left"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "↷ Right",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_1",
+          "photo_key": "users/1/photos/a.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "rotate_right"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Enhance",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_1",
+          "photo_key": "users/1/photos/a.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "auto_enhance"
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Photo 2",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "framing",
+       "url": "http://testserver/en/media/profile/3/photo_2/?v=db307d04b3",
+       "text": "Photo 2",
+       "focus": [
+        50,
+        25
+       ],
+       "help": "Drag the marker to the face. Changes save on release.",
+       "save": {
+        "button": "Save framing",
+        "send": "/api/app/v1/screens/coach/member/3/photos/focus/",
+        "data": {
+         "photo_field": "photo_2",
+         "photo_key": "users/1/photos/b.jpg",
+         "next": "/en/coach/member/3/photos/"
+        },
+        "look": null,
+        "question": null
+       },
+       "reset": null,
+       "crops": [
+        {
+         "label": "Avatar",
+         "width": 64,
+         "ratio": 1,
+         "isRound": true
+        },
+        {
+         "label": "Event lobby",
+         "width": 96,
+         "ratio": 1
+        },
+        {
+         "label": "Connect card, phone",
+         "width": 112,
+         "ratio": 0.8
+        },
+        {
+         "label": "Connect card, wider screens",
+         "width": 160,
+         "ratio": 1.25
+        }
+       ],
+       "presets": [
+        {
+         "label": "Upper Face",
+         "focus": [
+          50,
+          20
+         ]
+        },
+        {
+         "label": "Portrait Default",
+         "focus": [
+          50,
+          25
+         ]
+        },
+        {
+         "label": "Center",
+         "focus": [
+          50,
+          50
+         ]
+        },
+        {
+         "label": "Left ⅓",
+         "focus": [
+          35,
+          25
+         ]
+        },
+        {
+         "label": "Right ⅓",
+         "focus": [
+          65,
+          25
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Approve",
+         "send": "/api/app/v1/screens/coach/member/3/photos/approve/",
+         "data": {
+          "photo_field": "photo_2",
+          "photo_key": "users/1/photos/b.jpg",
+          "next": "/en/coach/member/3/photos/"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "↶ Left",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_2",
+          "photo_key": "users/1/photos/b.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "rotate_left"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "↷ Right",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_2",
+          "photo_key": "users/1/photos/b.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "rotate_right"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Enhance",
+         "send": "/api/app/v1/screens/coach/member/3/photos/polish/",
+         "data": {
+          "photo_field": "photo_2",
+          "photo_key": "users/1/photos/b.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "operation": "auto_enhance"
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "★ Approve & Make main photo",
+         "send": "/api/app/v1/screens/coach/member/3/photos/approve/",
+         "data": {
+          "photo_field": "photo_2",
+          "photo_key": "users/1/photos/b.jpg",
+          "next": "/en/coach/member/3/photos/",
+          "make_main": "1"
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "No email is sent to the member while verification is in progress. Approve this photo first, or use the button above to approve and promote it in one step.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "How Mia's profile looks to members",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 3,
+        "name": "Mia",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         },
+         {
+          "url": "http://testserver/en/media/profile/3/photo_2/",
+          "focus": null
+         }
+        ],
+        "badge": null,
+        "languages": [
+         "🇬🇧 English",
+         "🇱🇺 Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Members see only approved photos.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "✓ Approve all pending photos (2)",
+       "send": "/api/app/v1/screens/coach/member/3/photos/approve/",
+       "data": {
+        "mode": "all",
+        "next": "/en/coach/member/3/photos/",
+        "photo_1_key": "users/1/photos/a.jpg",
+        "photo_2_key": "users/1/photos/b.jpg"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Back to Verification Workspace",
+       "path": "/en/coach/verify/1/",
+       "text": null,
+       "icon": null
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "newPhotos": {
+  "path": "/en/coach/photo-review/",
+  "screen": {
+   "title": "Photo Review Deck",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Photo Review Deck",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "3 waiting",
+     "isQuiet": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Crush Connect",
+       "path": "/en/coach/photo-review/?scope=connect",
+       "isOn": false
+      },
+      {
+       "title": "Crush overall",
+       "path": "/en/coach/photo-review/?scope=all",
+       "isOn": true
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Y",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "30 · Male",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Luxembourg · Born Dec. 5, 1996",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Member since Dec 2026",
+     "isQuiet": true
+    },
+    {
+     "kind": "card",
+     "title": "Inconsistency / Risk Flags",
+     "text": "Empty bio & prompt · New account (< 48h)",
+     "tone": "warning",
+     "actions": []
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "LuxID Verified",
+      "Luxembourg (+352) · SMS verified"
+     ],
+     "tones": [
+      "success",
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Main photo",
+       "text": "",
+       "fields": [
+        {
+         "name": "photo_1_decision",
+         "kind": "choice",
+         "label": "",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "approved",
+           "label": "Approve"
+          },
+          {
+           "value": "flag",
+           "label": "Flag / Reject"
+          }
+         ]
+        },
+        {
+         "name": "photo_1_reason",
+         "kind": "select",
+         "label": "Photo review reason",
+         "value": "",
+         "error": null,
+         "hint": "Select a reason...",
+         "options": [
+          {
+           "value": "fake_profile",
+           "label": "Fake or Suspicious Profile"
+          },
+          {
+           "value": "inappropriate",
+           "label": "Inappropriate or explicit content"
+          },
+          {
+           "value": "unclear_face",
+           "label": "Face unclear or covered"
+          },
+          {
+           "value": "group_photo",
+           "label": "Group photo / cannot identify member"
+          },
+          {
+           "value": "blurry_photo",
+           "label": "Blurry or low-quality photo"
+          },
+          {
+           "value": "poor_lighting",
+           "label": "Photo too dark or poorly lit"
+          },
+          {
+           "value": "heavy_filter",
+           "label": "Heavy filters or altered appearance"
+          },
+          {
+           "value": "not_person",
+           "label": "Does not show the member"
+          },
+          {
+           "value": "cropped_face",
+           "label": "Face cropped or too far away"
+          },
+          {
+           "value": "other",
+           "label": "Other"
+          }
+         ],
+         "shownWith": "photo_1_decision",
+         "shownFor": "flag"
+        },
+        {
+         "name": "photo_1_notes",
+         "kind": "text",
+         "label": "Internal coach note (optional, 255 characters maximum)",
+         "value": "",
+         "error": null,
+         "max": 255,
+         "shownWith": "photo_1_decision",
+         "shownFor": "flag"
+        }
+       ],
+       "picture": "http://testserver/en/media/profile/5/photo_1/"
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Decision",
+      "send": "/api/app/v1/screens/coach/photo-review/decide/",
+      "data": {
+       "profile_id": 3,
+       "scope": "all",
+       "keys": {
+        "photo_1": "users/1/photos/a.jpg"
+       }
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Skip",
+       "path": "/en/coach/photo-review/?scope=all&cursor=eyJwcmlvcml0eSI6MSwiaWQiOjMsImFzX29mIjoiMjAyNi0xMi0yOFQxNjoyODoyNy42OTYxODYrMDA6MDAifQ%3A1xiDaF%3AWyMmiL_XbkdywIYDB7mGacZq7Ev9djGC9QLCJblltYA",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Adjust photo framing",
+       "path": "/en/coach/member/5/photos/",
+       "text": null,
+       "icon": "photo"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Languages",
+         "text": "English"
+        },
+        {
+         "label": "Bio",
+         "text": "No bio written yet."
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "Flag or Request Revision",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Fake profiles are excluded from Connect, and the flag is sent on its own. Other reasons ask the member to replace this photo.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "For photo replacement requests, the selected reason is sent in the member's language. Coach notes stay internal.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Each card is one member. Decide every photo waiting for review; the member gets one message listing the photos to replace. While a card is in your deck, other coaches do not get it. Reviews are shared between both queues.",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "text",
+     "text": "Online photo review does not verify identity or in-person photo authenticity.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "schedule": {
+  "path": "/en/coach/verify/1/?part=schedule",
+  "screen": {
+   "title": "Verification Workspace",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mia, 30",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "English · Luxembourg",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "In your hands"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "1. Photos",
+       "path": "/en/coach/verify/1/?part=photos",
+       "isOn": false
+      },
+      {
+       "title": "2. Schedule",
+       "path": "/en/coach/verify/1/?part=schedule",
+       "isOn": true
+      },
+      {
+       "title": "3. Outcome",
+       "path": "/en/coach/verify/1/?part=outcome-box",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Schedule the verification call",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "15 min · Luxembourg time",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Suggest up to three times in the next 30 days. The member can confirm one or ask for other times on Crush.lu.",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "The invitation appears on Crush.lu. Members who allow email updates also receive it by email.",
+       "fields": [
+        {
+         "name": "start_1",
+         "kind": "datetime",
+         "label": "Option 1",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        },
+        {
+         "name": "start_2",
+         "kind": "datetime",
+         "label": "Option 2 · Optional",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        },
+        {
+         "name": "start_3",
+         "kind": "datetime",
+         "label": "Option 3 · Optional",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Send invitation",
+      "send": "/api/app/v1/screens/coach/call/1/invite/",
+      "data": {
+       "action": "offer",
+       "guided_verification": "1",
+       "revision": ""
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "Call or message directly",
+     "blocks": [
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Call +352691777001",
+         "path": "tel:+352691777001",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "SMS",
+         "path": "sms:+352691777001?body=Hi%20Mia%2C%20this%20is%20Cam%20from%20Crush.lu.%20I%20tried%20calling%20you%20regarding%20your%20profile%20verification.%20Could%20you%20call%20me%20back%20when%20you%20have%20a%20moment%3F%20Thanks%21",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "WhatsApp",
+         "path": "https://wa.me/352691777001?text=Hi%20Mia%2C%20this%20is%20Cam%20from%20Crush.lu.%20I%20tried%20calling%20you%20regarding%20your%20profile%20verification.%20Could%20you%20call%20me%20back%20when%20you%20have%20a%20moment%3F%20Thanks%21",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Recent contact attempts",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "28 Dec, 17:28 · Call Completed · Cam",
+     "isQuiet": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Log call outcome",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=log",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Member Overview",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Basic"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member Overview",
+         "path": "/en/coach/member/3/",
+         "text": null,
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Verification overview",
+       "isQuiet": true
+      },
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "About & Event Identity",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Name",
+         "text": "Mia"
+        },
+        {
+         "label": "Age & Gender",
+         "text": "30 · Male"
+        },
+        {
+         "label": "Location",
+         "text": "Luxembourg"
+        },
+        {
+         "label": "Phone",
+         "text": "+352691777001 · ✓ verified"
+        },
+        {
+         "label": "Email",
+         "text": "mia@example.com"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "social_butterfly"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "fold",
+       "title": "Legacy bio & interests (pre-2026 redesign)",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Bio",
+           "text": "I like long walks."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Interests",
+         "isQuiet": true
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Hiking",
+          "Chess"
+         ],
+         "tone": "muted"
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Preferred language",
+         "text": "English"
+        },
+        {
+         "label": "Event languages",
+         "text": "🇬🇧 English\n🇱🇺 Lëtzebuergesch"
+        },
+        {
+         "label": "Age range",
+         "text": "25 – 40"
+        },
+        {
+         "label": "Interested in",
+         "text": "Female, Non-binary"
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Account & Privacy",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Signup",
+         "text": "Email"
+        },
+        {
+         "label": "Joined",
+         "text": "Dec 28, 2026"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "✕ Full name",
+        "✓ Exact age"
+       ],
+       "tones": [
+        "muted",
+        "success"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Conversation guide",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Greeting & 15-min check",
+         "text": "“Hi Mia, it's Cam from Crush.lu. Do you have fifteen minutes?”",
+         "isDone": false
+        },
+        {
+         "title": "Languages & residence",
+         "text": "Which languages are they comfortable with at events? Profile says Luxembourg — confirm Luxembourg or Greater Region.",
+         "isDone": false
+        },
+        {
+         "title": "Who they are looking for",
+         "text": "Confirm gender and age range — update the filters in the live preview.",
+         "isDone": false
+        },
+        {
+         "title": "Help finish profile",
+         "text": "Check if a clear main photo or bio is missing and offer to stay on while they finish it.",
+         "isDone": false
+        },
+        {
+         "title": "Show who they could meet",
+         "text": "Ask them to open the Crush.lu app, then go live with the presentation.",
+         "isDone": false
+        },
+        {
+         "title": "What a crush means to them & next event",
+         "text": "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event.",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Who they could meet",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The ten best fits on Crush Connect. Pick up to 3 to present during the call. They are shown as members see them, and only while you present.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "genders",
+           "kind": "choices",
+           "label": "Looking for",
+           "value": [
+            "F",
+            "NB"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "NB",
+             "label": "Non-binary"
+            },
+            {
+             "value": "O",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "age_min",
+           "kind": "scale",
+           "label": "Age from",
+           "value": "25",
+           "error": null,
+           "min": 18,
+           "max": 99
+          },
+          {
+           "name": "age_max",
+           "kind": "scale",
+           "label": "Age to",
+           "value": "40",
+           "error": null,
+           "min": 18,
+           "max": 99
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Update list",
+        "send": "/api/app/v1/screens/coach/verify/1/?part=schedule",
+        "data": {
+         "filter": true,
+         "part": "presentation"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "candidates",
+           "kind": "choices",
+           "label": "",
+           "value": [],
+           "error": null,
+           "max": 3,
+           "isLarge": true,
+           "options": [
+            {
+             "value": "4",
+             "label": "X, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/4/photo_1/",
+             "badges": []
+            },
+            {
+             "value": "5",
+             "label": "Y, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/5/photo_1/",
+             "badges": []
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Prepare these (up to 3)",
+        "send": "/api/app/v1/screens/coach/call/1/prepare/",
+        "data": {
+         "genders": [
+          "F",
+          "NB"
+         ],
+         "age_min": "25",
+         "age_max": "40",
+         "guided_verification": "1"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "How members see it",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 3,
+        "name": "Mia",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         },
+         {
+          "url": "http://testserver/en/media/profile/3/photo_2/",
+          "focus": null
+         }
+        ],
+        "badge": null,
+        "languages": [
+         "🇬🇧 English",
+         "🇱🇺 Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Members see only approved photos.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "log": {
+  "path": "/en/coach/verify/1/?part=outcome-box&outcome=log",
+  "screen": {
+   "title": "Verification Workspace",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mia, 30",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "English · Luxembourg",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "In your hands"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "1. Photos",
+       "path": "/en/coach/verify/1/?part=photos",
+       "isOn": false
+      },
+      {
+       "title": "2. Schedule",
+       "path": "/en/coach/verify/1/?part=schedule",
+       "isOn": false
+      },
+      {
+       "title": "3. Outcome",
+       "path": "/en/coach/verify/1/?part=outcome-box",
+       "isOn": true
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Verification outcome",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Verify the member, log a call attempt, request profile changes, or reject from one place.",
+     "isQuiet": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Verify",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=verify",
+       "isOn": false
+      },
+      {
+       "title": "Log call",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=log",
+       "isOn": true
+      },
+      {
+       "title": "Request changes",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=revision",
+       "isOn": false
+      },
+      {
+       "title": "Reject",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=reject",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "call_notes",
+         "kind": "text",
+         "label": "Call note (optional)",
+         "value": "",
+         "error": null,
+         "hint": "e.g. Left voicemail, asked to call back after 18:00..."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Reached (follow-up needed)",
+      "send": "/api/app/v1/screens/coach/verify/1/outcome/",
+      "data": {
+       "action": "log_call",
+       "call_outcome": "reached"
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": [
+      {
+       "button": "No answer",
+       "send": "/api/app/v1/screens/coach/verify/1/outcome/",
+       "data": {
+        "action": "log_call",
+        "call_outcome": "no_answer"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "SMS sent",
+       "send": "/api/app/v1/screens/coach/verify/1/outcome/",
+       "data": {
+        "action": "log_call",
+        "call_outcome": "sms_sent"
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "WhatsApp sent",
+       "send": "/api/app/v1/screens/coach/verify/1/outcome/",
+       "data": {
+        "action": "log_call",
+        "call_outcome": "whatsapp_sent"
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Member Overview",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Basic"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member Overview",
+         "path": "/en/coach/member/3/",
+         "text": null,
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Verification overview",
+       "isQuiet": true
+      },
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "About & Event Identity",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Name",
+         "text": "Mia"
+        },
+        {
+         "label": "Age & Gender",
+         "text": "30 · Male"
+        },
+        {
+         "label": "Location",
+         "text": "Luxembourg"
+        },
+        {
+         "label": "Phone",
+         "text": "+352691777001 · ✓ verified"
+        },
+        {
+         "label": "Email",
+         "text": "mia@example.com"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "social_butterfly"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "fold",
+       "title": "Legacy bio & interests (pre-2026 redesign)",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Bio",
+           "text": "I like long walks."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Interests",
+         "isQuiet": true
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Hiking",
+          "Chess"
+         ],
+         "tone": "muted"
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Preferred language",
+         "text": "English"
+        },
+        {
+         "label": "Event languages",
+         "text": "🇬🇧 English\n🇱🇺 Lëtzebuergesch"
+        },
+        {
+         "label": "Age range",
+         "text": "25 – 40"
+        },
+        {
+         "label": "Interested in",
+         "text": "Female, Non-binary"
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Account & Privacy",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Signup",
+         "text": "Email"
+        },
+        {
+         "label": "Joined",
+         "text": "Dec 28, 2026"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "✕ Full name",
+        "✓ Exact age"
+       ],
+       "tones": [
+        "muted",
+        "success"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Conversation guide",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Greeting & 15-min check",
+         "text": "“Hi Mia, it's Cam from Crush.lu. Do you have fifteen minutes?”",
+         "isDone": false
+        },
+        {
+         "title": "Languages & residence",
+         "text": "Which languages are they comfortable with at events? Profile says Luxembourg — confirm Luxembourg or Greater Region.",
+         "isDone": false
+        },
+        {
+         "title": "Who they are looking for",
+         "text": "Confirm gender and age range — update the filters in the live preview.",
+         "isDone": false
+        },
+        {
+         "title": "Help finish profile",
+         "text": "Check if a clear main photo or bio is missing and offer to stay on while they finish it.",
+         "isDone": false
+        },
+        {
+         "title": "Show who they could meet",
+         "text": "Ask them to open the Crush.lu app, then go live with the presentation.",
+         "isDone": false
+        },
+        {
+         "title": "What a crush means to them & next event",
+         "text": "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event.",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Who they could meet",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The ten best fits on Crush Connect. Pick up to 3 to present during the call. They are shown as members see them, and only while you present.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "genders",
+           "kind": "choices",
+           "label": "Looking for",
+           "value": [
+            "F",
+            "NB"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "NB",
+             "label": "Non-binary"
+            },
+            {
+             "value": "O",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "age_min",
+           "kind": "scale",
+           "label": "Age from",
+           "value": "25",
+           "error": null,
+           "min": 18,
+           "max": 99
+          },
+          {
+           "name": "age_max",
+           "kind": "scale",
+           "label": "Age to",
+           "value": "40",
+           "error": null,
+           "min": 18,
+           "max": 99
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Update list",
+        "send": "/api/app/v1/screens/coach/verify/1/?part=outcome-box&outcome=log",
+        "data": {
+         "filter": true,
+         "part": "presentation"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "candidates",
+           "kind": "choices",
+           "label": "",
+           "value": [],
+           "error": null,
+           "max": 3,
+           "isLarge": true,
+           "options": [
+            {
+             "value": "4",
+             "label": "X, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/4/photo_1/",
+             "badges": []
+            },
+            {
+             "value": "5",
+             "label": "Y, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/5/photo_1/",
+             "badges": []
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Prepare these (up to 3)",
+        "send": "/api/app/v1/screens/coach/call/1/prepare/",
+        "data": {
+         "genders": [
+          "F",
+          "NB"
+         ],
+         "age_min": "25",
+         "age_max": "40",
+         "guided_verification": "1"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "How members see it",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 3,
+        "name": "Mia",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         },
+         {
+          "url": "http://testserver/en/media/profile/3/photo_2/",
+          "focus": null
+         }
+        ],
+        "badge": null,
+        "languages": [
+         "🇬🇧 English",
+         "🇱🇺 Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Members see only approved photos.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "No answer from Mia logged. We emailed them that you tried to call.",
+    "path": "/en/coach/verify/1/",
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "changes": {
+  "path": "/en/coach/verify/1/?part=outcome-box&outcome=revision",
+  "screen": {
+   "title": "Verification Workspace",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Mia, 30",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "English · Luxembourg",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "In your hands"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "1. Photos",
+       "path": "/en/coach/verify/1/?part=photos",
+       "isOn": false
+      },
+      {
+       "title": "2. Schedule",
+       "path": "/en/coach/verify/1/?part=schedule",
+       "isOn": false
+      },
+      {
+       "title": "3. Outcome",
+       "path": "/en/coach/verify/1/?part=outcome-box",
+       "isOn": true
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Verification outcome",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Verify the member, log a call attempt, request profile changes, or reject from one place.",
+     "isQuiet": true
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Verify",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=verify",
+       "isOn": false
+      },
+      {
+       "title": "Log call",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=log",
+       "isOn": false
+      },
+      {
+       "title": "Request changes",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=revision",
+       "isOn": true
+      },
+      {
+       "title": "Reject",
+       "path": "/en/coach/verify/1/?part=outcome-box&outcome=reject",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "feedback_to_user",
+         "kind": "text",
+         "label": "Feedback to member",
+         "value": "",
+         "error": null,
+         "hint": "Explain clearly what the member needs to update so we can verify their profile...",
+         "help": "Quick feedback templates",
+         "options": [
+          {
+           "value": "Please upload a clear, recent photo where your face is clearly visible so we can verify your profile.",
+           "label": "+ Add a clear photo"
+          },
+          {
+           "value": "Please add a short bio telling other members a bit about yourself and what you enjoy.",
+           "label": "+ Complete bio"
+          },
+          {
+           "value": "Please verify your phone number in your profile settings so a coach can reach you for a quick welcome call.",
+           "label": "+ Verify phone number"
+          },
+          {
+           "value": "Please update your location in your profile so we know you are in Luxembourg or the Greater Region.",
+           "label": "+ Confirm location"
+          }
+         ]
+        },
+        {
+         "name": "coach_notes",
+         "kind": "text",
+         "label": "Internal coach note (optional)",
+         "value": "",
+         "error": null,
+         "hint": "Visible to coaches only..."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Request changes & notify member",
+      "send": "/api/app/v1/screens/coach/verify/1/outcome/",
+      "data": {
+       "action": "revision"
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "Member Overview",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Basic"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "links",
+       "items": [
+        {
+         "title": "Member Overview",
+         "path": "/en/coach/member/3/",
+         "text": null,
+         "icon": "person"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Verification overview",
+       "isQuiet": true
+      },
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "About & Event Identity",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Name",
+         "text": "Mia"
+        },
+        {
+         "label": "Age & Gender",
+         "text": "30 · Male"
+        },
+        {
+         "label": "Location",
+         "text": "Luxembourg"
+        },
+        {
+         "label": "Phone",
+         "text": "+352691777001 · ✓ verified"
+        },
+        {
+         "label": "Email",
+         "text": "mia@example.com"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "social_butterfly"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "fold",
+       "title": "Legacy bio & interests (pre-2026 redesign)",
+       "blocks": [
+        {
+         "kind": "facts",
+         "rows": [
+          {
+           "label": "Bio",
+           "text": "I like long walks."
+          }
+         ]
+        },
+        {
+         "kind": "text",
+         "text": "Interests",
+         "isQuiet": true
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Hiking",
+          "Chess"
+         ],
+         "tone": "muted"
+        }
+       ],
+       "photo": null,
+       "path": null,
+       "isOpen": false
+      },
+      {
+       "kind": "heading",
+       "text": "Preferences",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Preferred language",
+         "text": "English"
+        },
+        {
+         "label": "Event languages",
+         "text": "🇬🇧 English\n🇱🇺 Lëtzebuergesch"
+        },
+        {
+         "label": "Age range",
+         "text": "25 – 40"
+        },
+        {
+         "label": "Interested in",
+         "text": "Female, Non-binary"
+        }
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "Account & Privacy",
+       "isSmall": true
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Signup",
+         "text": "Email"
+        },
+        {
+         "label": "Joined",
+         "text": "Dec 28, 2026"
+        }
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "✕ Full name",
+        "✓ Exact age"
+       ],
+       "tones": [
+        "muted",
+        "success"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Conversation guide",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Greeting & 15-min check",
+         "text": "“Hi Mia, it's Cam from Crush.lu. Do you have fifteen minutes?”",
+         "isDone": false
+        },
+        {
+         "title": "Languages & residence",
+         "text": "Which languages are they comfortable with at events? Profile says Luxembourg — confirm Luxembourg or Greater Region.",
+         "isDone": false
+        },
+        {
+         "title": "Who they are looking for",
+         "text": "Confirm gender and age range — update the filters in the live preview.",
+         "isDone": false
+        },
+        {
+         "title": "Help finish profile",
+         "text": "Check if a clear main photo or bio is missing and offer to stay on while they finish it.",
+         "isDone": false
+        },
+        {
+         "title": "Show who they could meet",
+         "text": "Ask them to open the Crush.lu app, then go live with the presentation.",
+         "isDone": false
+        },
+        {
+         "title": "What a crush means to them & next event",
+         "text": "“What does a crush mean to you?” Listen, explain how Crush.lu works, and invite them to an upcoming event.",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Who they could meet",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The ten best fits on Crush Connect. Pick up to 3 to present during the call. They are shown as members see them, and only while you present.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "genders",
+           "kind": "choices",
+           "label": "Looking for",
+           "value": [
+            "F",
+            "NB"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "NB",
+             "label": "Non-binary"
+            },
+            {
+             "value": "O",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "age_min",
+           "kind": "scale",
+           "label": "Age from",
+           "value": "25",
+           "error": null,
+           "min": 18,
+           "max": 99
+          },
+          {
+           "name": "age_max",
+           "kind": "scale",
+           "label": "Age to",
+           "value": "40",
+           "error": null,
+           "min": 18,
+           "max": 99
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Update list",
+        "send": "/api/app/v1/screens/coach/verify/1/?part=outcome-box&outcome=revision",
+        "data": {
+         "filter": true,
+         "part": "presentation"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "candidates",
+           "kind": "choices",
+           "label": "",
+           "value": [],
+           "error": null,
+           "max": 3,
+           "isLarge": true,
+           "options": [
+            {
+             "value": "4",
+             "label": "X, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/4/photo_1/",
+             "badges": []
+            },
+            {
+             "value": "5",
+             "label": "Y, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/5/photo_1/",
+             "badges": []
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Prepare these (up to 3)",
+        "send": "/api/app/v1/screens/coach/call/1/prepare/",
+        "data": {
+         "genders": [
+          "F",
+          "NB"
+         ],
+         "age_min": "25",
+         "age_max": "40",
+         "guided_verification": "1"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "How members see it",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 3,
+        "name": "Mia",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/3/photo_1/",
+          "focus": null
+         },
+         {
+          "url": "http://testserver/en/media/profile/3/photo_2/",
+          "focus": null
+         }
+        ],
+        "badge": null,
+        "languages": [
+         "🇬🇧 English",
+         "🇱🇺 Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Members see only approved photos.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "call": {
+  "path": "/en/coach/call/1/",
+  "screen": {
+   "title": "Verification call",
+   "blocks": [
+    {
+     "kind": "panel",
+     "title": "Mia, 30",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Waiting for the verification call · English",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Last contact: Call Failed, 0 minutes ago",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "path": "/en/coach/member/3/"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Call +352691777001",
+       "path": "tel:+352691777001",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Open profile",
+       "path": "/en/coach/member/3/",
+       "look": "second",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Schedule the verification call",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "15 min · Luxembourg time",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Suggest up to three times in the next 30 days. The member can confirm one or ask for other times on Crush.lu.",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "The invitation appears on Crush.lu. Members who allow email updates also receive it by email.",
+       "fields": [
+        {
+         "name": "start_1",
+         "kind": "datetime",
+         "label": "Option 1",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        },
+        {
+         "name": "start_2",
+         "kind": "datetime",
+         "label": "Option 2 · Optional",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        },
+        {
+         "name": "start_3",
+         "kind": "datetime",
+         "label": "Option 3 · Optional",
+         "value": "",
+         "error": null,
+         "options": [],
+         "first": "2026-12-28T17:28",
+         "last": "2027-01-27T17:28"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Send invitation",
+      "send": "/api/app/v1/screens/coach/call/1/invite/",
+      "data": {
+       "action": "offer",
+       "revision": ""
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "panel",
+     "title": "Reach out and arrange the call",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Messages are written in the member's language. Open them on your own phone, then log what you sent.",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Call",
+         "path": "tel:+352691777001",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "SMS template",
+         "path": "sms:+352691777001?body=Hi%20Mia%2C%20this%20is%20Cam%20from%20Crush.lu.%20I%20tried%20calling%20you%20regarding%20your%20profile%20verification.%20Could%20you%20call%20me%20back%20when%20you%20have%20a%20moment%3F%20Thanks%21",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "WhatsApp",
+         "path": "https://wa.me/352691777001?text=Hi%20Mia%2C%20this%20is%20Cam%20from%20Crush.lu.%20I%20tried%20calling%20you%20regarding%20your%20profile%20verification.%20Could%20you%20call%20me%20back%20when%20you%20have%20a%20moment%3F%20Thanks%21",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Log",
+       "isQuiet": false
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "I sent an SMS",
+         "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+         "data": {
+          "outcome": "sms_sent",
+          "back": "call"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "I sent a WhatsApp message",
+         "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+         "data": {
+          "outcome": "whatsapp_sent",
+          "back": "call"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "No answer",
+         "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+         "data": {
+          "outcome": "no_answer",
+          "back": "call"
+         },
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Reached",
+         "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+         "data": {
+          "outcome": "reached",
+          "back": "call"
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Contact attempts",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "28 Dec, 17:28 · No answer · Cam — Voicemail\n28 Dec, 17:28 · Call Completed · Cam",
+     "isQuiet": true
+    },
+    {
+     "kind": "fold",
+     "title": "Verification overview",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Conversation guide",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Hello and time to talk",
+         "text": "“Hi Mia, it's Cam from Crush.lu. Do you have ten minutes?”",
+         "isDone": false
+        },
+        {
+         "title": "Language",
+         "text": "Which languages are they comfortable with at events?",
+         "isDone": false
+        },
+        {
+         "title": "Where they live",
+         "text": "Profile says: Luxembourg. Luxembourg or a neighbouring country?",
+         "isDone": false
+        },
+        {
+         "title": "Who they are looking for",
+         "text": "Gender and age range. Set them in the presentation on the right.",
+         "isDone": false
+        },
+        {
+         "title": "Show who they could meet",
+         "text": "Ask them to open the Crush.lu app, then go live with the presentation.",
+         "isDone": false
+        },
+        {
+         "title": "What a crush means to them",
+         "text": "“What does a crush mean to you?” A relationship, someone to go out with, new friends? Listen, and tell them how Crush.lu can help.",
+         "isDone": false
+        },
+        {
+         "title": "Their questions and next event",
+         "text": "Invite them to an upcoming event, where they meet a coach in person.",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Outcome",
+     "isSmall": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Verify on their profile",
+       "path": "/en/coach/member/3/?via=call",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Reached",
+       "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+       "data": {
+        "outcome": "reached",
+        "back": "call"
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "No answer",
+       "send": "/api/app/v1/screens/coach/unverified/1/log-call/",
+       "data": {
+        "outcome": "no_answer",
+        "back": "call"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Who they could meet",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The ten best fits on Crush Connect. Pick up to 3 to present during the call. They are shown as members see them, and only while you present.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "genders",
+           "kind": "choices",
+           "label": "Looking for",
+           "value": [
+            "F",
+            "NB"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "M",
+             "label": "Male"
+            },
+            {
+             "value": "F",
+             "label": "Female"
+            },
+            {
+             "value": "NB",
+             "label": "Non-binary"
+            },
+            {
+             "value": "O",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "name": "age_min",
+           "kind": "scale",
+           "label": "Age from",
+           "value": "25",
+           "error": null,
+           "min": 18,
+           "max": 99
+          },
+          {
+           "name": "age_max",
+           "kind": "scale",
+           "label": "Age to",
+           "value": "40",
+           "error": null,
+           "min": 18,
+           "max": 99
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Update list",
+        "send": "/api/app/v1/screens/coach/call/1/",
+        "data": {
+         "filter": true,
+         "part": "presentation"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "candidates",
+           "kind": "choices",
+           "label": "",
+           "value": [],
+           "error": null,
+           "max": 3,
+           "isLarge": true,
+           "options": [
+            {
+             "value": "4",
+             "label": "X, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/4/photo_1/",
+             "badges": []
+            },
+            {
+             "value": "5",
+             "label": "Y, 30",
+             "text": "50%",
+             "image": "http://testserver/en/media/profile/5/photo_1/",
+             "badges": []
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Prepare these (up to 3)",
+        "send": "/api/app/v1/screens/coach/call/1/prepare/",
+        "data": {
+         "genders": [
+          "F",
+          "NB"
+         ],
+         "age_min": "25",
+         "age_max": "40"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "overview": {
+  "path": "/en/coach/member/3/",
+  "screen": {
+   "title": "Member Overview",
+   "blocks": [
+    {
+     "kind": "member",
+     "member": {
+      "id": 3,
+      "name": "Mia",
+      "ageRange": null,
+      "photos": [
+       {
+        "url": "http://testserver/en/media/profile/3/photo_1/",
+        "focus": null
+       },
+       {
+        "url": "http://testserver/en/media/profile/3/photo_2/",
+        "focus": null
+       }
+      ],
+      "badge": null,
+      "languages": [],
+      "interests": []
+     },
+     "source": null,
+     "sourceId": null,
+     "rows": [
+      {
+       "label": "Age & Gender",
+       "text": "30 years old · Male"
+      },
+      {
+       "label": "Location",
+       "text": "Luxembourg"
+      },
+      {
+       "label": "Phone",
+       "text": "+352691777001 ✓"
+      },
+      {
+       "label": "Email",
+       "text": "mia@example.com"
+      },
+      {
+       "label": "Joined",
+       "text": "Dec 28, 2026"
+      },
+      {
+       "label": "Signup",
+       "text": "Email signup · Not Started"
+      },
+      {
+       "label": "Zodiac",
+       "text": "♐ Sagittarius (fire) · 🐀 Rat"
+      }
+     ]
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Not Approved",
+      "Basic",
+      "✕ Full Name",
+      "✓ Exact Age"
+     ],
+     "tones": [
+      "warning",
+      "muted",
+      "muted",
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Adjust photo framing",
+       "path": "/en/coach/member/3/photos/",
+       "text": null,
+       "icon": "photo"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Verification Workspace",
+     "text": "Review photos, arrange a call, then record the outcome.",
+     "tone": "warning",
+     "actions": [
+      {
+       "button": "Open Verification Workspace",
+       "path": "/en/coach/verify/1/?from=member",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Verification overview",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "LuxID identity verified",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Coach verification call",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Video verification",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Met in person at a Crush event",
+         "text": "Not completed",
+         "isDone": false
+        },
+        {
+         "title": "Current main photo not checked in person",
+         "text": "Photo review: Pending Review",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "panel",
+     "title": "Event Identity",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "social_butterfly"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "Legacy bio & interests (pre-2026 redesign)",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Bio",
+         "text": "I like long walks."
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Interests",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Hiking",
+        "Chess"
+       ],
+       "tone": "muted"
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "panel",
+     "title": "Languages & Preferences",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Event languages",
+         "text": "🇬🇧 English\n🇱🇺 Lëtzebuergesch"
+        },
+        {
+         "label": "Age range",
+         "text": "25 – 40"
+        },
+        {
+         "label": "Interested in",
+         "text": "Female, Non-binary"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Profile Review",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Pending"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Assigned Coach",
+         "text": "Cam You"
+        }
+       ]
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "target_coach_id",
+           "kind": "select",
+           "label": "Reassign to...",
+           "value": "",
+           "error": null,
+           "hint": "Reassign to...",
+           "options": [
+            {
+             "value": "2",
+             "label": "Dana"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Reassign",
+        "send": "/api/app/v1/screens/coach/submission/1/reassign/",
+        "data": {
+         "action": "reassign"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "Event History 0",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No event registrations yet.",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "path": null,
+     "isOpen": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

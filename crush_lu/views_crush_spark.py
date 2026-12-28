@@ -14,6 +14,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_http_methods
@@ -332,7 +333,7 @@ def coach_spark_list(request):
         "pending_sparks": pending_sparks,
         "recent_sparks": recent_sparks,
     }
-    return render(request, "crush_lu/coach_spark_list.html", context)
+    return TemplateResponse(request, "crush_lu/coach_spark_list.html", context)
 
 
 @coach_required
@@ -463,7 +464,7 @@ def coach_spark_assign(request, spark_id):
         "form": form,
         "search": search,
     }
-    return render(request, "crush_lu/coach_spark_assign.html", context)
+    return TemplateResponse(request, "crush_lu/coach_spark_assign.html", context)
 
 
 # =============================================================================

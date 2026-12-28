@@ -88,11 +88,14 @@ class Session extends ChangeNotifier {
     if (code == null || code.isEmpty) {
       throw const ApiException(400, 'no_code');
     }
-    await api.post('/api/app/v1/auth/exchange/', {
+    final answer = await api.post('/api/app/v1/auth/exchange/', {
       'platform': api.platform,
       'code': code,
       'codeVerifier': pkce.verifier,
     });
+    if (answer['member'] case final Json member) {
+      await settings.setCoach(Member.fromJson(member).isCoach);
+    }
     _signedOutHere = false;
     _set(SessionPhase.signedIn);
     return true;
@@ -116,6 +119,7 @@ class Session extends ChangeNotifier {
   Future<void> leave() async {
     openPayments.clear();
     await api.forget();
+    await settings.setCoach(false);
     await settings.save();
     await _clearPages?.call();
     _set(SessionPhase.signedOut);
