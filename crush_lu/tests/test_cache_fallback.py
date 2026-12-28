@@ -5,6 +5,7 @@ from datetime import timedelta
 from itertools import combinations
 
 import pytest
+from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 
@@ -21,6 +22,9 @@ pytestmark = [pytest.mark.django_db, pytest.mark.urls("azureproject.urls_crush")
 
 @pytest.fixture
 def beta(settings, monkeypatch, coach_user, client):
+    # A whole evening passes in seconds here. Without this, the requests of the
+    # tests before it count towards the same players' limit per minute.
+    cache.clear()
     monkeypatch.setenv("DJANGO_ENV", "production")
     settings.CRUSH_CACHE_ENABLED = False
     settings.RATELIMIT_ENABLE = False
