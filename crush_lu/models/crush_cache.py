@@ -98,6 +98,10 @@ class CacheHunt(models.Model):
     )
     # Freeze assignments once, never recalculate everyone's partner on a no-show.
     rotation_roster = models.JSONField(null=True, editable=False)
+    # The last round someone has started, and when. Kept after the end: it
+    # tells how far the group came.
+    rotation_round = models.PositiveSmallIntegerField(null=True, editable=False)
+    rotation_round_started_at = models.DateTimeField(null=True, editable=False)
     # Only the dedicated admin action grants access. Ordinary hunts and
     # copies made with "save as new" must remain dark in production.
     production_beta = models.BooleanField(

@@ -52470,9 +52470,6 @@ msgstr "Votre lettre"
 msgid "Time left"
 msgstr "Temps restant"
 
-msgid "Starts in"
-msgstr "Début dans"
-
 msgid "Joining your group…"
 msgstr "Connexion à votre groupe…"
 
@@ -52482,9 +52479,6 @@ msgstr "Étape"
 msgctxt "cache rotations"
 msgid "Round"
 msgstr "Tour"
-
-msgid "Find your next partner"
-msgstr "Retrouvez votre prochain binôme"
 
 msgid "Your partner"
 msgstr "Votre binôme"
@@ -52544,11 +52538,6 @@ msgstr "Activer le GPS et la boussole"
 msgid "Stop sharing location"
 msgstr "Ne plus partager ma position"
 
-msgid "Stay together. Your round starts automatically when both teams arrive."
-msgstr ""
-"Restez ensemble. Le tour commence automatiquement dès que les deux équipes "
-"sont arrivées."
-
 msgid "Teams here"
 msgstr "Équipes arrivées"
 
@@ -52558,13 +52547,6 @@ msgid ""
 msgstr ""
 "Les deux équipes se retrouvent place de la Constitution. À partir de "
 "maintenant, restez tous les huit ensemble."
-
-msgid ""
-"Show your letter and say hello. Your next challenge will appear when the "
-"timer ends."
-msgstr ""
-"Montrez votre lettre et dites bonjour. Le prochain défi apparaîtra à la fin "
-"du compte à rebours."
 
 msgid "Card"
 msgstr "Carte"
@@ -52631,19 +52613,6 @@ msgstr "Je passe d’un visage à l’autre sans faire un seul pas."
 
 msgid "People often say cheese to bring me out in a photo."
 msgstr "Pour me faire apparaître sur une photo, on dit souvent « cheese »."
-
-msgid "Keep this page open. Your partner changes automatically every round."
-msgstr ""
-"Gardez cette page ouverte. Vous changez automatiquement de partenaire à "
-"chaque tour."
-
-msgid ""
-"Eight players, seven rounds. Each market starts when both teams arrive. "
-"Allow five minutes per round and one minute to change partners."
-msgstr ""
-"Huit participants, sept tours. À chaque marché, le jeu démarre quand les "
-"deux équipes sont arrivées. Comptez cinq minutes par tour et une minute pour"
-" changer de partenaire."
 
 msgid "Assign the eight players"
 msgstr "Répartir les huit participants"
@@ -54547,9 +54516,6 @@ msgstr "À sept, chacun relève un défi en solo à tour de rôle."
 msgid "Teams form automatically at the start. Only checked-in players can play. No one can join later."
 msgstr "Les équipes se forment automatiquement au départ avec les joueurs pointés à l’accueil. Personne ne peut rejoindre la partie ensuite."
 
-msgid "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds."
-msgstr "Les défis commencent à chaque marché dès l’arrivée des deux équipes. Comptez cinq minutes par tour et une minute entre les tours."
-
 msgid "Solo challenge"
 msgstr "Défi en solo"
 
@@ -54576,9 +54542,6 @@ msgstr "Reste avec ton groupe. Ce tour se joue en solo."
 
 msgid "Both teams meet at Place de la Constitution. Stay together from now on."
 msgstr "Les deux équipes se retrouvent place de la Constitution. Restez ensemble à partir de maintenant."
-
-msgid "Your solo challenge will appear when the timer ends."
-msgstr "Ton défi en solo apparaîtra à la fin du compte à rebours."
 
 msgid "%(count)d checked in. Start with 6, 7 or 8 players."
 msgstr "Présences enregistrées : %(count)d. Départ possible à 6, 7 ou 8."
@@ -55298,3 +55261,51 @@ msgstr "Passer à la présentation suivante ?"
 #: crush_lu/api_member_app_screens_coach_door.py
 msgid "This QR code is not a Crush.lu ticket."
 msgstr "Ce code QR n'est pas un billet Crush.lu."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Find your partner"
+msgstr "Retrouvez votre binôme"
+
+#: crush_lu/templates/crush_lu/cache/lobby.html
+msgid "Keep this page open. It shows you a new partner in every round."
+msgstr "Gardez cette page ouverte. Elle vous montre un nouveau binôme à chaque tour."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Stay together. You meet your partner as soon as both teams are here."
+msgstr "Restez ensemble. Vous découvrirez votre binôme dès que les deux équipes seront là."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Show your letter and say hello."
+msgstr "Montrez votre lettre et dites bonjour."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Is everyone ready? One tap starts the five minutes for the whole group."
+msgstr "Tout le monde est prêt ? Un seul appui lance les cinq minutes pour tout le groupe."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Start the round"
+msgstr "Lancer le tour"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "That was the last round here"
+msgstr "C'était le dernier tour ici"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Take your time. When everyone is ready to walk, one tap shows the whole group the way."
+msgstr "Prenez votre temps. Quand tout le monde est prêt à partir, un seul appui montre le chemin à tout le groupe."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Go to the next market"
+msgstr "Aller au prochain marché"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Eight players, seven rounds."
+msgstr "Huit participants, sept tours."
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "A round starts when you or a player taps “Start the round”, and lasts five minutes. The group walks on when someone taps “Go to the next market”."
+msgstr "Un tour commence quand vous ou un participant appuyez sur « Lancer le tour », et dure cinq minutes. Le groupe repart quand quelqu'un appuie sur « Aller au prochain marché »."
+
+#: crush_lu/views_crush_cache.py
+msgid "The group has already moved on."
+msgstr "Le groupe a déjà continué."

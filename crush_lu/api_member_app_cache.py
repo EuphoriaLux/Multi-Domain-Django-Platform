@@ -7,8 +7,8 @@ behind it, as on the website. In particular the coordinates of a station are onl
 in an answer when the hunt shows a map; else the phone gets a distance and a
 direction for each position it sends.
 
-The Christmas walk (``rotation_mode``) runs by its own clock: ``…/cache/walk/``
-is ``cache_rotations.synchronize``.
+In the Christmas walk (``rotation_mode``) everyone shares one round:
+``…/cache/walk/`` is ``cache_rotations.synchronize``, and ``go_on`` for a tap.
 """
 
 from math import ceil
@@ -44,6 +44,7 @@ from .views_crush_cache import (
     answer_challenge,
     join_team,
     leave_team,
+    move_walk_on,
     record_position,
     reveal_hint,
     scan_station,
@@ -171,7 +172,7 @@ def _lobby_json(request, hunt, membership):
     elif teams_at_start:
         title = _("The hunt has started. No one can join now.")
     elif hunt.rotation_mode and membership:
-        note = _("Keep this page open. Your partner changes automatically every round.")
+        note = _("Keep this page open. It shows you a new partner in every round.")
     elif membership is None and not can_form_teams:
         title = _("Your coach will assign you to a team.")
     return {
@@ -511,13 +512,21 @@ def hunt_hint(request, data, event_id, challenge_id):
 @member_post
 @ratelimit(key="user", rate="60/m", method="POST")
 def hunt_walk(request, data, event_id):
-    """Where the group is now. ``{"answer": "…"}`` tries the last riddle."""
+    """Where the group is now. ``{"answer": "…"}`` tries the last riddle.
+
+    ``{"start_round": 2}`` starts the round that ``change`` names,
+    ``{"leave_station": 5}`` sends the group on from where it may ``leave``.
+    """
     hunt = _get_hunt_or_404(event_id, request)
     if not hunt.rotation_mode:
         raise Http404
     membership = _get_membership(hunt, request.user)
     if membership is None:
         return _error("no_team", 403)
+    tap = {name: data.get(name) for name in ("start_round", "leave_station")}
+    if any(value is not None and type(value) is not int for value in tap.values()):
+        return _error("invalid_request", 400)
+    move_walk_on(hunt, **tap)
     state = sync_walk(hunt, membership, _text(data, "answer") or None)
     ends = state["ends_ms"]
     task = state["challenge"] or {}

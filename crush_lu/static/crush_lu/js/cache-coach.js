@@ -150,6 +150,8 @@ document.addEventListener("DOMContentLoaded", function () {
             arrival.hidden = data.phase !== "navigate" || !data.station_id;
             document.getElementById("rehearsal-station-id").value = data.station_id || "";
         }
+        offer("start", data.phase === "change" && data.round);
+        offer("leave", data.phase === "leave" && data.station_id);
         clearInterval(timer);
         clock.textContent = "";
         pairs.textContent = "";
@@ -160,22 +162,32 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             if (data.solo) groups.push(rotation.dataset.solo + " " + data.solo);
             pairs.textContent = groups.join("  ·  ");
-            var deadline = performance.now() + data.remaining_ms - elapsed / 2;
-            function tick() {
-                var left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-                clock.textContent = (data.phase === "change" ? rotation.dataset.change + " " : "") +
-                    String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
-                if (!left) {
-                    clearInterval(timer);
-                    setTimeout(refreshState, 250);
-                }
-            }
-            timer = setInterval(tick, 250);
-            tick();
         } else if (data.phase === "navigate") {
             label = rotation.dataset.arrivals + " " + data.arrived_teams + " / 2";
         }
         if (title.textContent !== label) title.textContent = label;
+        if (data.phase !== "round") return;
+        var deadline = performance.now() + data.remaining_ms - elapsed / 2;
+        function tick() {
+            var left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+            clock.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" +
+                String(left % 60).padStart(2, "0");
+            if (!left) {
+                clearInterval(timer);
+                setTimeout(refreshState, 250);
+            }
+        }
+        timer = setInterval(tick, 250);
+        tick();
+    }
+
+    // The button names the step it was drawn for: a tap that comes after
+    // someone else's must not start the round after it.
+    function offer(step, value) {
+        var button = document.getElementById("coach-rotation-" + step);
+        if (!button) return;
+        button.hidden = !value;
+        button.value = value || "";
     }
 
     var attendance = document.getElementById("checked-in-count");

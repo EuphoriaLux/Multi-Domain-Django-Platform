@@ -1120,7 +1120,6 @@
   "walkDeniedText": "Please check with your coach.",
   "walkLetter": "Your letter",
   "walkTimeLeft": "Time left",
-  "walkStartsIn": "Starts in",
   "walkRound": "Round {number} of {total}",
   "@walkRound": {
     "placeholders": {
@@ -1132,12 +1131,12 @@
       }
     }
   },
-  "walkNextPartner": "Find your next partner",
+  "walkNextPartner": "Find your partner",
   "walkPartner": "Your partner",
   "walkSolo": "Solo challenge",
   "walkSoloText": "Stay with your group. This round is yours to play on your own.",
   "walkArrived": "Your team has arrived!",
-  "walkArrivedText": "Stay together. Your round starts automatically when both teams arrive.",
+  "walkArrivedText": "Stay together. You meet your partner as soon as both teams are here.",
   "walkTeamsHere": "Teams here: {count} of 2",
   "@walkTeamsHere": {
     "placeholders": {
@@ -1147,8 +1146,12 @@
     }
   },
   "walkTeamsMeet": "Both teams meet at Place de la Constitution. Stay together from now on.",
-  "walkChange": "Show your letter and say hello. Your next challenge will appear when the timer ends.",
-  "walkSoloSoon": "Your solo challenge will appear when the timer ends.",
+  "walkHello": "Show your letter and say hello.",
+  "walkStartText": "Is everyone ready? One tap starts the five minutes for the whole group.",
+  "walkStart": "Start the round",
+  "walkLeave": "That was the last round here",
+  "walkLeaveText": "Take your time. When everyone is ready to walk, one tap shows the whole group the way.",
+  "walkLeaveNow": "Go to the next market",
   "walkCard": "Card {number} of {total}",
   "@walkCard": {
     "placeholders": {

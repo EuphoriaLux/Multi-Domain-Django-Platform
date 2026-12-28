@@ -620,7 +620,17 @@ def walk(monkeypatch):
         clock.now += timedelta(seconds=seconds)
         cache.clear()
 
+    def play_market():
+        """Every round there, up to the tap that sends the group on."""
+        arrive("A")
+        arrive("E")
+        while (now := state("A"))["phase"] == "change":
+            state("E", start_round=now["round"])
+            wait(300)
+        return now
+
     walk.start, walk.state, walk.arrive, walk.wait = start, state, arrive, wait
+    walk.play_market = play_market
     return walk
 
 
@@ -643,26 +653,35 @@ def test_the_walk_to_the_last_riddle(walk):
     assert walk.state("B")["arrivedTeams"] == 1
     walk.arrive("E")
 
-    first = walk.state("A")
-    assert (first["phase"], first["round"], first["rounds"]) == ("round", 1, 7)
-    assert first["partner"] == {"seat": "B", "name": "Player B"}
-    assert first["secondsLeft"] == 300
-    assert len(first["task"]["cards"]) == 3
-    walk.wait(300)
-    change = walk.state("A")
-    assert (change["phase"], change["secondsLeft"]) == ("change", 60)
-    assert (change["partner"]["seat"], change["task"]) == ("C", None)
-    walk.wait(360)
-    onwards = walk.state("A")
-    assert (onwards["phase"], onwards["station"]) == ("navigate", 2)
+    for number, seat in ((1, "B"), (2, "C")):
+        change = walk.state("A")
+        assert (change["phase"], change["round"]) == ("change", number)
+        assert (change["secondsLeft"], change["task"]) == (0, None)
+        assert change["partner"] == {"seat": seat, "name": f"Player {seat}"}
+        started = walk.state("A", start_round=number)
+        assert (started["phase"], started["rounds"]) == ("round", 7)
+        assert started["secondsLeft"] == 300
+        assert started["task"]["cards"]
+        walk.wait(299)
+        assert walk.state("H", start_round=number)["secondsLeft"] == 1
+        walk.wait(1)
+    done = walk.state("A")
+    assert (done["phase"], done["round"], done["station"]) == ("leave", None, 1)
+    for _twice in range(2):
+        onwards = walk.state("E", leave_station=done["stationId"])
+        assert (onwards["phase"], onwards["station"]) == ("navigate", 2)
 
-    for rounds in (2, 2, 1):
-        walk.arrive("A")
-        walk.arrive("E")
-        number = walk.state("A")["round"]
-        assert walk.state("A")["teamsMeet"] is (number == 4)
-        walk.wait(360 * rounds)
-        last = walk.state("A")
+    walk.arrive("A")
+    walk.arrive("E")
+    assert walk.state("A")["teamsMeet"] is False
+    walk.state("A", start_round=3)
+    walk.wait(300)
+    assert walk.state("A")["teamsMeet"] is True
+    for _market in range(2):
+        done = walk.play_market()
+        assert done["phase"] == "leave"
+        walk.state("A", leave_station=done["stationId"])
+    last = walk.play_market()
     assert last["phase"] == "finale"
     assert last["clue"] != walk.state("E")["clue"]
 
@@ -670,6 +689,14 @@ def test_the_walk_to_the_last_riddle(walk):
     solved = walk.state("E", "fr", answer="Un sourire")
     assert (solved["phase"], solved["isSolved"]) == ("finished", True)
     assert walk.state("H")["isSolved"] is True
+
+
+@pytest.mark.parametrize("tap", ["1", True, 1.5, [1]])
+def test_a_tap_names_a_round_or_a_market(walk, tap):
+    walk.start()
+    for name in ("start_round", "leave_station"):
+        answer = _post(walk.phones["A"], walk.event, "cache/walk", {name: tap})
+        assert (answer.status_code, answer.json()["code"]) == (400, "invalid_request")
 
 
 def test_a_position_for_the_market_before(walk):
@@ -751,15 +778,15 @@ def test_the_hunts_the_app_is_tested_with_look_like_real_ones(
     walk.arrive("A")
     walk_step("waiting")
     walk.arrive("E")
-    walk_step("round")
-    walk.wait(310)
+    walk_step("round", start_round=1)
+    walk.wait(300)
     walk_step("change")
-    walk.wait(360)
-    for rounds in (2, 2, 1):
-        walk.state("A")
-        walk.arrive("A")
-        walk.arrive("E")
-        walk.wait(360 * rounds)
+    walk.state("A", start_round=2)
+    walk.wait(300)
+    walk_step("leave")
+    for _market in range(3):
+        walk.state("A", leave_station=walk.state("A")["stationId"])
+        walk.play_market()
     walk_step("finale")
     walk_step("wrong word", answer="snow")
     walk_step("solved", answer="smile")

@@ -153,10 +153,17 @@ def test_failed_auto_assignment_does_not_create_partial_teams(client, walk, reas
     assert not rotations.roster(walk)
 
 
-def test_one_gps_fix_per_team_shared_clock_and_stale_callbacks(
+def everyone_at(station):
+    for team in station.hunt.teams.all():
+        CacheStationAttempt.objects.create(
+            team=team, station=station, arrived_at=timezone.now()
+        )
+
+
+def test_one_gps_fix_per_team_then_a_tap_starts_one_shared_clock(
     client, live, monkeypatch
 ):
-    a, b, _, _, e, *_ = members(live)
+    a, b, c, _, e, *_ = members(live)
     first, second, *_ = live.ordered_stations()
     sync = url(live, "rotation_sync")
     client.force_login(a.registration.user)
@@ -165,35 +172,45 @@ def test_one_gps_fix_per_team_shared_clock_and_stale_callbacks(
     assert not position(client, live, first, accuracy=220).json()["accepted"]
     assert client.post(sync).json()["arrived_teams"] == 0
     assert position(client, live, first).json()["arrived"]
-    waiting = client.post(sync).json()
+    # Nobody starts before the other team is there.
+    waiting = client.post(sync, {"start_round": 1}).json()
     assert waiting["phase"] == "waiting" and not waiting["partner"]
     client.force_login(e.registration.user)
     assert client.post(sync).json()["phase"] == "navigate"
     assert position(client, live, first).json()["arrived"]
-    start = max(first.attempts.values_list("arrived_at", flat=True))
+
+    current = timezone.now()
+    monkeypatch.setattr(rotations, "now", lambda: current)
     client.force_login(a.registration.user)
-    for elapsed, phase, number, end in (
-        (0, "round", 1, 300),
-        (299, "round", 1, 300),
-        (300, "change", 2, 360),
-        (359, "change", 2, 360),
-        (360, "round", 2, 660),
-        (659, "round", 2, 660),
-    ):
-        monkeypatch.setattr(
-            rotations, "now", lambda: start + timedelta(seconds=elapsed)
-        )
-        result = client.post(sync, {"answer": "sourire", "round": 7, "seat": "H"})
-        assert "no-store" in result["Cache-Control"]
-        state = result.json()
-        assert state["seat"] == "A" and state["phase"] == phase
-        assert state["round"] == number
-        assert state["ends_ms"] - state["server_ms"] == (end - elapsed) * 1000
-        assert state["partner"]["seat"] == ("B" if number == 1 else "C")
-        assert "@" not in result.content.decode()
-        assert "last_lat" not in state and "last_lng" not in state
-        if number == 1:
-            assert state["partner"]["name"] == b.registration.user.first_name
+    for number, seat, partner in ((1, "B", b), (2, "C", c)):
+        # However long the group takes, the round waits for it.
+        for _ in range(2):
+            result = client.post(sync, {"answer": "sourire", "seat": "H"})
+            assert "no-store" in result["Cache-Control"]
+            state = result.json()
+            assert state["seat"] == "A" and state["phase"] == "change"
+            assert state["round"] == number
+            assert state["partner"] == {
+                "seat": seat,
+                "name": partner.registration.user.first_name,
+            }
+            assert state["ends_ms"] is None and state["challenge"] is None
+            current += timedelta(hours=1)
+        client.force_login(e.registration.user)
+        assert client.post(sync, {"start_round": number}).json()["phase"] == "round"
+        client.force_login(a.registration.user)
+        # A second tap, or one for another round, leaves the clock alone.
+        for elapsed, tapped in ((0, number), (299, number + 1)):
+            current += timedelta(seconds=elapsed)
+            result = client.post(sync, {"start_round": tapped})
+            state = result.json()
+            assert state["phase"] == "round" and state["round"] == number
+            assert state["ends_ms"] - state["server_ms"] == (300 - elapsed) * 1000
+            assert state["challenge"]["title"]
+            assert "@" not in result.content.decode()
+            assert "last_lat" not in state and "last_lng" not in state
+        current += timedelta(seconds=1)
+
     # Neither a classic answer nor a replayed GPS request can skip a stop.
     challenge = first.challenges.first()
     assert (
@@ -201,15 +218,80 @@ def test_one_gps_fix_per_team_shared_clock_and_stale_callbacks(
         == 404
     )
     assert client.post(url(live, "hint_api", challenge.pk, 1)).status_code == 404
-    monkeypatch.setattr(rotations, "now", lambda: start + timedelta(seconds=660))
+
+    current += timedelta(hours=1)
+    for tap in ({}, {"start_round": 3}, {"leave_station": second.pk}):
+        data = client.post(sync, tap).json()
+        assert data["phase"] == "leave" and data["station"] == 1
+        assert data["partner"] is None and data["round"] is None
+    assert not first.attempts.filter(completed_at__isnull=False).exists()
+    # The second phone's tap for the same market must not skip the next one.
     for _ in range(2):
-        data = client.post(sync).json()
+        data = client.post(sync, {"leave_station": first.pk}).json()
         assert data["phase"] == "navigate" and data["station"] == 2
         assert data["arrived_teams"] == 0
     assert position(client, live, first).status_code == 409
     assert not second.attempts.exists()
     assert CacheTeamProgress.objects.filter(current_station=second).count() == 2
-    assert first.attempts.filter(completed_at__isnull=False).count() == 2
+    assert first.attempts.filter(completed_at=current).count() == 2
+
+
+@pytest.mark.parametrize("tap", ["", "x", "1.5", "-1", "99"])
+def test_a_tap_that_names_no_open_step_changes_nothing(client, live, tap):
+    first = live.ordered_stations().first()
+    everyone_at(first)
+    client.force_login(members(live)[0].registration.user)
+    for name in ("start_round", "leave_station"):
+        state = client.post(url(live, "rotation_sync"), {name: tap}).json()
+        assert (state["phase"], state["round"]) == ("change", 1)
+    live.refresh_from_db()
+    assert live.rotation_round is None
+
+
+def test_the_coach_starts_rounds_and_sends_the_group_on(client, live, monkeypatch):
+    first, second, *_ = live.ordered_stations()
+    everyone_at(first)
+    current = timezone.now()
+    monkeypatch.setattr(rotations, "now", lambda: current)
+    go_on = url(live, "coach_go_on")
+    dashboard = url(live, "coach_dashboard")
+    page = client.get(dashboard).content.decode()
+    assert go_on in page and "coach-rotation-start" in page
+
+    def tap(**step):
+        response = client.post(go_on, step, follow=True)
+        assert response.redirect_chain == [(dashboard, 302)]
+        return [str(message) for message in response.context["messages"]]
+
+    assert client.get(go_on).status_code == 405
+    for number in (1, 2):
+        assert tap(start_round=number) == []
+        assert tap(start_round=number) == ["The group has already moved on."]
+        live.refresh_from_db()
+        assert (live.rotation_round, live.rotation_round_started_at) == (
+            number,
+            current,
+        )
+        current += timedelta(seconds=300)
+    assert tap(leave_station=first.pk) == []
+    assert tap(leave_station=first.pk) == ["The group has already moved on."]
+    assert CacheTeamProgress.objects.filter(current_station=second).count() == 2
+
+    client.force_login(members(live)[0].registration.user)
+    assert client.post(go_on, {"start_round": 3}).status_code == 302
+    live.refresh_from_db()
+    assert live.rotation_round == 2
+
+
+def test_no_tap_moves_a_changed_or_finished_group(client, live):
+    first = live.ordered_stations().first()
+    everyone_at(first)
+    registration = members(live)[0].registration
+    EventRegistration.objects.filter(pk=registration.pk).update(status="cancelled")
+    assert not rotations.go_on(live, start_round=1)
+    EventRegistration.objects.filter(pk=registration.pk).update(status="confirmed")
+    client.post(url(live, "coach_finish"))
+    assert not rotations.go_on(live, start_round=1)
 
 
 def test_cancelled_member_block_and_flag_do_not_leak_partner(client, live, settings):
@@ -238,13 +320,12 @@ def test_finale_is_collective_and_retry_safe(client, live, monkeypatch):
     current = timezone.now()
     monkeypatch.setattr(rotations, "now", lambda: current)
     client.force_login(a.registration.user)
-    for station in live.ordered_stations():
-        for team in live.teams.all():
-            CacheStationAttempt.objects.create(
-                team=team, station=station, arrived_at=current
-            )
-        current += timedelta(minutes=11)
-        state = client.post(sync).json()
+    for station, numbers in zip(live.ordered_stations(), rotations.BY_MARKET):
+        everyone_at(station)
+        for number in numbers:
+            client.post(sync, {"start_round": number})
+            current += timedelta(minutes=5)
+        state = client.post(sync, {"leave_station": station.pk}).json()
     assert state["phase"] == "finale"
     assert client.post(sync, {"answer": "wrong"}).json()["incorrect"]
     client.force_login(e.registration.user)
@@ -271,7 +352,7 @@ def test_coach_finishing_early_is_not_a_win(client, live):
     assert result["phase"] == "finished" and not result["solved"]
 
 
-def test_coach_sees_same_pairs_and_deadline_without_advancing(
+def test_coach_sees_the_pairs_and_the_deadline_without_moving_anyone(
     client, live, monkeypatch
 ):
     endpoint = url(live, "coach_state_api")
@@ -281,23 +362,25 @@ def test_coach_sees_same_pairs_and_deadline_without_advancing(
         "arrived_teams": 0,
         "station_id": station.pk,
     }
-    start = timezone.now()
-    for team in live.teams.all():
-        CacheStationAttempt.objects.create(team=team, station=station, arrived_at=start)
-    for seconds, phase, pairs, left in (
-        (60, "round", ["AB", "CD", "EF", "GH"], 240),
-        (315, "change", ["AC", "BD", "EG", "FH"], 45),
-        (370, "round", ["AC", "BD", "EG", "FH"], 290),
+    everyone_at(station)
+    current = timezone.now()
+    monkeypatch.setattr(rotations, "now", lambda: current)
+    for number, pairs in (
+        (1, ["AB", "CD", "EF", "GH"]),
+        (2, ["AC", "BD", "EG", "FH"]),
     ):
-        monkeypatch.setattr(
-            rotations, "now", lambda: start + timedelta(seconds=seconds)
-        )
-        state = client.get(endpoint).json()["rotation"]
-        assert state["phase"] == phase
-        assert state["pairs"] == pairs
-        assert state["remaining_ms"] == left * 1000
-    monkeypatch.setattr(rotations, "now", lambda: start + timedelta(seconds=660))
-    assert client.get(endpoint).json()["rotation"]["phase"] == "navigate"
+        for phase, left in (("change", None), ("round", 240_000)):
+            state = client.get(endpoint).json()["rotation"]
+            assert (state["phase"], state["round"]) == (phase, number)
+            assert state["pairs"] == pairs and state["title"]
+            assert state["remaining_ms"] == left
+            rotations.go_on(live, start_round=number)
+            current += timedelta(seconds=60)
+        current += timedelta(seconds=180)
+    assert client.get(endpoint).json()["rotation"] == {
+        "phase": "leave",
+        "station_id": station.pk,
+    }
     assert CacheTeamProgress.objects.filter(current_station=station).count() == 2
     client.force_login(members(live)[0].registration.user)
     assert client.get(endpoint).status_code == 403
@@ -331,7 +414,7 @@ def confirm_arrival(client, hunt, team, station):
     )
 
 
-def test_round_starts_when_the_coach_confirms_the_second_team(client, live):
+def test_partners_show_when_the_coach_confirms_the_second_team(client, live):
     first = live.ordered_stations().first()
     one, two = live.teams.order_by("pk")
     walker = one.members.first().registration.user
@@ -344,7 +427,7 @@ def test_round_starts_when_the_coach_confirms_the_second_team(client, live):
 
     confirm_arrival(client, live, two, first)
     state = client.get(url(live, "coach_state_api")).json()
-    assert state["on_the_way"] == [] and state["rotation"]["phase"] == "round"
+    assert state["on_the_way"] == [] and state["rotation"]["phase"] == "change"
 
 
 def test_coach_cannot_confirm_a_changed_group(client, live):

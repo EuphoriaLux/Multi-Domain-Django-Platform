@@ -12,7 +12,8 @@ import '../widgets.dart';
 import 'hunt_page.dart';
 
 /// The hunt in which two teams walk from market to market and everyone talks
-/// to everyone. crush.lu has the clock; the phone only shows what is on now.
+/// to everyone. crush.lu has the clock and the phone shows what is on now;
+/// anyone in the group may start the next round or send all to the next market.
 class WalkView extends StatelessWidget {
   const WalkView(this.live, this.guide, this.hunt, {super.key});
 
@@ -118,9 +119,23 @@ class WalkView extends StatelessWidget {
               ],
               _Partner(walk),
               const SizedBox(height: 14),
-              Text(
-                walk.isSolo ? l10n.walkSoloSoon : l10n.walkChange,
-                style: const TextStyle(height: 1.45),
+              if (!walk.isSolo) ...[
+                Text(l10n.walkHello, style: const TextStyle(height: 1.45)),
+                const SizedBox(height: 8),
+              ],
+              _GoOn(
+                text: l10n.walkStartText,
+                label: l10n.walkStart,
+                onTap: () => live.startRound(walk.round!),
+              ),
+            ],
+            WalkPhase.leave => [
+              Text(l10n.walkLeave, style: context.headline(20)),
+              const SizedBox(height: 8),
+              _GoOn(
+                text: l10n.walkLeaveText,
+                label: l10n.walkLeaveNow,
+                onTap: () => live.leave(walk.stationId!),
               ),
             ],
             WalkPhase.round => [
@@ -135,6 +150,41 @@ class WalkView extends StatelessWidget {
       ),
     };
   }
+}
+
+/// A step that counts for the whole group.
+class _GoOn extends StatefulWidget {
+  const _GoOn({required this.text, required this.label, required this.onTap});
+
+  final String text;
+  final String label;
+  final Future<void> Function() onTap;
+
+  @override
+  State<_GoOn> createState() => _GoOnState();
+}
+
+class _GoOnState extends State<_GoOn> {
+  bool _isSending = false;
+
+  Future<void> _tap() async {
+    setState(() => _isSending = true);
+    await attempt(context, widget.onTap);
+    if (mounted) setState(() => _isSending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 18,
+    children: [
+      Text(widget.text, style: const TextStyle(height: 1.45)),
+      FilledButton(
+        onPressed: _isSending ? null : _tap,
+        child: Text(widget.label),
+      ),
+    ],
+  );
 }
 
 /// A letter by which partners find each other.
@@ -173,8 +223,6 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     const small = TextStyle(color: Colors.white, fontSize: 13);
-    final hasClock =
-        walk.phase == WalkPhase.round || walk.phase == WalkPhase.change;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -222,17 +270,12 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          if (hasClock)
+          if (walk.phase == WalkPhase.round)
             MergeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    walk.phase == WalkPhase.round
-                        ? l10n.walkTimeLeft
-                        : l10n.walkStartsIn,
-                    style: small,
-                  ),
+                  Text(l10n.walkTimeLeft, style: small),
                   ValueListenableBuilder(
                     valueListenable: live.secondsLeft,
                     builder: (_, left, _) => Text(

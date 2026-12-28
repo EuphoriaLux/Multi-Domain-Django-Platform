@@ -4,6 +4,7 @@ Run with pytest -m playwright -n 0 crush_lu/tests/test_cache_rotations_playwrigh
 Add --browser chromium --browser-channel msedge to use a local Edge installation.
 """
 
+import re
 from contextlib import nullcontext
 from datetime import timedelta
 from threading import Lock
@@ -19,7 +20,7 @@ from playwright.sync_api import expect
 
 from crush_lu import views_crush_cache
 from crush_lu.models import EventRegistration, MeetupEvent
-from crush_lu.models.crush_cache import CacheTeamMember
+from crush_lu.models.crush_cache import CacheStationAttempt, CacheTeamMember
 from crush_lu.services import cache_rotations
 from crush_lu.tests.test_cache_gender_waitlists import _member
 from crush_lu.tests.test_cache_rehearsal import _make_coach
@@ -165,10 +166,18 @@ def _sync(page, phase):
     )
 
 
+def _go_on(page, step, phase):
+    # The phone that taps is there at once, the others follow with their polls.
+    page.locator(f"[data-go-on='{step}']").click()
+    expect(page.locator("#cache-rotations")).to_have_attribute(
+        "data-phase", phase, timeout=12_000
+    )
+
+
 def _check_round(phones, number, seconds_left):
     for seat, page in phones.items():
         if number == 4 and seat == "H":
-            # The other seven have already switched to cross-team pairs.
+            # The other seven have already started the next round.
             page.context.set_offline(False)
             page.reload()
         _sync(page, "round")
@@ -180,10 +189,28 @@ def _check_round(phones, number, seconds_left):
         )
         timer = page.locator("#rotation-timer")
         expect(timer).to_be_visible()
-        minutes, seconds = map(int, timer.inner_text().split(":"))
         # Allow for transit and rendering, but a reload must not reset the clock.
-        assert seconds_left - 10 <= minutes * 60 + seconds <= seconds_left
+        for _ in range(20):
+            minutes, seconds = map(int, timer.inner_text().split(":"))
+            shown = minutes * 60 + seconds
+            if shown <= seconds_left:
+                break
+            # A phone that had polled before the clock was turned.
+            page.wait_for_timeout(250)
+        assert seconds_left - 10 <= shown <= seconds_left
     _check_partners(phones, number)
+
+
+def _check_waits_for_a_tap(phones, number):
+    for page in phones.values():
+        _sync(page, "change")
+        expect(page.locator("#cache-rotations")).to_have_attribute(
+            "data-round", str(number)
+        )
+        expect(page.locator("#rotation-clock")).to_be_hidden()
+        expect(page.locator("#rotation-title")).to_be_hidden()
+        expect(page.locator("[data-go-on='start_round']")).to_be_visible()
+    _check_partners(phones, number, changing=True)
 
 
 def _check_partners(phones, number, *, changing=False):
@@ -269,18 +296,28 @@ def _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox):
         _arrive(phones[second_team[index % len(second_team)]], station)
 
         for number in numbers:
+            _check_waits_for_a_tap(phones, number)
+            # The group takes its time, and nothing starts without it.
+            now += timedelta(minutes=20)
+            _check_waits_for_a_tap(phones, number)
+            if number == 4 and "H" in phones:
+                phones["H"].context.set_offline(True)
+            _go_on(phones["ABCDEF"[number % 6]], "start_round", "round")
             elapsed = 90 if number == 4 and "H" in phones else 0
             now += timedelta(seconds=elapsed)
             _check_round(phones, number, 300 - elapsed)
             now += timedelta(seconds=300 - elapsed)
-            if number != numbers[-1]:
-                for page in phones.values():
-                    _sync(page, "change")
-                if len(phones) == 7:
-                    _check_partners(phones, number + 1, changing=True)
-                if number == 3 and "H" in phones:
-                    phones["H"].context.set_offline(True)
-                now += timedelta(seconds=60)
+
+        if station.order < 4:
+            for page in phones.values():
+                _sync(page, "leave")
+            now += timedelta(minutes=20)
+            for page in phones.values():
+                _sync(page, "leave")
+                expect(page.locator("#rotation-station")).to_have_text(
+                    str(station.order)
+                )
+            _go_on(phones["F"], "leave_station", "navigate")
 
     for page in phones.values():
         _sync(page, "finale")
@@ -298,3 +335,42 @@ def _play(walk, live_server, monkeypatch, db_guard, new_context, is_firefox):
     with db_guard:
         hunt.refresh_from_db()
         assert hunt.status == "finished"
+
+
+def test_the_coach_page_offers_the_next_step(
+    walk, live_server, monkeypatch, db_guard, new_context
+):
+    hunt, _players = walk
+    now = hunt.started_at
+    monkeypatch.setattr(cache_rotations, "now", lambda: now)
+    first = hunt.ordered_stations().first()
+    context = new_context()
+    context.route("https://**", lambda route: route.abort())
+    page = context.new_page()
+    _log_in(page, live_server.url, hunt.created_by)
+    page.goto(f"{live_server.url}/en/events/{hunt.event_id}/cache/coach/")
+    title = page.locator("#coach-rotation-title")
+    timer = page.locator("#coach-rotation-timer")
+    start = page.get_by_role("button", name="Start the round")
+    leave = page.get_by_role("button", name="Go to the next market")
+    expect(title).to_have_text("Teams here 0 / 2")
+    expect(start).to_be_hidden()
+    expect(leave).to_be_hidden()
+
+    with db_guard:
+        for team in hunt.teams.all():
+            CacheStationAttempt.objects.create(team=team, station=first, arrived_at=now)
+    for number in (1, 2):
+        expect(title).to_contain_text(f"Round {number} / 7", timeout=12_000)
+        expect(start).to_be_visible(timeout=12_000)
+        expect(timer).to_have_text("")
+        with page.expect_navigation():
+            start.click()
+        expect(timer).to_have_text(re.compile("0(5:00|4:5.)"))
+        expect(start).to_be_hidden()
+        now += timedelta(minutes=5)
+    expect(leave).to_be_visible(timeout=12_000)
+    with page.expect_navigation():
+        leave.click()
+    expect(title).to_have_text("Teams here 0 / 2")
+    expect(leave).to_be_hidden()

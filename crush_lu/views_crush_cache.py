@@ -534,20 +534,47 @@ def cache_play(request, event_id):
     return render(request, "crush_lu/cache/play.html", context)
 
 
+def _broadcast_standings(hunt):
+    _broadcast_cache(
+        hunt.pk,
+        "cache.leaderboard",
+        {"leaderboard": hunt.get_serialized_leaderboard()},
+    )
+
+
 def sync_walk(hunt, membership, answer=None):
-    """``cache_rotations.synchronize``, and everyone hears of a step forward.
+    """``cache_rotations.synchronize``, and everyone hears of the end.
     Shared with the member app."""
     state = cache_rotations.synchronize(hunt, membership, answer)
-    finished = state.pop("just_finished", False)
-    if finished:
+    if state.pop("just_finished", False):
         _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
-    if state.pop("just_advanced", False) or finished:
-        _broadcast_cache(
-            hunt.pk,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
+        _broadcast_standings(hunt)
     return state
+
+
+def move_walk_on(hunt, *, start_round=None, leave_station=None):
+    """``cache_rotations.go_on``, and the coach's page follows at once.
+    Shared with the member app."""
+    if start_round is None and leave_station is None:
+        return False
+    moved = cache_rotations.go_on(
+        hunt, start_round=start_round, leave_station=leave_station
+    )
+    if moved:
+        _broadcast_standings(hunt)
+    return moved
+
+
+def _tapped(post):
+    """Which step a form offered when it was tapped."""
+
+    def number(name):
+        try:
+            return int(post[name])
+        except (KeyError, ValueError):
+            return None
+
+    return {name: number(name) for name in ("start_round", "leave_station")}
 
 
 @crush_login_required
@@ -564,6 +591,7 @@ def cache_rotation_sync(request, event_id):
     member = _get_membership(hunt, request.user)
     if not member:
         return JsonResponse({"ok": False, "error": "no_team"}, status=403)
+    move_walk_on(hunt, **_tapped(request.POST))
     return JsonResponse(sync_walk(hunt, member, request.POST.get("answer")))
 
 
@@ -992,11 +1020,7 @@ def answer_challenge(hunt, team, user, challenge, answer, photo=None):
                     "is_finished": outcome["hunt_completed"],
                 },
             )
-        _broadcast_cache(
-            hunt.id,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
+        _broadcast_standings(hunt)
     return outcome
 
 
@@ -1410,11 +1434,7 @@ def cache_coach_finish(request, event_id):
 
     def notify_finished():
         _broadcast_cache(hunt.id, "cache.status", {"status": "finished"})
-        _broadcast_cache(
-            hunt.id,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
+        _broadcast_standings(hunt)
 
     transaction.on_commit(notify_finished)
     messages.success(request, _("The hunt is finished."))
@@ -1447,6 +1467,21 @@ def cache_coach_mark_arrived(request, event_id):
         messages.success(
             request, _("%(team)s is marked as arrived.") % {"team": team.name}
         )
+    return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
+
+
+@crush_login_required
+@require_POST
+def cache_coach_go_on(request, event_id):
+    """The coach starts a round or sends the group on, as every player can."""
+    hunt = _coach_hunt(event_id, request)
+    if hunt is None:
+        messages.error(request, _("You are not a coach for this event."))
+        return redirect("crush_lu:dashboard")
+    if not hunt.rotation_mode:
+        raise Http404
+    if not move_walk_on(hunt, **_tapped(request.POST)):
+        messages.info(request, _("The group has already moved on."))
     return redirect("crush_lu:cache_coach_dashboard", event_id=event_id)
 
 

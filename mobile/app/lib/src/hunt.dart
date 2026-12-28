@@ -6,7 +6,7 @@ import 'live.dart';
 /// The JSON of `crush_lu/api_member_app_cache.py`.
 
 /// `lobby` until the coach starts, then `play` from station to station, or
-/// `walk` for the hunt with a clock, in which partners change.
+/// `walk` for the one in which partners change.
 enum HuntKind { lobby, walk, play, finished }
 
 class HuntTeam {
@@ -374,10 +374,20 @@ class LiveHunt extends LiveAnswer<Hunt> {
   );
 }
 
-/// `navigate` to a market, `waiting` for the other team there, then `round`
-/// after round with a `change` of partners in between. `finale` is the last
-/// riddle. `blocked`: the coach has to sort something out.
-enum WalkPhase { blocked, navigate, waiting, change, round, finale, finished }
+/// `navigate` to a market, `waiting` for the other team there, then a `change`
+/// of partners before each `round`. After the last round there the group may
+/// `leave` for the next market. `finale` is the last riddle. `blocked`: the coach
+/// has to sort something out. `change` and `leave` last until someone taps.
+enum WalkPhase {
+  blocked,
+  navigate,
+  waiting,
+  change,
+  round,
+  leave,
+  finale,
+  finished,
+}
 
 class WalkTask {
   WalkTask.fromJson(Json json)
@@ -481,4 +491,12 @@ class LiveWalk extends LiveAnswer<Walk> {
     _isWrong = false;
     return send('walk', {'answer': word});
   }
+
+  /// Starts [round] for everyone. When another phone was faster, crush.lu only
+  /// answers with how things are.
+  Future<void> startRound(int round) => send('walk', {'start_round': round});
+
+  /// Sends everyone on from the market [stationId].
+  Future<void> leave(int stationId) =>
+      send('walk', {'leave_station': stationId});
 }
