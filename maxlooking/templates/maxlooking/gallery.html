@@ -3,6 +3,7 @@
 {% block content %}
   <a href="{% url 'profile' %}">← My profile</a>
   <h1>Private photos</h1>
+  <p>Want to try a crop before uploading? <a href="{% url 'compare' %}">Compare photos on your device</a>.</p>
   <p>Only you and authorized staff reviewing pending uploads can see these photos. We remove embedded metadata. Check the background for private details before uploading.</p>
   <section class="upload card stack">
     <strong>{{ photos|length }} of 10 photos</strong>

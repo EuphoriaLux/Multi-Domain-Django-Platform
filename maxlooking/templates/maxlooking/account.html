@@ -12,6 +12,7 @@
         <p>Your new password will apply across the services that share your account.</p>
       {% endif %}
       {% if providers %}
+        <p>MaxLooking uses a shared sign-in. You may see Crush.lu or Power-Up ID on the next screen. Your photos stay separate.</p>
         <div class="social-options">
           {% for provider, label in providers.items %}
             <form method="post" action="{% url provider|add:'_login' %}">
