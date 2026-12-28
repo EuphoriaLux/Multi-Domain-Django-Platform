@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{{ special_experience.welcome_title }} - Crush.lu{% endblock %}
+{% block title %}{{ special_experience.custom_welcome_title }} - Crush.lu{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -346,9 +346,9 @@
         </div>
         {% endif %}
 
-        <h1 class="welcome-title">{{ special_experience.welcome_title }}</h1>
+        <h1 class="welcome-title">{{ special_experience.custom_welcome_title }}</h1>
 
-        <p class="welcome-message">{{ special_experience.welcome_message }}</p>
+        <p class="welcome-message">{{ special_experience.custom_welcome_message }}</p>
 
         <a href="{% url 'crush_lu:journey_map' %}" class="btn-special inline-block">
             {% trans "Begin Your Journey" %} {% include "shared/icons/arrow-right.html" with class="w-5 h-5" %}

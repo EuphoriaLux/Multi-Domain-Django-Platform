@@ -65,6 +65,11 @@ sealed class Block {
     'buttons' => ButtonsBlock.fromJson(json),
     'form' => FormBlock.fromJson(json),
     'notice' => NoticeBlock.fromJson(json),
+    'picture' => PictureBlock.fromJson(json),
+    'media' => MediaBlock.fromJson(json),
+    'puzzle' => PuzzleBlock.fromJson(json),
+    'tiles' => TilesBlock.fromJson(json),
+    'scanner' => ScannerBlock.fromJson(json),
     _ => null,
   };
 }
@@ -373,6 +378,86 @@ class NoticeBlock extends Block {
   final String title;
   final String text;
   final List<CardAction> actions;
+}
+
+class PictureBlock extends Block {
+  PictureBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      text = json['text'] as String;
+
+  final String url;
+
+  /// What it shows, for who can't see it.
+  final String text;
+}
+
+/// A film or a recording.
+class MediaBlock extends Block {
+  MediaBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      text = json['text'] as String,
+      isFilm = json['type'] == 'video';
+
+  final String url;
+  final String text;
+  final bool isFilm;
+}
+
+/// A picture under pieces, four in a row, that a tap takes away.
+class PuzzleBlock extends Block {
+  PuzzleBlock.fromJson(Json json)
+    : url = json['url'] as String,
+      pieces = (json['pieces'] as List).cast<bool>(),
+      action = CardAction.fromJson(json['action'] as Json),
+      piece = json['piece'] as String,
+      openPiece = json['openPiece'] as String;
+
+  final String url;
+
+  /// Which of them are open.
+  final List<bool> pieces;
+
+  /// Gets the number of the piece as `piece_index`.
+  final CardAction action;
+
+  /// A piece in words, for who can't see it.
+  final String piece;
+  final String openPiece;
+}
+
+/// Small squares, such as the doors of an Advent calendar.
+class TilesBlock extends Block {
+  TilesBlock.fromJson(Json json) : items = listOf(json['items'], Tile.fromJson);
+
+  final List<Tile> items;
+}
+
+class Tile {
+  Tile.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      path = json['path'] as String?,
+      tone = json['tone'] as String?,
+      label = json['label'] as String;
+
+  final String title;
+  final String text;
+  final String? path;
+
+  /// "done", "open" or "locked".
+  final String? tone;
+
+  /// The tile in words, for who can't see it; empty when it says enough.
+  final String label;
+}
+
+/// The camera, looking for a QR code.
+class ScannerBlock extends Block {
+  ScannerBlock.fromJson(Json json)
+    : action = CardAction.fromJson(json['action'] as Json);
+
+  /// Gets what the QR code says as `code`.
+  final CardAction action;
 }
 
 /// What the server answers to a button or a form.

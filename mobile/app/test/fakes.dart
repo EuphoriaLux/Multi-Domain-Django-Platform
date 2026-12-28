@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 class MemoryStore implements KeyValueStore {
@@ -350,4 +352,106 @@ Future<void> leaveAndReturn(WidgetTester tester, {String? link}) async {
   }
   if (link != null) await tester.binding.handlePushRoute(link);
   await tester.pumpAndSettle();
+}
+
+class FakeScanner extends MobileScannerPlatform {
+  final codes = StreamController<BarcodeCapture?>.broadcast();
+
+  void see(String code) =>
+      codes.add(BarcodeCapture(barcodes: [Barcode(rawValue: code)]));
+
+  @override
+  Stream<BarcodeCapture?> get barcodesStream => codes.stream;
+
+  @override
+  Stream<TorchState> get torchStateStream => const Stream.empty();
+
+  @override
+  Stream<double> get zoomScaleStateStream => const Stream.empty();
+
+  @override
+  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async =>
+      const MobileScannerViewAttributes(
+        cameraDirection: CameraFacing.back,
+        currentTorchMode: TorchState.off,
+        size: Size(720, 1280),
+      );
+
+  @override
+  Widget buildCameraView() => const SizedBox.expand();
+
+  @override
+  Future<void> updateScanWindow(Rect? window) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// Films and recordings of ten seconds.
+class FakePlayer extends VideoPlayerPlatform {
+  final opened = <DataSource>[];
+  final played = <String>[];
+  bool isBroken = false;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    opened.add(options.dataSource);
+    return opened.length;
+  }
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => isBroken
+      ? Stream.error(PlatformException(code: 'VideoError', message: 'Gone'))
+      : Stream.value(
+          VideoEvent(
+            eventType: VideoEventType.initialized,
+            size: const Size(1600, 900),
+            duration: const Duration(seconds: 10),
+          ),
+        );
+
+  @override
+  Future<void> play(int playerId) async => played.add('play');
+
+  @override
+  Future<void> pause(int playerId) async => played.add('pause');
+
+  @override
+  Future<void> seekTo(int playerId, Duration position) async =>
+      played.add('seek ${position.inSeconds}');
+
+  @override
+  Future<Duration> getPosition(int playerId) async =>
+      const Duration(seconds: 3);
+
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+
+  @override
+  Future<void> setVolume(int playerId, double volume) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) =>
+      const SizedBox.expand();
+
+  @override
+  Future<void> dispose(int playerId) async => played.add('dispose');
+
+  /// Waits until players that left the screen are closed.
+  Future<void> close(WidgetTester tester) async {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+  }
 }

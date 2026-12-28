@@ -47,30 +47,43 @@ def subscribe(request):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
-@transaction.atomic
 def action(request, action, token):
+    message, button, is_valid = take_action(
+        action, token, is_sure=request.method == "POST"
+    )
+    return _page(request, message, button, status=200 if is_valid else 410)
+
+
+@transaction.atomic
+def take_action(action, token, is_sure):
+    """What to say, the button that asks whether the reader is sure, and whether
+    the link is still good."""
     if action not in {"confirm", "stop"}:
         raise Http404
     sub = subscriptions().select_for_update().filter(token=token).first()
     if not sub or (not sub.confirmed_at and sub.requested_at < timezone.now() - EXPIRY):
-        return _page(request, _("This link is no longer valid."), status=410)
+        return _("This link is no longer valid."), None, False
     if action == "stop":
-        if request.method == "GET":
-            return _page(
-                request, _("Stop receiving new event emails?"), _("Stop event alerts")
+        if not is_sure:
+            return (
+                _("Stop receiving new event emails?"),
+                _("Stop event alerts"),
+                True,
             )
         sub.delete()
-        return _page(request, _("Event alerts have been stopped."))
+        return _("Event alerts have been stopped."), None, True
     if not sub.confirmed_at:
-        if request.method == "GET":
-            return _page(
-                request,
+        if not is_sure:
+            return (
                 _("Receive an email when a new event opens?"),
                 _("Confirm event alerts"),
+                True,
             )
         sub.seen.add(*available().values_list("pk", flat=True))
         sub.confirmed_at = timezone.now()
         sub.save(update_fields=["confirmed_at"])
-    return _page(
-        request, _("Event alerts are on. You can unsubscribe in any alert email.")
+    return (
+        _("Event alerts are on. You can unsubscribe in any alert email."),
+        None,
+        True,
     )

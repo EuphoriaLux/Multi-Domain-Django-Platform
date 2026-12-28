@@ -5,7 +5,7 @@ This module handles all views related to the personalized Advent Calendar experi
 Extends the Journey system to provide a 24-door December experience.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import redirect, get_object_or_404
 from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 from django.http import JsonResponse
@@ -14,7 +14,7 @@ import json
 import logging
 
 from .decorators import crush_login_required
-from .views_journey import render_no_journey
+from .views_journey import show_state
 from .models import (
     SpecialUserExperience,
     AdventCalendar,
@@ -33,6 +33,17 @@ def advent_calendar_view(request):
     Main Advent Calendar view - shows the 24-door calendar grid.
     Entry point for users with an advent calendar experience.
     """
+    state = calendar_state(request)
+    is_open = isinstance(state, dict) and state["is_december"]
+    return show_state(
+        request,
+        f"crush_lu/advent/{'calendar' if is_open else 'calendar_locked'}.html",
+        state,
+        "advent",
+    )
+
+
+def calendar_state(request):
     logger.info(f"Advent calendar view for user: {request.user.username}")
 
     try:
@@ -40,29 +51,28 @@ def advent_calendar_view(request):
         special_experience = SpecialUserExperience.active_for_user(request.user)
 
         if not special_experience:
-            return render_no_journey(request, "advent")
+            return None
 
         # Get the advent calendar journey
         journey = special_experience.advent_calendar_journey
 
         if not journey or not journey.is_active:
-            return render_no_journey(request, "advent")
+            return None
 
         # Get the advent calendar configuration
         try:
             calendar = journey.advent_calendar
         except AdventCalendar.DoesNotExist:
-            return render_no_journey(request, "advent")
+            return None
 
         # Check if it's December
         if not calendar.is_december():
-            context = {
+            return {
                 "calendar": calendar,
                 "is_december": False,
                 "message": _("The Advent Calendar will be available in December!"),
                 "days": range(1, 25),
             }
-            return render(request, "crush_lu/advent/calendar_locked.html", context)
 
         # Get or create user progress
         progress, created = AdventProgress.objects.get_or_create(
@@ -103,7 +113,7 @@ def advent_calendar_view(request):
                 }
             )
 
-        context = {
+        return {
             "calendar": calendar,
             "progress": progress,
             "doors": door_data,
@@ -118,12 +128,24 @@ def advent_calendar_view(request):
             "special_experience": special_experience,
         }
 
-        return render(request, "crush_lu/advent/calendar.html", context)
-
     except Exception as e:
         logger.error(f"Error loading advent calendar: {e}", exc_info=True)
         messages.error(request, _("An error occurred loading your Advent Calendar."))
         return redirect("crush_lu:home")
+
+
+# The page for each kind of door; "default" for any other kind.
+DOOR_PAGES = {
+    "challenge": "challenge",
+    "poem": "poem",
+    "photo": "photo",
+    "video": "video",
+    "audio": "audio",
+    "gift_teaser": "gift",
+    "memory": "memory",
+    "quiz": "quiz",
+    "countdown": "countdown",
+}
 
 
 @crush_login_required
@@ -131,6 +153,17 @@ def advent_door_view(request, door_number):
     """
     View content behind a specific advent door.
     """
+    state = door_state(request, door_number)
+    kind = state["door"].content_type if isinstance(state, dict) else None
+    return show_state(
+        request,
+        f"crush_lu/advent/door_{DOOR_PAGES.get(kind, 'default')}.html",
+        state,
+        "advent",
+    )
+
+
+def door_state(request, door_number):
     logger.info(f"Advent door {door_number} view for user: {request.user.username}")
 
     try:
@@ -143,12 +176,12 @@ def advent_door_view(request, door_number):
         special_experience = SpecialUserExperience.active_for_user(request.user)
 
         if not special_experience:
-            return render_no_journey(request, "advent")
+            return None
 
         # Get the advent calendar
         journey = special_experience.advent_calendar_journey
         if not journey:
-            return render_no_journey(request, "advent")
+            return None
 
         calendar = journey.advent_calendar
 
@@ -196,7 +229,7 @@ def advent_door_view(request, door_number):
         # Check if QR bonus is available
         show_bonus = door.has_qr_bonus() and progress.has_scanned_qr(door_number)
 
-        context = {
+        return {
             "calendar": calendar,
             "door": door,
             "door_number": door_number,
@@ -207,24 +240,6 @@ def advent_door_view(request, door_number):
             "was_newly_opened": was_newly_opened,
             "special_experience": special_experience,
         }
-
-        # Render template based on content type
-        template_map = {
-            "challenge": "crush_lu/advent/door_challenge.html",
-            "poem": "crush_lu/advent/door_poem.html",
-            "photo": "crush_lu/advent/door_photo.html",
-            "video": "crush_lu/advent/door_video.html",
-            "audio": "crush_lu/advent/door_audio.html",
-            "gift_teaser": "crush_lu/advent/door_gift.html",
-            "memory": "crush_lu/advent/door_memory.html",
-            "quiz": "crush_lu/advent/door_quiz.html",
-            "countdown": "crush_lu/advent/door_countdown.html",
-        }
-
-        template_name = template_map.get(
-            door.content_type, "crush_lu/advent/door_default.html"
-        )
-        return render(request, template_name, context)
 
     except Exception as e:
         logger.error(f"Error opening door {door_number}: {e}", exc_info=True)
@@ -319,25 +334,29 @@ def advent_qr_scanner(request):
     """
     Display QR scanner page with camera access for mobile devices.
     """
+    return show_state(
+        request, "crush_lu/advent/qr_scanner.html", scanner_state(request), "advent"
+    )
+
+
+def scanner_state(request):
     try:
         # Get user's special experience
         special_experience = SpecialUserExperience.active_for_user(request.user)
 
         if not special_experience:
-            return render_no_journey(request, "advent")
+            return None
 
         journey = special_experience.advent_calendar_journey
         if not journey:
-            return render_no_journey(request, "advent")
+            return None
 
         calendar = journey.advent_calendar
 
-        context = {
+        return {
             "calendar": calendar,
             "special_experience": special_experience,
         }
-
-        return render(request, "crush_lu/advent/qr_scanner.html", context)
 
     except Exception as e:
         logger.error(f"Error loading QR scanner: {e}", exc_info=True)

@@ -367,7 +367,7 @@ def _visible_event(request, event_id):
 def event_detail(request, event_id):
     from .api_member_app_booking import booking_json
     from .api_member_app_evening import evening_actions
-    from .views_events import _registration_outlook
+    from .views_events import _event_share_url, _registration_outlook
 
     event, registration = _visible_event(request, event_id)
     profile = None
@@ -390,6 +390,7 @@ def event_detail(request, event_id):
             ).isoformat(),
             # For versions of the app that book on the website's page.
             "bookPath": reverse("crush_lu:event_register", args=[event.pk]),
+            "shareUrl": _event_share_url(request, profile, data["webPath"]),
             "hasTicket": _has_ticket(registration),
             # The lobby, the quiz, ... once the member is checked in.
             "evening": evening_actions(request, event, registration),

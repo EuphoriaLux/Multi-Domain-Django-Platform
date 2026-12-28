@@ -653,5 +653,10 @@
   "phoneAlertsSettings": "Ouvrir les réglages du téléphone",
   "showPassword": "Afficher le mot de passe",
   "hidePassword": "Masquer le mot de passe",
-  "photoFrom": "Photo de {account}"
+  "photoFrom": "Photo de {account}",
+  "playMedia": "Lire",
+  "pauseMedia": "Pause",
+  "moveUp": "Déplacer vers le haut",
+  "moveDown": "Déplacer vers le bas",
+  "shareEvent": "Partager cet événement"
 }

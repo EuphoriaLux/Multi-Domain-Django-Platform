@@ -13,7 +13,8 @@ import 'fakes.dart';
 import 'server_screens.dart';
 
 void main() {
-  for (final name in screens.keys) {
+  // The event has a page of its own, with a way to its screen.
+  for (final name in screens.keys.where((name) => name != 'event')) {
     testWidgets('$name fits on a small phone', (tester) async {
       await open(
         tester,

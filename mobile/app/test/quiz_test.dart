@@ -10,6 +10,7 @@ import 'package:crush_app/src/screens/ticket_page.dart';
 import 'package:crush_app/src/web_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
@@ -464,19 +465,50 @@ void main() {
     await open('Join Quiz', QuizPage);
   });
 
-  test('a player shows the film and nothing else', () {
-    QuizMedia media(String kind, String source) => QuizMedia.fromJson({
-      'kind': kind,
-      'source': source,
+  test('the page with a film of YouTube shows nothing else', () {
+    final media = QuizMedia.fromJson({
+      'kind': 'video',
+      'source': 'external',
       'url': 'https://example.org/a',
       'description': 'A "castle" <on> a hill',
     });
-    final url = Uri.parse('https://example.org/a?b=1&c="><script>');
-    final film = playerPage(media('video', 'upload'), url);
-    expect(film, contains('<video src="https://example.org/a?b=1&amp;c=%22'));
-    expect(film, isNot(contains('<script>')));
-    expect(film, contains('aria-label="A &quot;castle&quot; &lt;on&gt;'));
-    expect(playerPage(media('audio', 'upload'), url), contains('<audio '));
-    expect(playerPage(media('video', 'external'), url), contains('<iframe '));
+    final page = playerPage(
+      media,
+      Uri.parse('https://example.org/a?b=1&c="><script>'),
+    );
+    expect(page, contains('<iframe src="https://example.org/a?b=1&amp;c=%22'));
+    expect(page, isNot(contains('<script>')));
+    expect(page, contains('title="A &quot;castle&quot; &lt;on&gt;'));
+  });
+
+  testWidgets('a film and music of crush.lu play in the app', (tester) async {
+    final player = VideoPlayerPlatform.instance = FakePlayer();
+    final fake = fakeSession(signedIn: true);
+    serveEverything(fake.server);
+    await openApp(tester, fake);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final kind in ['video', 'audio']) {
+      final media = QuizMedia.fromJson({
+        'kind': kind,
+        'source': 'upload',
+        'url': '/media/quiz/castle',
+        'description': 'A castle',
+      });
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(body: QuizMediaView(media)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(player.opened.last.uri, 'https://test.crush.lu/media/quiz/castle');
+      expect(pages.opened, isEmpty);
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pumpAndSettle();
+      expect(player.played.last, 'play');
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await player.close(tester);
+      expect(player.played.last, 'dispose');
+    }
   });
 }

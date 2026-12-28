@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -29,6 +30,18 @@ Future<void> openOutside(Uri uri) async {
   } on Exception {
     // No app on this phone opens it.
   }
+}
+
+/// Offers [text] to the phone's other apps, from the [button] that was tapped.
+Future<void> share(BuildContext button, String text) async {
+  // Where the sheet points to on an iPad.
+  final box = button.findRenderObject()! as RenderBox;
+  await SharePlus.instance.share(
+    ShareParams(
+      text: text,
+      sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+    ),
+  );
 }
 
 /// Opens a crush.lu address in the phone's browser, signed in as this member:

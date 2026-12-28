@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'connect_widgets.dart';
 import 'form_view.dart';
+import 'game_blocks.dart';
 import 'home_cards.dart';
 import 'home_models.dart' show CardAction;
 import 'links.dart';
+import 'media_view.dart';
 import 'own_photos.dart';
 import 'phone_alerts.dart';
 import 'safety.dart';
@@ -121,7 +123,8 @@ class ServerViewState extends State<ServerView> {
     });
   }
 
-  Future<void> _run(CardAction action, {FormBlock? form}) async {
+  /// [more] goes to the server with what the button itself sends.
+  Future<void> _run(CardAction action, {FormBlock? form, Json? more}) async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (action.isInstead) {
       if (await _mayLeave()) widget.onMoved(action.path!);
@@ -135,7 +138,7 @@ class ServerViewState extends State<ServerView> {
     final answer = await runAction(
       context,
       action,
-      answers: form == null ? null : _answers.toJson(form.sections),
+      answers: form == null ? more : _answers.toJson(form.sections),
     );
     if (!mounted) return;
     setState(() => _isSending = false);
@@ -360,6 +363,30 @@ class ServerViewState extends State<ServerView> {
         title: title,
         text: text,
         actions: _buttons(actions),
+      ),
+      PictureBlock(:final url, :final text) => ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: PictureView(url, label: text),
+      ),
+      MediaBlock(:final url, :final text, :final isFilm) => ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: MediaPlayer(
+          url,
+          key: ValueKey(url),
+          isFilm: isFilm,
+          label: text,
+        ),
+      ),
+      PuzzleBlock(:final action) => PuzzleView(
+        block,
+        onOpen: _isSending
+            ? null
+            : (piece) => _run(action, more: {'piece_index': piece}),
+      ),
+      TilesBlock(:final items) => TilesView(items),
+      ScannerBlock(:final action) => ScannerView(
+        isBusy: _isSending,
+        onCode: (code) => _run(action, more: {'code': code}),
       ),
     };
   }
