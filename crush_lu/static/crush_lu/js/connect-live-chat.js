@@ -14,6 +14,17 @@
   let cursor = Math.max(0, ...ids), oldest = Math.min(Infinity, ...ids);
   let timer, polling = false, stopped = !form, sending = false, historyLoading = false;
   let pending = null;
+  // The server's zone, like the times the page came with. British order for
+  // English: the server writes "25 Dec" too.
+  const lang = document.documentElement.lang || 'en';
+  const locale = lang.startsWith('en') ? 'en-GB' : lang;
+  const timeZone = root.dataset.timezone || undefined;
+  const clock = new Intl.DateTimeFormat(locale, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone});
+  const dayParts = new Intl.DateTimeFormat(locale, {weekday: 'short', day: 'numeric', month: 'short', timeZone});
+  const dayLine = date => {
+    const part = Object.fromEntries(dayParts.formatToParts(date).map(p => [p.type, p.value.replace('.', '')]));
+    return `${part.weekday}, ${part.day} ${part.month}`;
+  };
   const submissionId = () => {
     if (typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
     const bytes = window.crypto.getRandomValues(new Uint8Array(16));
@@ -35,12 +46,9 @@
     if (expiryText) expiryText.textContent = data.closes_label;
   };
   const nearBottom = () => thread.scrollHeight - thread.clientHeight - thread.scrollTop < 70;
-  // Two scrollable levels: the thread itself (bounded height, its own
-  // internal scroll for long message lists) and the page around it (the
-  // pinned coffee-date section, or the full venue-picker form when no plan
-  // exists yet, can push the composer below the fold on a short viewport).
-  // Both must move, or the composer can stay off-screen even once the
-  // thread has scrolled to its own newest message.
+  // Two scrollable levels: the thread itself and, on a very short screen or
+  // with large text, the page around it. Both must move, or the composer can
+  // stay off-screen even once the thread shows its newest message.
   const bottom = () => {
     thread.scrollTop = thread.scrollHeight;
     (form || thread).scrollIntoView({block: 'end'});
@@ -78,18 +86,30 @@
     const element = document.createElement('div');
     element.dataset.messageId = message.id;
     element.dataset.mine = String(message.mine);
-    element.className = 'max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ' + (message.mine
-      ? 'self-end bg-gradient-to-br from-crush-purple to-crush-pink text-white'
-      : 'self-start bg-gray-100 dark:bg-slate-700 text-gray-800 dark:text-gray-100');
+    element.className = 'connect-bubble';
     const text = document.createElement('p');
-    text.className = 'mb-0 whitespace-pre-wrap break-words';
     text.textContent = message.text;
     const time = document.createElement('time');
-    time.className = 'block text-xs opacity-80';
     time.dateTime = message.sent_at;
-    time.textContent = new Date(message.sent_at).toLocaleString(document.documentElement.lang);
+    time.textContent = clock.format(new Date(message.sent_at));
     element.append(text, time);
     return element;
+  }
+  // The line above each day's first message ("Today", "Fri, 25 Dec").
+  function paintDays() {
+    thread.querySelectorAll('[data-day]').forEach(line => line.remove());
+    const today = dayLine(new Date());
+    let last = '';
+    thread.querySelectorAll('[data-message-id]').forEach(element => {
+      const day = dayLine(new Date(element.querySelector('time').dateTime));
+      if (day === last) return;
+      last = day;
+      const line = document.createElement('p');
+      line.dataset.day = '';
+      line.className = 'connect-chat-day';
+      line.textContent = day === today ? root.dataset.today : day;
+      element.before(line);
+    });
   }
   function append(message) {
     const element = bubble(message);
@@ -97,6 +117,7 @@
     // A send response can arrive before the next poll; keep server order.
     const next = [...thread.querySelectorAll('[data-message-id]')].find(e => +e.dataset.messageId > message.id);
     thread.insertBefore(element, next || null);
+    paintDays();
     return true;
   }
   async function acknowledge() {
@@ -174,6 +195,7 @@
       append(data.message);
       updateExpiry(data);
       if (input.value === text) input.value = '';
+      fit();
       pending = null;
       sendStatus.textContent = '';
       bottom();
@@ -182,7 +204,26 @@
     } catch { sendStatus.textContent = root.dataset.failed; }
     finally { sending = false; form.querySelector('button').disabled = stopped; }
   });
-  thread.addEventListener('scroll', () => { if (nearBottom()) newButton.hidden = true; acknowledge(); });
+  // Browsers without field-sizing: grow the field with its text.
+  const field = form?.elements.message;
+  const fit = () => {
+    if (!field || CSS.supports('field-sizing', 'content')) return;
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  };
+  field?.addEventListener('input', fit);
+  // The keyboard and a growing text field take their room from the thread.
+  // Resizing fires no scroll event, so whoever read the newest message before
+  // still sees it afterwards.
+  let atBottom = true;
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { if (atBottom) thread.scrollTop = thread.scrollHeight; }).observe(thread);
+  }
+  thread.addEventListener('scroll', () => {
+    atBottom = nearBottom();
+    if (atBottom) newButton.hidden = true;
+    acknowledge();
+  });
   window.addEventListener('scroll', acknowledge, {passive: true});
   newButton.addEventListener('click', bottom);
   document.addEventListener('visibilitychange', () => {
@@ -195,9 +236,9 @@
     const edge = viewport.offsetTop + viewport.height;
     const inset = Math.max(0, window.innerHeight - edge);
     root.style.setProperty('--connect-keyboard', inset + 'px');
-    // A tall date form can leave the entire thread below the keyboard.
-    // Sticky positioning stops at the thread's top. Move the page as well
-    // when the keyboard opens, without fighting manual scroll or pinch zoom.
+    // On a very short screen the page is taller than the viewport, and sticky
+    // positioning stops at the thread's top. Move the page as well when the
+    // keyboard opens, without fighting manual scroll or pinch zoom.
     if (event?.type !== 'resize' || viewport.scale !== 1 || !inset ||
         !form?.contains(document.activeElement)) return;
     const composer = form.getBoundingClientRect();

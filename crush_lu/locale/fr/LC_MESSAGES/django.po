@@ -55273,3 +55273,20 @@ msgstr "« %(hunt)s » est fermée."
 #: crush_lu/admin/crush_cache.py
 msgid "Close team hunt on crush.lu"
 msgstr "Fermer la chasse par équipes sur crush.lu"
+
+#: crush_lu/templates/crush_lu/crush_connect/week_chats.html
+#, python-format
+msgid "You: %(text)s"
+msgstr "Vous : %(text)s"
+
+#: crush_lu/templates/crush_lu/crush_connect/chat_detail.html
+msgid "Plan a coffee"
+msgstr "Prévoir un café"
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Swipe right for yes, left for no."
+msgstr "Glissez à droite pour oui, à gauche pour non."
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Tap one to change it."
+msgstr "Touchez-en une pour la modifier."

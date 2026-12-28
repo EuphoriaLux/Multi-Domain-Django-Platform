@@ -7,8 +7,9 @@
     const tab = nav.querySelector('[aria-current="page"]');
     if (!tab) return;
     const box = nav.getBoundingClientRect(), r = tab.getBoundingClientRect();
-    if (r.right > box.right) nav.scrollLeft += r.right - box.right;
-    else if (r.left < box.left) nav.scrollLeft -= box.left - r.left;
+    const edge = 8;  // the strip's own padding, so the last tab is not cut close
+    if (r.right + edge > box.right) nav.scrollLeft += r.right + edge - box.right;
+    else if (r.left - edge < box.left) nav.scrollLeft -= box.left + edge - r.left;
   }
   revealCurrent();
   window.addEventListener('load', revealCurrent);  // web fonts change tab widths
@@ -25,7 +26,7 @@
       const data = await response.json();
       for (const key of ['pending_requests', 'unread_chats']) {
         const badge = nav.querySelector('[data-count="' + key + '"]');
-        badge.textContent = data[key] ? ' (' + data[key] + ')' : '';
+        badge.textContent = data[key] || '';
       }
       revealCurrent();
     } catch { /* Keep the last known counts; never invent zeros on failure. */ }

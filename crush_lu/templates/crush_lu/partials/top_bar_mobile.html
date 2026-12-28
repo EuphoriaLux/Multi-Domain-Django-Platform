@@ -33,6 +33,11 @@
         <span class="sr-only">{% trans "Back" %}</span>
     </button>
 
+    {# Whose page it is (a chat): their photo before the name #}
+    <button type="button" x-show="hasPhoto" x-cloak @click="openPhoto" class="top-bar-mobile-photo" aria-label="{% trans 'View photo full screen' %}">
+        <img :src="pagePhoto" alt="">
+    </button>
+
     {# Page title #}
     <span class="top-bar-mobile-title" x-show="showTitle" x-text="pageTitle" x-cloak></span>
 

@@ -267,7 +267,8 @@
     {# Mobile page title - override in child templates for drill-down pages #}
     {# Leave it empty for the logo (Home). A page a bottom tab opens also fills mobile_tab_root: #}
     {# title only, no back arrow, because there is nothing to go back to. #}
-    <meta name="mobile-page-title" content="{% block mobile_page_title %}{% endblock %}" data-tab-root="{% block mobile_tab_root %}{% endblock %}">
+    {# mobile_page_photo: a photo's address, for a page about one person (a chat). A tap opens the page's first zoomable photo. #}
+    <meta name="mobile-page-title" content="{% block mobile_page_title %}{% endblock %}" data-tab-root="{% block mobile_tab_root %}{% endblock %}" data-photo="{% block mobile_page_photo %}{% endblock %}">
 
     <!-- Mobile Top Bar (hidden on desktop) -->
     {# Override this block empty for focused flows (e.g. Crush Connect wizard) #}

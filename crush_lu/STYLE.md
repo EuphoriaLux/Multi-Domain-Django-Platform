@@ -272,8 +272,8 @@ preference, and the theme toggles are disabled with an explanation.
 
 The signed-in member pages on a phone follow the Flutter app (`mobile/app`;
 `lib/src/theme.dart` and `widgets.dart` are the reference). Home, Events, the
-event page and ticket, My Events, the Connect hub, Crush ID, the profile and
-account lists and Coaching use it. Coach pages keep their own layout and only
+event page and ticket, My Events, the Connect pages with Connect Week and the
+chat, Crush ID, the profile and account lists and Coaching use it. Coach pages keep their own layout and only
 share the frame (top bar and tab bar). Use these classes for a new member page:
 
 | Class | Role |
@@ -287,6 +287,7 @@ share the frame (top bar and tab bar). Use these classes for a new member page:
 | `.app-pill` + `-success`, `-warning`, `-danger`, `-muted` | Soft label. No gradient labels. |
 | `.app-icon`, `.app-icon-warning` | Round icon tile, always in the one accent, never a colour per item. |
 | `.app-link`, `.app-link-danger` | Quiet 44 px action beside or under the button. The danger variant is how a member page offers Cancel or Leave; `.btn-danger` stays for the confirming step. |
+| `.app-segment` (+ `.app-segment-guess`) | A choice of two or three, side by side: labels holding an `sr-only` radio and a `<span>`. `-guess` keeps Yes green and No red. |
 | `.app-tabs`, `.app-tab` | Underline tabs; mark the open one with `aria-selected` or `aria-current="page"`. |
 
 Rules that make it read as the app:
@@ -302,6 +303,21 @@ Rules that make it read as the app:
   it gets the title without a Back arrow. Its own h1 is then `max-lg:sr-only`.
   An in-page back link carries `data-mobile-breadcrumb` (or `data-mobile-back`)
   so a phone shows only the arrow in the bar.
+
+Connect has a few parts of its own (`static/crush_lu/css/connect-mobile.css`):
+
+- **A member's card** is photo, name and age range, facts, action, in that order:
+  `_member_photos.html` (one photo per swipe, dots, a tap opens it full screen)
+  and `_member_facts.html` (badges, languages, interests). Nothing is laid over
+  the photo except the name on "Today" (`.connect-day-card`).
+- **Swipe questions** (`.connect-deck`, `connectGateCard`): right is yes, left is
+  no, with two buttons for the same. They only fill the form below them, which
+  shows all answers before saving and works without JavaScript.
+- **The chat** fills the screen: `{% block mobile_page_photo %}` puts the
+  partner's photo in the top bar, `{% block bottom_nav %}{% endblock %}` takes
+  the tab bar away, and only the messages scroll. A form belongs in a sheet
+  (`<dialog class="crush-confirm">`), not between the bar and the messages.
+- How many wait: `.connect-count`, never a number in brackets.
 
 ---
 

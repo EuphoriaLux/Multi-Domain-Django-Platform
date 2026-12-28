@@ -14,7 +14,7 @@ page no other tab owns (hub, pause, profile editor, coach pick…) is Home.
 {% endcomment %}
 <a href="{% url 'crush_lu:crush_connect_hub' %}" {% if tab == 'home' %}aria-current="page"{% endif %}>{% translate "Home" context "Crush Connect subnav" %}</a>
 <a href="{% if connect_summary.cycle_access %}{% url 'crush_lu:connect_week_home' %}{% else %}{% url 'crush_lu:crush_connect_catalogue_status' %}{% endif %}" {% if tab == 'today' %}aria-current="page"{% endif %} {% if not connect_summary.cycle_access %}aria-label="{% trans 'Today — see how you appear in the mix' %}"{% endif %}>{% trans "Today" %}</a>
-<a href="{% url 'crush_lu:connect_week_inbox' %}" {% if tab == 'requests' %}aria-current="page"{% endif %}>{% trans "Requests" %}<span data-count="pending_requests">{% if connect_summary.pending_requests %} ({{ connect_summary.pending_requests }}){% endif %}</span></a>
-<a href="{% url 'crush_lu:connect_week_chats' %}" {% if tab == 'chats' %}aria-current="page"{% endif %}>{% translate "Chats" context "Crush Connect subnav" %}<span data-count="unread_chats">{% if connect_summary.unread_chats %} ({{ connect_summary.unread_chats }}){% endif %}</span></a>
+<a href="{% url 'crush_lu:connect_week_inbox' %}" {% if tab == 'requests' %}aria-current="page"{% endif %}>{% trans "Requests" %}<span data-count="pending_requests">{% if connect_summary.pending_requests %}{{ connect_summary.pending_requests }}{% endif %}</span></a>
+<a href="{% url 'crush_lu:connect_week_chats' %}" {% if tab == 'chats' %}aria-current="page"{% endif %}>{% translate "Chats" context "Crush Connect subnav" %}<span data-count="unread_chats">{% if connect_summary.unread_chats %}{{ connect_summary.unread_chats }}{% endif %}</span></a>
 </nav>
 {% endwith %}

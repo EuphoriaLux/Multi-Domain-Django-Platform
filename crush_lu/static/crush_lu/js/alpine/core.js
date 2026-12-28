@@ -753,6 +753,8 @@ document.addEventListener("alpine:init", function () {
             pageTitle: "",
             // A page a bottom tab opens: title, but nothing to go back to.
             tabRoot: false,
+            // Someone's photo beside the title, on a page about one person.
+            pagePhoto: "",
             // Unread in-app notifications (not connection requests — those
             // badge the bottom nav's Connections tab).
             notificationCount: 0,
@@ -764,6 +766,7 @@ document.addEventListener("alpine:init", function () {
                 var meta = document.querySelector('meta[name="mobile-page-title"]');
                 this.pageTitle = meta ? meta.getAttribute("content") : "";
                 this.tabRoot = !!(meta && meta.dataset.tabRoot);
+                this.pagePhoto = (meta && meta.dataset.photo) || "";
                 this.notificationCount = parseInt(
                     this.$el.dataset.notificationCount || "0",
                     10,
@@ -782,6 +785,9 @@ document.addEventListener("alpine:init", function () {
             },
             get showBackButton() {
                 return this.showTitle && !this.tabRoot;
+            },
+            get hasPhoto() {
+                return this.pagePhoto !== "";
             },
             get drawerOpen() {
                 return this.$store.drawer.open;
@@ -814,6 +820,15 @@ document.addEventListener("alpine:init", function () {
                 if (!isNaN(count) && count >= 0) {
                     this.notificationCount = count;
                 }
+            },
+
+            // The page's own photo button is hidden on phones, but it knows the
+            // whole gallery (connect-photo-viewer.js).
+            openPhoto: function () {
+                var photo = document.querySelector(
+                    "#main-content [data-photo-viewer-open]",
+                );
+                if (photo) photo.click();
             },
 
             goBack: function () {

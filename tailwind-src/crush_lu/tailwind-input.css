@@ -1925,6 +1925,7 @@ footer hr {
     transition: var(--transition-base);
     transition-property: color, background-color, border-color, box-shadow, transform, opacity;
     text-decoration: none;
+    text-align: center;
     display: inline-block;
 }
 
@@ -5657,6 +5658,26 @@ html.dark .poll-results-bar {
         text-overflow: ellipsis;
     }
 
+    /* The photo is 36px in a 44px button. */
+    .top-bar-mobile-photo {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        margin-right: 4px;
+        padding: 4px;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .top-bar-mobile-photo img {
+        width: 36px;
+        height: 36px;
+        border-radius: 9999px;
+        object-fit: cover;
+        object-position: 50% 20%;
+    }
+
     .top-bar-mobile-actions {
         margin-left: auto;
         flex-shrink: 0;
@@ -6744,6 +6765,40 @@ body.connect-wizard main.has-bottom-nav {
 
     .app-link-danger {
         @apply text-red-700 dark:text-red-300;
+    }
+
+    /* Two or three choices in one pill: labels, each a sr-only radio and a span.
+       The chosen one is tinted. */
+    .app-segment {
+        @apply flex overflow-hidden rounded-full;
+        border: 1px solid var(--border-color);
+    }
+
+    .app-segment > label {
+        @apply flex min-h-11 flex-1 cursor-pointer;
+    }
+
+    .app-segment > label + label {
+        border-left: 1px solid var(--border-color);
+    }
+
+    .app-segment > label > span {
+        @apply flex flex-1 items-center justify-center px-3 py-2 text-center text-sm font-semibold;
+        color: var(--text-muted);
+    }
+
+    .app-segment > label > :checked + span {
+        color: var(--app-accent);
+        background: var(--app-tint);
+    }
+
+    /* Yes and no keep their own tones, as in the app's guess pills. */
+    .app-segment-guess > label > [value="yes"]:checked + span {
+        @apply bg-green-800/12 text-green-800 dark:bg-green-300/15 dark:text-green-300;
+    }
+
+    .app-segment-guess > label > [value="no"]:checked + span {
+        @apply bg-red-700/12 text-red-700 dark:bg-red-300/15 dark:text-red-300;
     }
 
     /* Underline tabs. Mark the open one with aria-selected or aria-current. */

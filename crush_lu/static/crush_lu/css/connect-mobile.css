@@ -17,6 +17,10 @@
 .connect-local-nav a { color: var(--text-muted); }
 /* The open tab is underlined, like .app-tab (STYLE.md section 2c). */
 .connect-local-nav a[aria-current="page"] { color: var(--app-accent); box-shadow: inset 0 -3px 0 var(--app-accent); }
+/* How many wait there: a small round badge, as in the app. */
+.connect-count, .connect-local-nav [data-count] { flex-shrink: 0; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--color-red-700, #b91c1c); color: #fff; font-size: .6875rem; line-height: 18px; font-weight: 600; text-align: center; }
+.dark .connect-count, .dark .connect-local-nav [data-count] { background: var(--color-red-300, #fca5a5); color: #450a0a; }
+.connect-local-nav [data-count]:empty { display: none; }
 .connect-shell summary { cursor: pointer; padding-block: .75rem; }
 .connect-shell :focus-visible { outline: 3px solid var(--crush-purple); outline-offset: 3px; }
 @media (max-width: 639px) {
@@ -27,56 +31,55 @@
   .connect-shell *, .connect-shell *::before, .connect-shell *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-.connect-thread { height: clamp(180px, 40dvh, 420px); overflow-anchor: none; }
-/* Full-height chat (UX Wave 3 · WP12 / 6-08): body.connect-chat hides the
-   Connect subnav, the "All chats" stack and the PWA install banner (see
-   chat_detail.html / body_class block), so the thread can claim most of the
-   viewport instead of the old 420px cap. 260px is a deliberate estimate
-   (compact header + composer + safe-area), not a measured layout — same
-   spirit as quiz-experience.css's "fill the room" comment. */
-body.connect-chat #pwa-install-banner { display: none !important; }
-/* A generous clamp, not a fixed viewport-minus-pixels offset or a flex
-   chain: a static offset (or a `flex:1;min-height:0` column stretched
-   through main/shell/.connect-chat/.connect-chat-thread-wrap) both assume
-   there's always enough room left over for the thread above its own
-   min-height — but the pinned coffee-date section (and especially the full
-   venue-picker form when no plan exists yet) can alone be taller than a
-   phone viewport. When a flex sibling's content can't shrink below its
-   min-height, `min-height:0` ancestors do NOT reliably grow the page's
-   scrollable area to match (verified in the mobile emulator: the
-   composer painted outside the flex box, invisible and unreachable) —
-   so the thread must never depend on "whatever's left". It keeps its own
-   bounded, always-scrollable box regardless of what's above it, and the
-   page around it stays in normal flow so it can scroll like any other
-   page when the venue form pushes the composer below the fold. */
-body.connect-chat .connect-thread { height: clamp(220px, 60dvh, 640px); }
-.connect-thread [data-message-id] { flex-shrink: 0; overflow-wrap: anywhere; }
-.connect-composer { position: sticky; bottom: max(calc(72px + env(safe-area-inset-bottom)), var(--connect-keyboard, 0px)); background: var(--bg-primary, white); padding-block: .5rem; z-index: 20; }
-.dark .connect-composer { background: var(--color-slate-800); }
-.connect-composer textarea { min-width: 0; font-size: 16px; }
+/* The chat (chat_detail.html), as in the app (mobile/app/lib/src/chat.dart):
+   the bar, the messages and the line to write in share one screen, and only the
+   messages scroll. A minimum height, never a fixed one: with large text or a
+   short screen the bar and the smallest useful thread can be taller than the
+   screen, and then the page grows and scrolls, with the composer stuck to its
+   bottom edge. The thread's own height is flex-basis 0 plus what is left. */
+.connect-chat { --chat-keyboard: var(--connect-keyboard, 0px); display: flex; flex-direction: column; }
 .connect-chat [hidden] { display: none !important; }
-@media (min-width: 1024px) { .connect-composer { bottom: 0; } }
+.connect-chat-bar { position: relative; z-index: 20; padding: .5rem 1rem; background: var(--bg-secondary); }
+.connect-chat-actions { display: flex; flex-wrap: wrap; margin-inline: -.5rem; }
+/* 44px to tap each; lines that wrap (FR) sit closer than that. */
+.connect-chat-actions .app-link { margin-block: -.25rem; padding-inline: .5rem; font-size: .8125rem; }
+.connect-chat-thread-wrap { position: relative; flex: 1 1 0px; min-height: 180px; display: flex; flex-direction: column; }
+.connect-thread { flex: 1 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; display: flex; flex-direction: column; gap: 6px; padding: 1rem .75rem; }
+/* A short conversation sits at the bottom, above the line to write in. */
+.connect-thread::before { content: ""; margin-top: auto; }
+.connect-thread > * { flex-shrink: 0; }
+.connect-chat-day { margin: 0; padding-block: .75rem; text-align: center; font-size: .75rem; color: var(--text-muted); }
+.connect-bubble { align-self: flex-start; max-width: min(78%, 32rem); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.connect-bubble > p { margin: 0; padding: .625rem .875rem; border-radius: 18px 18px 18px 4px; background: var(--color-surface-card, #fff); color: var(--text-primary); font-size: 1rem; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dark .connect-bubble > p { background: var(--color-slate-800); }
+.connect-bubble > time { font-size: .6875rem; color: var(--text-muted); }
+.connect-bubble[data-mine="true"] { align-self: flex-end; align-items: flex-end; }
+.connect-bubble[data-mine="true"] > p { border-radius: 18px 18px 4px 18px; background: var(--color-crush-purple-dark); color: #fff; }
+.dark .connect-bubble[data-mine="true"] > p { background: var(--color-purple-600); }
+.connect-chat-new { position: absolute; bottom: .5rem; left: 50%; translate: -50% 0; }
+.connect-chat-foot { position: sticky; bottom: var(--chat-keyboard); z-index: 10; padding: .5rem .5rem max(.5rem, calc(env(safe-area-inset-bottom, 0px) - var(--chat-keyboard))) .75rem; background: var(--bg-secondary); }
+.connect-chat-foot > p { margin: 0; }
+.connect-chat-foot > [role="status"]:not(:empty) { padding-bottom: .5rem; }
+.connect-composer { display: flex; align-items: flex-end; gap: .25rem; }
+/* 16px: iOS zooms into a smaller field. It grows with the text, up to 5 lines. */
+.connect-composer textarea { flex: 1 1 0; min-width: 0; min-height: 44px; max-height: 8.5rem; field-sizing: content; resize: none; padding: .625rem 1rem; border: 0; border-radius: 22px; background: var(--color-surface-card, #fff); color: var(--text-primary); font-size: 16px; line-height: 1.5; }
+.dark .connect-composer textarea { background: var(--bg-primary); }
+.connect-composer textarea:focus { box-shadow: 0 0 0 2px var(--app-accent); outline: none; }
+.connect-composer button { flex-shrink: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; color: var(--app-accent); cursor: pointer; }
+.connect-composer button:hover { background: var(--app-tint); }
+.connect-composer button:disabled { opacity: .5; cursor: default; }
+body.connect-chat #pwa-install-banner { display: none !important; }
 @media (max-width: 1023px) {
-  /* The page already clears the tabs. Reserve only the space by which the
-     keyboard obscures them, even after the browser pans to the input. */
-  [data-connect-chat] {
-    --chat-tabs: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-    --composer-inset: max(var(--chat-tabs), var(--connect-keyboard, 0px));
-    padding-block: 0 calc(var(--composer-inset) - var(--chat-tabs));
-  }
-  [data-connect-chat] > header {
-    gap: .75rem;
-    padding-bottom: .875rem;
-    border-bottom: 1px solid var(--border-color);
-  }
-  [data-connect-chat] .connect-composer {
-    bottom: var(--composer-inset);
-    scroll-margin-bottom: var(--composer-inset);
-    background: var(--bg-primary);
-    border-top: 1px solid var(--border-color);
-  }
-  [data-connect-chat] .connect-composer textarea { flex: 1 1 0; }
-  [data-connect-chat] [role="status"]:empty { margin: 0; }
+  body.connect-chat main.mobile-main.has-bottom-nav { max-width: none; padding: 0; }
+  body.connect-chat .connect-shell { max-width: none; }
+  /* 48px is the top bar. The keyboard takes its share from the thread, so the
+     composer rests on it and the newest message stays in view. */
+  div.connect-chat { min-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px)); padding-bottom: var(--chat-keyboard); }
+}
+@media (min-width: 1024px) {
+  div.connect-chat { min-height: clamp(420px, calc(100dvh - 12rem), 760px); margin-bottom: 2.5rem; border: 1px solid var(--border-color); border-radius: 20px; }
+  .connect-chat-bar { border-bottom: 1px solid var(--border-color); border-radius: 19px 19px 0 0; }
+  .connect-chat-foot { border-radius: 0 0 19px 19px; }
 }
 /* Must match tailwind's unlayered `body.connect-wizard main.has-bottom-nav { padding-bottom: 0 }`
    (every signed-in wizard page has it); equal specificity, and this file loads later. */
@@ -160,16 +163,58 @@ body.connect-chat .connect-thread { height: clamp(220px, 60dvh, 640px); }
   .connect-profile-preview > summary { margin-inline: -1rem; }
 }
 
-/* Connect Week 5-step timeline (UX Wave 3 · WP12 / 6-03). */
+/* Connect Week 5-step timeline: five short bars, filled up to today's step
+   (WeekSteps in mobile/app/lib/src/connect_widgets.dart). */
+.connect-week-timeline { margin-top: 1rem; }
 .connect-week-timeline-steps { display: flex; align-items: flex-start; gap: .25rem; }
-.connect-week-timeline-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; font-size: .625rem; line-height: 1.15; color: var(--text-muted); }
-.connect-week-timeline-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: var(--color-border, #e5e7eb); }
-.dark .connect-week-timeline-dot { background: var(--color-slate-600); }
-.connect-week-timeline-step.is-done .connect-week-timeline-dot { background: var(--crush-purple); }
-.connect-week-timeline-step.is-current .connect-week-timeline-dot { background: var(--crush-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--crush-purple) 25%, transparent); }
-.connect-week-timeline-step.is-current { color: var(--color-crush-purple-dark); font-weight: 700; }
-.dark .connect-week-timeline-step.is-current { color: var(--crush-pink); }
-.dark .connect-week-timeline-step.is-current .connect-week-timeline-dot { background: var(--crush-pink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--crush-pink) 25%, transparent); }
+.connect-week-timeline-step { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .25rem; text-align: center; font-size: .6875rem; line-height: 1.25; color: var(--text-muted); }
+.connect-week-timeline-dot { align-self: stretch; height: 6px; border-radius: 9999px; background: var(--border-color); }
+.connect-week-timeline-step:is(.is-done, .is-current) .connect-week-timeline-dot { background: var(--app-accent); }
+.connect-week-timeline-step.is-current { color: var(--app-accent); font-weight: 700; }
+
+/* A member's photos on a card: one per swipe, dots below. */
+.connect-gallery { position: relative; height: var(--photo, 340px); overflow: hidden; border-radius: 20px 20px 0 0; }
+.connect-gallery-strip { display: flex; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.connect-gallery-strip::-webkit-scrollbar { display: none; }
+.connect-gallery-strip > figure { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.connect-shell .connect-gallery-strip :focus-visible { outline-offset: -3px; }
+.connect-gallery-dots { position: absolute; inset-inline: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.connect-gallery-dots[hidden] { display: none; }
+.connect-gallery-dots > span { width: 8px; height: 8px; border-radius: 9999px; background: rgb(255 255 255 / .5); box-shadow: 0 0 3px rgb(0 0 0 / .45); }
+.connect-gallery-dots > .is-current { width: 20px; background: #fff; }
+
+/* Today's card (week_home.html): closed, a photo with the name on it. Opened,
+   the summary lies over the card's own photos and lets taps through to them;
+   only the row with the name still closes the card. */
+.connect-day-card { --photo: 20rem; position: relative; border-radius: 20px; background: var(--color-surface-card, #fff); }
+.dark .connect-day-card { background: var(--color-slate-800); }
+.connect-day-card[open] { --photo: 24rem; }
+.connect-day-card > summary { position: relative; display: block; height: var(--photo); padding: 0; list-style: none; overflow: hidden; border-radius: 20px; color: #fff; }
+.connect-day-card > summary::-webkit-details-marker { display: none; }
+.connect-day-card > summary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 60%, rgb(0 0 0 / .85)); }
+.connect-day-photo { display: block; height: 100%; }
+.connect-day-name { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; display: flex; align-items: center; gap: .5rem; padding: 1.5rem 1rem .875rem; cursor: pointer; }
+.connect-day-card[open] > summary { position: absolute; inset: 0 0 auto; z-index: 2; border-radius: 20px 20px 0 0; pointer-events: none; }
+.connect-day-card[open] .connect-day-photo { display: none; }
+.connect-day-card[open] .connect-day-name { pointer-events: auto; }
+.connect-day-card .connect-gallery-dots { top: 10px; bottom: auto; }
+
+/* One question to swipe: right for yes, left for no (connectGateCard). */
+/* A card flies out sideways: without this a phone zooms out to fit it. */
+main:has(.connect-deck) { overflow-x: clip; }
+.connect-deck { position: relative; height: 160px; }
+.connect-deck-card { --tone: #166534; position: absolute; inset: 0 0 10px; z-index: 1; display: flex; align-items: center; justify-content: center; margin: 0; padding: 1.25rem; border-radius: 20px; border: 1.5px solid color-mix(in srgb, var(--tone) var(--strength, 0%), var(--border-color)); background: color-mix(in srgb, var(--tone) calc(var(--strength, 0%) / 4), var(--color-surface-card, #fff)); color: var(--text-primary); font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; cursor: grab; user-select: none; touch-action: pan-y; transform: translateX(var(--offset, 0px)) rotate(var(--tilt, 0deg)); transition: transform .22s ease-out; }
+.connect-deck-card.is-no { --tone: #b91c1c; }
+.connect-deck-card.is-held { transition: none; }
+.connect-deck-next { inset: 10px 0 0; z-index: 0; transform: scale(.95); color: color-mix(in srgb, var(--text-primary) 35%, transparent); }
+.dark .connect-deck-card { --tone: #86efac; background: color-mix(in srgb, var(--tone) calc(var(--strength, 0%) / 4), var(--color-slate-900)); }
+.dark .connect-deck-card.is-no { --tone: #fca5a5; }
+
+:is(.connect-decline, .connect-explain) > summary { list-style: none; }
+.connect-decline > summary { padding-block: 0; }
+:is(.connect-decline, .connect-explain) > summary::-webkit-details-marker { display: none; }
+.connect-explain > summary > svg { transition: transform .15s ease-out; }
+.connect-explain[open] > summary > svg { transform: rotate(180deg); }
 
 /* Connect Week path on the Connect home (2026-11-26): vertical 5-step path. */
 .connect-week-path-line { position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--color-border, #e5e7eb); }
@@ -198,12 +243,3 @@ body.connect-chat .connect-thread { height: clamp(220px, 60dvh, 640px); }
 .connect-week-path-day.is-past { background: color-mix(in srgb, var(--crush-purple) 25%, transparent); border-color: var(--crush-purple); color: var(--crush-purple); }
 .dark .connect-week-path-day.is-past { color: #e9d5ff; }
 .connect-week-path-day.is-today { background: linear-gradient(135deg, var(--crush-purple), var(--crush-pink)); border-color: transparent; color: #fff; }
-
-/* Review card "Choose" confirmation dialog (UX Wave 3 · WP12 / 6-06) —
-   native <dialog>, template-local until Wave 2's shared confirm sheet lands. */
-.connect-review-confirm-dialog { border: none; max-width: min(26rem, calc(100vw - 2rem)); width: 100%; padding: 0; border-radius: 1rem; background: var(--color-surface-card, white); }
-.dark .connect-review-confirm-dialog { background: var(--color-slate-800); }
-.connect-review-confirm-dialog::backdrop { background: rgb(0 0 0 / .45); }
-
-/* Chat header expiry chip (UX Wave 3 · WP12 / 6-08). */
-.connect-chat-expiry-chip { white-space: nowrap; }
