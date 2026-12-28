@@ -701,5 +701,108 @@
         "type": "String"
       }
     }
-  }
+  },
+  "voteTitle": "Activity vote",
+  "voteOpen": "Voting open",
+  "voteClosed": "Voting closed",
+  "voteSoon": "Voting starts soon",
+  "voteStartsIn": "Voting starts in",
+  "voteGetReady": "Get ready to choose your favorite activities!",
+  "voteLate": "Your coach opens the vote in a moment.",
+  "voteTimeLeft": "Time left to vote",
+  "voteCheckIn": "Check-in required",
+  "voteCheckInText": "You can vote once your coach has checked you in at the event.",
+  "voteCheckInMissed": "You were not checked in, so you could not take part in the vote.",
+  "voteWhat": "What you'll vote on",
+  "voteWhatText": "The most voted option in each category shapes the rest of the evening. You have {minutes} minutes to vote.",
+  "@voteWhatText": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "voteStyle": "Presentation style",
+  "voteStyleText": "How will everyone introduce themselves in 90 seconds?",
+  "voteTwist": "Speed dating twist",
+  "voteTwistText": "What fun twist will spice up the speed dating?",
+  "voteOrSkip": "or skip it entirely",
+  "voteChooseBoth": "Choose one in each category",
+  "voteSubmit": "Submit my votes",
+  "voteUpdate": "Update my votes",
+  "voteChange": "Change your vote",
+  "voteThanks": "You've voted in both categories!",
+  "voteCanChange": "You can change your votes at any time before voting closes.",
+  "voteSoFar": "Results so far",
+  "voteResults": "Voting results",
+  "voteCount": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "@voteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voteMost": "Most voted",
+  "voteYours": "Your vote",
+  "voteOver": "Voting has ended",
+  "voteNext": "Everyone presents with “{style}”, then speed dating begins with “{twist}”!",
+  "@voteNext": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "twist": {
+        "type": "String"
+      }
+    }
+  },
+  "voteMissed": "You did not vote, but you can still take part in the presentations.",
+  "voteSkipped": "The group voted to skip presentations!",
+  "voteSkippedText": "You're going straight to speed dating. Your coach will let you know when to start!",
+  "voteToPresentations": "Go to presentations",
+  "presentations": "Presentations",
+  "presentDone": "{done} of {total} done",
+  "@presentDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "presentWaiting": "Waiting for the presentations to begin…",
+  "presentWaitingText": "Your coach will start the round shortly.",
+  "presentBreak": "Who is next?",
+  "presentMe": "You're presenting!",
+  "presentMeText": "Take your time, be yourself, and have fun!",
+  "presentSeconds": "{count, plural, =1{1 second left} other{{count} seconds left}}",
+  "@presentSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presentTimeUp": "Time's up!",
+  "presentImpression": "First impression?",
+  "presentAnonymous": "Your choice is completely anonymous.",
+  "presentSaved": "Saved anonymously. You can still change it.",
+  "presentYes": "Yes!",
+  "presentPass": "Pass",
+  "presentNext": "Up next: {name}",
+  "@presentNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presentAllDone": "All presentations done!",
+  "presentAfter1": "Your first impressions have been recorded anonymously.",
+  "presentAfter2": "People are paired based on mutual positive impressions.",
+  "presentAfter3": "You'll discover your matches during the speed dating!",
+  "presentPrivate": "First impressions stay completely private. No one will ever see how you voted."
 }

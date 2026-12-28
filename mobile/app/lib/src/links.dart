@@ -9,10 +9,12 @@ import 'screens/crush_id_page.dart';
 import 'screens/event_page.dart';
 import 'screens/events_page.dart';
 import 'screens/lobby_page.dart';
+import 'screens/presentations_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/quiz_page.dart';
 import 'screens/review_page.dart';
 import 'screens/ticket_page.dart';
+import 'screens/voting_page.dart';
 import 'web_page.dart';
 
 /// What to do with an address the member taps on a page inside the app.
@@ -59,7 +61,8 @@ LinkAction classifyLink(Uri uri, Uri origin) {
 }
 
 final _eventPath = RegExp(
-  r'^/events/(\d+)/(?:(ticket|register|cancel|quiz|lobby)/)?$',
+  r'^/events/(\d+)/'
+  r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|presentations)/)?$',
 );
 
 /// Where the payment provider sends a member after paying.
@@ -95,6 +98,8 @@ Widget? screenFor(String path, {required bool signedIn}) {
       'cancel' when signedIn => EventPage(id, next: CancelPage(id)),
       'quiz' when signedIn => QuizPage(id),
       'lobby' when signedIn => LobbyPage(id),
+      'voting' || 'voting/lobby' when signedIn => VotingPage(id),
+      'presentations' when signedIn => PresentationsPage(id),
       _ => EventPage(id),
     };
   }

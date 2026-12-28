@@ -36,3 +36,12 @@ extension CrushDates on BuildContext {
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
+
+String twoDigits(int number) => '$number'.padLeft(2, '0');
+
+/// A countdown: 4:05 as 04:05, with the hours only when there are any.
+String countdown(int seconds) {
+  final minutes = seconds ~/ 60;
+  final rest = '${twoDigits(minutes % 60)}:${twoDigits(seconds % 60)}';
+  return minutes < 60 ? rest : '${minutes ~/ 60}:$rest';
+}
