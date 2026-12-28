@@ -4,7 +4,8 @@
     "answer": {
       "kind": "lobby",
       "id": 2,
-      "title": "Crush Cache · Four Christmas markets",
+      "game": "Crush Walk",
+      "title": "Crush Walk · Four Christmas markets",
       "event": "Four markets",
       "eventPath": "/en/events/2/",
       "socketPath": "/ws/cache/2/",
@@ -49,7 +50,8 @@
     "answer": {
       "kind": "walk",
       "id": 2,
-      "title": "Crush Cache · Four Christmas markets",
+      "game": "Crush Walk",
+      "title": "Crush Walk · Four Christmas markets",
       "event": "Four markets",
       "eventPath": "/en/events/2/",
       "socketPath": "/ws/cache/2/",

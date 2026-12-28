@@ -1,7 +1,7 @@
 {% extends "crush_lu/base.html" %}
 {% load static i18n %}
 
-{% block title %}{% trans "Crush Cache" context "cache rotations" %} · {{ event.title }}{% endblock %}
+{% block title %}{{ hunt.game_name }} · {{ event.title }}{% endblock %}
 {% block pwa_install_banner %}{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'crush_lu/css/cache-rotations.css' %}">
@@ -18,7 +18,7 @@
         <a href="{% url 'crush_lu:cache_lobby' event.id %}?view=lobby" class="btn-crush-outline btn-sm shrink-0">{% trans "Lobby" context "cache rotations" %}</a>
     </div>
 
-    <noscript>{% trans "Enable JavaScript to play Crush Cache." %}</noscript>
+    <noscript>{% blocktrans with game=hunt.game_name %}Enable JavaScript to play {{ game }}.{% endblocktrans %}</noscript>
     <div role="status" class="text-sm font-semibold">
         <p id="rotation-retry" class="mb-3 rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100" hidden>
             {% trans "Reconnecting to your group… Wait for the next update." %}

@@ -154,6 +154,56 @@ regenerate_cache_qr_tokens.short_description = _(
 )
 
 
+def open_cache_hunt(modeladmin, request, queryset):
+    """Admin action: let one finished team hunt run on production."""
+    from crush_lu.services.cache_access import can_host_team_hunt
+
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    if queryset.count() != 1:
+        messages.error(request, _("Select exactly one hunt to open."))
+        return
+    hunt = queryset.select_related("event").get()
+    if hunt.rotation_mode or not can_host_team_hunt(hunt.event):
+        messages.error(
+            request, _("Only a team hunt on a Crush Cache event can be opened.")
+        )
+        return
+    failures = [c for c in hunt.readiness_check() if c["blocking"] and not c["ok"]]
+    if failures:
+        messages.error(
+            request,
+            _("Fix these first: %(issues)s")
+            % {"issues": "; ".join(f"{c['label']}: {c['detail']}" for c in failures)},
+        )
+        return
+    hunt.open_in_production = True
+    hunt.save(update_fields=["open_in_production", "updated_at"])
+    modeladmin.log_change(request, hunt, "Opened the hunt on crush.lu.")
+    messages.success(
+        request,
+        _("'%(hunt)s' is open. Players see it once the event is published.")
+        % {"hunt": hunt},
+    )
+
+
+open_cache_hunt.short_description = _("Open team hunt on crush.lu")
+
+
+def close_cache_hunt(modeladmin, request, queryset):
+    """Admin action: hide team hunts from players and coaches again."""
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    for hunt in queryset.filter(open_in_production=True):
+        hunt.open_in_production = False
+        hunt.save(update_fields=["open_in_production", "updated_at"])
+        modeladmin.log_change(request, hunt, "Closed the hunt on crush.lu.")
+        messages.success(request, _("'%(hunt)s' is closed.") % {"hunt": hunt})
+
+
+close_cache_hunt.short_description = _("Close team hunt on crush.lu")
+
+
 class CacheBetaForm(forms.Form):
     starts_at = forms.DateTimeField(
         label=_("Start in Luxembourg (YYYY-MM-DD HH:MM)"),
@@ -223,6 +273,7 @@ class CacheHuntAdmin(AutoTranslateMixin, TranslationAdmin):
         "title",
         "event",
         "status",
+        "open_in_production",
         "navigation_mode",
         "team_size_max",
         "station_count",
@@ -245,13 +296,19 @@ class CacheHuntAdmin(AutoTranslateMixin, TranslationAdmin):
     readonly_fields = (
         "rotation_mode",
         "production_beta",
+        "open_in_production",
         "started_at",
         "finished_at",
         "created_at",
         "updated_at",
         "readiness_check_display",
     )
-    actions = [generate_cache_qr_sheet, regenerate_cache_qr_tokens]
+    actions = [
+        generate_cache_qr_sheet,
+        regenerate_cache_qr_tokens,
+        open_cache_hunt,
+        close_cache_hunt,
+    ]
 
     def station_count(self, obj):
         return obj.stations.count()

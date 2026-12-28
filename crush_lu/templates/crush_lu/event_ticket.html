@@ -43,7 +43,7 @@
         </div>
         {% endif %}
 
-        {% if crush_cache_enabled and event.cache_join_available and event.cache_hunt.rotation_mode and not event.is_cancelled %}
+        {% if crush_cache_enabled and event.cache_join_available and not event.is_cancelled %}
         {% if registration.status == 'confirmed' or registration.status == 'attended' %}
         <a href="{% url 'crush_lu:cache_lobby' event.id %}" class="btn-crush-solid w-full mb-4">
             {% trans "Join the Hunt" %}

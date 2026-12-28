@@ -232,6 +232,7 @@ class Hunt {
   Hunt.fromJson(Json json)
     : kind = HuntKind.values.byName(json['kind'] as String),
       eventId = json['id'] as int,
+      game = json['game'] as String,
       title = json['title'] as String,
       event = json['event'] as String,
       eventPath = json['eventPath'] as String,
@@ -251,6 +252,9 @@ class Hunt {
 
   final HuntKind kind;
   final int eventId;
+
+  /// "Crush Cache", or "Crush Walk" for the one with changing partners.
+  final String game;
   final String title;
   final String event;
   final String eventPath;
@@ -286,6 +290,9 @@ class LiveHunt extends LiveAnswer<Hunt> {
   /// The team has just reached the station with this name.
   ValueChanged<String>? onArrival;
 
+  /// A teammate found the code, or the coach opened the station.
+  VoidCallback? onOpened;
+
   /// Stays until the member goes on.
   HuntCelebration? get celebration => _celebration;
   HuntCelebration? _celebration;
@@ -313,6 +320,11 @@ class LiveHunt extends LiveAnswer<Hunt> {
         last.needsLocation &&
         !station!.needsLocation) {
       onArrival?.call(station.name);
+    } else if (last != null &&
+        last.id == station?.id &&
+        !last.isUnlocked &&
+        station!.isUnlocked) {
+      onOpened?.call();
     }
 
     final question = answer.play?.question?.id;

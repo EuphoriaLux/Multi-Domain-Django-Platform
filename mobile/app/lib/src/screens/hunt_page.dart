@@ -33,7 +33,8 @@ class HuntPage extends StatefulWidget {
 class _HuntPageState extends State<HuntPage> {
   late final _hunt = LiveHunt(context.session.api, widget.eventId)
     ..onNotice = _say
-    ..onArrival = _onArrival;
+    ..onArrival = _onArrival
+    ..onOpened = _comeBack;
   late final _walk = LiveWalk(context.session.api, widget.eventId)
     ..onPhase = _onPhase;
   late final _guide = Guide(
@@ -115,7 +116,7 @@ class _HuntPageState extends State<HuntPage> {
     if (mounted) showMessage(context, text);
   }
 
-  /// Closes the large map and the like.
+  /// Closes the large map, the scanner and the like.
   void _comeBack() {
     final page = ModalRoute.of(context);
     Navigator.of(context).popUntil((route) => route == page || route.isFirst);
@@ -428,7 +429,7 @@ class _LobbyState extends State<_Lobby> {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
       children: [
         Text(
-          'Crush Cache · ${widget.hunt.event}',
+          '${widget.hunt.game} · ${widget.hunt.event}',
           style: TextStyle(
             color: context.crush.accent,
             fontWeight: FontWeight.w600,

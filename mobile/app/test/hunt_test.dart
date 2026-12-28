@@ -231,6 +231,7 @@ void main() {
   testWidgets('a team forms and waits for the coach', (tester) async {
     final fake = await openHunt(tester, hunt['no team']!);
     expect(find.text('Old Town Hunt'), findsNWidgets(2));
+    expect(find.text('Crush Cache · City Hunt Night'), findsOneWidget);
     expect(find.text('Team up'), findsOneWidget);
     expect(fake.server.sockets, isEmpty, reason: 'only for members of a team');
 
@@ -568,6 +569,20 @@ void main() {
     expect(find.byType(LargeMapPage), findsNothing);
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('What does she hold?'), findsOneWidget);
+  });
+
+  testWidgets('the coach opens the station while the scanner is open', (
+    tester,
+  ) async {
+    final fake = await openHunt(tester, {
+      ...hunt['station done']!,
+      'celebration': null,
+    });
+    await tap(tester, find.text('Open scanner'));
+    expect(find.byType(ScannerPage), findsOneWidget);
+    await hint(tester, fake, {...hunt['scanned']!, 'notice': null});
+    expect(find.byType(ScannerPage), findsNothing);
+    expect(find.text('What would you order for your team?'), findsOneWidget);
   });
 
   testWidgets('a code opened with the camera of the phone', (tester) async {

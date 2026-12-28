@@ -800,7 +800,9 @@ STATIONS_VOLMERANGE_STADE = [
 # Applied to every preset that does not override them, so each entry below
 # shows only its real deltas.
 PRESET_DEFAULTS = {
-    "radius_meters": 40,
+    # 100 m is the default for a new station; the Old Town stops are only
+    # 139 m apart at the closest, so their zones stay clear of each other.
+    "radius_meters": 75,
     "completion_message": "Nice — on to the next station!",
     "success_message": "Correct!",
     "navigation_mode": "map",  # target pin shown — easiest to test GPS with
@@ -834,6 +836,7 @@ PRESETS = {
         "hunt_title": 'Crush Cache "Minette"',
         "hunt_description": "Explore the historic red-rock mining valley of Fond-de-Gras. First team to the Schluss station wins!",
         "team_name": "Minette Miners",
+        "radius_meters": 100,
         "stations": STATIONS_MINETTE,
     },
     "echternach_lake": {
@@ -870,10 +873,9 @@ PRESETS = {
             "Fragen, rund 3,25 km. Wer zuerst zurück an der Villa ist, gewinnt!"
         ),
         "team_name": "Seewanderer",
-        # Wider than the other presets: these are GPX track points rather than
-        # surveyed station markers, and the lakeside path is open ground, so
-        # the arrival check needs slack the 40 m default does not give.
-        "radius_meters": 75,
+        # GPX track points rather than surveyed station markers, at least
+        # 360 m apart, so the arrival check can be generous.
+        "radius_meters": 100,
         "completion_message": "Stark — weiter zur nächsten Station!",
         "success_message": "Gespeichert — weiter geht's!",
         "stations": STATIONS_ECHTERNACH_UM_SEE,
@@ -898,7 +900,8 @@ PRESETS = {
             "castle viewpoint."
         ),
         "team_name": "Alzette Walkers",
-        "radius_meters": 35,
+        # The bridge and the skate park are only 88 m apart.
+        "radius_meters": 50,
         "stations": STATIONS_HESPERANGE_PARC,
         "coords_note": (
             "Coordinates come from OpenStreetMap nodes/ways inside Hesperpark "
@@ -922,7 +925,8 @@ PRESETS = {
         ),
         "team_name": "Volmerange Testers",
         "stations": STATIONS_VOLMERANGE_STADE,
-        "radius_meters": 40,
+        # The sports hall and the memorial are only 73 m apart.
+        "radius_meters": 50,
         "coords_note": (
             "Coordinates are OpenStreetMap features, not surveyed on site. If "
             "arrival does not trigger, correct the pin or radius in the admin "

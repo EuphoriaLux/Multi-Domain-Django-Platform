@@ -36,7 +36,6 @@ from .models.crush_cache import CacheStation
 from .views_crush_cache import (
     UNKNOWN_CODE,
     HuntRefusal,
-    _cache_enabled,
     _challenge_of,
     _get_hunt_or_404,
     _get_membership,
@@ -78,6 +77,7 @@ def _hunt_json(request, hunt, **extra):
     is_rehearsing = _is_rehearsing(request)
     data = {
         "id": hunt.event_id,
+        "game": hunt.game_name,
         "title": hunt.title,
         "event": hunt.event.title,
         "eventPath": reverse("crush_lu:event_detail", args=[hunt.event_id]),
@@ -405,18 +405,17 @@ def hunt_scan(request, data, event_id):
 def hunt_link(request, data, token):
     """A station's QR code opened with the phone's own camera
     (``cache_qr_scan``)."""
-    if not _cache_enabled(request):
-        raise Http404
     station = get_object_or_404(
         CacheStation.objects.select_related("hunt__event"), qr_token=token
     )
+    hunt = _get_hunt_or_404(station.hunt.event_id, request)
     try:
         notice = scan_station(station, request.user)
     except HuntRefusal as refusal:
-        path = reverse("crush_lu:cache_lobby", args=[station.hunt.event_id])
+        path = reverse("crush_lu:cache_lobby", args=[hunt.event_id])
         return _open_page(path, refusal.text)
     return JsonResponse(
-        _hunt_json(request, station.hunt, notice=_notice(*notice) if notice else None)
+        _hunt_json(request, hunt, notice=_notice(*notice) if notice else None)
     )
 
 

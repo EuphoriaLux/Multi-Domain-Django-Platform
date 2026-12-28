@@ -23,7 +23,9 @@ from crush_lu.models.crush_cache import (
     CacheTeamMember,
     CacheTeamProgress,
 )
+from crush_lu.models.moderation import UserBlock
 from crush_lu.services import cache_rotations
+from crush_lu.services.cache_arrivals import mark_arrived
 from crush_lu.tests.test_member_app_api import API, _book, _event, _member
 from crush_lu.tests.test_member_app_booking import (
     LANGUAGES,
@@ -278,6 +280,17 @@ def test_a_team_forms(app, lea, paul, event, hunt):
     assert not CacheTeam.objects.exists()
 
 
+def test_blocked_members_never_share_a_team(app, lea, paul, event, hunt):
+    team = _team(hunt, paul)
+    _book(lea, event, "attended")
+    UserBlock.objects.create(blocker=paul, blocked=lea)
+    refused = _post(app, event, "cache/join", {"code": team.join_code})
+    assert refused.status_code == 409
+    message = refused.json()["message"]
+    assert message == "You can't join this team. Please ask your coach."
+    assert team.member_count() == 1
+
+
 def test_no_team_changes_once_the_hunt_has_started(app, event, playing):
     # Local servers let coaches try hunts out, but Lea is none.
     assert _get(app, event, "cache").json()["team"]["canLeave"] is False
@@ -345,6 +358,16 @@ def test_arriving_opens_the_questions(app, paul, event, playing):
 )
 def test_a_position_that_is_none(app, event, playing, position):
     assert _post(app, event, "cache/position", position).status_code == 400
+
+
+def test_the_coach_opens_a_station(app, event, hunt, playing):
+    """``cache_arrivals.mark_arrived``, when no phone finds its position."""
+    station = _get(app, event, "cache").json()["play"]["station"]
+    assert (station["needsLocation"], station["isUnlocked"]) == (True, False)
+    assert mark_arrived(hunt, playing.pk, station["id"]) == playing
+    play = _get(app, event, "cache").json()["play"]
+    assert play["station"]["needsLocation"] is False
+    assert play["question"]["text"] == "What does she hold?"
 
 
 # --------------------------------------------------------------------------
@@ -498,6 +521,20 @@ def test_a_code_for_somebody_without_a_team(app, event, hunt):
     assert answer.json()["code"] == "open_page"
     assert answer.json()["path"] == f"/en/events/{event.pk}/cache/"
     assert answer.json()["message"] == "Join a team first, then scan the code again."
+
+
+def test_a_code_of_a_hunt_that_is_not_open(app, event, hunt, playing, monkeypatch):
+    """As on the page: on crush.lu a hunt is dark until it is opened."""
+    bar = hunt.stations.get(order=2)
+    CacheTeamProgress.objects.create(
+        team=playing, current_station=bar, started_at=timezone.now()
+    )
+    monkeypatch.setenv("DJANGO_ENV", "production")
+    assert _get(app, event, "cache").status_code == 404
+    assert _open_code(app, bar).status_code == 404
+    CacheHunt.objects.update(open_in_production=True)
+    assert _get(app, event, "cache").status_code == 200
+    assert _open_code(app, bar).json()["play"]["station"]["isUnlocked"] is True
 
 
 # --------------------------------------------------------------------------

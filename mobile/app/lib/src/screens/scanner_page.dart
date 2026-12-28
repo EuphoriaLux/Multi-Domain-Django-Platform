@@ -57,7 +57,8 @@ class _ScannerPageState extends State<ScannerPage> {
     final isKnown = await widget.onCode(code.trim());
     if (!mounted) return;
     if (isKnown) {
-      Navigator.of(context).pop();
+      // The hunt may have closed this page already.
+      if (ModalRoute.of(context)!.isCurrent) Navigator.of(context).pop();
     } else {
       setState(() {
         _isSending = false;

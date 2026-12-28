@@ -1445,6 +1445,14 @@ class MeetupEvent(models.Model):
             days=2
         )
 
+    def get_event_type_display(self):
+        """The walk shares the ``crush_cache`` type but goes by its own name."""
+        if self.event_type == "crush_cache":
+            hunt = getattr(self, "cache_hunt", None)
+            if hunt is not None and hunt.rotation_mode:
+                return hunt.game_name
+        return dict(self.EVENT_TYPE_CHOICES).get(self.event_type, self.event_type)
+
     @property
     def cache_join_available(self):
         """Crush Cache lobby button visible during event + 2 days after."""

@@ -322,3 +322,36 @@ def test_no_position_updates_after_arrival_or_cancellation(client, live):
     assert position(client, live, station).status_code == 403
     assert client.post(url(live, "rotation_sync")).json()["phase"] == "blocked"
     assert CacheTeamProgress.objects.get(team=e.team).last_position_at is None
+
+
+def confirm_arrival(client, hunt, team, station):
+    return client.post(
+        url(hunt, "coach_mark_arrived"),
+        {"team_id": team.pk, "station_id": station.pk},
+    )
+
+
+def test_round_starts_when_the_coach_confirms_the_second_team(client, live):
+    first = live.ordered_stations().first()
+    one, two = live.teams.order_by("pk")
+    walker = one.members.first().registration.user
+    client.force_login(walker)
+    assert position(client, live, first).json()["arrived"]
+    client.force_login(live.created_by)
+    state = client.get(url(live, "coach_state_api")).json()
+    assert [t["team_id"] for t in state["on_the_way"]] == [two.pk]
+    assert state["rotation"]["phase"] == "navigate"
+
+    confirm_arrival(client, live, two, first)
+    state = client.get(url(live, "coach_state_api")).json()
+    assert state["on_the_way"] == [] and state["rotation"]["phase"] == "round"
+
+
+def test_coach_cannot_confirm_a_changed_group(client, live):
+    first = live.ordered_stations().first()
+    registration_id = members(live)[0].registration_id
+    EventRegistration.objects.filter(pk=registration_id).update(status="cancelled")
+    assert rotations.roster(live) != live.rotation_roster
+    for each in live.teams.all():
+        confirm_arrival(client, live, each, first)
+    assert not CacheStationAttempt.objects.filter(arrived_at__isnull=False).exists()

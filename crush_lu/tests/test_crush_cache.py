@@ -1674,7 +1674,7 @@ class TestSeedCrushCacheCommand:
         stations = list(hunt.ordered_stations())
         assert len(stations) == 6
         assert all(s.unlock_mode == "gps" for s in stations)
-        assert all(s.radius_meters == 35 for s in stations)
+        assert all(s.radius_meters == 50 for s in stations)
 
         # Every coordinate lies inside Hesperpark / Castle Viewpoint bounds
         for station in stations:
@@ -1682,7 +1682,8 @@ class TestSeedCrushCacheCommand:
             assert 49.568 <= lat <= 49.574, station.name
             assert 6.153 <= lng <= 6.161, station.name
 
-        # No two stops sit closer than 75 m (keeps 35 m arrival radii distinct)
+        # No two stops sit closer than 75 m (a 50 m zone never
+        # reaches back to the stop before)
         coords = [(float(s.latitude), float(s.longitude)) for s in stations]
         min_sep = min(
             haversine_m(coords[i][0], coords[i][1], coords[j][0], coords[j][1])
@@ -1715,7 +1716,7 @@ class TestSeedCrushCacheCommand:
         assert len(stations) == 4
         assert all(s.unlock_mode == "gps" for s in stations)
         assert stations[0].radius_meters == 75
-        assert all(s.radius_meters == 40 for s in stations[1:])
+        assert all(s.radius_meters == 50 for s in stations[1:])
         assert str(stations[0].latitude) == "49.438573"
         assert str(stations[3].longitude) == "6.081136"
         # Stops stay inside the village, between the stadium and the church.
@@ -1881,7 +1882,7 @@ class TestSeedCrushCacheCommand:
         # Crush Statue at every stop — the Minette shape, not the prototype's
         # GPS-only run — and the wider radius the open lakeside path needs.
         assert all(s.unlock_mode == "gps_qr" for s in stations)
-        assert all(s.radius_meters == 75 for s in stations)
+        assert all(s.radius_meters == 100 for s in stations)
 
         # Every station carries a typeable fallback, so the hunt is playable
         # before any physical QR sticker exists on the trail.
@@ -1947,11 +1948,11 @@ class TestSeedCrushCacheCommand:
         for name, preset in PRESETS.items():
             assert set(PRESET_DEFAULTS) <= set(preset), name
 
-        assert PRESETS["lux_city"]["radius_meters"] == 40
+        assert PRESETS["lux_city"]["radius_meters"] == 75
         assert PRESETS["lux_city"]["completion_message"] == (
             "Nice — on to the next station!"
         )
-        assert PRESETS["echternach_um_see"]["radius_meters"] == 75
+        assert PRESETS["echternach_um_see"]["radius_meters"] == 100
         assert PRESETS["echternach_lake"]["solo_prototype"] is True
         assert PRESETS["echternach_lake"]["is_published"] is False
         assert PRESETS["lux_city"]["solo_prototype"] is False
