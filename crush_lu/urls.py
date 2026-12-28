@@ -1172,6 +1172,11 @@ urlpatterns = [
         name="cache_coach_mark_arrived",
     ),
     path(
+        "events/<int:event_id>/cache/coach/go-on/",
+        views_crush_cache.cache_coach_go_on,
+        name="cache_coach_go_on",
+    ),
+    path(
         "events/<int:event_id>/cache/coach/auto-teams/",
         views_crush_cache.cache_coach_auto_teams,
         name="cache_coach_auto_teams",

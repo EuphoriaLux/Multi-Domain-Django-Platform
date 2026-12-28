@@ -20,7 +20,7 @@
       "lobby": {
         "text": "Eight players, four markets and seven conversations. Meet your team by the tree on Place de Paris. After round three, both teams walk together. You can skip any question. No purchases are needed.",
         "title": null,
-        "note": "Keep this page open. Your partner changes automatically every round.",
+        "note": "Keep this page open. It shows you a new partner in every round.",
         "isRegistered": true,
         "isWaiting": true,
         "canJoin": false,
@@ -152,7 +152,7 @@
     "name": "change",
     "answer": {
       "phase": "change",
-      "secondsLeft": 50,
+      "secondsLeft": 0,
       "station": 1,
       "stationId": 4,
       "stationName": "Place de Paris · Niklosmaart",
@@ -164,6 +164,28 @@
       },
       "isSolo": false,
       "round": 2,
+      "rounds": 7,
+      "arrivedTeams": 2,
+      "task": null,
+      "teamsMeet": false,
+      "clue": null,
+      "isWrong": false,
+      "isSolved": false
+    }
+  },
+  {
+    "name": "leave",
+    "answer": {
+      "phase": "leave",
+      "secondsLeft": 0,
+      "station": 1,
+      "stationId": 4,
+      "stationName": "Place de Paris · Niklosmaart",
+      "hint": "Meet by the tall Niklosmaart tree on Place de Paris. Stay clear of the tram tracks. Show your team symbol to find your teammates.",
+      "seat": "A",
+      "partner": null,
+      "isSolo": false,
+      "round": null,
       "rounds": 7,
       "arrivedTeams": 2,
       "task": null,

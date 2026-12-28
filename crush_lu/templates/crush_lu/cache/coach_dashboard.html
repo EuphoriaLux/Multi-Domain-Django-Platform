@@ -119,23 +119,30 @@
             {% if active_player_count == 7 %} · {% trans "With seven players, everyone gets one solo challenge." %}{% endif %}
         </p>
         {% endif %}
-        <p class="mb-4 text-sm">{% trans "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds." %}</p>
         {% else %}
-        <p class="mb-4 text-sm">{% trans "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners." %}</p>
+        <p class="mb-2 text-sm">{% trans "Eight players, seven rounds." %}</p>
         {% endif %}
+        <p class="mb-4 text-sm">{% trans "A round starts when you or a player taps “Start the round”, and lasts five minutes. The group walks on when someone taps “Go to the next market”." %}</p>
         {% if hunt.is_live %}
         <div id="coach-rotation" class="mb-4 rounded-xl bg-purple-50 p-4 dark:bg-purple-950"
              data-round="{% trans 'Round' context 'cache rotations' %}"
-             data-change="{% trans 'Starts in' %}"
              data-arrivals="{% trans 'Teams here' %}"
              data-blocked="{% trans 'The group has changed' %}"
              data-solo="{% trans 'Solo challenge' %}"
+             data-leave="{% trans 'That was the last round here' %}"
              data-finale="{% trans 'One last riddle for everyone' %}">
             <p id="coach-rotation-title" class="font-semibold" role="status"></p>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="coach-rotation-pairs" class="font-bold"></span>
                 <span id="coach-rotation-timer" role="timer" class="text-xl tabular-nums"></span>
             </div>
+            {% if not cache_read_only %}
+            <form method="post" action="{% url 'crush_lu:cache_coach_go_on' event.id %}">
+                {% csrf_token %}
+                <button name="start_round" id="coach-rotation-start" class="btn-crush-solid mt-3" hidden>{% trans "Start the round" %}</button>
+                <button name="leave_station" id="coach-rotation-leave" class="btn-crush-solid mt-3" hidden>{% trans "Go to the next market" %}</button>
+            </form>
+            {% endif %}
         </div>
         {% endif %}
         {% endif %}

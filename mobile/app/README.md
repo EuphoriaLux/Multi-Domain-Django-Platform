@@ -147,7 +147,8 @@ for the lobby too.
 
 Crush Cache (`lib/src/hunt.dart`, `lib/src/screens/hunt_page.dart`) is the city
 hunt, and the Christmas walk with its rounds in pairs
-(`lib/src/screens/walk_view.dart`). crush.lu decides what is unlocked and what an
+(`lib/src/screens/walk_view.dart`), in which any player starts the next round or
+sends the group on with a tap. crush.lu decides what is unlocked and what an
 answer is worth; the app sends where the phone is, what it scanned and what the
 team answered. A coach runs the hunt on the website.
 

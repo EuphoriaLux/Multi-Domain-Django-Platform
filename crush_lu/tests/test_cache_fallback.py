@@ -167,13 +167,13 @@ def test_four_markets_every_pair_once(beta, client, monkeypatch, count, sizes, m
         assert first.post(sync).json()["phase"] == "waiting"
         clock += timedelta(seconds=10)
         assert position(second, beta, station).json()["arrived"]
-        for index in range(rounds):
+        for _ in range(rounds):
             number += 1
-            if index:
-                change = first.post(sync).json()
-                assert change["phase"] == "change" and change["round"] == number
-                assert change["ends_ms"] - change["server_ms"] == 60_000
-                clock += timedelta(seconds=60)
+            change = first.post(sync).json()
+            assert change["phase"] == "change" and change["round"] == number
+            assert change["ends_ms"] is None
+            clock += timedelta(seconds=60)
+            second.post(sync, {"start_round": number})
             pairs, solo, title = _check_round(
                 client, beta, phones, names, number, sum(markets)
             )
@@ -185,12 +185,15 @@ def test_four_markets_every_pair_once(beta, client, monkeypatch, count, sizes, m
             assert second.post(sync).json()["phase"] == "round"
             clock += timedelta(seconds=1)
 
-        expected = "navigate" if station.order < 4 else "finale"
+        expected = "leave" if station.order < 4 else "finale"
         dashboard = client.get(url(beta, "coach_state_api")).json()["rotation"]
         assert dashboard["phase"] == expected
         assert CacheTeamProgress.objects.filter(current_station=station).count() == 2
+        if expected == "leave":
+            assert second.post(sync).json()["phase"] == "leave"
+            expected = "navigate"
         for phone in (first, second):
-            state = phone.post(sync).json()
+            state = phone.post(sync, {"leave_station": station.pk}).json()
             assert state["phase"] == expected
             if expected == "navigate":
                 assert (
