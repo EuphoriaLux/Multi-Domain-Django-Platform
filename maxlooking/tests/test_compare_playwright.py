@@ -7,7 +7,17 @@ import pytest
 from PIL import Image
 from playwright.sync_api import expect
 
-pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
+from crush_lu.tests.conftest import (
+    _restore_migration_seeded_rows as _restore_migration_seeded_rows,
+)
+
+# live_server flushes the shared test database. The automatic restore hook
+# only covers crush_lu.tests, so opt in here before the first transaction.
+pytestmark = [
+    pytest.mark.playwright,
+    pytest.mark.django_db(transaction=True),
+    pytest.mark.usefixtures("_restore_migration_seeded_rows"),
+]
 
 
 @pytest.fixture
