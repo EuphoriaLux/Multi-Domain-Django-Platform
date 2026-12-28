@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../connect_widgets.dart';
+import '../dates.dart';
 import '../links.dart';
 import '../lobby.dart';
 import '../safety.dart';
@@ -212,7 +213,7 @@ class _LiveView extends StatelessWidget {
                   ),
                   _Countdown(
                     live,
-                    (left) => l10n.lobbyEndsIn(_clock(left)),
+                    (left) => l10n.lobbyEndsIn(countdown(left)),
                     style: TextStyle(color: context.crush.muted),
                   ),
                 ],
@@ -365,16 +366,8 @@ class _RecapView extends StatelessWidget {
   }
 }
 
-String _two(int number) => '$number'.padLeft(2, '0');
-
-String _clock(int seconds) {
-  final minutes = seconds ~/ 60;
-  final rest = '${_two(minutes % 60)}:${_two(seconds % 60)}';
-  return minutes < 60 ? rest : '${minutes ~/ 60}:$rest';
-}
-
 String _hours(int seconds) =>
-    '${seconds ~/ 3600} h ${_two(seconds ~/ 60 % 60)} min';
+    '${seconds ~/ 3600} h ${twoDigits(seconds ~/ 60 % 60)} min';
 
 class _Countdown extends StatelessWidget {
   const _Countdown(this.live, this.text, {required this.style});

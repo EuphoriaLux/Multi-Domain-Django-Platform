@@ -9,10 +9,12 @@ import 'package:crush_app/src/screens/events_page.dart';
 import 'package:crush_app/src/screens/identity_page.dart';
 import 'package:crush_app/src/screens/lobby_page.dart';
 import 'package:crush_app/src/screens/photos_page.dart';
+import 'package:crush_app/src/screens/presentations_page.dart';
 import 'package:crush_app/src/screens/profile_page.dart';
 import 'package:crush_app/src/screens/quiz_page.dart';
 import 'package:crush_app/src/screens/review_page.dart';
 import 'package:crush_app/src/screens/ticket_page.dart';
+import 'package:crush_app/src/screens/voting_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,7 +80,14 @@ void main() {
       isA<TicketPage>(),
     );
     // A visitor signs in on the event page first.
-    for (final action in ['register', 'cancel', 'quiz', 'lobby']) {
+    for (final action in [
+      'register',
+      'cancel',
+      'quiz',
+      'lobby',
+      'voting/lobby',
+      'presentations',
+    ]) {
       expect(
         screen('/en/events/7/$action/'),
         isA<EventPage>().having((page) => page.next, 'next', isNull),
@@ -99,9 +108,19 @@ void main() {
     }
   });
 
-  test('the quiz and the lobby of an event open by themselves', () {
-    expect(screenFor('/de/events/7/quiz/', signedIn: true), isA<QuizPage>());
-    expect(screenFor('/fr/events/7/lobby/', signedIn: true), isA<LobbyPage>());
+  test('what goes on at an event opens by itself', () {
+    for (final (page, screen) in [
+      ('quiz', isA<QuizPage>()),
+      ('lobby', isA<LobbyPage>()),
+      ('voting', isA<VotingPage>()),
+      ('voting/lobby', isA<VotingPage>()),
+      ('presentations', isA<PresentationsPage>()),
+      // Also the coach's page.
+      ('voting/results', isNull),
+    ]) {
+      final path = '/de/events/7/$page/';
+      expect(screenFor(path, signedIn: true), screen, reason: path);
+    }
   });
 
   test('the way back from paying is known', () {

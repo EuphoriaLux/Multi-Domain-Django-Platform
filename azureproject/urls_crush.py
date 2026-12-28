@@ -68,6 +68,7 @@ from crush_lu import (
     api_member_app_evening,
     api_member_app_id,
     api_member_app_lobby,
+    api_member_app_voting,
     api_android_app,
     views_oauth_popup,
     api_journey,
@@ -389,6 +390,26 @@ urlpatterns = (
             "api/app/v1/events/<int:event_id>/lobby/block/",
             api_member_app_lobby.lobby_block,
             name="api_app_event_lobby_block",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/voting/",
+            api_member_app_voting.voting,
+            name="api_app_event_voting",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/voting/vote/",
+            api_member_app_voting.vote,
+            name="api_app_event_vote",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/presentations/",
+            api_member_app_voting.presentations,
+            name="api_app_event_presentations",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/presentations/impression/",
+            api_member_app_voting.impression,
+            name="api_app_event_impression",
         ),
         path(
             "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"

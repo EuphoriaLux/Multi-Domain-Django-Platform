@@ -424,17 +424,14 @@ void main() {
   testWidgets('nothing is cut off on a small phone with large text', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(320, 568)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final language in ['de', 'fr']) {
       for (final name in evening.keys) {
         await openLobby(tester, lobbyAt(name), locale: Locale(language));
-        await tester.dragFrom(const Offset(160, 400), const Offset(0, -3000));
-        await tester.pumpAndSettle();
+        await useSmallPhone(tester);
+        for (var screen = 0; screen < 4; screen++) {
+          await tester.dragFrom(const Offset(160, 400), const Offset(0, -350));
+          await tester.pumpAndSettle();
+        }
         await tester.pumpWidget(const SizedBox());
       }
     }

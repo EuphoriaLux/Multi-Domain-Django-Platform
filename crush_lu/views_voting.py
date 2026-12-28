@@ -19,6 +19,7 @@ from .models import (
     PresentationRating,
 )
 from .decorators import crush_login_required, coach_required
+from .services.event_voting import conclude_voting, presenter_name, record_votes
 
 logger = logging.getLogger(__name__)
 
@@ -178,50 +179,7 @@ def event_activity_vote(request, event_id):
                     is_active=True,
                 )
 
-                # Check if user has already voted (for vote count tracking)
-                had_presentation_vote = EventActivityVote.objects.filter(
-                    event=event,
-                    user=request.user,
-                    selected_option__activity_type="presentation_style",
-                ).exists()
-                had_twist_vote = EventActivityVote.objects.filter(
-                    event=event,
-                    user=request.user,
-                    selected_option__activity_type="speed_dating_twist",
-                ).exists()
-
-                # Handle presentation style vote (atomic update_or_create)
-                if had_presentation_vote:
-                    EventActivityVote.objects.filter(
-                        event=event,
-                        user=request.user,
-                        selected_option__activity_type="presentation_style",
-                    ).update(selected_option=presentation_option)
-                else:
-                    EventActivityVote.objects.create(
-                        event=event,
-                        user=request.user,
-                        selected_option=presentation_option,
-                    )
-
-                # Handle speed dating twist vote (atomic update_or_create)
-                if had_twist_vote:
-                    EventActivityVote.objects.filter(
-                        event=event,
-                        user=request.user,
-                        selected_option__activity_type="speed_dating_twist",
-                    ).update(selected_option=twist_option)
-                else:
-                    EventActivityVote.objects.create(
-                        event=event,
-                        user=request.user,
-                        selected_option=twist_option,
-                    )
-
-                # Update total votes only if this is first complete vote
-                if not (had_presentation_vote and had_twist_vote):
-                    voting_session.total_votes += 1
-                    voting_session.save()
+                record_votes(user_registration, [presentation_option, twist_option])
 
                 messages.success(
                     request, _("Your votes have been recorded for both categories!")
@@ -364,12 +322,8 @@ def event_voting_results(request, event_id):
     # already initialized it via end_voting().
     if voting_session.has_concluded:
         # Calculate winners if not already done (natural close that was
-        # never finalized elsewhere). Guard on has_ended so this never runs
-        # before the window actually closes.
-        if not voting_session.winning_presentation_style and voting_session.has_ended:
-            voting_session.calculate_winner()
-            voting_session.initialize_presentation_queue()
-            voting_session.save()
+        # never finalized elsewhere).
+        conclude_voting(voting_session)
 
         # Mark winners in the activity_options list
         for option in activity_options_with_votes:
@@ -978,16 +932,10 @@ def speed_dating_tv_display_data(request, event_id):
             .exclude(status="skipped")
             .count()
         )
-        presenter_name = ""
-        if current_presenter:
-            profile = getattr(current_presenter.user, "crushprofile", None)
-            presenter_name = (
-                (profile.display_name if profile else None)
-                or current_presenter.user.first_name
-                or "Anonymous"
-            )
         phase_data = {
-            "presenter_name": presenter_name,
+            "presenter_name": (
+                presenter_name(current_presenter.user) if current_presenter else ""
+            ),
             "completed_count": completed,
             "total_count": total,
             "progress_pct": int(completed / total * 100) if total else 0,

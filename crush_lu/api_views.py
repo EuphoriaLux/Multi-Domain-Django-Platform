@@ -2,8 +2,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.db.models import F, Count, Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -15,6 +14,7 @@ from .models import (
     EventActivityVote,
 )
 from .decorators import ratelimit
+from .services.event_voting import record_votes
 
 
 def _require_attended_registration(request, event):
@@ -200,44 +200,8 @@ def submit_vote_api(request, event_id):
             {"success": False, "error": _("Invalid activity option")}, status=400
         )
 
-    # Atomic vote creation/update to prevent race conditions
-    with transaction.atomic():
-        # Lock the registration row (unique per event+user) to serialize
-        # concurrent submissions from the same user. Locking EventActivityVote
-        # itself is insufficient: on the first vote no row exists, so nothing
-        # is locked and two concurrent creates can both succeed with different
-        # selected_options (unique_together includes selected_option).
-        EventRegistration.objects.select_for_update().get(pk=user_registration.pk)
-
-        existing_vote = EventActivityVote.objects.filter(
-            event=event,
-            user=request.user,
-            selected_option__activity_type=selected_option.activity_type,
-        ).first()
-
-        if existing_vote:
-            existing_vote.selected_option = selected_option
-            existing_vote.save()
-            action = "updated"
-        else:
-            # total_votes counts unique voters (the percentage denominator in
-            # voting_results_api). Only bump it on the user's first vote across
-            # ANY category for this event -- otherwise a single attendee voting
-            # in both categories would double-count.
-            is_first_vote_for_event = not EventActivityVote.objects.filter(
-                event=event,
-                user=request.user,
-            ).exists()
-
-            EventActivityVote.objects.create(
-                event=event, user=request.user, selected_option=selected_option
-            )
-            if is_first_vote_for_event:
-                EventVotingSession.objects.filter(event=event).update(
-                    total_votes=F("total_votes") + 1
-                )
-                voting_session.refresh_from_db()
-            action = "created"
+    is_first = record_votes(user_registration, [selected_option])
+    action = "created" if is_first else "updated"
 
     vote_count = EventActivityVote.objects.filter(
         event=event, selected_option=selected_option
