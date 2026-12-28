@@ -24,6 +24,9 @@ class ServerScreen {
   final String? socket;
 
   Iterable<FormBlock> get forms => Block.all(blocks).whereType();
+
+  /// The newest message is what the coach wants to see.
+  bool get startsAtEnd => blocks.any((block) => block is BubblesBlock);
 }
 
 /// A part of a [ServerScreen], from the top to the bottom.
@@ -79,6 +82,7 @@ sealed class Block {
     'media' => MediaBlock.fromJson(json),
     'quizMedia' => QuizMediaBlock.fromJson(json),
     'scores' => ScoresBlock.fromJson(json),
+    'bubbles' => BubblesBlock.fromJson(json),
     'puzzle' => PuzzleBlock.fromJson(json),
     'tiles' => TilesBlock.fromJson(json),
     'scanner' => ScannerBlock.fromJson(json),
@@ -490,6 +494,32 @@ class MediaBlock extends Block {
   final bool isFilm;
 }
 
+/// A conversation, the newest message last.
+class BubblesBlock extends Block {
+  BubblesBlock.fromJson(Json json)
+    : items = listOf(json['items'], ScreenBubble.fromJson),
+      no = json['no'] as String;
+
+  final List<ScreenBubble> items;
+
+  /// Nobody has written yet.
+  final String no;
+}
+
+class ScreenBubble {
+  ScreenBubble.fromJson(Json json)
+    : note = json['note'] as String,
+      blocks = Block.listFromJson(json['blocks']),
+      isMine = json['isMine'] as bool,
+      hasFailed = json['hasFailed'] as bool;
+
+  /// When it was written, and by whom.
+  final String note;
+  final List<Block> blocks;
+  final bool isMine;
+  final bool hasFailed;
+}
+
 /// A picture under pieces, four in a row, that a tap takes away.
 class PuzzleBlock extends Block {
   PuzzleBlock.fromJson(Json json)
@@ -773,6 +803,7 @@ class SendResult {
     : path = json['path'] as String?,
       goesBack = json['back'] as bool? ?? false,
       isSignedOut = json['signedOut'] as bool? ?? false,
+      isOtherMember = json['otherMember'] as bool? ?? false,
       ticket = maybe(json['print'], PrintedTicket.fromJson),
       screen = maybe(json['screen'], ServerScreen.fromJson);
 
@@ -784,6 +815,9 @@ class SendResult {
 
   /// The account is gone, and the session with it.
   final bool isSignedOut;
+
+  /// The session is another account's now, and the app has started over.
+  final bool isOtherMember;
 
   /// For the printer at the door.
   final PrintedTicket? ticket;

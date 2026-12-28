@@ -5,9 +5,9 @@ import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/quiz.dart';
 import 'package:crush_app/src/quiz_media.dart';
 import 'package:crush_app/src/screens/event_page.dart';
+import 'package:crush_app/src/screens/home_page.dart';
 import 'package:crush_app/src/screens/quiz_page.dart';
 import 'package:crush_app/src/screens/ticket_page.dart';
-import 'package:crush_app/src/web_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -435,11 +435,7 @@ void main() {
       await tester.ensureVisible(find.text(button));
       await tester.pump();
       await tester.tap(find.text(button));
-      // A page would never settle: nothing loads here. It takes the place of
-      // the screen that the server does not have.
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
       expect(find.byType(screen), findsOneWidget);
     }
 
@@ -454,9 +450,9 @@ void main() {
     await open('Join Quiz', QuizPage);
     await back();
     // The app has no screen for this.
-    await open('Something new', WebPage);
-    expect(pages.opened.single, 'https://test.crush.lu/one-time/');
-    await back();
+    final browser = fakeBrowser(tester);
+    await open('Something new', HomePage);
+    expect(browser, ['https://test.crush.lu/one-time/']);
 
     await open(event['title'] as String, EventPage);
     await open('Join Quiz', QuizPage);
@@ -501,7 +497,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(player.opened.last.uri, 'https://test.crush.lu/media/quiz/castle');
-      expect(pages.opened, isEmpty);
       await tester.tap(find.byTooltip('Play'));
       await tester.pumpAndSettle();
       expect(player.played.last, 'play');

@@ -29,6 +29,7 @@ from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
+from django.views.generic import RedirectView
 
 from .api_member_app import (
     _error,
@@ -37,6 +38,7 @@ from .api_member_app import (
     member_app_api,
     signed_in,
 )
+from .middleware import PracticeModeGuardMiddleware
 
 _SCREENS = {}
 
@@ -64,11 +66,16 @@ def screens(request, page):
         api_member_app_screens_coach_events,
         api_member_app_screens_coach_guests,
         api_member_app_screens_coach_host,
+        api_member_app_screens_coach_journeys,
+        api_member_app_screens_coach_matches,
         api_member_app_screens_coach_member,
         api_member_app_screens_coach_photos,
+        api_member_app_screens_coach_picks,
+        api_member_app_screens_coach_playground,
         api_member_app_screens_coach_quiz,
         api_member_app_screens_coach_rehearsal,
         api_member_app_screens_coach_stage,
+        api_member_app_screens_coach_whatsapp,
         api_member_app_screens_connect,
         api_member_app_screens_event,
         api_member_app_screens_extras,
@@ -92,10 +99,40 @@ def screens(request, page):
         match = _page_at(request.website_path)
     build = match and _SCREENS.get(match.url_name)
     if not build:
-        # The app then opens the page itself.
+        if match and data is None and (moved := _new_address(request, match)):
+            return JsonResponse(go_to(moved))
+        # The app then opens the page in the phone's browser.
         return _error("no_screen", 404)
+    if page_is_off := PracticeModeGuardMiddleware.refusal(request, match):
+        if data is None:
+            return JsonResponse(follow(request, page_is_off))
+        return _refused("refused", said(request))
     answer = build(request, data, **match.kwargs)
     return answer if isinstance(answer, HttpResponse) else JsonResponse(answer)
+
+
+def _new_address(request, match):
+    """Where an old link leads: the website keeps some addresses only to send their
+    visitors on."""
+    from . import urls, views_account, views_crush_connect, views_crush_id
+    from .views_women_1y import women_1y_go
+
+    is_old = getattr(match.func, "view_class", None) is RedirectView or match.route in (
+        "accounts/",
+        "accounts/email/",
+    )
+    if not is_old and match.func not in (
+        urls._spark_to_crush_connect,
+        urls._spark_to_crush_connect_hub,
+        urls._legacy_account_delete,
+        views_account.legacy_account_settings,
+        views_crush_connect.crush_connect_home,
+        views_crush_connect.crush_connect_legacy_spark_redirect,
+        views_crush_id.legacy_verify_redirect,
+        women_1y_go,
+    ):
+        return None
+    return match.func(request, *match.args, **match.kwargs).url
 
 
 def _answers_beside_a_file(request):
@@ -145,9 +182,14 @@ def done(message="", *, path=None, back=False, show=None):
     }
 
 
-def signed_out(message):
+def signed_out(message=""):
     """After an answer that ended the member's session."""
     return {**done(message), "signedOut": True}
+
+
+def somebody_else():
+    """After an answer that signed another account in: a coach plays a member."""
+    return {**done(), "otherMember": True}
 
 
 def go_to(path, message=""):
@@ -386,6 +428,22 @@ def media(request, kind, url, words=""):
     }
 
 
+def bubbles(*items, no):
+    """A conversation, from ``bubble(...)``, the newest last. The app opens such a
+    screen at its end. ``no``: nobody has written yet."""
+    return {"kind": "bubbles", "items": list(items), "no": str(no)}
+
+
+def bubble(note, *blocks, is_mine, has_failed=False):
+    """A message. ``note`` stands below it: when it was written, and by whom."""
+    return {
+        "note": str(note),
+        "blocks": [block for block in blocks if block],
+        "isMine": is_mine,
+        "hasFailed": has_failed,
+    }
+
+
 def quiz_media(media):
     """The picture, film or music of a quiz question, from its
     ``get_media_payload``."""
@@ -517,7 +575,9 @@ def facts(*rows):
     return {
         "kind": "facts",
         "rows": [
-            {"label": str(label), "text": str(words)} for label, words in rows if words
+            {"label": str(label), "text": str(words)}
+            for label, words in filter(None, rows)
+            if words
         ],
     }
 

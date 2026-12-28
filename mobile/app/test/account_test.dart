@@ -3,13 +3,11 @@ import 'dart:convert';
 import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/links.dart';
 import 'package:crush_app/src/screens/account_page.dart';
-import 'package:crush_app/src/screens/server_page.dart';
 import 'package:crush_app/src/screens/sign_in_page.dart';
 import 'package:crush_app/src/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 import 'push_test.dart' show FakePermissions, FakePhone;
@@ -25,8 +23,6 @@ bool isOn(WidgetTester tester, String title) =>
     tester.widget<SwitchListTile>(switchOf(title).first).value;
 
 void main() {
-  setUp(() => WebViewPlatform.instance = FakePages());
-
   test('the account is a screen of the app, its parts are the server\'s', () {
     for (final path in [
       account,
@@ -39,7 +35,7 @@ void main() {
     }
     for (final part in ['settings', 'notifications', 'danger']) {
       for (final path in ['$account?sub=$part', '/en/id/data/?sub=$part']) {
-        expect(pageFor(path, signedIn: true), isA<ServerPage>());
+        expect(screenFor(path, signedIn: true), isNull);
       }
     }
   });

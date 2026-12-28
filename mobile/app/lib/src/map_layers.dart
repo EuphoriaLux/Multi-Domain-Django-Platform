@@ -2,7 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
-import 'web_page.dart';
+import 'outside.dart';
 
 /// What every map of the app is made of.
 

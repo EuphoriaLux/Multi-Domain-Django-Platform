@@ -1664,6 +1664,9 @@ urlpatterns = (
     ]
 )
 
+if settings.HUB_PILOT_ISSUER:
+    urlpatterns += [path("api/auth/hub-pilot/", include("azureproject.hub_pilot_sso"))]
+
 # Language-prefixed patterns (all user-facing pages)
 # URLs will be: /en/events/, /de/events/, /fr/events/, etc.
 urlpatterns += i18n_patterns(

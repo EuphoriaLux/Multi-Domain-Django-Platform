@@ -746,6 +746,9 @@ class _TextAnswerState extends State<_TextAnswer> {
   @override
   Widget build(BuildContext context) {
     final field = widget.field;
+    // More than a few words: with paragraphs, if the coach likes.
+    final isLong =
+        field.isLarge || field.options.isNotEmpty || field.max >= 1000;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -765,11 +768,9 @@ class _TextAnswerState extends State<_TextAnswer> {
         TextField(
           controller: _words,
           onChanged: widget.onChanged,
-          keyboardType: field.options.isEmpty
-              ? TextInputType.text
-              : TextInputType.multiline,
+          keyboardType: isLong ? TextInputType.multiline : TextInputType.text,
           minLines: 1,
-          maxLines: field.options.isEmpty ? 4 : 8,
+          maxLines: isLong ? 8 : 4,
           maxLength: field.max > 0 ? field.max : null,
           decoration: InputDecoration(
             labelText: field.label.isEmpty ? null : field.label,

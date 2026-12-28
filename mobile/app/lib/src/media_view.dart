@@ -65,10 +65,14 @@ class MediaPlayer extends StatefulWidget {
     super.key,
     required this.isFilm,
     required this.label,
+    this.waits = false,
   });
 
   final String url;
   final bool isFilm;
+
+  /// Asks for the file only when it is played: there are many on this screen.
+  final bool waits;
 
   /// What it is, for who can't see it.
   final String label;
@@ -82,12 +86,13 @@ class _MediaPlayerState extends State<MediaPlayer> {
     Uri.parse(widget.url),
     httpHeaders: context.session.api.photoHeaders(widget.url),
   );
+  late bool _isOpening = !widget.waits;
   bool _hasFailed = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_open());
+    if (_isOpening) unawaited(_open());
   }
 
   Future<void> _open() async {
@@ -114,9 +119,17 @@ class _MediaPlayerState extends State<MediaPlayer> {
     super.dispose();
   }
 
+  Future<void> _openAndPlay() async {
+    setState(() => _isOpening = true);
+    await _open();
+    if (mounted && !_hasFailed) await _player.play();
+  }
+
   void _playOrPause() {
     final state = _player.value;
-    if (state.isPlaying) {
+    if (!_isOpening) {
+      _openAndPlay();
+    } else if (state.isPlaying) {
       _player.pause();
     } else {
       if (state.isCompleted) _player.seekTo(Duration.zero);
@@ -158,8 +171,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   onTap: _playOrPause,
                   child: VideoPlayer(_player),
                 )
-              : const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
+              : Center(
+                  child: _isOpening
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : null,
                 ),
         ),
       ),
@@ -177,27 +192,34 @@ class _MediaPlayerState extends State<MediaPlayer> {
         children: [
           IconButton(
             tooltip: state.isPlaying ? l10n.pauseMedia : l10n.playMedia,
-            onPressed: state.isInitialized ? _playOrPause : null,
+            onPressed: state.isInitialized || !_isOpening ? _playOrPause : null,
             icon: Icon(state.isPlaying ? Icons.pause : Icons.play_arrow),
           ),
           Expanded(
-            child: Slider(
-              max: length > 0 ? length : 1,
-              value: now,
-              label: countdown(state.position.inSeconds),
-              semanticFormatterCallback: (_) =>
-                  countdown(state.position.inSeconds),
-              onChanged: length > 0
-                  ? (value) =>
-                        _player.seekTo(Duration(milliseconds: value.round()))
-                  : null,
-            ),
-          ),
-          ExcludeSemantics(
-            child: Text(
-              '${countdown(state.position.inSeconds)} / '
-              '${countdown(state.duration.inSeconds)}',
-              style: TextStyle(fontSize: 13, color: context.crush.muted),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Slider(
+                  max: length > 0 ? length : 1,
+                  value: now,
+                  label: countdown(state.position.inSeconds),
+                  semanticFormatterCallback: (_) =>
+                      countdown(state.position.inSeconds),
+                  onChanged: length > 0
+                      ? (value) => _player.seekTo(
+                          Duration(milliseconds: value.round()),
+                        )
+                      : null,
+                ),
+                ExcludeSemantics(
+                  child: Text(
+                    '${countdown(state.position.inSeconds)} / '
+                    '${countdown(state.duration.inSeconds)}',
+                    style: TextStyle(fontSize: 13, color: context.crush.muted),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
           ),
           const SizedBox(width: 16),

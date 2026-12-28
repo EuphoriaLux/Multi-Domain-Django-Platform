@@ -145,12 +145,15 @@ class _TileView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 4,
               children: [
-                Text(
-                  tile.title,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: foreground,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tile.title,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: foreground,
+                    ),
                   ),
                 ),
                 if (tile.text.isNotEmpty)

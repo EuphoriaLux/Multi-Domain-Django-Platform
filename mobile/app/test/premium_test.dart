@@ -3,7 +3,6 @@ import 'package:crush_app/src/home_cards.dart';
 import 'package:crush_app/src/links.dart';
 import 'package:crush_app/src/screens/home_page.dart';
 import 'package:crush_app/src/screens/server_page.dart';
-import 'package:crush_app/src/web_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,7 +23,6 @@ void main() {
       await tap(tester, find.text('Coaching'));
       expect(find.text('Profile review call'), findsOneWidget);
       expect(find.text('First date workshop'), findsOneWidget);
-      expect(find.byType(CrushWebView), findsNothing);
 
       await tap(tester, find.text('Choose a coach'));
       expect(find.text('Ben'), findsOneWidget);

@@ -4,12 +4,10 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home with the notifications, events, booking, tickets, the live quiz, the
-Event Lobby with its recap, the activity vote with the presentations, Crush Cache,
-swiping and the matches after an event, Crush Connect from joining to its chats,
-Crush ID, the profile, the verification call and asking for another coach are the
-app's own screens. Everything else opens as a crush.lu page inside the app, already signed
-in. That is meant to end: the plan is an app without such pages, part by part.
+Everything a member or a coach does on crush.lu is a screen of the app. It shows no
+web pages. What stays outside opens in the phone's browser: signing in and up,
+paying, a code by SMS, a call with camera and microphone, printing, downloads, the
+public texts (terms, privacy, guides) and the coach panel.
 
 ## Run it
 
@@ -51,7 +49,12 @@ platform (see the README files of the two shells).
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
 `crush_lu/tests/test_app_links.py` checks the list. Linking LuxID or another
-account also begins in the browser, signed in with a one-time address.
+account also begins in the browser.
+
+`openInBrowser` in `lib/src/outside.dart` opens a page there, signed in with a
+one-time address. That leads to `/browser/en/...`, another address of the page
+`/en/...` (`BrowserAddressMiddleware` in `crush_lu/middleware.py`): Android would hand
+the real one back to the app, which claims it.
 
 The start page is the website's dashboard (`crush_lu/api_member_app_home.py`). What
 needs the member comes as a list of cards, each with a sentence and its buttons: one
@@ -64,9 +67,10 @@ Many screens are not written in Dart: the server describes them
 text, a card, links or a form, and `lib/src/server_view.dart` draws those. Their
 address is `/api/app/v1/screens/` with the path of the website's page behind it.
 `lib/src/links.dart` asks for such a screen whenever the app has none of its own,
-and the server says `no_screen` when there is only the page. So a page can become
-a screen without a new app version, as long as it needs no new kind of block; an
-older app leaves out the kinds it does not know. Joining Connect, the Connect
+and the server says `no_screen` when there is only the page, which then opens in the
+phone's browser. So a page can become a screen without a new app version, as long as
+it needs no new kind of block; an older app leaves out the kinds it does not know. An
+old address that the website only redirects leads to the new one. Joining Connect, the Connect
 profile, the Mix, Coach's Pick, pausing, People I've Met, matches shown live and
 matches that a coach arranges are such screens
 (`crush_lu/api_member_app_screens_connect.py`), and so are the account, the
@@ -76,8 +80,20 @@ and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`),
 joining: the welcome, the phone number, the profile and getting verified
 (`crush_lu/api_member_app_screens_joining.py`), all there is to know about an event
 (`crush_lu/api_member_app_screens_event.py`), polls, feedback and alerts about events
-(`crush_lu/api_member_app_screens_extras.py`), and journeys, gifts and the Advent
-calendar (`crush_lu/api_member_app_screens_journey.py`).
+(`crush_lu/api_member_app_screens_extras.py`), journeys, gifts and the Advent
+calendar (`crush_lu/api_member_app_screens_journey.py`), and all the tools of the
+coaches (`crush_lu/api_member_app_screens_coach*.py`).
+
+The coach screens are made from the pages themselves: `crush_lu/api_member_app_coach.py`
+runs the website's view, takes what it would have given to its template and hands it to
+the function that describes the screen. So a page and its screen always know the same,
+and a form does what it does on the website. A coach screen can follow a WebSocket
+(`page(socket=)`), read tickets with the camera and print tickets
+(`lib/src/ticket_printer.dart`).
+
+On test.crush.lu a coach can become a practice member in the app. The server then
+answers `otherMember`, and the app forgets everything it knew about the old one
+(`becomeOther` in `lib/src/session.dart`).
 
 Pictures, films and music in such a screen are drawn by `lib/src/media_view.dart`,
 the photo puzzle, the calendar's doors and the code scanner by
@@ -126,9 +142,9 @@ The live quiz (`lib/src/quiz.dart`) follows the host over the same WebSocket as
 the website's page (`QuizConsumer` in `crush_lu/consumers.py`), with the member's
 session cookie. `lib/src/live.dart` connects again after a break, and every new
 connection starts with where the quiz stands. The connection closes while the
-app is not on the screen. Films and music of crush.lu play in the app itself; only
-YouTube, Vimeo, Spotify and SoundCloud need their own player, in a small web view
-(`lib/src/quiz_media.dart`). To try it, any coach can open the practice quiz on
+app is not on the screen. Films and music of crush.lu play in the app itself. YouTube,
+Vimeo, Spotify and SoundCloud allow only their own players: `lib/src/quiz_media.dart`
+shows those in a small web view, the only one in the app. To try it, any coach can open the practice quiz on
 test.crush.lu from the coach dashboard: host it on a computer and play along as
 a guest in the app.
 
@@ -141,8 +157,7 @@ and names leave the screen at once. To try it on a local server:
 `manage.py seed_event_lobby_demo`.
 
 The activity vote and the presentation round (`lib/src/voting.dart`) have no
-WebSocket: the app asks every few seconds, like the website's pages. The coach
-runs both on the website. `LiveAnswer` in `lib/src/live.dart` does the asking,
+WebSocket: the app asks every few seconds, like the website's pages. `LiveAnswer` in `lib/src/live.dart` does the asking,
 for the lobby too.
 
 Crush Cache (`lib/src/hunt.dart`, `lib/src/screens/hunt_page.dart`) is the city
@@ -150,7 +165,7 @@ hunt, and the Christmas walk with its rounds in pairs
 (`lib/src/screens/walk_view.dart`), in which any player starts the next round or
 sends the group on with a tap. crush.lu decides what is unlocked and what an
 answer is worth; the app sends where the phone is, what it scanned and what the
-team answered. A coach runs the hunt on the website.
+team answered.
 
 - `lib/src/guide.dart` reads the location. It starts only when the member turns it
   on, sends a position every three seconds at most, stops while the app is not on

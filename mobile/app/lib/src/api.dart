@@ -115,6 +115,12 @@ class CrushApi {
     await _store.clear();
   }
 
+  /// Another account has the session now: its saved copies are not theirs.
+  Future<void> forgetCopies() async {
+    await _store.clear();
+    await _store.write(_sessionKey, jsonEncode(_cookies));
+  }
+
   /// Members' photos are only served with the session.
   Map<String, String> photoHeaders(String url) => {
     'User-Agent': userAgent,

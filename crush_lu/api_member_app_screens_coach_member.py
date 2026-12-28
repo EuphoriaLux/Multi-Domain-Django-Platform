@@ -118,6 +118,18 @@ def checks_done(details, profile):
     return stages(*lines)
 
 
+def badges(profile):
+    """``components/verification_badges.html``, for ``labels(...)``."""
+    checks = verification_checks_for(profile) or {}
+    return [
+        checks.get("met") and (_("Met in person"), "accent"),
+        checks.get("luxid") and (_("Identity verified"), "info"),
+        checks.get("voice")
+        and (pgettext("profile call badge", "Coach verified"), "success"),
+        checks.get("video") and (_("Video verified"), "success"),
+    ]
+
+
 def identity(profile, limit=None):
     """``partials/_event_identity.html``: the vibe, then the interests."""
     starters = profile.ask_me_about or []
@@ -1594,14 +1606,9 @@ def _who_they_are(shown):
 
 
 def _states(profile):
-    checks = verification_checks_for(profile) or {}
     points = profile.referral_points
     return labels(
-        checks.get("met") and (_("Met in person"), "accent"),
-        checks.get("luxid") and (_("Identity verified"), "info"),
-        checks.get("voice")
-        and (pgettext("profile call badge", "Coach verified"), "success"),
-        checks.get("video") and (_("Video verified"), "success"),
+        *badges(profile),
         (
             (_("Approved"), "success")
             if profile.is_approved
