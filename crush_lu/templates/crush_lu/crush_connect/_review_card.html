@@ -36,11 +36,12 @@ per row on a phone, as in the app, so photos and questions are never cut.
         </div>
         {% include "crush_lu/crush_connect/_member_facts.html" %}
         {% if answers %}
-        <ul class="space-y-2 mb-0 list-none pl-0 text-[15px]">
+        <ul class="flex flex-col gap-2.5 mb-0 list-none pl-0 text-[15px]">
             {% for answer in answers %}
-            <li class="flex items-start justify-between gap-3">
+            {# The pill says whose answer it is: a bare Yes reads as the other member's. #}
+            <li class="flex flex-col items-start gap-1">
                 <span class="min-w-0">{{ answer.text }}</span>
-                <span class="app-pill shrink-0 {% if answer.guess %}app-pill-success{% else %}app-pill-danger{% endif %}"><span class="sr-only">{% trans "Your guess:" %}</span> {% if answer.guess %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</span>
+                <span class="app-pill {% if answer.guess %}app-pill-success{% else %}app-pill-danger{% endif %}">{% trans "Your guess:" %} {% if answer.guess %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</span>
             </li>
             {% endfor %}
         </ul>
