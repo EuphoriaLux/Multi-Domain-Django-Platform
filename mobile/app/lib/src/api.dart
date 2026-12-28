@@ -165,14 +165,16 @@ class CrushApi {
     return Loaded(parse(jsonDecode(text) as Json), saved: true);
   }
 
-  /// POSTs a file as the form field [field].
+  /// POSTs a file as the form field [field], and [answers] beside it.
   Future<Json> upload(
     String path,
     String field,
     List<int> bytes, {
     required String filename,
+    Json answers = const {},
   }) => _exchange(
     http.MultipartRequest('POST', Uri.parse('$origin$path'))
+      ..fields.addAll({if (answers.isNotEmpty) 'data': jsonEncode(answers)})
       ..files.add(
         http.MultipartFile.fromBytes(field, bytes, filename: filename),
       ),

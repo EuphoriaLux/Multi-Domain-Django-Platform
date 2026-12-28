@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'api.dart' show Json;
+import 'api.dart' show CrushApi, Json;
+import 'files.dart' show ChosenFile;
 import 'home_models.dart';
 import 'links.dart';
 import 'models.dart' show Home;
@@ -36,15 +38,35 @@ Future<Json?> runAction(
     }
     return null;
   }
+  if (action.copy case final words?) {
+    await Clipboard.setData(ClipboardData(text: words));
+    if (context.mounted) showMessage(context, context.l10n.copied);
+    return null;
+  }
   final api = context.session.api;
   final answer = await attempt(
     context,
-    () => api.post(action.send!, {...action.data, ...?answers}),
+    () => _send(api, action.send!, {...action.data, ...?answers}),
   );
   if (answer?['message'] case final String message when context.mounted) {
     showMessage(context, message);
   }
   return answer;
+}
+
+/// A file among the answers needs another kind of request.
+Future<Json> _send(CrushApi api, String path, Json answers) {
+  for (final MapEntry(key: name, value: file) in answers.entries) {
+    if (file is! ChosenFile) continue;
+    return api.upload(
+      path,
+      name,
+      file.bytes,
+      filename: file.name,
+      answers: {...answers}..remove(name),
+    );
+  }
+  return api.post(path, answers);
 }
 
 /// A button that the server describes.
@@ -365,6 +387,7 @@ class _MembershipCardState extends State<MembershipCard> {
 const _icons = {
   'block': Icons.block,
   'calendar': Icons.calendar_today_outlined,
+  'chart': Icons.bar_chart,
   'chat': Icons.chat_bubble_outline,
   'coach': Icons.school_outlined,
   'edit': Icons.edit_outlined,
@@ -374,7 +397,11 @@ const _icons = {
   'mail': Icons.mail_outline,
   'pause': Icons.pause_circle_outline,
   'people': Icons.people_outline,
+  'person': Icons.person_outline,
+  'phone': Icons.phone_outlined,
+  'photo': Icons.photo_outlined,
   'question': Icons.help_outline,
+  'settings': Icons.settings_outlined,
   'star': Icons.star_outline,
   'verified': Icons.verified_user_outlined,
 };

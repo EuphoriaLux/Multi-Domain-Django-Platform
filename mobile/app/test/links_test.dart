@@ -55,7 +55,7 @@ void main() {
       expect(screenFor(path, signedIn: true), isA<HuntPage>());
       expect(screenFor(path, signedIn: false), isA<EventPage>());
     }
-    // What coaches do stays on the website.
+    // What its coaches do comes from crush.lu as a page of its own.
     const control = '/en/events/7/cache/coach/';
     expect(classify('https://crush.lu$control'), LinkAction.open);
     expect(screenFor(control, signedIn: true), isNull);

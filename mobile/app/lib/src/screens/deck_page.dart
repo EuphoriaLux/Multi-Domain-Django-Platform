@@ -275,21 +275,7 @@ class _PersonCard extends StatelessWidget {
             ),
           ),
           if (lean != 0)
-            Positioned(
-              top: 24,
-              left: lean > 0 ? 20 : null,
-              right: lean < 0 ? 20 : null,
-              child: Opacity(
-                opacity: lean.abs(),
-                child: _Stamp(
-                  lean > 0 ? context.l10n.like : context.l10n.pass,
-                  color: lean > 0
-                      ? CrushColors.dark.success
-                      : CrushColors.dark.danger,
-                  angle: lean > 0 ? -0.2 : 0.2,
-                ),
-              ),
-            ),
+            SwipeStamp(lean, yes: context.l10n.like, no: context.l10n.pass),
           if (menu case final menu?)
             Positioned(
               top: 8,
@@ -335,37 +321,6 @@ class _PersonCard extends StatelessWidget {
       if (member.interests.isNotEmpty)
         InterestPills(member, color: Colors.white),
     ],
-  );
-}
-
-class _Stamp extends StatelessWidget {
-  const _Stamp(this.text, {required this.color, required this.angle});
-
-  final String text;
-  final Color color;
-  final double angle;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Transform.rotate(
-      angle: angle,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.black54,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color, width: 3),
-        ),
-        child: Text(
-          text.toUpperCase(),
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
-      ),
-    ),
   );
 }
 

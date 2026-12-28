@@ -22,7 +22,7 @@ void main() {
         serve: (server) => server.serveScreen(name),
       );
       expect(find.byType(ServerPage), findsOneWidget);
-      expect(find.byType(Notice), findsNothing);
+      expect(find.byType(ErrorNotice), findsNothing);
       for (final fold in find.byType(ExpansionTile).evaluate().toList()) {
         await tap(tester, find.byWidget(fold.widget));
       }

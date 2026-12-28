@@ -21,11 +21,13 @@ the ones behind the pages.
 """
 
 import json
+from mimetypes import guess_type
 
 from django.contrib.messages import get_messages
 from django.http import HttpResponse, JsonResponse
 from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from .api_member_app import (
@@ -55,6 +57,18 @@ def screens(request, page):
     # Registers the screens. Not at the top: they need this module.
     from . import (  # noqa: F401
         api_member_app_screens_account,
+        api_member_app_screens_coach,
+        api_member_app_screens_coach_checks,
+        api_member_app_screens_coach_desk,
+        api_member_app_screens_coach_door,
+        api_member_app_screens_coach_events,
+        api_member_app_screens_coach_guests,
+        api_member_app_screens_coach_host,
+        api_member_app_screens_coach_member,
+        api_member_app_screens_coach_photos,
+        api_member_app_screens_coach_quiz,
+        api_member_app_screens_coach_rehearsal,
+        api_member_app_screens_coach_stage,
         api_member_app_screens_connect,
         api_member_app_screens_event,
         api_member_app_screens_extras,
@@ -64,17 +78,37 @@ def screens(request, page):
     )
 
     data = None
-    if request.method == "POST":
+    if request.content_type == "multipart/form-data":
+        data = _answers_beside_a_file(request) if request.FILES else None
+    elif request.method == "POST":
         data = _json_object(request)
-        if data is None:
-            return _error("invalid_request", 400)
-    match = _page_at(f"/{get_language()}/{page}") or _page_at(f"/{page}")
+    if data is None and request.method == "POST":
+        return _error("invalid_request", 400)
+    # The page of the website that this screen stands for.
+    request.website_path = f"/{get_language()}/{page}"
+    match = _page_at(request.website_path)
+    if not match:
+        request.website_path = f"/{page}"
+        match = _page_at(request.website_path)
     build = match and _SCREENS.get(match.url_name)
     if not build:
         # The app then opens the page itself.
         return _error("no_screen", 404)
     answer = build(request, data, **match.kwargs)
     return answer if isinstance(answer, HttpResponse) else JsonResponse(answer)
+
+
+def _answers_beside_a_file(request):
+    """The other answers come as JSON, in ``data``. The app leaves it to the name
+    of the file what is in it; the views look at that."""
+    for file in request.FILES.values():
+        if file.content_type == "application/octet-stream":
+            file.content_type = guess_type(file.name)[0] or file.content_type
+    try:
+        data = json.loads(request.POST.get("data", "{}"))
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _page_at(path):
@@ -89,13 +123,15 @@ def _page_at(path):
 # --------------------------------------------------------------------------
 
 
-def page(title, *blocks, refresh=None):
-    """``refresh``: the app asks for the screen again after so many seconds."""
-    return {
+def page(title, *blocks, refresh=None, socket=None):
+    """``refresh``: the app asks for the screen again after so many seconds.
+    ``socket``: the WebSocket that says when to ask sooner."""
+    screen = {
         "title": str(title),
         "blocks": [block for block in blocks if block],
         "refresh": refresh,
     }
+    return {**screen, "socket": socket} if socket else screen
 
 
 def done(message="", *, path=None, back=False, show=None):
@@ -156,6 +192,11 @@ def to(button, path, look=None, instead=False, browser=False):
     }
 
 
+def copy(button, words, look=None):
+    """A button that puts ``words`` on the phone's clipboard."""
+    return {"button": str(button), "copy": str(words), "look": look}
+
+
 def act(request, button, look=None, ask=None, **data):
     """A button that sends ``data`` to the function of this screen. ``ask`` is a
     question before that: ``(title, text, yes)``."""
@@ -191,6 +232,17 @@ def chips(items, tone="info"):
     return items and {"kind": "chips", "items": items, "tone": tone}
 
 
+def labels(*items):
+    """Chips in more than one colour: each is ``(words, tone)`` or left out."""
+    items = [(str(words), tone) for words, tone in filter(None, items) if words]
+    return items and {
+        "kind": "chips",
+        "items": [words for words, _tone in items],
+        "tones": [tone for _words, tone in items],
+        "tone": "info",
+    }
+
+
 def steps(label, step, of):
     return {"kind": "steps", "label": str(label), "step": step, "of": of}
 
@@ -205,17 +257,27 @@ def card(title, words="", tone="info", *actions):
     }
 
 
-def panel(title, *blocks):
+# The card is about something else than a member.
+NOBODY = object()
+
+
+def panel(title, *blocks, photo=NOBODY, path=None):
+    """Blocks on a card. ``photo`` stands beside the title, as from
+    ``api_member_app_connect._photo_json``, or an outline when that is None; a tap
+    on both opens ``path``."""
     return {
         "kind": "panel",
         "title": str(title),
         "blocks": [block for block in blocks if block],
+        "photo": None if photo is NOBODY else photo,
+        "isPerson": photo is not NOBODY,
+        "path": path,
     }
 
 
-def fold(title, *blocks):
+def fold(title, *blocks, is_open=False):
     """Blocks that the member opens with a tap on the title."""
-    return {**panel(title, *blocks), "kind": "fold"}
+    return {**panel(title, *blocks), "kind": "fold", "isOpen": is_open}
 
 
 def stages(*items):
@@ -282,6 +344,12 @@ def own_photos(items):
     return {"kind": "ownPhotos", "items": list(items)}
 
 
+def photo_choice(url, words, action):
+    """A picture and a button that takes another one, from the phone's camera or
+    its photos. ``action`` gets it as the file ``photo``. ``url`` may be None."""
+    return {"kind": "photoChoice", "url": url, "text": str(words), "action": action}
+
+
 def coach(who, words="", *actions, note=""):
     """``who`` from ``api_member_app_home.coach_facts``."""
     return {
@@ -315,6 +383,28 @@ def media(request, kind, url, words=""):
         "type": kind,
         "url": request.build_absolute_uri(url),
         "text": str(words),
+    }
+
+
+def quiz_media(media):
+    """The picture, film or music of a quiz question, from its
+    ``get_media_payload``."""
+    return media["kind"] != "none" and {"kind": "quizMedia", "media": media}
+
+
+def scores(title, words, tables, action, *, held, undo):
+    """The tables of a quiz, each with a button for a right and one for a wrong
+    answer. ``action`` gets ``table_id`` and ``is_correct``. Before the last table
+    the app waits a few seconds, says ``held`` with the seconds in ``{n}`` and offers
+    ``undo``: that score shows the whole room how everybody did."""
+    return {
+        "kind": "scores",
+        "title": str(title),
+        "text": str(words),
+        "tables": tables,
+        "action": action,
+        "held": str(held),
+        "undo": str(undo),
     }
 
 
@@ -352,6 +442,65 @@ def tile(title, words="", path=None, *, tone=None, label=""):
 def scanner(action):
     """The camera. A QR code in front of it is sent with ``action`` as ``code``."""
     return {"kind": "scanner", "action": action}
+
+
+def search(hint, only, *items, no):
+    """A field above a long list; the app looks through it by itself. Each of
+    ``items`` is ``(words, is_open, block)``: the words it is found by, and whether
+    it is left when the coach ticks ``only``. ``no``: nothing was found."""
+    return {
+        "kind": "search",
+        "hint": str(hint),
+        "only": str(only),
+        "items": [
+            {"words": str(words), "isOpen": is_open, "block": block}
+            for words, is_open, block in items
+        ],
+        "no": str(no),
+    }
+
+
+def deck(cards, *, yes, no, undo, progress, summary, end, actions):
+    """Cards to swipe, right for ``yes``. The answers stay on the phone: when the
+    last card is gone it says ``summary`` and ``end``, and offers ``actions``. Each
+    of ``cards`` is ``(member, blocks)``. In ``progress`` the app fills in
+    ``{current}`` and ``{total}``, in ``summary`` ``{count}`` and ``{total}``."""
+    return {
+        "kind": "deck",
+        "cards": [
+            {"member": who, "blocks": [block for block in blocks if block]}
+            for who, blocks in cards
+        ],
+        "yes": str(yes),
+        "no": str(no),
+        "undo": str(undo),
+        "progress": str(progress),
+        "summary": str(summary),
+        "end": str(end),
+        "actions": list(actions),
+    }
+
+
+def place_map(places, people=()):
+    """A map. ``places`` are ``{"name", "lat", "lng", "radius"}`` (in metres),
+    ``people`` move about: ``{"name", "color", "lat", "lng"}``. Who has no
+    position is left out."""
+
+    def known(items):
+        return [item for item in items if None not in (item["lat"], item["lng"])]
+
+    return {"kind": "map", "places": known(places), "people": known(people)}
+
+
+def clock(words, seconds):
+    """Counts down from ``seconds``, behind ``words``."""
+    return {"kind": "clock", "text": str(words), "seconds": seconds}
+
+
+def ticket_printer(on, off, test):
+    """Whether this phone prints the tickets at the door (``"print"`` in an
+    answer), with a button to try it. ``on`` and ``off`` say how it stands."""
+    return {"kind": "ticketPrinter", "on": str(on), "off": str(off), "test": test}
 
 
 def bar(title, words, share=None):
@@ -409,6 +558,22 @@ def row(title, words="", note="", actions=(), photos=()):
     }
 
 
+def checks(items):
+    """What must be right before an event can start, from a ``readiness_check``."""
+    return rows(
+        *(
+            row(
+                f"{'✅' if item['ok'] else '❌'} {item['label']}",
+                item["detail"],
+                note=(
+                    _("blocks start") if item.get("blocking") and not item["ok"] else ""
+                ),
+            )
+            for item in items
+        )
+    )
+
+
 def switches(*items):
     return {"kind": "switches", "items": list(items)}
 
@@ -435,13 +600,34 @@ def buttons(*actions):
     return actions and {"kind": "buttons", "actions": actions}
 
 
-def form(sections, submit, error=None):
-    """``sections`` from ``api_member_app_form``; ``submit`` from ``act``."""
+def tools(*actions):
+    """Small buttons side by side, for what somebody does again and again."""
+    actions = [action for action in actions if action]
+    return actions and {"kind": "tools", "actions": actions}
+
+
+def tabs(*items):
+    """The parts of a page to choose from, from ``tab(...)``."""
+    return {"kind": "tabs", "items": [item for item in items if item]}
+
+
+def tab(title, path, is_on, count=None):
+    return {
+        "title": str(title) if count is None else f"{title} {count}",
+        "path": path,
+        "isOn": is_on,
+    }
+
+
+def form(sections, submit, *others, error=None):
+    """``sections`` from ``api_member_app_form``; ``submit`` from ``act``, and
+    ``others`` too: more buttons that send the same answers."""
     return {
         "kind": "form",
         "sections": list(sections),
         "error": error,
         "submit": submit,
+        "actions": list(others),
     }
 
 

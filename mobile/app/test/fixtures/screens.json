@@ -66,7 +66,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "fold",
@@ -82,7 +85,11 @@
        "text": "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "heading",
@@ -476,7 +483,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -833,7 +841,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "buttons",
@@ -1175,7 +1184,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -1267,7 +1277,11 @@
         "Would I text first after a great date?"
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "heading",
@@ -1394,7 +1408,11 @@
        "text": "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach.",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "buttons",
@@ -1446,7 +1464,10 @@
        "text": "No guesses yet — you'll see how people read you here.",
        "share": null
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "chips",
@@ -1484,7 +1505,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "links",
@@ -1558,7 +1582,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "buttons",
@@ -1630,7 +1657,10 @@
        "text": "“You both love hiking.”",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "member",
@@ -1837,9 +1867,14 @@
         "data": {},
         "look": "danger",
         "question": null
-       }
+       },
+       "actions": []
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "text",
@@ -1892,7 +1927,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -2043,7 +2079,8 @@
       },
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -2084,7 +2121,7 @@
        "items": [
         {
          "title": "Connection Requested",
-         "text": "Dec. 28, 2026, 3:57 p.m.\n\"We talked about sailing.\"",
+         "text": "Dec. 28, 2026, 5:44 p.m.\n\"We talked about sailing.\"",
          "isDone": true
         },
         {
@@ -2109,7 +2146,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     }
    ],
    "refresh": null

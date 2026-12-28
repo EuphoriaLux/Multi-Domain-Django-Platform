@@ -1,8 +1,8 @@
 """A Django form as questions for the member app, and its answers back.
 
 The app draws the kinds it knows ("choice", "choices", "select", "text",
-"email", "password", "phone", "code", "date", "check", "range"), so a new
-question needs no new version of the app. The Dart side is
+"email", "password", "phone", "number", "code", "date", "check", "range"), so a
+new question needs no new version of the app. The Dart side is
 ``mobile/app/lib/src/form_models.dart``.
 """
 

@@ -63,7 +63,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -95,7 +98,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -126,7 +132,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -146,7 +155,10 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -166,7 +178,10 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -186,7 +201,10 @@
        ],
        "tone": "info"
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     }
    ],
    "refresh": null
@@ -222,7 +240,10 @@
        "text": "Once upon a time, in a world full of ordinary connections, something extraordinary happened. On February 14, 2024, a doorway opened to a wonderland I never knew existed. But this wonderland isn't about talking cats or mad hatters - it's about discovering someone who makes every moment feel like magic. Are you ready to follow the white rabbit and see where this journey leads? Your first challenge awaits...",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "heading",
@@ -257,7 +278,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -287,7 +311,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "card",
@@ -380,7 +407,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "heading",
@@ -481,7 +509,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "heading",
@@ -582,7 +611,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "heading",
@@ -710,7 +740,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -796,11 +827,11 @@
          "kind": "order",
          "label": "Touch and drag the events, or use the up and down buttons, to arrange them in chronological order",
          "value": [
-          "0",
           "2",
-          "3",
+          "0",
           "4",
-          "1"
+          "1",
+          "3"
          ],
          "error": null,
          "options": [
@@ -836,7 +867,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "buttons",
@@ -926,7 +958,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "buttons",
@@ -981,7 +1014,7 @@
     },
     {
      "kind": "puzzle",
-     "url": "http://testserver/media/users/3/journey_rewards/photos/ea6b73274dcb4f5bb10d13e48a1ed5de.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/daff7fbabd094021b63d09a7c9b2b761.jpg",
      "pieces": [
       false,
       false,
@@ -1065,7 +1098,10 @@
        "text": "With love, 💜",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "text",
@@ -1074,7 +1110,7 @@
     },
     {
      "kind": "picture",
-     "url": "http://testserver/media/users/3/journey_rewards/photos/8ccb0d410d7840c09ac441b77bcfeb04.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/c0ac64cda980415eba73117fbd8107fd.jpg",
      "text": "Special Memory"
     },
     {
@@ -1085,7 +1121,7 @@
     {
      "kind": "media",
      "type": "audio",
-     "url": "http://testserver/media/users/3/journey_rewards/audio/e76f1898a61c48638aa4fbccaca8ccb2.mp3",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/audio/c083e6a121f645e3b5fc5dd8bf24019f.mp3",
      "text": ""
     },
     {
@@ -1096,7 +1132,7 @@
     {
      "kind": "media",
      "type": "video",
-     "url": "http://testserver/media/users/3/journey_rewards/video/6a111d306be541fc9ea3ad0905b5430b.mp4",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/video/3bae54003af04f12b23c86bc1a1f3235.mp4",
      "text": ""
     },
     {
@@ -1124,7 +1160,7 @@
   "answers": []
  },
  "gift": {
-  "path": "/en/journey/gift/WOY-4NRB4KCJ/claim/",
+  "path": "/en/journey/gift/WOY-6PG4G8DN/claim/",
   "screen": {
    "title": "Claim Your Journey",
    "blocks": [
@@ -1154,7 +1190,10 @@
        "text": "\"For you.\"",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "text",
@@ -1166,7 +1205,7 @@
      "actions": [
       {
        "button": "Claim Your Journey",
-       "send": "/api/app/v1/screens/journey/gift/WOY-4NRB4KCJ/claim/",
+       "send": "/api/app/v1/screens/journey/gift/WOY-6PG4G8DN/claim/",
        "data": {
         "claim": true
        },
@@ -1185,7 +1224,7 @@
      "actions": [
       {
        "button": "This isn't for me / Report",
-       "send": "/api/app/v1/screens/journey/gift/WOY-4NRB4KCJ/claim/",
+       "send": "/api/app/v1/screens/journey/gift/WOY-6PG4G8DN/claim/",
        "data": {
         "report": true
        },
@@ -1331,7 +1370,7 @@
     },
     {
      "kind": "picture",
-     "url": "http://testserver/media/advent_doors/one_b03NFeV.jpg",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/advent_doors/one_HemtmmB.jpg",
      "text": "Behind the door"
     },
     {
@@ -1409,7 +1448,8 @@
       "data": {},
       "look": "second",
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -1461,7 +1501,8 @@
         "data": {},
         "look": "second",
         "question": null
-       }
+       },
+       "actions": []
       }
      ],
      "refresh": null

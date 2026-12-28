@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart' show listOf;
 import 'connect_widgets.dart';
+import 'files.dart' show ChosenFile;
 import 'photos.dart';
 import 'profile_models.dart';
 import 'scope.dart';
+import 'screen_models.dart' show PhotoChoiceBlock;
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -26,13 +28,7 @@ class _OwnPhotosState extends State<OwnPhotos> {
   final _busy = <int>{};
 
   Future<void> _change(int slot) async {
-    final linked = _linkedPhotos();
-    final source = await showModalBottomSheet<Object>(
-      context: context,
-      backgroundColor: context.crush.card,
-      isScrollControlled: true,
-      builder: (context) => _Sources(linked),
-    );
+    final source = await _chooseSource(context, _linkedPhotos());
     if (!mounted) return;
     switch (source) {
       case final ImageSource source:
@@ -61,22 +57,15 @@ class _OwnPhotosState extends State<OwnPhotos> {
   }
 
   Future<void> _upload(int slot, ImageSource source) async {
-    final photo = await pickPhoto(
-      context,
-      source,
-      camera: CameraDevice.front,
-      size: 2400,
-    );
+    final photo = await _pick(context, source);
     if (photo == null || !mounted) return;
-    final bytes = await photo.readAsBytes();
-    final name = photo.name;
     await _send(
       slot,
       () => context.session.api.upload(
         '/api/app/v1/id/photos/$slot/',
         'photo',
-        bytes,
-        filename: name,
+        photo.bytes,
+        filename: photo.name,
       ),
     );
   }
@@ -120,11 +109,89 @@ class _OwnPhotosState extends State<OwnPhotos> {
   );
 }
 
+/// Asks where the photo comes from: an [ImageSource] or a [LinkedPhoto].
+Future<Object?> _chooseSource(
+  BuildContext context, [
+  Future<List<LinkedPhoto>>? linked,
+]) => showModalBottomSheet<Object>(
+  context: context,
+  backgroundColor: context.crush.card,
+  isScrollControlled: true,
+  builder: (context) => _Sources(linked),
+);
+
+Future<ChosenFile?> _pick(BuildContext context, ImageSource source) async {
+  final photo = await pickPhoto(
+    context,
+    source,
+    camera: CameraDevice.front,
+    size: 2400,
+  );
+  if (photo == null) return null;
+  return (bytes: await photo.readAsBytes(), name: photo.name);
+}
+
+/// One picture, such as that of a coach, and a button to take another one.
+class PhotoChoiceView extends StatelessWidget {
+  const PhotoChoiceView(this.photo, {super.key, required this.onPhoto});
+
+  final PhotoChoiceBlock photo;
+
+  /// Null while something is being sent.
+  final ValueChanged<ChosenFile>? onPhoto;
+
+  static const _size = 96.0;
+
+  Future<void> _change(BuildContext context) async {
+    final source = await _chooseSource(context);
+    if (source is! ImageSource || !context.mounted) return;
+    if (await _pick(context, source) case final chosen?) onPhoto?.call(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photo.url;
+    return Row(
+      spacing: 16,
+      children: [
+        ClipOval(
+          child: SizedBox.square(
+            dimension: _size,
+            child: url == null
+                ? const PhotoPlaceholder()
+                : Image.network(
+                    url,
+                    headers: context.session.api.photoHeaders(url),
+                    fit: BoxFit.cover,
+                    semanticLabel: photo.text,
+                    errorBuilder: (_, _, _) => const PhotoPlaceholder(),
+                  ),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (url == null)
+                Text(photo.text, style: TextStyle(color: context.crush.muted)),
+              OutlinedButton.icon(
+                onPressed: onPhoto == null ? null : () => _change(context),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(photo.action.button),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Where a photo can come from.
 class _Sources extends StatelessWidget {
   const _Sources(this.linked);
 
-  final Future<List<LinkedPhoto>> linked;
+  final Future<List<LinkedPhoto>>? linked;
 
   static ImageProvider _imageAt(Uri url) => switch (url.data) {
     final data? => MemoryImage(data.contentAsBytes()),

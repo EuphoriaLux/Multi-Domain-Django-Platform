@@ -225,6 +225,21 @@ Django deployment. No timer URL is provisioned automatically.
   erasure block photo access immediately and that stored copies are removed
   under the documented retention rules. Use synthetic fixtures only.
 
+## Private comparison and search previews
+
+The primary tool at `/compare/` works without an account. Visitors open one or
+two local photos, adjust the crops independently and download their favorite.
+The circle shows how an avatar will look in a round frame and exports as a square.
+Only the rendered pixels go into the JPEG. Clearing or leaving the editor
+discards the previews. This page accepts GET and HEAD and blocks script network
+connections. Keep gallery uploads and the feedback demo separate from this flow.
+
+The launch gate also covers the editor, robots.txt, sitemap.xml and the fixed
+1200 × 630 social-preview.png. Only the anonymous production homepage and
+sample demo belong in the sitemap and have indexable page metadata. Leave
+staging unindexed. After an approved launch, check the canonical URLs and
+public preview card before submitting the sitemap in Search Console.
+
 ## Social design and comparison demo
 
 The landing page and member screens use locally hosted DM Sans and Lucide

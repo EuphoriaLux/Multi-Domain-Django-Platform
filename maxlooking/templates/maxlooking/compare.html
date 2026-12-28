@@ -1,0 +1,60 @@
+{% extends "maxlooking/base.html" %}
+{% load static %}
+{% block title %}Compare and crop your photos{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'maxlooking/compare.css' %}">
+{% endblock %}
+{% block layout %}
+  <script defer src="{% static 'maxlooking/compare.js' %}"></script>
+  <div class="workspace" data-sample="{% static 'maxlooking/pair.webp' %}">
+    <div class="worktop">
+      <div>
+        <h1>Compare photos</h1>
+        <p>{% include 'maxlooking/icon.html' with icon='lock-keyhole' %} Only on this device. Nothing is uploaded.</p>
+      </div>
+      <button id="sample" hidden>Try sample photos</button>
+      <button id="clear" hidden>Clear photos</button>
+    </div>
+    <noscript>Turn on JavaScript to compare photos in this browser.</noscript>
+    <div id="editor" hidden>
+      <div class="formats" role="group" aria-label="Crop shape for both photos">
+        <button data-ratio="portrait" aria-pressed="true"><i></i>Portrait <span>4:5</span></button>
+        <button data-ratio="square" aria-pressed="false"><i></i>Square</button>
+        <button data-ratio="circle" aria-pressed="false"><i></i>Circle</button>
+      </div>
+      <div class="frames">
+        {% for id in "ab" %}
+          <section class="frame" id="frame-{{ id }}" aria-label="Photo {{ id|upper }}">
+            <div class="window">
+              <input hidden multiple type="file" id="pick-{{ id }}" accept="image/jpeg,image/png,image/webp" aria-label="Choose photo {{ id|upper }}">
+              <button class="pick" id="open-{{ id }}">
+                <span class="plus" aria-hidden="true">+</span>
+                Add photo {{ id|upper }}
+                <span class="drop-hint">or drop it here</span>
+              </button>
+              <canvas id="canvas-{{ id }}" tabindex="0" aria-label="Reposition photo {{ id|upper }} with arrow keys or drag" hidden></canvas>
+              <span class="letter" aria-hidden="true">{{ id|upper }}</span>
+            </div>
+            <div class="adjustments" hidden>
+              <div class="zoom">
+                <label for="zoom-{{ id }}">Zoom<span class="visually-hidden"> photo {{ id|upper }}</span></label>
+                <input type="range" id="zoom-{{ id }}" min="100" max="300" step="1" value="100">
+                <button id="reset-{{ id }}" aria-label="Reset crop {{ id|upper }}">Reset</button>
+              </div>
+              <div class="frame-actions">
+                <button id="favorite-{{ id }}" aria-pressed="false">{% include 'maxlooking/icon.html' with icon='heart' %}Pick {{ id|upper }}</button>
+                <button id="replace-{{ id }}" aria-label="Replace photo {{ id|upper }}">Replace</button>
+              </div>
+            </div>
+          </section>
+        {% endfor %}
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <p id="hint">Choose one or two of your own photos. JPEG, PNG or WebP up to 15 MiB and 32 megapixels each.</p>
+      <p id="result" role="status"></p>
+      <button class="primary" id="export" disabled>Download favorite</button>
+      <p id="export-info">Saves a JPEG without the original photo metadata.</p>
+      <p class="fineprint">Leaving this page clears the editor. Your originals stay untouched.</p>
+    </div>
+  </div>
+{% endblock %}

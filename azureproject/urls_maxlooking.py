@@ -5,7 +5,7 @@ from django.urls import include, path, re_path
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
-from maxlooking import social, views
+from maxlooking import discovery, social, views
 from maxlooking.models import POLICY_VERSION
 
 from . import facebook_deletion
@@ -35,6 +35,9 @@ def auth(view, title):
 
 
 urlpatterns = [
+    path("robots.txt", discovery.robots, name="robots_txt"),
+    path("sitemap.xml", discovery.sitemap, name="sitemap"),
+    path("social-preview.png", discovery.social_preview, name="social_preview"),
     path("facebook/data-deletion/", facebook_deletion.callback),
     path("data-deletion/status/", facebook_deletion.status),
     path("accounts/", include(social.urlpatterns)),
@@ -46,6 +49,7 @@ urlpatterns = [
     path("healthz/", health_check, name="health_check"),
     path("csp-report/", csp_report, name="csp_report"),
     path("", views.home, name="home"),
+    path("compare/", views.compare, name="compare"),
     path(
         "privacy/",
         TemplateView.as_view(

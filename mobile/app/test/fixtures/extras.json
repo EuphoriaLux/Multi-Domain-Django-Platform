@@ -47,7 +47,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -77,7 +80,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "heading",
@@ -108,7 +114,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     }
    ],
    "refresh": null
@@ -177,7 +186,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     },
     {
      "kind": "text",
@@ -219,9 +229,13 @@
         "data": {},
         "look": "second",
         "question": null
-       }
+       },
+       "actions": []
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     }
    ],
    "refresh": null
@@ -291,7 +305,8 @@
         "data": {},
         "look": null,
         "question": null
-       }
+       },
+       "actions": []
       },
       {
        "kind": "text",
@@ -333,9 +348,13 @@
           "data": {},
           "look": "second",
           "question": null
-         }
+         },
+         "actions": []
         }
-       ]
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null
       }
      ],
      "refresh": null
@@ -412,7 +431,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -464,7 +484,10 @@
        "text": "100%",
        "share": 1.0
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -486,7 +509,10 @@
        "text": "0%",
        "share": 0.0
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "text",
@@ -555,7 +581,8 @@
       "data": {},
       "look": null,
       "question": null
-     }
+     },
+     "actions": []
     }
    ],
    "refresh": null
@@ -600,7 +627,10 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -611,7 +641,10 @@
        "text": "Max participants: 20",
        "isQuiet": false
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "panel",
@@ -619,10 +652,13 @@
      "blocks": [
       {
        "kind": "text",
-       "text": "Registration deadline: Jan. 2, 2027, 4:37 p.m.",
+       "text": "Registration deadline: Jan. 2, 2027, 5:44 p.m.",
        "isQuiet": true
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
     },
     {
      "kind": "fold",
@@ -633,19 +669,19 @@
        "items": [
         {
          "title": "Google Calendar",
-         "path": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Wine+tasting&dates=20270104T153728Z%2F20270104T173728Z&details=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
+         "path": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Wine+tasting&dates=20270104T164402Z%2F20270104T184402Z&details=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
          "text": null,
          "icon": null
         },
         {
          "title": "Outlook Calendar",
-         "path": "https://outlook.live.com/calendar/0/deeplink/compose?subject=Wine+tasting&startdt=2027-01-04T15%3A37%3A28Z&enddt=2027-01-04T17%3A37%3A28Z&body=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent",
+         "path": "https://outlook.live.com/calendar/0/deeplink/compose?subject=Wine+tasting&startdt=2027-01-04T16%3A44%3A02Z&enddt=2027-01-04T18%3A44%3A02Z&body=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&location=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent",
          "text": null,
          "icon": null
         },
         {
          "title": "Yahoo Calendar",
-         "path": "https://calendar.yahoo.com/?v=60&title=Wine+tasting&st=20270104T153728Z&et=20270104T173728Z&desc=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&in_loc=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
+         "path": "https://calendar.yahoo.com/?v=60&title=Wine+tasting&st=20270104T164402Z&et=20270104T184402Z&desc=Bring+friends.%0A%0Ahttp%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F&in_loc=Caf%C3%A9+Saga%2C+7%2C+rue+du+Nord%2C+L-2229+Luxembourg",
          "text": null,
          "icon": null
         },
@@ -657,7 +693,11 @@
         }
        ]
       }
-     ]
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
     },
     {
      "kind": "buttons",

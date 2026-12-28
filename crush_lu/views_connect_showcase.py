@@ -7,7 +7,8 @@ browser and are never sent back.
 
 import logging
 
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
 from django.views.decorators.http import require_GET
 
 from crush_lu.decorators import coach_required
@@ -58,4 +59,6 @@ def coach_connect_showcase(request, event_id):
             len(deck),
         )
 
-    return render(request, "crush_lu/crush_connect/coach_showcase.html", context)
+    return TemplateResponse(
+        request, "crush_lu/crush_connect/coach_showcase.html", context
+    )

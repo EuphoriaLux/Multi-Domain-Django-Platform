@@ -44,6 +44,8 @@ class VerifyStagingTests(unittest.TestCase):
         verify()
         path = '\nE: data (line=6)\n  A: android:pathPattern(0x0101002c)="/../id/.*"'
         verify(tree=TREE + path)
+        site = "\n".join(TREE.splitlines()[4:7])
+        verify(tree=f"{TREE}\n{site}{path}")
         for badging in (
             BADGING.replace(".staging", ""),
             BADGING.replace("123", "124"),

@@ -16,14 +16,41 @@ final premiumScreens = fixture('premium').cast<String, Json>();
 final joiningScreens = fixture('joining').cast<String, Json>();
 final extraScreens = fixture('extras').cast<String, Json>();
 final journeyScreens = fixture('journey').cast<String, Json>();
-final screens = {
-  ...connectScreens,
-  ...accountScreens,
-  ...premiumScreens,
-  ...joiningScreens,
-  ...extraScreens,
-  ...journeyScreens,
-};
+final coachScreens = _together([
+  for (final name in [
+    'coach',
+    'coach_desk',
+    'coach_checks',
+    'coach_events',
+    'coach_door',
+    'coach_guests',
+    'coach_stage',
+    'coach_quiz',
+    'coach_host',
+    'coach_rehearsal',
+  ])
+    fixture(name).cast<String, Json>(),
+]);
+final screens = _together([
+  connectScreens,
+  accountScreens,
+  premiumScreens,
+  joiningScreens,
+  extraScreens,
+  journeyScreens,
+  coachScreens,
+]);
+
+Map<String, Json> _together(List<Map<String, Json>> parts) {
+  final all = <String, Json>{};
+  for (final MapEntry(key: name, value: screen) in parts.expand(
+    (part) => part.entries,
+  )) {
+    if (all.containsKey(name)) throw StateError('Two screens are "$name".');
+    all[name] = screen;
+  }
+  return all;
+}
 
 String pathOf(String name) => screens[name]!['path'] as String;
 String addressOf(String name) =>
@@ -31,6 +58,16 @@ String addressOf(String name) =>
 Json screenOf(String name) => screens[name]!['screen'] as Json;
 Json answerOf(String name, int index) =>
     (screens[name]!['answers'] as List)[index] as Json;
+
+/// The blocks of one [kind] in [part] of a screen, however deep they are.
+List<Json> blocksOf(Object? part, String kind) => [
+  if (part case {'kind': final found} when found == kind) part as Json,
+  ...switch (part) {
+    final Json json => json.values.expand((value) => blocksOf(value, kind)),
+    final List<Object?> list => list.expand((value) => blocksOf(value, kind)),
+    _ => const <Json>[],
+  },
+];
 
 /// A screen with nothing but [blocks].
 Json screenWith(List<Json> blocks, {int? refresh}) => {
