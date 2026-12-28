@@ -1581,6 +1581,21 @@ if DEBUG:
         ("http", "127.0.0.1:3000", "/auth/callback"),
     }
 
+# Independent pilot issuer. Never enable from a staging slot or a debug process.
+HUB_PILOT_EXCHANGE_KEY = os.getenv("HUB_PILOT_EXCHANGE_KEY", "")
+HUB_PILOT_STAFF_IDS = frozenset(
+    value.strip() for value in os.getenv("HUB_PILOT_STAFF_IDS", "").split(",")
+    if value.strip().isdigit()
+)
+HUB_PILOT_ISSUER = (
+    os.getenv("DJANGO_ENV") == "production"
+    and not DEBUG
+    and os.getenv("HUB_PILOT_ISSUER") == "1"
+    and bool(HUB_PILOT_STAFF_IDS)
+    and len(HUB_PILOT_EXCHANGE_KEY) >= 43
+    and HUB_PILOT_EXCHANGE_KEY not in (SECRET_KEY, os.getenv("COACH_PLAYGROUND_SSO_SECRET"))
+)
+
 # Coach playground: "Sign in with crush.lu" on test.crush.lu
 # (crush_lu/services/playground_sso.py). The secret is shared by the two slots
 # only for this exchange: never SECRET_KEY. Slot-sticky, same value on both
