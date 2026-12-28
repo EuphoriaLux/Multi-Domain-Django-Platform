@@ -1,0 +1,384 @@
+{
+ "checkIn": {
+  "path": "/en/coach/events/2/checkin/",
+  "screen": {
+   "title": "Check-In",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Event Check-In",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Quiz Night · Mon, Dec 28 6:04 PM",
+     "isQuiet": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Checked In",
+       "text": "1"
+      },
+      {
+       "label": "Not arrived",
+       "text": "1"
+      },
+      {
+       "label": "Expected",
+       "text": "2"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "In the room: ♀ 0 / 0 · ♂ 1 / 2 · ⚧ 0 / 0",
+     "isQuiet": false
+    },
+    {
+     "kind": "fold",
+     "title": "QR Scanner",
+     "blocks": [
+      {
+       "kind": "scanner",
+       "action": {
+        "button": "",
+        "send": "/api/app/v1/screens/coach/events/2/checkin/",
+        "data": {},
+        "look": null,
+        "question": null
+       }
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Recent Check-ins",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ana ♂",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Checked In",
+        "Table 2",
+        "Profile approved",
+        "LuxID"
+       ],
+       "tones": [
+        "success",
+        "info",
+        "success",
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "5:44 PM · No coach yet",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Luxembourg",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Photo mismatch",
+         "send": "/api/app/v1/screens/api/events/2/reject-verification/1/",
+         "data": {},
+         "look": null,
+         "question": {
+          "title": "Photo mismatch",
+          "text": "Reject verification for this attendee? Their profile will be marked unverified due to photo mismatch.",
+          "yes": "Photo mismatch"
+         }
+        },
+        {
+         "button": "Print",
+         "send": "/api/app/v1/screens/api/events/2/print-ticket/1/",
+         "data": {},
+         "look": null,
+         "question": null
+        },
+        {
+         "button": "Undo",
+         "send": "/api/app/v1/screens/api/events/2/undo-checkin/1/",
+         "data": {},
+         "look": null,
+         "question": {
+          "title": "Undo",
+          "text": "Undo this check-in? They will be marked as not arrived again.",
+          "yes": "Undo"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "Table Assignments",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Table 1",
+         "text": "0"
+        },
+        {
+         "label": "Table 2",
+         "text": "1"
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Manual Check-In",
+     "isSmall": true
+    },
+    {
+     "kind": "search",
+     "hint": "Search attendees...",
+     "only": "Show only who has not arrived",
+     "items": [
+      {
+       "words": "Ana Ana ana@example.com",
+       "isOpen": false,
+       "block": {
+        "kind": "panel",
+        "title": "Ana ♂",
+        "blocks": [
+         {
+          "kind": "chips",
+          "items": [
+           "Checked In",
+           "Table 2",
+           "Profile approved",
+           "LuxID"
+          ],
+          "tones": [
+           "success",
+           "info",
+           "success",
+           "info"
+          ],
+          "tone": "info"
+         },
+         {
+          "kind": "text",
+          "text": "5:44 PM · No coach yet",
+          "isQuiet": true
+         },
+         {
+          "kind": "tools",
+          "actions": [
+           {
+            "button": "Photo mismatch",
+            "send": "/api/app/v1/screens/api/events/2/reject-verification/1/",
+            "data": {},
+            "look": null,
+            "question": {
+             "title": "Photo mismatch",
+             "text": "Reject verification for this attendee? Their profile will be marked unverified due to photo mismatch.",
+             "yes": "Photo mismatch"
+            }
+           },
+           {
+            "button": "Print",
+            "send": "/api/app/v1/screens/api/events/2/print-ticket/1/",
+            "data": {},
+            "look": null,
+            "question": null
+           },
+           {
+            "button": "Undo",
+            "send": "/api/app/v1/screens/api/events/2/undo-checkin/1/",
+            "data": {},
+            "look": null,
+            "question": {
+             "title": "Undo",
+             "text": "Undo this check-in? They will be marked as not arrived again.",
+             "yes": "Undo"
+            }
+           }
+          ]
+         }
+        ],
+        "photo": {
+         "url": "http://testserver/en/media/profile/3/photo_1/",
+         "focus": null
+        },
+        "isPerson": true,
+        "path": null
+       }
+      },
+      {
+       "words": "Ben Ben ben@example.com",
+       "isOpen": true,
+       "block": {
+        "kind": "panel",
+        "title": "Ben ♂",
+        "blocks": [
+         {
+          "kind": "chips",
+          "items": [
+           "Not approved yet"
+          ],
+          "tones": [
+           "warning"
+          ],
+          "tone": "info"
+         },
+         {
+          "kind": "text",
+          "text": "Unpaid · €12.00",
+          "isQuiet": false
+         },
+         {
+          "kind": "tools",
+          "actions": [
+           {
+            "button": "Mark paid (cash)",
+            "send": "/api/app/v1/screens/coach/events/2/registrations/2/mark-paid-cash/",
+            "data": {
+             "next": "/en/coach/events/2/checkin/"
+            },
+            "look": null,
+            "question": null
+           }
+          ]
+         },
+         {
+          "kind": "tools",
+          "actions": [
+           {
+            "button": "Approve profile",
+            "send": "/api/app/v1/screens/api/events/2/verify/2/",
+            "data": {},
+            "look": null,
+            "question": null
+           },
+           {
+            "button": "Check In",
+            "send": "/api/app/v1/screens/api/events/checkin/2/2:2:b8vfwDhsZ3LWuhQ5GOUVE13UiCGrj6ROM5t4vP2u7TE/",
+            "data": {},
+            "look": null,
+            "question": null
+           }
+          ]
+         }
+        ],
+        "photo": {
+         "url": "http://testserver/en/media/profile/4/photo_1/",
+         "focus": null
+        },
+        "isPerson": true,
+        "path": null
+       }
+      }
+     ],
+     "no": "No attendees match your search."
+    },
+    {
+     "kind": "fold",
+     "title": "Waitlist · 1",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Checking someone in from here takes their seat immediately. Capacity and gender limits are not re-checked — the counts above are the guide.",
+       "isQuiet": true
+      },
+      {
+       "kind": "panel",
+       "title": "Dan ♂",
+       "blocks": [
+        {
+         "kind": "tools",
+         "actions": [
+          {
+           "button": "Check in",
+           "send": "/api/app/v1/screens/api/events/2/promote/3/",
+           "data": {},
+           "look": null,
+           "question": null
+          }
+         ]
+        }
+       ],
+       "photo": {
+        "url": "http://testserver/en/media/profile/5/photo_1/",
+        "focus": null
+       },
+       "isPerson": true,
+       "path": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "ticketPrinter",
+     "on": "Printer: ON",
+     "off": "Printer: OFF",
+     "test": {
+      "button": "Test Bon",
+      "send": "/api/app/v1/screens/api/events/2/test-ticket/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    }
+   ],
+   "refresh": 15
+  },
+  "answers": [
+   {
+    "message": "Ben has been checked in! → Table 1",
+    "path": null,
+    "back": false,
+    "screen": null,
+    "print": {
+     "data": "G0AB",
+     "isAsked": false
+    }
+   },
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": null,
+    "print": {
+     "data": "G0AB",
+     "isAsked": true
+    }
+   }
+  ]
+ }
+}

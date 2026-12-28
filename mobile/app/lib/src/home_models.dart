@@ -8,6 +8,7 @@ class CardAction {
     : button = json['button'] as String,
       path = json['path'] as String?,
       send = json['send'] as String?,
+      copy = json['copy'] as String?,
       data = json['data'] as Json? ?? const {},
       look = json['look'] as String?,
       isInstead = json['instead'] as bool? ?? false,
@@ -22,6 +23,9 @@ class CardAction {
   /// ... or the address of the API that does it, with what goes along.
   final String? send;
   final Json data;
+
+  /// ... or the words it puts on the clipboard.
+  final String? copy;
 
   /// "main", "second", "quiet" or "danger". Null: the first of several is the
   /// main one.

@@ -6,9 +6,11 @@ import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/app.dart';
 import 'package:crush_app/src/app_settings.dart';
 import 'package:crush_app/src/config.dart';
+import 'package:crush_app/src/map_layers.dart';
 import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -319,6 +321,18 @@ Future<void> useSmallPhone(WidgetTester tester) async {
   tester.platformDispatcher.textScaleFactorTestValue = 2;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpAndSettle();
+}
+
+/// Maps without streets, which come from the network.
+void fakeMap() {
+  MapTiles.provider = _NoTiles.new;
+  addTearDown(() => MapTiles.provider = null);
+}
+
+class _NoTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(TileProvider.transparentImage);
 }
 
 /// The phone's browser: remembers what was opened.

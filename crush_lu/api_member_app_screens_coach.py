@@ -78,7 +78,7 @@ def dashboard(request, shown):
         _("Coach Dashboard"),
         heading(_("Coach Dashboard")),
         text(welcome, quiet=True),
-        _practice(menu),
+        *_practice(request, shown, menu),
         tiles(
             tile(
                 shown["awaiting_verification_count"],
@@ -98,11 +98,12 @@ def dashboard(request, shown):
     )
 
 
-def _practice(menu):
+def _practice(request, shown, menu):
     """The test server only."""
-    if not menu.get("rehearsal_enabled"):
-        return None
-    return links(
+    if not shown["rehearsal_enabled"]:
+        return
+    has_hunts = menu["crush_cache_enabled"]
+    yield links(
         link(
             _("Coach playground"),
             address("coach_playground"),
@@ -111,8 +112,14 @@ def _practice(menu):
             ),
         ),
         link("Quiz Night rehearsal", address("quiz_rehearsal")),
-        menu.get("crush_cache_enabled")
-        and link(_("Crush Cache field-test"), address("cache_rehearsal")),
+        has_hunts and link(_("Crush Cache field-test"), address("cache_rehearsal")),
+    )
+    yield has_hunts and tools(
+        tell(
+            request,
+            _("Private Christmas rehearsal · 8 players"),
+            address("cache_rehearsal_christmas"),
+        )
     )
 
 

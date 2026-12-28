@@ -1,0 +1,796 @@
+{
+ "presentationsReady": {
+  "path": "/en/coach/events/2/presentations/control/",
+  "screen": {
+   "title": "Presentation Control",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "🎬 Coach Control Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mixer - Presentation Round",
+     "isQuiet": true
+    },
+    {
+     "kind": "steps",
+     "label": "0 / 3 Completed",
+     "step": 0,
+     "of": 3
+    },
+    {
+     "kind": "card",
+     "title": "📋 Presentation Style: With Favorite Music",
+     "text": "Introduce yourself while your favorite song plays in the background",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Ready to Start Presentations",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ana",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "First up",
+       "isQuiet": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Start Presentations →",
+         "send": "/api/app/v1/screens/coach/events/2/presentations/advance/",
+         "data": {},
+         "look": null,
+         "question": {
+          "title": "Start Presentations →",
+          "text": "Advance to the next presenter?",
+          "yes": "Yes"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Presentation Queue",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "#1 Ana",
+       "text": "",
+       "note": "Waiting",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "#2 Ben",
+       "text": "",
+       "note": "Waiting",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "#3 Cleo",
+       "text": "",
+       "note": "Waiting",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    }
+   ],
+   "refresh": 5
+  }
+ },
+ "presentationsOn": {
+  "path": "/en/coach/events/2/presentations/control/",
+  "screen": {
+   "title": "Presentation Control",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "🎬 Coach Control Panel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mixer - Presentation Round",
+     "isQuiet": true
+    },
+    {
+     "kind": "steps",
+     "label": "0 / 3 Completed",
+     "step": 0,
+     "of": 3
+    },
+    {
+     "kind": "card",
+     "title": "📋 Presentation Style: With Favorite Music",
+     "text": "Introduce yourself while your favorite song plays in the background",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Currently Presenting:",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ana ♂",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Not specified",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "First one on the dance floor"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Presentation #1 of 3",
+       "isQuiet": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Next Presenter →",
+         "send": "/api/app/v1/screens/coach/events/2/presentations/advance/",
+         "data": {},
+         "look": null,
+         "question": {
+          "title": "Next Presenter →",
+          "text": "Advance to the next presenter?",
+          "yes": "Yes"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Presentation Queue",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "#1 Ana",
+       "text": "",
+       "note": "🔴 PRESENTING",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "#2 Ben",
+       "text": "",
+       "note": "Waiting",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "#3 Cleo",
+       "text": "",
+       "note": "Waiting",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    }
+   ],
+   "refresh": 5
+  }
+ },
+ "huntReady": {
+  "path": "/en/events/3/cache/coach/",
+  "screen": {
+   "title": "Crush Cache Control",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Old Town Hunt",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "City Hunt Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Draft"
+     ],
+     "tones": [
+      "warning"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "▶ Start Hunt",
+       "send": "/api/app/v1/screens/events/3/cache/coach/start/",
+       "data": {},
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "👥 Auto-form teams",
+       "send": "/api/app/v1/screens/events/3/cache/coach/auto-teams/",
+       "data": {},
+       "look": null,
+       "question": {
+        "title": "Auto-form teams",
+        "text": "Place all unassigned attendees into new teams?",
+        "yes": "Auto-form teams"
+       }
+      },
+      {
+       "button": "🖨 QR sheet (PDF)",
+       "path": "/en/events/3/cache/coach/qr-sheet/",
+       "look": null,
+       "instead": false,
+       "browser": true
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "👥 View attendees",
+       "path": "/en/coach/events/3/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Readiness",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "✅ Stations",
+       "text": "3",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ GPS coordinates",
+       "text": "All GPS stations have coordinates",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "❌ Arrival zones",
+       "text": "Gëlle Fra: only 30 m",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Challenges",
+       "text": "Every station has at least one challenge",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Correct answers",
+       "text": "All multiple-choice challenges have a correct answer",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Registrations",
+       "text": "2 confirmed/attended",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Teams",
+       "text": "1 teams, 2 members",
+       "note": "",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    },
+    {
+     "kind": "map",
+     "places": [
+      {
+       "order": 1,
+       "name": "1. Gëlle Fra",
+       "lat": 49.60972,
+       "lng": 6.12917,
+       "radius": 30
+      },
+      {
+       "order": 3,
+       "name": "3. Pont Adolphe",
+       "lat": 49.6075,
+       "lng": 6.12722,
+       "radius": 100
+      }
+     ],
+     "people": []
+    },
+    {
+     "kind": "heading",
+     "text": "Leaderboard",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "No teams yet.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Teams (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "The Foxes",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "FOXES",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Lea",
+        "Paul"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": 30
+  }
+ },
+ "huntOn": {
+  "path": "/en/events/3/cache/coach/",
+  "screen": {
+   "title": "Crush Cache Control",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Old Town Hunt",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "City Hunt Night",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Live"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "On the way",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Phones confirm the arrival by GPS. If that fails and you are with the team, confirm it here.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "The Foxes",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Gëlle Fra · 67 m away",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Mark as arrived",
+         "send": "/api/app/v1/screens/events/3/cache/coach/arrived/",
+         "data": {
+          "team_id": 1,
+          "station_id": 1
+         },
+         "look": null,
+         "question": {
+          "title": "Mark as arrived",
+          "text": "Is The Foxes at Gëlle Fra?",
+          "yes": "Mark as arrived"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "■ Finish Hunt",
+       "send": "/api/app/v1/screens/events/3/cache/coach/finish/",
+       "data": {},
+       "look": "danger",
+       "question": {
+        "title": "Finish Hunt",
+        "text": "Finish the hunt for all teams?",
+        "yes": "Finish Hunt"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "👥 Auto-form teams",
+       "send": "/api/app/v1/screens/events/3/cache/coach/auto-teams/",
+       "data": {},
+       "look": null,
+       "question": {
+        "title": "Auto-form teams",
+        "text": "Place all unassigned attendees into new teams?",
+        "yes": "Auto-form teams"
+       }
+      },
+      {
+       "button": "🖨 QR sheet (PDF)",
+       "path": "/en/events/3/cache/coach/qr-sheet/",
+       "look": null,
+       "instead": false,
+       "browser": true
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "👥 View attendees",
+       "path": "/en/coach/events/3/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "map",
+     "places": [
+      {
+       "order": 1,
+       "name": "1. Gëlle Fra",
+       "lat": 49.60972,
+       "lng": 6.12917,
+       "radius": 30
+      },
+      {
+       "order": 3,
+       "name": "3. Pont Adolphe",
+       "lat": 49.6075,
+       "lng": 6.12722,
+       "radius": 100
+      }
+     ],
+     "people": [
+      {
+       "id": 1,
+       "name": "The Foxes",
+       "color": "#ef4444",
+       "lat": 49.61,
+       "lng": 6.13
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Leaderboard",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "🏆 The Foxes",
+       "text": "station 1",
+       "note": "0",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Teams (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "The Foxes",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "FOXES",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Lea",
+        "Paul"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": 10
+  }
+ },
+ "walkOn": {
+  "path": "/en/events/4/cache/coach/",
+  "screen": {
+   "title": "Crush Walk Control",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Crush Walk · Four Christmas markets",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Four markets",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Live"
+     ],
+     "tones": [
+      "success"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Round 1 / 7 · Two truths and a lie",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "A–B · C–D · E–F · G–H",
+     "isQuiet": false
+    },
+    {
+     "kind": "clock",
+     "text": "",
+     "seconds": 300
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "■ Finish Hunt",
+       "send": "/api/app/v1/screens/events/4/cache/coach/finish/",
+       "data": {},
+       "look": "danger",
+       "question": {
+        "title": "Finish Hunt",
+        "text": "Finish the hunt for all teams?",
+        "yes": "Finish Hunt"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "👥 View attendees",
+       "path": "/en/coach/events/4/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "map",
+     "places": [
+      {
+       "order": 1,
+       "name": "1. Place de Paris · Niklosmaart",
+       "lat": 49.60344,
+       "lng": 6.13069,
+       "radius": 100
+      },
+      {
+       "order": 2,
+       "name": "2. Place de la Constitution · Wantermaart",
+       "lat": 49.609253,
+       "lng": 6.129324,
+       "radius": 100
+      },
+      {
+       "order": 3,
+       "name": "3. Place d’Armes · Lëtzebuerger Chrëschtmaart",
+       "lat": 49.61126,
+       "lng": 6.12911,
+       "radius": 100
+      },
+      {
+       "order": 4,
+       "name": "4. Kinnekswiss · Wanterpark",
+       "lat": 49.61517,
+       "lng": 6.12584,
+       "radius": 100
+      }
+     ],
+     "people": [
+      {
+       "id": 2,
+       "name": "Sapin",
+       "color": "#22c55e",
+       "lat": 49.60344,
+       "lng": 6.13069
+      },
+      {
+       "id": 3,
+       "name": "Étoile",
+       "color": "#eab308",
+       "lat": 49.60344,
+       "lng": 6.13069
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Team progress",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Sapin",
+       "text": "station 1",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "Étoile",
+       "text": "station 1",
+       "note": "",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Teams (2)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Sapin",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "A · Player A",
+        "B · Player B",
+        "C · Player C",
+        "D · Player D"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Étoile",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "E · Player E",
+        "F · Player F",
+        "G · Player G",
+        "H · Player H"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": 4
+  }
+ }
+}

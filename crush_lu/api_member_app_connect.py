@@ -59,11 +59,14 @@ def _when(moment):
 # --------------------------------------------------------------------------
 
 
-def _photo_json(request, profile, photo_field):
+def _photo_json(request, profile, photo_field, public_view=False):
+    """``public_view``: as other members see it, also on a coach's phone."""
     from .templatetags.crush_media import profile_photo, served_photo_focus
 
     context = {"request": request}
-    url = profile_photo(context, profile, photo_field)["photo_url"]
+    url = profile_photo(context, profile, photo_field, public_view=public_view)[
+        "photo_url"
+    ]
     if not url:
         return None
     return {
@@ -73,10 +76,10 @@ def _photo_json(request, profile, photo_field):
     }
 
 
-def _photos_json(request, profile):
+def _photos_json(request, profile, public_view=False):
     """The main photo, then the coach-reviewed others, as on the pages."""
     fields = ["photo_1", *profile.get_coach_reviewed_secondary_photo_fields()]
-    photos = (_photo_json(request, profile, field) for field in fields)
+    photos = (_photo_json(request, profile, field, public_view) for field in fields)
     return [photo for photo in photos if photo]
 
 
@@ -123,7 +126,7 @@ def _badge_json(profile):
     }
 
 
-def _member_json(request, user):
+def _member_json(request, user, public_view=False):
     """A Connect card: exactly what the website's card shows."""
     profile = user.crushprofile
     membership = user.crush_connect_membership
@@ -131,7 +134,7 @@ def _member_json(request, user):
         "id": user.pk,
         "name": user.first_name or _("A member"),
         "ageRange": profile.age_range if profile.age else None,
-        "photos": _photos_json(request, profile),
+        "photos": _photos_json(request, profile, public_view),
         "photoReviewed": profile.is_photo_review_approved,
         "badge": _badge_json(profile),
         "languages": [str(label) for label in membership.languages_display],
