@@ -42,6 +42,8 @@ class VerifyStagingTests(unittest.TestCase):
             verifier.check_manifest(badging.splitlines(), tree.splitlines(), "123")
 
         verify()
+        path = '\nE: data (line=6)\n  A: android:pathPattern(0x0101002c)="/../id/.*"'
+        verify(tree=TREE + path)
         for badging in (
             BADGING.replace(".staging", ""),
             BADGING.replace("123", "124"),
@@ -57,6 +59,7 @@ class VerifyStagingTests(unittest.TestCase):
             TREE.replace("crushlustaging", "crushlu"),
             TREE.replace("auth", "wrong"),
             TREE + "\nE: data (line=6)",
+            TREE + path + '\n  A: android:host(0x01010028)="crush.lu"',
         ):
             with self.assertRaises(verifier.InvalidConfig):
                 verify(tree=tree)

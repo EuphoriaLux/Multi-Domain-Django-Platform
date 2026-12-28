@@ -364,7 +364,8 @@ def apple_app_site_association_view(request):
         browser_only_globs += ["/cache/*", "/events/*/cache/*"]
     language_codes = [code for code, _name in getattr(settings, "LANGUAGES", [])]
 
-    excluded = ["/admin/*", "/crush-admin/*", "/api/*"]
+    # Coaches sign in to staging through crush.lu and come back there.
+    excluded = ["/admin/*", "/crush-admin/*", "/api/*", "/coach-playground/*"]
     for glob in auth_globs + browser_only_globs:
         excluded.append(glob)
         excluded.extend(f"/{code}{glob}" for code in language_codes)

@@ -108,10 +108,27 @@ class CrushWebViewState extends State<CrushWebView> {
   String? _currentPath;
   DateTime? _renewedAt;
 
+  /// The member is in the browser to link an account. Then this page is out of
+  /// date when they come back.
+  bool _isLinking = false;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_isLinking) _controller.reload();
+        _isLinking = false;
+      },
+    );
     unawaited(_start());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _start() async {
@@ -232,6 +249,8 @@ class CrushWebViewState extends State<CrushWebView> {
         unawaited(_session.signOut());
       case LinkAction.signedInBrowser:
         unawaited(_openInSignedInBrowser(uri.path));
+      case LinkAction.linkAccount:
+        unawaited(_linkAccount(linkingPath(uri, _origin)!));
       case LinkAction.screen:
         unawaited(openPath(context, uri.path));
       case LinkAction.outside:
@@ -241,12 +260,7 @@ class CrushWebViewState extends State<CrushWebView> {
   }
 
   Future<void> _signInAgain(Uri login) async {
-    if (!_session.api.hasSession) {
-      // A page for members, opened by a visitor from a link. The sign-in
-      // screen is the first one.
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      return;
-    }
+    if (!_session.api.hasSession) return _toSignIn();
     // A page that sends a signed-in member to the login page would otherwise
     // go around in circles.
     final last = _renewedAt;
@@ -263,6 +277,16 @@ class CrushWebViewState extends State<CrushWebView> {
           : widget.path,
       renew: true,
     );
+  }
+
+  /// A page for members, opened by a visitor from a link. The sign-in screen
+  /// is the first one.
+  void _toSignIn() => Navigator.of(context).popUntil((route) => route.isFirst);
+
+  Future<void> _linkAccount(String path) async {
+    if (!_session.api.hasSession) return _toSignIn();
+    _isLinking = true;
+    await _openInSignedInBrowser(path);
   }
 
   Future<void> _openInSignedInBrowser(String path) async {

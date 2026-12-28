@@ -35,6 +35,9 @@ enum LinkAction {
   /// Apple Wallet passes: the page view cannot download them, Safari can.
   signedInBrowser,
 
+  /// Linking LuxID, Google, ... to the account.
+  linkAccount,
+
   /// A hunt: play it in the app, which finds the way better than a page.
   screen,
 
@@ -47,6 +50,8 @@ final _loginPage = RegExp(
   r'^/(login|accounts/login|accounts/([^/]+/){1,2}login)/$',
 );
 
+final _providerLogin = RegExp(r'^/accounts/([^/]+/){1,2}login/$');
+
 final _huntPage = RegExp(r'^/events/\d+/cache/(play/)?$');
 
 String _withoutLanguage(String path) {
@@ -54,12 +59,33 @@ String _withoutLanguage(String path) {
   return rest.endsWith('/') ? rest : '$rest/';
 }
 
-LinkAction classifyLink(Uri uri, Uri origin) {
-  if (uri.scheme != origin.scheme ||
-      uri.host != origin.host ||
-      uri.port != origin.port) {
-    return LinkAction.outside;
+bool _isAt(Uri origin, Uri uri) =>
+    uri.scheme == origin.scheme &&
+    uri.host == origin.host &&
+    uri.port == origin.port;
+
+/// Where linking an account begins, when [uri] is that page or the provider's
+/// that follows it. A page can go to the provider without asking the app:
+/// Android does not report a form that is sent.
+///
+/// The provider sends the member back to the phone's browser, which can only
+/// finish what began there.
+String? linkingPath(Uri uri, Uri origin) {
+  if (_isAt(origin, uri)) {
+    return _providerLogin.hasMatch(uri.path) &&
+            uri.queryParameters['process'] == 'connect'
+        ? Uri(path: uri.path, query: uri.query).toString()
+        : null;
   }
+  final back = Uri.tryParse(uri.queryParameters['redirect_uri'] ?? '');
+  if (back == null || !_isAt(origin, back)) return null;
+  final path = back.path.replaceFirst(RegExp(r'callback/$'), '');
+  return _providerLogin.hasMatch(path) ? '$path?process=connect' : null;
+}
+
+LinkAction classifyLink(Uri uri, Uri origin) {
+  if (linkingPath(uri, origin) != null) return LinkAction.linkAccount;
+  if (!_isAt(origin, uri)) return LinkAction.outside;
   final path = _withoutLanguage(uri.path);
   if (_loginPage.hasMatch(path)) return LinkAction.signIn;
   if (path == '/logout/' || path == '/accounts/logout/') {

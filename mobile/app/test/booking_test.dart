@@ -4,7 +4,6 @@ import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/screens/booking_page.dart';
 import 'package:crush_app/src/screens/crush_id_page.dart';
 import 'package:crush_app/src/screens/event_page.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,39 +62,6 @@ Json sent(FakeServer server, String path) =>
 
 int asked(FakeServer server, String path) =>
     server.requests.where((request) => request.url.path == path).length;
-
-/// The phone's browser: remembers what was opened.
-List<String> fakeBrowser(WidgetTester tester, {bool works = true}) {
-  final opened = <String>[];
-  const channel = MethodChannel('plugins.flutter.io/url_launcher');
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-    call,
-  ) async {
-    opened.add((call.arguments as Map)['url'] as String);
-    return works;
-  });
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      null,
-    ),
-  );
-  return opened;
-}
-
-/// The member goes to another app and comes back, maybe through a link.
-Future<void> leaveAndReturn(WidgetTester tester, {String? link}) async {
-  for (final state in [
-    AppLifecycleState.inactive,
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
-    AppLifecycleState.resumed,
-  ]) {
-    tester.binding.handleAppLifecycleStateChanged(state);
-  }
-  if (link != null) await tester.binding.handlePushRoute(link);
-  await tester.pumpAndSettle();
-}
 
 void main() {
   testWidgets('a member books a place and pays for it', (tester) async {
