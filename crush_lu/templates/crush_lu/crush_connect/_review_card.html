@@ -16,69 +16,32 @@ Context:
     review_active   — session.is_review_active
     sent_request    — the session's single ConnectWeeklyRequest, or None
 
-UX Wave 3 · WP12 (6-06): always-visible photo (no collapsed <details> hiding
-it at decision time). "Choose" opens a native <dialog> confirmation —
-template-local until Wave 2's shared confirm-sheet component lands.
-
-The card is half the width of a phone, so "coach-reviewed" is a check icon in
-the photo's corner, not the text pill of the full-width cards: the DE/FR pill
-covered the top of the photo and ran into "Suggested connection". The review
-page's header explains the icon once. Every photo opens full screen
+The photo is always visible (no <details> hiding it at decision time): one card
+per row on a phone, as in the app, so photos and questions are never cut.
+"Choose" opens a native <dialog> confirmation. Every photo opens full screen
 (crush_connect/_photo_viewer.html, one gallery per card).
 {% endcomment %}
-{% load i18n crush_media %}
-<article class="rounded-2xl overflow-hidden ring-1 ring-gray-200/60 dark:ring-slate-700/60 bg-white dark:bg-slate-800 shadow-crush-sm flex flex-col"
+{% load i18n %}
+<article class="app-card p-0 sm:p-0 flex flex-col"
          data-photo-viewer-group
          aria-label="{% blocktrans with name=target.first_name|default:_('A Crush Connect member') %}Review card for {{ name }}{% endblocktrans %}">
-    <div class="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-crush-purple to-crush-pink">
-        {% profile_photo target_profile 'photo_1' css_class='w-full h-full object-cover' alt_text=target.first_name zoomable=True %}
-        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10 pointer-events-none"></div>
+    {% include "crush_lu/crush_connect/_member_photos.html" %}
 
-        {% if target.pk == highlight_user_id %}
-        {# right-10 keeps the pill clear of the check icon: on a phone it wraps instead of running under it. #}
-        <div class="absolute top-2 left-2 right-10 z-10 pointer-events-none">
-            <span class="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-crush-purple to-crush-pink px-2 py-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wide text-white shadow-crush-purple">
-                {% include "shared/icons/star.html" with class="w-2.5 h-2.5 shrink-0" %}
-                {% trans "Suggested connection" %}
-            </span>
-        </div>
-        {% endif %}
-
-        {% if target_profile.is_photo_review_approved %}
-        <div class="absolute top-2 right-2 z-10 pointer-events-none">
-            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/30">
-                {% include "shared/icons/check-badge.html" with class="w-4 h-4" %}
-                <span class="sr-only">{% trans "Coach-reviewed photo" %}</span>
-            </span>
-        </div>
-        {% endif %}
-
-        <div class="absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2 pointer-events-none">
-            <h3 class="font-display text-base font-semibold leading-none text-white truncate">
-                {{ target.first_name|default:_("A member") }}
-            </h3>
-            {% if target_profile.age %}
-            <span class="shrink-0 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-crush-purple-dark">
-                {{ target_profile.age_range }}
-            </span>
+    <div class="p-4 sm:p-5 flex flex-col gap-3 flex-1">
+        <div>
+            {% if target.pk == highlight_user_id %}
+            <p class="mb-1.5"><span class="app-pill">{% include "shared/icons/star.html" with class="w-3.5 h-3.5 shrink-0" %}{% trans "Suggested connection" %}</span></p>
             {% endif %}
+            <h2 class="app-title mb-0">{{ target.first_name|default:_("A member") }}{% if target_profile.age %}, <span class="whitespace-nowrap">{{ target_profile.age_range }}</span>{% endif %}</h2>
         </div>
-    </div>
-
-    {% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=target_profile compact=True %}
-
-    <div class="p-3 flex flex-col gap-2 flex-1">
-        {# Inline, not an overlay: this card's top-right corner already holds the coach-reviewed icon. #}
-        {% include "crush_lu/components/coach_verified_badge.html" with profile=target_profile variant="inline" css_class="self-start" %}
+        {% include "crush_lu/crush_connect/_member_facts.html" %}
         {% if answers %}
-        <ul class="space-y-1 mb-0 list-none pl-0 text-xs text-gray-600 dark:text-gray-300">
+        <ul class="flex flex-col gap-2.5 mb-0 list-none pl-0 text-[15px]">
             {% for answer in answers %}
-            {# line-clamp, not truncate: a single truncated line reduces a typical gate-question to an ellipsis on this card's narrow half-width; title= keeps the full text reachable. #}
-            <li class="line-clamp-2" title="{{ answer.text }}">
-                &ldquo;{{ answer.text }}&rdquo; —
-                <span class="font-medium text-gray-800 dark:text-gray-100">
-                    {% trans "Your guess:" %} {% if answer.guess %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}
-                </span>
+            {# The pill says whose answer it is: a bare Yes reads as the other member's. #}
+            <li class="flex flex-col items-start gap-1">
+                <span class="min-w-0">{{ answer.text }}</span>
+                <span class="app-pill {% if answer.guess %}app-pill-success{% else %}app-pill-danger{% endif %}">{% trans "Your guess:" %} {% if answer.guess %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</span>
             </li>
             {% endfor %}
         </ul>
@@ -86,21 +49,19 @@ page's header explains the icon once. Every photo opens full screen
 
         <div class="mt-auto pt-1">
             {% if sent_request and sent_request.recipient_id == target.pk %}
-                <span class="btn-crush-outline btn-block btn-sm text-center opacity-70 cursor-default">
-                    {% trans "Request sent" %}
-                </span>
+                <span class="app-pill">{% include "shared/icons/check.html" with class="w-3.5 h-3.5 shrink-0" %}{% trans "Request sent" %}</span>
             {% elif review_active and not sent_request %}
                 <div x-data="connectReviewChoice"
                      data-confirm-message="{% blocktrans with name=target.first_name|default:_('A member') %}Send your one weekly request to {{ name }}? You cannot choose someone else this week after sending.{% endblocktrans %}">
-                    <button type="button" class="btn-crush-outline btn-block btn-sm" @click="openDialog">
+                    <button type="button" class="btn-crush-solid btn-block" @click="openDialog">
                         {% blocktrans with name=target.first_name|default:_("A member") %}Choose {{ name }}{% endblocktrans %}
                     </button>
-                    <dialog x-ref="dialog" class="connect-review-confirm-dialog">
-                        <div class="p-5">
-                            <p class="font-semibold text-gray-900 dark:text-white mb-2">
+                    <dialog x-ref="dialog" class="connect-review-confirm-dialog crush-confirm bg-surface-card dark:bg-slate-800">
+                        <div class="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                            <p class="app-title mb-1.5">
                                 {% blocktrans with name=target.first_name|default:_("A member") %}Send your one weekly request to {{ name }}?{% endblocktrans %}
                             </p>
-                            <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                            <p class="text-sm text-muted-fg mb-4">
                                 {% trans "You cannot choose someone else this week after sending." %}
                             </p>
                             <form method="post" action="{% url 'crush_lu:connect_week_request_send' card.pk %}">
@@ -109,7 +70,7 @@ page's header explains the icon once. Every photo opens full screen
                                     {% trans "Confirm and send request" %}
                                 </button>
                             </form>
-                            <button type="button" class="btn-crush-outline btn-block" @click="closeDialog">
+                            <button type="button" class="app-link w-full" @click="closeDialog">
                                 {% trans "Cancel" %}
                             </button>
                         </div>

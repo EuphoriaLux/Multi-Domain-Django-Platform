@@ -6,28 +6,28 @@
   - kind="luxid": LuxID rendered as a virtual coach (no real assigned_coach).
 {% endcomment %}
 {% if verifier %}
-<div class="flex items-center gap-3 sm:gap-4 mb-5 rounded-2xl border border-gray-100 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 {% if verifier.kind != 'unverified' %}mobile-flat{% endif %}">
+<div class="app-card flex items-center gap-3 sm:gap-4 mb-5">
 
   {# Avatar #}
   {% if verifier.kind == 'luxid' %}
-    <div class="flex h-10 w-10 sm:h-14 sm:w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-sm">
+    <div class="flex h-10 w-10 sm:h-14 sm:w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-orange-500 text-white">
       {% include "shared/icons/shield-check.html" with class="w-5 h-5 sm:w-7 sm:h-7" %}
     </div>
   {% elif verifier.kind == 'unverified' %}
-    <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-crush-purple to-crush-pink text-white shadow-sm">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+    <div class="app-icon size-12 sm:size-14">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
     </div>
   {% elif verifier.photo_url %}
     <img src="{{ verifier.photo_url }}" alt="" class="h-10 w-10 sm:h-14 sm:w-14 flex-shrink-0 rounded-full object-cover">
   {% else %}
-    <div class="flex h-10 w-10 sm:h-14 sm:w-14 flex-shrink-0 items-center justify-center rounded-full bg-crush-purple/10 text-lg font-semibold text-crush-purple">
+    <div class="app-icon sm:size-14 text-lg font-semibold">
       {{ verifier.initial|default:"?" }}
     </div>
   {% endif %}
 
   {# Info #}
   <div class="min-w-0 flex-1">
-    <p class="mb-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-fg">
+    <p class="mb-0 text-xs text-muted-fg">
       {{ verifier.subtitle }}
     </p>
     <p class="mb-0 flex flex-wrap items-center gap-1.5 font-semibold text-crush-dark dark:text-white">
@@ -43,7 +43,7 @@
     {% include "crush_lu/partials/_premium_coach_whatsapp.html" with wrapper_class="mt-2" %}
     {% endif %}
     {% if verifier.kind == 'coach' %}
-    <p class="mt-1 mb-0 text-xs"><a href="{% url 'crush_lu:coach_change_request' %}" class="text-gray-500 underline hover:text-crush-purple dark:text-gray-400" data-coach-change-link>{% trans "Ask for a different coach" %}</a></p>
+    <p class="mt-1 mb-0 text-xs"><a href="{% url 'crush_lu:coach_change_request' %}" class="text-muted-fg underline hover:text-crush-purple" data-coach-change-link>{% trans "Ask for a different coach" %}</a></p>
     {% endif %}
     {% if verifier.languages %}
     <div class="mt-1 flex flex-wrap gap-1">
@@ -56,13 +56,13 @@
 
   {# Right side: CTA for the unverified invite, otherwise the verified tick #}
   {% if verifier.kind == 'unverified' %}
-  <a href="{{ verifier.cta_url }}" class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-crush-purple px-3 py-2 text-xs font-semibold text-white no-underline transition-colors hover:bg-crush-purple/90">
+  <a href="{{ verifier.cta_url }}" class="btn-crush-solid btn-sm flex-shrink-0 gap-1.5 min-h-11 no-underline">
     {{ verifier.cta_label }}
     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
   </a>
   {% else %}
   <div class="hidden sm:block flex-shrink-0 self-start">
-    <span class="inline-flex items-center gap-0.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+    <span class="app-pill app-pill-success">
       <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
       {% trans "Verified" %}
     </span>

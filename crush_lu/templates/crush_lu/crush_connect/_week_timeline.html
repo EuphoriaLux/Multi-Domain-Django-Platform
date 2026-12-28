@@ -33,7 +33,7 @@ this markup elsewhere.
         </li>
     </ol>
     {% if timeline.next_at %}
-    <p class="connect-week-timeline-next text-xs font-medium text-crush-purple dark:text-crush-pink mt-2 mb-0">
+    <p class="connect-week-timeline-next text-[13px] text-(--app-accent) mt-2 mb-0">
         {% if timeline.next_kind == "opens" %}{% trans "Review opens" %}
         <time datetime="{{ timeline.next_at|date:'c' }}">{{ timeline.next_at|date:"DATE_FORMAT" }}</time>
         {% elif timeline.next_kind == "closes" %}{% trans "Review closes" %}

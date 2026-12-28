@@ -1,38 +1,38 @@
 {% extends 'crush_lu/crush_connect/_base_connect.html' %}
-{% load i18n crush_media %}
+{% load i18n crush_media chat_dates %}
 
 {% block title %}{% trans "Your Connect chats" %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 
 {% block connect_content %}
-<div class="max-w-2xl mx-auto px-4 py-8 pb-24 lg:pb-10">
+<div class="max-w-2xl mx-auto pb-24 lg:pt-8 lg:pb-10">
 
-    <header class="mb-7">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-crush-purple dark:text-crush-pink mb-1.5">
-            {% trans "Connect Week" %}
-        </p>
-        <h1 class="font-display text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
-            {% trans "Your chats" %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300 max-w-sm">
+    {# On phones the open tab above says it already. #}
+    <header class="max-lg:sr-only mb-5">
+        <h1 class="app-headline mb-1">{% trans "Your chats" %}</h1>
+        <p class="text-muted-fg mb-0">
             {% trans "Opened once a weekly request becomes mutual. Plan a coffee date, then confirm you both showed up." %}
         </p>
     </header>
 
     {% if chats %}
-        <div class="grid grid-cols-1 gap-3">
+        <div class="app-list">
             {% for chat in chats %}
-                <a href="{% url 'crush_lu:connect_week_chat_detail' chat.pk %}"
-                   class="flex items-center gap-4 rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200/60 dark:ring-slate-700/60 shadow-crush-sm p-4 no-underline hover:ring-crush-purple/40 transition-colors">
-                    <div class="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-crush-purple to-crush-pink">
+                {% with last=chat.latest_message unread=chat.unread_count %}
+                <a href="{% url 'crush_lu:connect_week_chat_detail' chat.pk %}" class="app-row">
+                    <span class="w-13 h-13 shrink-0 rounded-full overflow-hidden">
                         {% profile_photo chat.partner.crushprofile 'photo_1' css_class='w-full h-full object-cover' alt_text=chat.partner.first_name hide_photo=chat.partner_photo_hidden %}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="font-semibold text-gray-900 dark:text-white mb-0.5 truncate">
-                            {{ chat.partner.first_name|default:_("A member") }}{% if chat.unread_count %} <span class="badge badge-primary">{{ chat.unread_count }} {% trans "unread" %}</span>{% endif %}
-                        </p>
-                        {% if chat.latest_message %}<p class="text-sm truncate">{{ chat.latest_message.message }}</p>{% endif %}
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-0">
-                            {% if chat.status == "active" %}{% trans "Expires" %}: {{ chat.expires_at|date:"SHORT_DATETIME_FORMAT" }}
+                    </span>
+                    <span class="flex-1 min-w-0">
+                        <span class="flex items-baseline gap-2">
+                            <span class="flex-1 min-w-0 truncate font-semibold text-crush-dark dark:text-white">{{ chat.partner.first_name|default:_("A member") }}</span>
+                            {% if last %}<time datetime="{{ last.sent_at|date:'c' }}" class="shrink-0 text-xs {% if unread %}text-(--app-accent){% else %}text-muted-fg{% endif %}">{{ last.sent_at|chat_time }}</time>{% endif %}
+                        </span>
+                        {% if last %}
+                        <span class="block truncate text-sm {% if unread %}font-semibold text-crush-dark dark:text-white{% else %}text-muted-fg{% endif %}">{% if last.sender_id == user.id %}{% blocktrans with text=last.message %}You: {{ text }}{% endblocktrans %}{% else %}{{ last.message }}{% endif %}</span>
+                        {% endif %}
+                        <span class="block text-xs text-muted-fg mt-0.5">
+                            {% if chat.status == "active" %}{% trans "Expires" %}: {{ chat.expires_at|date:"D, j M, H:i" }}
                             {% elif chat.status == "meeting_scheduled" %}{% trans "Coffee date planned" %}
                             {% elif chat.status == "meeting_confirmed" %}{% trans "Met — chat closes soon" %}
                             {% comment %}
@@ -41,18 +41,18 @@
                             blocked member is never told they were blocked) applies here too.
                             {% endcomment %}
                             {% else %}{% trans "Closed" %}{% endif %}
-                        </p>
-                    </div>
-                    {% include "shared/icons/chat-bubble-left-right.html" with class="w-5 h-5 text-gray-300 dark:text-slate-600 shrink-0" %}
+                        </span>
+                    </span>
+                    {% if unread %}<span class="connect-count">{{ unread }}<span class="sr-only"> {% trans "unread" %}</span></span>{% endif %}
                 </a>
+                {% endwith %}
             {% endfor %}
         </div>
     {% else %}
-        <div class="text-center py-16 px-6 rounded-2xl bg-gradient-to-br from-crush-purple/5 to-crush-pink/5 ring-1 ring-gray-200 dark:ring-slate-700">
-            <h2 class="font-display text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                {% trans "No chats yet." %}
-            </h2>
-            <p class="text-sm text-gray-700 dark:text-gray-200 max-w-md mx-auto mb-0">
+        <div class="text-center px-4 py-8">
+            {% include "crush_lu/includes/ghost-logo.html" with class="w-28 h-28 mx-auto mb-3" %}
+            <h2 class="app-title mb-1">{% trans "No chats yet." %}</h2>
+            <p class="text-sm text-muted-fg max-w-md mx-auto mb-0">
                 {% trans "When a weekly request becomes mutual, the chat opens here." %}
             </p>
             {% include 'crush_lu/crush_connect/_empty_actions.html' with empty_context='chats' %}

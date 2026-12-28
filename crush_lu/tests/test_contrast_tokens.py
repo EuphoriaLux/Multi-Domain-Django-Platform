@@ -245,7 +245,7 @@ class ContrastTokenCssTests(SimpleTestCase):
 
     def test_text_muted_token_is_gray_600_light_gray_400_dark(self):
         self.assertRegex(self.css, r":root \{[^}]*--text-muted: #4b5563;")
-        self.assertRegex(self.css, r"html\.dark \{\s*--text-muted: #9ca3af;\s*\}")
+        self.assertRegex(self.css, r"html\.dark \{\s*--text-muted: #9ca3af;[^}]*\}")
         self.assertIn("--color-muted-fg: var(--text-muted);", self.css)
 
     def test_bottom_nav_labels_are_larger_and_darker(self):

@@ -1,0 +1,16 @@
+{% load i18n crush_media %}
+{% comment %}
+A member's photos at the top of a Connect Week card, as in the app
+(PhotoGallery in mobile/app/lib/src/connect_widgets.dart): the main photo and
+the coach-reviewed ones side by side, one per swipe, dots for how many there
+are. A tap opens them full screen (_photo_viewer.html); the caller's card
+carries data-photo-viewer-group. connect-photo-viewer.js lights the dots.
+Context: target, target_profile.
+{% endcomment %}
+<div class="connect-gallery" data-gallery>
+    <div class="connect-gallery-strip" data-gallery-strip>
+        <figure>{% profile_photo target_profile 'photo_1' css_class='w-full h-full object-cover' alt_text=target.first_name zoomable=True %}</figure>
+        {% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=target_profile gallery=True %}
+    </div>
+    <div class="connect-gallery-dots" data-gallery-dots aria-hidden="true" hidden></div>
+</div>

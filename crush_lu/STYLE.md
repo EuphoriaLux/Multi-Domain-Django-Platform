@@ -79,7 +79,7 @@ Which step to use:
 
 | Element | Class |
 | --- | --- |
-| Cards, modals, prominent panels | `rounded-2xl` |
+| Cards, modals, prominent panels | `rounded-2xl` (member pages: `rounded-xl` through `.app-card`, see §2c) |
 | Inputs, buttons (non-pill), small panels | `rounded-xl` |
 | Subtle/nested boxes | `rounded-lg` |
 | Avatars, status badges, pill buttons | `rounded-full` |
@@ -95,7 +95,7 @@ were removed in 2026 as dead code — don't reintroduce them.
 
 | Use | Class |
 | --- | --- |
-| Resting card | `shadow-crush-sm` |
+| Resting card (not on member pages, §2c) | `shadow-crush-sm` |
 | Hover-lifted card | `shadow-crush-md` |
 | Floating panel, sticky drawer | `shadow-crush-lg` |
 | Brand-tinted purple glow (rare; spotlight CTA) | `shadow-crush-purple` |
@@ -113,6 +113,8 @@ heading levels and trust the defaults. Override only when:
   `font-display` (Fraunces) per existing landing-page patterns.
 - A **card title** needs to be slightly smaller — use `.card-title` (defined in
   `tailwind-input.css`).
+- The page is a **signed-in member page**: `.app-headline`, `.app-title` and
+  `.app-section-title` (§2c).
 
 Don't sprinkle `text-2xl`/`text-3xl`/`text-4xl` on every page heading. The
 defaults already give you a consistent scale.
@@ -263,6 +265,59 @@ fill `base.html`'s `{% block theme_lock %}` with ` class="dark" data-theme-lock=
 so the global chrome (navbar, tab bar, install card, toasts) takes its dark
 variant. `theme-manager.js` keeps `.dark` there without overwriting the saved
 preference, and the theme toggles are disabled with an explanation.
+
+---
+
+## 2c. Member pages in the app's look (`.app-*`)
+
+The signed-in member pages on a phone follow the Flutter app (`mobile/app`;
+`lib/src/theme.dart` and `widgets.dart` are the reference). Home, Events, the
+event page and ticket, My Events, the Connect pages with Connect Week and the
+chat, Crush ID, the profile and account lists and Coaching use it. Coach pages keep their own layout and only
+share the frame (top bar and tab bar). Use these classes for a new member page:
+
+| Class | Role |
+| --- | --- |
+| `.app-headline` | The page's own h1: greeting, event name. Fraunces, 30 px. |
+| `.app-title` | Heading of a card or a section with a voice. Fraunces, 22 px. |
+| `.app-section-title` | Plain heading above a group or inside a list card. Inter, 17 px. |
+| `.app-card` | Flat card: `rounded-xl`, no border, no shadow. |
+| `.app-list` / `.app-row` | One card holding rows with a hairline between them. Settings rows keep `.section-edit-card`. Rows never get a box of their own. |
+| `.app-line`, `.app-line-date` | Icon + one fact (date, place, ages). The date line carries the accent. |
+| `.app-pill` + `-success`, `-warning`, `-danger`, `-muted` | Soft label. No gradient labels. |
+| `.app-icon`, `.app-icon-warning` | Round icon tile, always in the one accent, never a colour per item. |
+| `.app-link`, `.app-link-danger` | Quiet 44 px action beside or under the button. The danger variant is how a member page offers Cancel or Leave; `.btn-danger` stays for the confirming step. |
+| `.app-segment` (+ `.app-segment-guess`) | A choice of two or three, side by side: labels holding an `sr-only` radio and a `<span>`. `-guess` keeps Yes green and No red. |
+| `.app-tabs`, `.app-tab` | Underline tabs; mark the open one with `aria-selected` or `aria-current="page"`. |
+
+Rules that make it read as the app:
+
+- **One filled button per card**, full width on a phone (`w-full`, on wide
+  screens `lg:w-auto lg:min-w-72`). Everything else in the card is an `.app-link`.
+- **One accent**: `var(--app-accent)` (`crush-purple-dark`, `purple-300` in
+  dark mode) and its 14% tint `var(--app-tint)`. The brand gradient is for the
+  top bar, `.btn-crush-primary` and one hero surface (welcome, Premium, ticket head).
+- A nested tinted box uses `rounded-lg` and no border.
+- The top bar names the page through `{% block mobile_page_title %}`. A page
+  that a bottom tab opens also fills `{% block mobile_tab_root %}1{% endblock %}`:
+  it gets the title without a Back arrow. Its own h1 is then `max-lg:sr-only`.
+  An in-page back link carries `data-mobile-breadcrumb` (or `data-mobile-back`)
+  so a phone shows only the arrow in the bar.
+
+Connect has a few parts of its own (`static/crush_lu/css/connect-mobile.css`):
+
+- **A member's card** is photo, name and age range, facts, action, in that order:
+  `_member_photos.html` (one photo per swipe, dots, a tap opens it full screen)
+  and `_member_facts.html` (badges, languages, interests). Nothing is laid over
+  the photo except the name on "Today" (`.connect-day-card`).
+- **Swipe questions** (`.connect-deck`, `connectGateCard`): right is yes, left is
+  no, with two buttons for the same. They only fill the form below them, which
+  shows all answers before saving and works without JavaScript.
+- **The chat** fills the screen: `{% block mobile_page_photo %}` puts the
+  partner's photo in the top bar, `{% block bottom_nav %}{% endblock %}` takes
+  the tab bar away, and only the messages scroll. A form belongs in a sheet
+  (`<dialog class="crush-confirm">`), not between the bar and the messages.
+- How many wait: `.connect-count`, never a number in brackets.
 
 ---
 

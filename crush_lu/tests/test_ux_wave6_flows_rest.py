@@ -354,14 +354,15 @@ class CopyFailureToastTests(TestCase):
 
 class ConnectButtonVariantTests(TestCase):
     """STYLE.md: the gradient is for the page's single hero CTA; other
-    primary actions use .btn-crush-solid."""
+    primary actions use .btn-crush-solid. The answers to a coffee plan are
+    the app's text buttons (.app-link) above the messages."""
 
-    def test_accept_buttons_are_solid(self):
-        for name, label in (
-            ("chat_detail.html", "Accept plan"),
-            ("coach_pick.html", 'value="accept"'),
+    def test_accept_buttons_are_not_the_gradient(self):
+        for name, label, button in (
+            ("chat_detail.html", "Accept plan", "app-link"),
+            ("coach_pick.html", 'value="accept"', "btn-crush-solid"),
         ):
             source = (TEMPLATES / "crush_connect" / name).read_text(encoding="utf-8")
             line = next(line for line in source.splitlines() if label in line)
-            self.assertIn("btn-crush-solid", line, name)
+            self.assertIn(button, line, name)
             self.assertNotIn("btn-crush-primary", line, name)

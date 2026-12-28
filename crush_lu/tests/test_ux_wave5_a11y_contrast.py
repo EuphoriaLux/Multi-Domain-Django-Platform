@@ -77,14 +77,13 @@ class ContrastFloorTokenTests(SimpleTestCase):
         self.assertIn("--color-purple-400: #ab5cc3;", INPUT_CSS)
         self.assertIn("--color-crush-purple: #9b59b6;", INPUT_CSS)
 
-    def test_inactive_connect_tabs_get_a_colour_and_dark_active_tab_is_darker(self):
+    def test_connect_tabs_get_a_colour_and_the_open_one_the_accent(self):
         self.assertRegex(
             CONNECT_CSS,
             r"\.connect-local-nav a \{ color: var\(--text-muted\); \}",
         )
         self.assertIn(
-            'html.dark .connect-local-nav a[aria-current="page"] '
-            "{ background: var(--color-purple-700); }",
+            '.connect-local-nav a[aria-current="page"] { color: var(--app-accent);',
             CONNECT_CSS,
         )
 
@@ -412,7 +411,7 @@ class ComponentTemplatePinTests(SimpleTestCase):
 
     def test_event_detail_guest_actions_use_contrast_safe_button_styles(self):
         text = self._read("crush_lu", "event_detail.html")
-        guest, sticky = text.split('{# /#event-cta-panel #}', 1)
+        guest, sticky = text.split("{# /#event-cta-panel #}", 1)
         for markup in (guest, sticky):
             self.assertRegex(
                 markup,

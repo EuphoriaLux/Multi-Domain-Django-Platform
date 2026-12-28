@@ -243,7 +243,7 @@ def test_chat_header_has_report_and_block_menu(client):
 
     body = _body(client.get(f"/en/crush-connect/week/chats/{chat.pk}/"))
 
-    start = body.index('<header class="flex items-center gap-4')
+    start = body.index('<header class="flex items-start gap-2')
     header = body[start : body.index("</header>", start)]
     assert 'aria-label="Safety options"' in header
     assert "w-11 h-11" in header  # 44px tap target
