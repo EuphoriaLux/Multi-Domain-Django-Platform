@@ -71,8 +71,10 @@ profile, the Mix, Coach's Pick, pausing, People I've Met, matches shown live and
 matches that a coach arranges are such screens
 (`crush_lu/api_member_app_screens_connect.py`), and so are the account, the
 member's own data, blocked members and help
-(`crush_lu/api_member_app_screens_account.py`), and coaching, Premium, the rewards
-and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`).
+(`crush_lu/api_member_app_screens_account.py`), coaching, Premium, the rewards
+and the founders' campaign (`crush_lu/api_member_app_screens_premium.py`), and
+joining: the welcome, the phone number, the profile and getting verified
+(`crush_lu/api_member_app_screens_joining.py`).
 
 The app sells places at events and nothing else: Premium and contributions are
 "available outside the mobile app", as on the website's pages in the native apps
@@ -95,7 +97,11 @@ saved on the phone. An open chat asks for new messages every four seconds.
 Crush ID and the profile use the same functions as the website's pages, so the
 texts, limits and photo review are the same in both. Changes save themselves
 after a short pause (`lib/src/autosave.dart`); one that could not be sent goes
-along with the next. Sign-up and verification stay website pages.
+along with the next.
+
+Signing up and LuxID happen in the phone's browser. So does a code by SMS, which
+Firebase only sends to a browser; a code on WhatsApp is asked for and typed in
+the app. The app asks for the screen again when the member is back.
 
 Booking and cancelling run the same functions as the website's pages
 (`booking_gate`, `booking_forms`, `book_event` and `cancel_booking` in

@@ -21,12 +21,12 @@ from .api_member_app import _error
 from .api_member_app_home import coach_facts, membership_json
 from .api_member_app_screens import (
     act,
+    after,
     bar,
     buttons,
     card,
     chips,
     coach,
-    done,
     facts,
     fold,
     follow,
@@ -39,7 +39,6 @@ from .api_member_app_screens import (
     points,
     row,
     rows,
-    said,
     screen,
     stage,
     stages,
@@ -63,13 +62,6 @@ def _support_button():
     return to(
         _("Contact support about your Premium payment"), reverse("crush_lu:support")
     )
-
-
-def _after(request, response, here):
-    """What the page would do after an answer. The app stays on this screen when
-    the page comes back to it (``here``)."""
-    path = None if response.url == reverse(here) else response.url
-    return done(said(request), path=path)
 
 
 # --------------------------------------------------------------------------
@@ -506,7 +498,7 @@ def choose_coach(request, data):
             answer = premium_select_coach(request, data["coach"])
         else:
             return _error("invalid_request", 400)
-        return _after(request, answer, "crush_lu:premium_choose_coach")
+        return after(request, answer, "crush_lu:premium_choose_coach")
 
     state = choose_coach_context(request)
     if not isinstance(state, dict):
@@ -614,7 +606,7 @@ def membership(request, data):
         )
         if renewal is None:
             return _error("invalid_request", 400)
-        return _after(request, renewal(request), "crush_lu:membership")
+        return after(request, renewal(request), "crush_lu:membership")
 
     state = membership_context(request)
     profile = state["profile"]

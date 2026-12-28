@@ -45,17 +45,22 @@ def connect_verification(request):
     return _member_page(request)
 
 
-def _member_page(request, *, status=200, error=""):
+def funnel_state(request):
+    """The member's next step, for the page and the member app."""
     funnel = member_funnel(request.user)
     if funnel["state"] == "luxid":
         from crush_lu.luxid import get_luxid_connect_url
 
         url = get_luxid_connect_url(request)
         funnel.update(action_url=url or "", action_label=_("Link LuxID") if url else "")
+    return funnel
+
+
+def _member_page(request, *, status=200, error=""):
     return render(
         request,
         "crush_lu/crush_connect/verification.html",
-        {"funnel": funnel, "funnel_error": error},
+        {"funnel": funnel_state(request), "funnel_error": error},
         status=status,
     )
 

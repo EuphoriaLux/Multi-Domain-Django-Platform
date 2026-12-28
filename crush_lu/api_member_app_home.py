@@ -104,15 +104,12 @@ def _account_cards(request, profile):
             _("Phone verification required!"),
             _("Please verify your phone number to access all features."),
             "warning",
-            [_open(_("Verify Now"), reverse("crush_lu:create_profile"))],
+            [_open(_("Verify Now"), reverse("crush_lu:onboarding_phone"))],
         )
 
 
-def _call_card(user, submission):
+def call_card(invite):
     """``partials/_member_call_invite.html`` in short."""
-    from .services.call_invites import member_invite
-
-    invite = member_invite(user, submission=submission) if submission else None
     if invite is None or invite.state in ("cancelled", "past"):
         return None
     call = _call_json(invite)
@@ -247,11 +244,14 @@ def _payment_cards(registrations, statuses):
 
 def _cards(request, data, coach, upcoming, statuses):
     """In the order of ``dashboard.html``."""
+    from .services.call_invites import member_invite
+
     user, profile = request.user, data.profile
     yield from _recovery_cards(user)
     if profile is not None:
         yield from _account_cards(request, profile)
-        yield _call_card(user, data.submission)
+        if data.submission:
+            yield call_card(member_invite(user, submission=data.submission))
         yield _verification_card(user, profile)
         yield _welcome_card(request, profile, coach)
         yield _requests_card(user)

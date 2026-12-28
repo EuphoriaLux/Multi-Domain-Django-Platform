@@ -29,7 +29,12 @@ Future<Json?> runAction(
     if (!isSure || !context.mounted) return null;
   }
   if (action.path case final path?) {
-    await openPath(context, path);
+    if (action.isInBrowser) {
+      final session = context.session;
+      await attempt(context, () => openSignedIn(session, path));
+    } else {
+      await openPath(context, path);
+    }
     return null;
   }
   final api = context.session.api;
@@ -61,15 +66,24 @@ class ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Text(action.button, textAlign: TextAlign.center);
+    final icon = action.isInBrowser ? const Icon(Icons.open_in_new) : null;
     return switch (action.look ?? (isMain ? 'main' : 'second')) {
-      'main' => FilledButton(onPressed: onPressed, child: label),
-      'quiet' => TextButton(onPressed: onPressed, child: label),
+      'main' => FilledButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
+      'quiet' => TextButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      ),
       'danger' => TextButton(
         style: TextButton.styleFrom(foregroundColor: context.crush.danger),
         onPressed: onPressed,
         child: label,
       ),
-      _ => OutlinedButton(onPressed: onPressed, child: label),
+      _ => OutlinedButton.icon(onPressed: onPressed, icon: icon, label: label),
     };
   }
 }
@@ -221,7 +235,7 @@ class CoachHead extends StatelessWidget {
     return Row(
       spacing: 14,
       children: [
-        _CoachPhoto(coach.photoUrl),
+        CoachPhoto(coach.photoUrl),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,8 +262,8 @@ class CoachHead extends StatelessWidget {
   }
 }
 
-class _CoachPhoto extends StatelessWidget {
-  const _CoachPhoto(this.url);
+class CoachPhoto extends StatelessWidget {
+  const CoachPhoto(this.url, {super.key});
 
   static const _size = 64.0;
 

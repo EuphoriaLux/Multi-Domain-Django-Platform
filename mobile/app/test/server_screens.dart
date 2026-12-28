@@ -13,7 +13,13 @@ import 'fakes.dart';
 final connectScreens = fixture('screens').cast<String, Json>();
 final accountScreens = fixture('account').cast<String, Json>();
 final premiumScreens = fixture('premium').cast<String, Json>();
-final screens = {...connectScreens, ...accountScreens, ...premiumScreens};
+final joiningScreens = fixture('joining').cast<String, Json>();
+final screens = {
+  ...connectScreens,
+  ...accountScreens,
+  ...premiumScreens,
+  ...joiningScreens,
+};
 
 String pathOf(String name) => screens[name]!['path'] as String;
 String addressOf(String name) =>

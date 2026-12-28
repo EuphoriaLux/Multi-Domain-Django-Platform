@@ -11,6 +11,7 @@ class CardAction {
       data = json['data'] as Json? ?? const {},
       look = json['look'] as String?,
       isInstead = json['instead'] as bool? ?? false,
+      isInBrowser = json['browser'] as bool? ?? false,
       question = maybe(json['question'], ActionQuestion.fromJson);
 
   final String button;
@@ -28,6 +29,9 @@ class CardAction {
 
   /// [path] takes the place of this screen, so that Back does not lead here.
   final bool isInstead;
+
+  /// [path] is always the page itself, in the phone's browser.
+  final bool isInBrowser;
 
   /// Asked before anything happens.
   final ActionQuestion? question;

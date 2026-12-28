@@ -206,12 +206,15 @@ def test_a_member_waiting_to_be_verified_only_has_photos(app, lea):
 )
 def test_the_page_that_comes_first(app, lea, status, path):
     _become(lea, is_approved=False, verification_status=status)
-    for answer in (
+    answers = [
         app.get(f"{PROFILE}/"),
         _save(app, "contact", {"region": "canton-esch"}),
-        _upload(app),
-        app.post(f"{ID}/photos/1/remove/", {}, content_type="application/json"),
-    ):
+    ]
+    # Photos are part of joining as well.
+    if status != "incomplete":
+        remove = f"{ID}/photos/1/remove/"
+        answers += [_upload(app), app.post(remove, {}, "application/json")]
+    for answer in answers:
         assert answer.status_code == 409
         assert answer.json()["path"] == reverse(path)
 

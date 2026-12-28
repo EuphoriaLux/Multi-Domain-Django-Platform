@@ -20,13 +20,21 @@ The rules and the texts are those of the website's pages: the functions here use
 the ones behind the pages.
 """
 
+import json
+
 from django.contrib.messages import get_messages
 from django.http import HttpResponse, JsonResponse
-from django.urls import Resolver404, resolve
+from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 
-from .api_member_app import _error, _json_object, member_app_api, signed_in
+from .api_member_app import (
+    _error,
+    _json_object,
+    _refused,
+    member_app_api,
+    signed_in,
+)
 
 _SCREENS = {}
 
@@ -48,6 +56,7 @@ def screens(request, page):
     from . import (  # noqa: F401
         api_member_app_screens_account,
         api_member_app_screens_connect,
+        api_member_app_screens_joining,
         api_member_app_screens_premium,
     )
 
@@ -111,6 +120,15 @@ def follow(request, response):
     return go_to(response.url, said(request))
 
 
+def after(request, response, here):
+    """What a page would do after an answer. The app stays on this screen when the
+    page comes back to it: ``here`` is the name of its address."""
+    if response.status_code == 429:
+        return _refused("rate_limited", json.loads(response.content)["error"])
+    path = None if response.url == reverse(here) else response.url
+    return done(said(request), path=path)
+
+
 def said(request):
     """What a page wanted to say. The message is taken out of the session: the
     app says it now."""
@@ -122,10 +140,17 @@ def said(request):
 # --------------------------------------------------------------------------
 
 
-def to(button, path, look=None, instead=False):
+def to(button, path, look=None, instead=False, browser=False):
     """A button that opens a page of crush.lu, or another app. ``instead``: in
-    the place of this screen, so that Back does not lead here again."""
-    return {"button": str(button), "path": path, "look": look, "instead": instead}
+    the place of this screen, so that Back does not lead here again. ``browser``:
+    always the page itself, in the phone's browser, with the member signed in."""
+    return {
+        "button": str(button),
+        "path": path,
+        "look": look,
+        "instead": instead,
+        "browser": browser,
+    }
 
 
 def act(request, button, look=None, ask=None, **data):
@@ -242,6 +267,18 @@ def member(who, source=None, source_id=None, rows=()):
     }
 
 
+def coaches(items):
+    """A few faces, each from ``api_member_app_home.coach_facts``."""
+    items = list(items)
+    return items and {"kind": "coaches", "items": items}
+
+
+def own_photos(items):
+    """The member's three photos, to add, change and remove, from
+    ``api_member_app_id.own_photo_json``."""
+    return {"kind": "ownPhotos", "items": list(items)}
+
+
 def coach(who, words="", *actions, note=""):
     """``who`` from ``api_member_app_home.coach_facts``."""
     return {
@@ -303,13 +340,14 @@ def rows(*items):
     return items and {"kind": "rows", "items": list(items)}
 
 
-def row(title, words="", note="", actions=()):
+def row(title, words="", note="", actions=(), photos=()):
     """``note`` stands at the end of the row, where its state belongs."""
     return {
         "title": str(title),
         "text": str(words),
         "note": str(note),
         "actions": list(actions),
+        "photos": list(photos),
     }
 
 

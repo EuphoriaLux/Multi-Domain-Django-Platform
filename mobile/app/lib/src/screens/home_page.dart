@@ -6,7 +6,6 @@ import '../links.dart';
 import '../models.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
 import '../widgets.dart';
 import 'event_page.dart';
 import 'events_page.dart' show TicketButton;
@@ -152,7 +151,7 @@ class HomePageState extends State<HomePage> {
             title: l10n.finishProfile,
             text: l10n.finishProfileText,
             button: l10n.finishProfile,
-            onPressed: () => openWebPage(context, home.tabs.dashboard),
+            onPressed: () => openPath(context, '/onboarding/'),
           ),
         ],
         if (session.push case final push? when _offerPush) ...[

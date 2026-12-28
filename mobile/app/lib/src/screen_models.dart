@@ -1,7 +1,8 @@
 import 'api.dart' show Json, listOf, maybe;
-import 'connect_models.dart' show ConnectMember;
+import 'connect_models.dart' show ConnectMember, MemberPhoto;
 import 'form_models.dart';
 import 'home_models.dart' show ActionCard, CardAction, Coach, Link, Membership;
+import 'profile_models.dart' show OwnPhoto;
 
 /// The JSON of `crush_lu/api_member_app_screens.py`: a screen that the server
 /// describes and the app draws. New screens need no new version of the app.
@@ -52,6 +53,8 @@ sealed class Block {
     'people' => PeopleBlock.fromJson(json),
     'member' => MemberBlock.fromJson(json),
     'coach' => CoachBlock.fromJson(json),
+    'coaches' => CoachesBlock.fromJson(json),
+    'ownPhotos' => OwnPhotosBlock.fromJson(json),
     'membership' => MembershipBlock.fromJson(json),
     'table' => TableBlock.fromJson(json),
     'bar' => BarBlock.fromJson(json),
@@ -215,6 +218,22 @@ class CoachBlock extends Block {
   final List<CardAction> actions;
 }
 
+/// A few coaches, only to see who they are.
+class CoachesBlock extends Block {
+  CoachesBlock.fromJson(Json json)
+    : items = listOf(json['items'], Coach.fromJson);
+
+  final List<Coach> items;
+}
+
+/// The member's three photos, to add, change and remove.
+class OwnPhotosBlock extends Block {
+  OwnPhotosBlock.fromJson(Json json)
+    : items = listOf(json['items'], OwnPhoto.fromJson);
+
+  final List<OwnPhoto> items;
+}
+
 /// The card for the phone's wallet and the link to invite friends.
 class MembershipBlock extends Block {
   MembershipBlock.fromJson(Json json)
@@ -268,11 +287,13 @@ class RowItem {
     : title = json['title'] as String,
       text = json['text'] as String,
       note = json['note'] as String,
+      photos = listOf(json['photos'] ?? const [], MemberPhoto.fromJson),
       actions = listOf(json['actions'], CardAction.fromJson);
 
   final String title;
   final String text;
   final String note;
+  final List<MemberPhoto> photos;
   final List<CardAction> actions;
 }
 
