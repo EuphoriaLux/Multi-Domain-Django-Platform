@@ -4,11 +4,12 @@ One app for Android and iPhone. It will replace the two web shells in
 `../android/CrushLU` and `../ios/CrushLU` under the same store ids. Until then
 it is for private testing only.
 
-Sign-in, home, events, booking, tickets, the live quiz, the Event Lobby with its
-recap, the activity vote with the presentations, Crush Cache, swiping and the
-matches after an event, Crush Connect with its chats, Crush ID and the profile are
-the app's own screens. Everything else opens as a crush.lu page inside the app,
-already signed in. The website stays the place to join and to pay.
+Sign-in, home with the notifications, events, booking, tickets, the live quiz, the
+Event Lobby with its recap, the activity vote with the presentations, Crush Cache,
+swiping and the matches after an event, Crush Connect with its chats, Crush ID, the
+profile, the verification call and asking for another coach are the app's own
+screens. Everything else opens as a crush.lu page inside the app, already signed
+in. That is meant to end: the plan is an app without such pages, part by part.
 
 ## Run it
 
@@ -51,6 +52,13 @@ Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
 `crush_lu/tests/test_app_links.py` checks the list. Linking LuxID or another
 account also begins in the browser, signed in with a one-time address.
+
+The start page is the website's dashboard (`crush_lu/api_member_app_home.py`). What
+needs the member comes as a list of cards, each with a sentence and its buttons: one
+opens a crush.lu address, the app's own screen where it has one, or sends an empty
+POST to an address of the API. A new card needs no new app version. Premium, the
+support card and getting verified are only on the dashboard page so far, so links
+to `/dashboard/` open that page.
 
 Connect shares its rules with the website's pages. Where the website sends a
 member to another page first, for example to add a photo, the server answers
@@ -132,7 +140,7 @@ of the lobby, one with a vote and two hunts, as a guest's phone got them. The Dj
 tests fail when a real answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_home.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
 ```
 
 ## Notifications

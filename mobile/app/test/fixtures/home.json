@@ -13,15 +13,15 @@
     "dashboard": "/en/dashboard/"
   },
   "unreadNotifications": 0,
-  "connectBadge": 2,
+  "connectBadge": 0,
   "nextBooking": {
     "event": {
       "id": 1,
       "title": "Quiz Night",
       "type": "quiz_night",
       "typeLabel": "Quiz Night",
-      "startsAt": "2027-01-02T10:45:50.955085+01:00",
-      "endsAt": "2027-01-02T12:45:50.955085+01:00",
+      "startsAt": "2027-01-04T14:31:22.245965+01:00",
+      "endsAt": "2027-01-04T16:31:22.245965+01:00",
       "imageUrl": null,
       "place": {
         "name": "Café Saga",
@@ -43,5 +43,20 @@
     "paymentState": null
   },
   "matchesPath": null,
-  "evenings": []
+  "evenings": [],
+  "cards": [],
+  "connect": null,
+  "stats": [],
+  "coach": null,
+  "membership": {
+    "title": "Membership Card",
+    "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "wallet": null,
+    "applePass": null,
+    "referral": {
+      "button": "Share Referral Link",
+      "text": "Join me on Crush.lu",
+      "url": "http://testserver/en/r/Q3G9LKAR/"
+    }
+  }
 }

@@ -267,15 +267,17 @@ def lock_review(coach_id, profile_id, *, lock_coach=False):
 
 
 @transaction.atomic
-def update_invite(request, coach, profile_id, *, by_coach):
+def update_invite(request, coach, profile_id, *, by_coach, data=None):
+    """``data`` is what was sent, when that is not the form in ``request``."""
+    data = request.POST if data is None else data
     submission = lock_review(coach.pk, profile_id)
     if not by_coach and submission.profile.user_id != request.user.pk:
         raise _unavailable()
     invite = getattr(submission, "call_invite", None)
     revision = str(invite.revision) if invite and invite.coach_id == coach.pk else ""
-    if request.POST.get("revision", "") != revision:
+    if data.get("revision", "") != revision:
         raise _unavailable()
-    action = request.POST.get("action")
+    action = data.get("action")
     if by_coach and action == "offer":
         # A member may have replaced a photo since the coach opened the form.
         # Recheck the latest files under the same profile lock as the offer.
@@ -289,13 +291,13 @@ def update_invite(request, coach, profile_id, *, by_coach):
         if invite is None:
             invite = VerificationCallInvite(submission=submission)
         invite.coach = submission.coach
-        _offer(invite, request.POST)
+        _offer(invite, data)
         invite.whatsapp_message = None
         _save_transition(invite, request.user.pk, request)
-        if request.POST.get("send_whatsapp") == "1":
+        if data.get("send_whatsapp") == "1":
             from crush_lu.services.call_whatsapp import schedule_invitation
 
-            schedule_invitation(invite, request.POST.get("whatsapp_language"))
+            schedule_invitation(invite, data.get("whatsapp_language"))
         return invite
     elif not revision:
         raise _unavailable()
@@ -303,9 +305,7 @@ def update_invite(request, coach, profile_id, *, by_coach):
         _cancel_slot(invite, "coach_cancelled")
         invite.status = "cancelled"
     elif not by_coach:
-        return apply_member_choice(
-            invite, action, request.POST.get("choice"), request=request
-        )
+        return apply_member_choice(invite, action, data.get("choice"), request=request)
     else:
         raise _unavailable()
     return _save_transition(invite, request.user.pk, request)

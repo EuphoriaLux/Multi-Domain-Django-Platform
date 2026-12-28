@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../links.dart';
 import '../models.dart';
 import '../scope.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'cancel_page.dart';
 import 'event_page.dart';
 import 'ticket_page.dart';
 
 /// Coming events for everyone, and the member's own bookings.
 class EventsPage extends StatelessWidget {
-  const EventsPage({super.key});
+  const EventsPage({super.key, this.showMine = false});
+
+  /// Start with the member's own bookings.
+  final bool showMine;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +25,7 @@ class EventsPage extends StatelessWidget {
     }
     return DefaultTabController(
       length: 2,
+      initialIndex: showMine ? 1 : 0,
       child: CrushScaffold(
         title: l10n.tabEvents,
         body: Column(
@@ -163,6 +169,15 @@ class _MyEventsListState extends State<_MyEventsList> {
             ),
             for (final booking in bookings.past) _card(context, booking),
           ],
+          if (bookings.matchesPath case final path?)
+            Card(
+              child: LinkTile(
+                Icons.favorite_border,
+                l10n.myMatches,
+                text: l10n.myMatchesText,
+                onTap: () => openPath(context, path),
+              ),
+            ),
         ],
       );
     },
@@ -173,11 +188,36 @@ class _MyEventsListState extends State<_MyEventsList> {
     child: EventCard(
       booking.event,
       onTap: () => _openEvent(context, booking.event),
-      action: booking.hasTicket && !booking.event.endsAt.isPast
-          ? TicketButton(booking.event.id)
-          : null,
+      action: _action(context, booking),
     ),
   );
+
+  /// What came of an event, and what the member can do about their booking.
+  Widget? _action(BuildContext context, Booking booking) {
+    final eventId = booking.event.id;
+    final children = [
+      if (booking.matches case final matches?)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Pill(matches, icon: Icons.favorite),
+        ),
+      if (booking.hasTicket && !booking.event.endsAt.isPast)
+        TicketButton(eventId),
+      if (booking.actions.isNotEmpty) EveningButtons(booking.actions),
+      if (booking.cancel case final cancel?)
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: context.crush.danger),
+          onPressed: () => openScreen(context, CancelPage(eventId)),
+          child: Text(cancel),
+        ),
+    ];
+    if (children.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: children,
+    );
+  }
 }
 
 class TicketButton extends StatelessWidget {

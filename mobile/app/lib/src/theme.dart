@@ -93,6 +93,7 @@ class CrushColors extends ThemeExtension<CrushColors> {
     'success' => success,
     'warning' => warning,
     'danger' => danger,
+    'muted' => muted,
     _ => accent,
   };
 

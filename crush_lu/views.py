@@ -457,6 +457,38 @@ def _swipe_campaign_banner(user):
     return campaign if attended else None
 
 
+def contact_coach(profile, submission):
+    """The coach a member can write to, or None.
+
+    The assigned one first (the coach who verified them at a door, on a call or
+    from the coach panel, or the one they chose for Premium, who stays their
+    contact after Premium ends), else the coach on their latest review. Only the
+    review used to count, so members verified at a door saw no coach and no way
+    to ask for another one. Same rule as the "different coach" page.
+    """
+    coach = (
+        profile.assigned_coach
+        if profile.assigned_coach_id
+        else (submission.coach if submission else None)
+    )
+    # A coach who left the team is nobody's contact.
+    return coach if coach is not None and coach.is_active else None
+
+
+def approval_welcome_due(request, profile):
+    """Verified in the last week, and the welcome not put away yet."""
+    return bool(
+        profile.verification_status == "verified"
+        and profile.approved_at
+        and profile.approved_at >= timezone.now() - timedelta(days=7)
+        and not request.session.get(f"dismissed_welcome_{profile.pk}")
+    )
+
+
+def put_away_approval_welcome(request, profile):
+    request.session[f"dismissed_welcome_{profile.pk}"] = True
+
+
 @crush_login_required
 def dashboard(request):
     """User dashboard - always shows the dating profile dashboard.
@@ -525,20 +557,7 @@ def dashboard(request):
         referral_code = ReferralCode.get_or_create_for_profile(profile)
         referral_url = build_referral_url(referral_code.code, request=request)
 
-        # The member's coach: the assigned one first (the coach who verified
-        # them at a door, on a call or from the coach panel, or the one they
-        # chose for Premium, who stays their contact after Premium ends),
-        # else the coach on their latest review. Only the review used to
-        # count, so members verified at a door saw no coach and no way to ask
-        # for another one. Same rule as the "different coach" page.
-        coach = (
-            profile.assigned_coach
-            if profile.assigned_coach_id
-            else (latest_submission.coach if latest_submission else None)
-        )
-        if coach is not None and not coach.is_active:
-            # A coach who left the team is nobody's contact.
-            coach = None
+        coach = contact_coach(profile, latest_submission)
 
         def _event_is_visible(event):
             """Whether the member is still shown this event anywhere.
@@ -736,17 +755,11 @@ def dashboard(request):
 
         from .views_wallet import _is_apple_wallet_configured
 
-        recently_approved = bool(
-            profile.verification_status == "verified"
-            and profile.approved_at
-            and profile.approved_at >= timezone.now() - timedelta(days=7)
-        )
-        welcome_dismissed = bool(request.session.get(f"dismissed_welcome_{profile.pk}"))
         show_approval_celebration = bool(
             profile.verification_status == "verified"
             and (
                 request.GET.get("welcome") == "verified"
-                or (recently_approved and not welcome_dismissed)
+                or approval_welcome_due(request, profile)
             )
         )
         celebration_qualities = (
@@ -855,7 +868,7 @@ def dismiss_approval_welcome(request):
     """Dismiss the post-approval celebration hero for the current session."""
     profile = CrushProfile.objects.filter(user=request.user).first()
     if profile is not None:
-        request.session[f"dismissed_welcome_{profile.pk}"] = True
+        put_away_approval_welcome(request, profile)
     return redirect("crush_lu:dashboard")
 
 

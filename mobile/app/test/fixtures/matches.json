@@ -1,7 +1,7 @@
 {
   "deck": {
     "title": "Lobby Test Event",
-    "closesAt": "2026-12-29T14:23:37.582574+01:00",
+    "closesAt": "2026-12-30T13:23:23.166947+01:00",
     "total": 3,
     "done": 0,
     "cards": [
@@ -95,7 +95,8 @@
         "path": "/en/connections/#received",
         "event": "Lobby Test Event",
         "status": "Awaiting Response",
-        "lastMessage": null
+        "lastMessage": null,
+        "note": null
       }
     ],
     "active": [
@@ -138,7 +139,7 @@
         "lastMessage": {
           "text": "Hi Lea! That last quiz round was close.",
           "mine": false,
-          "sentAt": "2026-12-27T14:23:37.745510+00:00"
+          "sentAt": "2026-12-28T13:23:23.693436+00:00"
         }
       }
     ],
@@ -195,7 +196,7 @@
         "id": 1,
         "text": "Hi Lea! That last quiz round was close.",
         "mine": false,
-        "sent_at": "2026-12-27T14:23:37.745510+00:00",
+        "sent_at": "2026-12-28T13:23:23.693436+00:00",
         "coach": null
       }
     ],
@@ -207,7 +208,7 @@
       "id": 2,
       "text": "It was!",
       "mine": true,
-      "sent_at": "2026-12-27T14:23:37.806429+00:00",
+      "sent_at": "2026-12-28T13:23:23.749889+00:00",
       "coach": null
     }
   },

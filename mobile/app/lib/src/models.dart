@@ -1,5 +1,6 @@
 import 'api.dart' show Json, listOf, maybe;
 import 'booking_models.dart';
+import 'home_models.dart';
 
 /// The JSON of `crush_lu/api_member_app.py`.
 
@@ -156,20 +157,34 @@ class Booking {
   Booking.fromJson(Json json)
     : event = CrushEvent.fromJson(json['event'] as Json),
       hasTicket = json['hasTicket'] as bool,
-      paymentState = json['paymentState'] as String?;
+      paymentState = json['paymentState'] as String?,
+      matches = json['matches'] as String?,
+      actions = EveningAction.listFromJson(json['actions']),
+      cancel = json['cancel'] as String?;
 
   final CrushEvent event;
   final bool hasTicket;
   final String? paymentState;
+
+  /// "2 mutual matches", after the event.
+  final String? matches;
+  final List<EveningAction> actions;
+
+  /// The button to give the place back, as long as that is possible.
+  final String? cancel;
 }
 
 class Bookings {
   Bookings.fromJson(Json json)
     : upcoming = _list(json['upcoming']),
-      past = _list(json['past']);
+      past = _list(json['past']),
+      matchesPath = json['matchesPath'] as String?;
 
   final List<Booking> upcoming;
   final List<Booking> past;
+
+  /// "My matches", once there is one.
+  final String? matchesPath;
 
   static List<Booking> _list(Object? items) => [
     for (final item in items! as List) Booking.fromJson(item as Json),
@@ -205,11 +220,9 @@ class Ticket {
 class WebTabs {
   WebTabs.fromJson(Json json)
     : coaching = json['coaching'] as String,
-      notifications = json['notifications'] as String,
       dashboard = json['dashboard'] as String;
 
   final String coaching;
-  final String notifications;
   final String dashboard;
 }
 
@@ -223,7 +236,13 @@ class Home {
           ? null
           : Booking.fromJson(json['nextBooking'] as Json),
       matchesPath = json['matchesPath'] as String?,
-      evenings = listOf(json['evenings'] ?? const [], Evening.fromJson);
+      evenings = listOf(json['evenings'] ?? const [], Evening.fromJson),
+      // Null in a copy that an older version of the app has saved.
+      cards = listOf(json['cards'] ?? const [], ActionCard.fromJson),
+      connect = maybe(json['connect'], ActionCard.fromJson),
+      stats = listOf(json['stats'] ?? const [], Stat.fromJson),
+      coach = maybe(json['coach'], MyCoach.fromJson),
+      membership = maybe(json['membership'], Membership.fromJson);
 
   final Member member;
   final WebTabs tabs;
@@ -238,4 +257,15 @@ class Home {
 
   /// The latest first.
   final List<Evening> evenings;
+
+  /// What needs the member, the most important first.
+  final List<ActionCard> cards;
+
+  /// Where they stand in Crush Connect, when there is something to say.
+  final ActionCard? connect;
+
+  /// None for who has no past yet.
+  final List<Stat> stats;
+  final MyCoach? coach;
+  final Membership? membership;
 }

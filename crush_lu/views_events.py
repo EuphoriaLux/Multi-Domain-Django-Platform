@@ -899,6 +899,35 @@ def event_list(request):
     return render(request, "crush_lu/event_list.html", context)
 
 
+def mutual_match_counts(user, event_ids):
+    """``{event_id: matches}`` for the events of ``event_ids`` that have any.
+
+    Mutual-derived metrics must not be flow-blind: pre-`shared` crush rows
+    never count as a mutual match — the "1 mutual match" line would reveal
+    a private reciprocal declaration the moment it lands.
+    """
+    from .models import EventConnection
+
+    if not event_ids:
+        return {}
+    # The FORWARD row must be filtered too, not just the reverse subquery:
+    # `annotate_is_visible_mutual` only screens candidate reverse rows, so
+    # the user's own unshared outgoing crush would still be iterated, and a
+    # visible legacy reverse from the counterpart would flip
+    # `is_mutual_annotated` — reporting a mutual match before the crush is
+    # shared. Mirrors the recap-email calculation.
+    connections = (
+        EventConnection.objects.annotate_is_visible_mutual()
+        .excluding_unshared_crushes()
+        .filter(event_id__in=event_ids, requester=user)
+    )
+    counts = {}
+    for conn in connections:
+        if conn.is_mutual_annotated:
+            counts[conn.event_id] = counts.get(conn.event_id, 0) + 1
+    return counts
+
+
 @crush_login_required
 def my_events(request):
     """
@@ -907,8 +936,6 @@ def my_events(request):
     Shows upcoming registrations (confirmed / waitlist / pending payment)
     and past attendance with mutual-match counts back into engagement.
     """
-    from .models import EventConnection
-
     now = timezone.now()
 
     registrations = list(
@@ -930,30 +957,8 @@ def my_events(request):
 
     past.sort(key=lambda r: r.event.date_time, reverse=True)
 
-    # Count mutual matches per past attended event (single query, annotated).
-    # Mutual-derived metrics must not be flow-blind: pre-`shared` crush rows
-    # never count as a mutual match — the "1 mutual match" line would reveal
-    # a private reciprocal declaration the moment it lands.
     attended_event_ids = [r.event_id for r in past if r.status == "attended"]
-    mutual_counts = {}
-    if attended_event_ids:
-        # The FORWARD row must be filtered too, not just the reverse subquery:
-        # `annotate_is_visible_mutual` only screens candidate reverse rows, so
-        # the user's own unshared outgoing crush would still be iterated, and a
-        # visible legacy reverse from the counterpart would flip
-        # `is_mutual_annotated` — reporting a mutual match before the crush is
-        # shared. Mirrors the recap-email calculation.
-        connections = (
-            EventConnection.objects.annotate_is_visible_mutual()
-            .excluding_unshared_crushes()
-            .filter(
-                event_id__in=attended_event_ids,
-                requester=request.user,
-            )
-        )
-        for conn in connections:
-            if conn.is_mutual_annotated:
-                mutual_counts[conn.event_id] = mutual_counts.get(conn.event_id, 0) + 1
+    mutual_counts = mutual_match_counts(request.user, attended_event_ids)
 
     # Event Lobby CTA per card. participant_gate/may_learn cost queries, so
     # only evaluate for attended registrations still in a live/recap phase

@@ -5,6 +5,7 @@ import '../connect_widgets.dart';
 import '../dates.dart';
 import '../links.dart';
 import '../matches.dart';
+import '../safety.dart';
 import '../scope.dart';
 import '../theme.dart';
 import '../web_page.dart';
@@ -12,13 +13,50 @@ import '../widgets.dart';
 import 'events_page.dart';
 
 /// Everyone the member connected with after an event.
-class MatchesPage extends StatelessWidget {
+class MatchesPage extends StatefulWidget {
   const MatchesPage({super.key});
+
+  @override
+  State<MatchesPage> createState() => _MatchesPageState();
+}
+
+class _MatchesPageState extends State<MatchesPage> {
+  final _page = GlobalKey<DataPageState<MatchList>>();
+  int? _answering;
+
+  Future<void> _reload() async => _page.currentState?.reload();
+
+  Future<void> _answer(MatchRow request, {required bool accept}) async {
+    final l10n = context.l10n;
+    if (!accept &&
+        !await confirm(
+          context,
+          title: l10n.declineQuestion,
+          text: l10n.declineText,
+          yes: l10n.decline,
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _answering = request.id);
+    final api = context.session.api;
+    final answer = await attempt(
+      context,
+      () => api.post('/api/app/v1/matches/${request.id}/answer/', {
+        'accept': accept,
+      }),
+    );
+    if (!mounted) return;
+    setState(() => _answering = null);
+    if (answer != null) showMessage(context, answer['message'] as String);
+    await _reload();
+  }
 
   @override
   Widget build(BuildContext context) => CrushScaffold(
     title: context.l10n.myMatches,
     body: DataPage<MatchList>(
+      key: _page,
       load: () =>
           context.session.api.fetch('/api/app/v1/matches/', MatchList.fromJson),
       builder: _content,
@@ -42,17 +80,20 @@ class MatchesPage extends StatelessWidget {
               ),
             ],
           ),
+        if (matches.received.isNotEmpty) ...[
+          _Heading(l10n.requestsReceived),
+          for (final request in matches.received) ...[
+            _request(context, request),
+            const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 10),
+        ],
         for (final (title, rows) in [
-          (l10n.requestsReceived, matches.received),
           (l10n.activeMatches, matches.active),
           (l10n.requestsSent, matches.sent),
         ])
           if (rows.isNotEmpty) ...[
-            Text(
-              title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
+            _Heading(title),
             Card(
               child: Column(
                 children: [for (final row in rows) _row(context, row)],
@@ -70,6 +111,65 @@ class MatchesPage extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _request(BuildContext context, MatchRow request) {
+    final l10n = context.l10n;
+    final isBusy = _answering == request.id;
+    final name = request.member.name;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 14,
+              children: [
+                MemberAvatar(request.member.photos.firstOrNull, size: 56),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        l10n.wantsToConnect(name),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        request.event,
+                        style: TextStyle(color: context.crush.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                SafetyMenu(
+                  memberId: request.member.id,
+                  name: name,
+                  source: 'connection',
+                  sourceId: request.id,
+                  onBlocked: _reload,
+                ),
+              ],
+            ),
+            if (request.note case final note?) Text('“$note”'),
+            FilledButton(
+              onPressed: isBusy ? null : () => _answer(request, accept: true),
+              child: Text(l10n.accept),
+            ),
+            OutlinedButton(
+              onPressed: isBusy ? null : () => _answer(request, accept: false),
+              child: Text(l10n.decline),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -94,6 +194,21 @@ class MatchesPage extends StatelessWidget {
           : openWebPage(context, match.path),
     );
   }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+    ),
+  );
 }
 
 /// Another member in a list, with a line about the two.

@@ -1,0 +1,143 @@
+{
+  "member": {
+    "firstName": "Lea",
+    "displayName": "Lea",
+    "verificationStatus": "verified"
+  },
+  "language": "en",
+  "tabs": {
+    "connect": "/en/crush-connect/home/",
+    "coaching": "/en/coaching/",
+    "crushId": "/en/id/",
+    "notifications": "/en/notifications/",
+    "dashboard": "/en/dashboard/"
+  },
+  "unreadNotifications": 0,
+  "connectBadge": 0,
+  "nextBooking": {
+    "event": {
+      "id": 2,
+      "title": "Quiz Night",
+      "type": "quiz_night",
+      "typeLabel": "Quiz Night",
+      "startsAt": "2027-01-04T14:29:12.236322+01:00",
+      "endsAt": "2027-01-04T16:29:12.236322+01:00",
+      "imageUrl": null,
+      "place": {
+        "name": "Café Saga",
+        "address": "7, rue du Nord, L-2229 Luxembourg",
+        "canton": "Luxembourg"
+      },
+      "price": "€15",
+      "isCancelled": false,
+      "availability": "open",
+      "spotsLeft": null,
+      "booking": {
+        "code": "pending",
+        "tone": "warning",
+        "label": "Payment due"
+      },
+      "webPath": "/en/events/2/"
+    },
+    "hasTicket": true,
+    "paymentState": null
+  },
+  "matchesPath": "/en/connections/",
+  "evenings": [],
+  "cards": [
+    {
+      "key": "break",
+      "title": "You're taking a break — hidden from events, Connect matching and marketing.",
+      "text": "",
+      "tone": "warning",
+      "actions": [
+        {
+          "button": "Resume",
+          "send": "/api/app/v1/home/resume/"
+        }
+      ]
+    },
+    {
+      "key": "requests",
+      "title": "1 new connection request",
+      "text": "",
+      "tone": "info",
+      "actions": [
+        {
+          "button": "View all requests",
+          "path": "/en/connections/"
+        }
+      ]
+    },
+    {
+      "key": "payment",
+      "title": "Payment due · Quiz Night",
+      "text": "Your seat is held until payment is settled.",
+      "tone": "warning",
+      "actions": [
+        {
+          "button": "Pay now",
+          "path": "/en/events/2/"
+        }
+      ]
+    }
+  ],
+  "connect": {
+    "key": "connect",
+    "title": "Get verified to join Crush Connect",
+    "text": "Everyone in Connect has a verified profile. Link your LuxID, or check in with a Crush Coach at an event — a coach check-in also opens the full Connect Week and earns the gold “Met in person” badge.",
+    "tone": "info",
+    "actions": [
+      {
+        "button": "See events",
+        "path": "/en/events/"
+      }
+    ]
+  },
+  "stats": [
+    {
+      "count": 1,
+      "label": "Upcoming",
+      "path": "/en/my-events/"
+    },
+    {
+      "count": 1,
+      "label": "Attended",
+      "path": "/en/my-events/"
+    },
+    {
+      "count": 0,
+      "label": "Matches",
+      "path": "/en/connections/"
+    }
+  ],
+  "coach": {
+    "title": "Your Crush Coach",
+    "name": "Coco",
+    "photoUrl": null,
+    "languages": [],
+    "bio": "Test coach",
+    "text": "This coach is your contact for questions about Crush.lu. Personal coaching is part of Premium.",
+    "contact": "Contact Coach",
+    "email": "coco@example.com",
+    "whatsapp": null,
+    "change": {
+      "button": "Ask for a different coach",
+      "path": "/en/my-coach/change/"
+    }
+  },
+  "membership": {
+    "title": "Membership Card",
+    "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "wallet": {
+      "button": "Add to Google Wallet",
+      "send": "/api/app/v1/home/wallet/"
+    },
+    "applePass": null,
+    "referral": {
+      "button": "Share Referral Link",
+      "text": "Join me on Crush.lu",
+      "url": "http://testserver/en/r/D4V6K245/"
+    }
+  }
+}

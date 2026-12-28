@@ -1,0 +1,11 @@
+{
+  "title": "Verification call confirmed",
+  "with": "Coco · 15 min · Luxembourg time",
+  "when": "Wednesday 30 December 2026\n15:29 – 15:44",
+  "text": "Your coach will call your verified phone number. Allow 15 minutes.",
+  "choices": [],
+  "confirm": "Confirm this time",
+  "otherTimes": "Cancel this call and request new times",
+  "isBooked": true,
+  "revision": "f307d8c4-22b2-416a-b806-552bd3f866b0"
+}

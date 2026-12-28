@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../home_cards.dart';
 import '../links.dart';
 import '../models.dart';
 import '../scope.dart';
@@ -8,9 +9,11 @@ import '../theme.dart';
 import '../web_page.dart';
 import '../widgets.dart';
 import 'event_page.dart';
-import 'events_page.dart';
+import 'events_page.dart' show TicketButton;
+import 'notifications_page.dart';
 
-/// Greeting, next event with its ticket, and the way to everything else.
+/// Greeting, what needs the member, the next event with its ticket, and the way
+/// to everything else.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -26,6 +29,7 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> {
+  final _page = GlobalKey<DataPageState<Home>>();
   Home? _home;
   bool _offerPush = false;
 
@@ -44,6 +48,8 @@ class HomePageState extends State<HomePage> {
     return home;
   }
 
+  Future<void> _reload() async => _page.currentState?.reload();
+
   Future<void> _answerPush(Future<void> Function() answer) async {
     setState(() => _offerPush = false);
     await answer();
@@ -58,7 +64,7 @@ class HomePageState extends State<HomePage> {
         if (home != null)
           IconButton(
             tooltip: context.l10n.notifications,
-            onPressed: () => openWebPage(context, home.tabs.notifications),
+            onPressed: () => openScreen(context, const NotificationsPage()),
             icon: Badge(
               isLabelVisible: unread > 0,
               label: Text(unread > 99 ? '99+' : '$unread'),
@@ -66,7 +72,7 @@ class HomePageState extends State<HomePage> {
             ),
           ),
       ],
-      body: DataPage<Home>(load: _load, builder: _content),
+      body: DataPage<Home>(key: _page, load: _load, builder: _content),
     );
   }
 
@@ -87,6 +93,10 @@ class HomePageState extends State<HomePage> {
           style: context.headline(30),
         ),
         const SizedBox(height: 20),
+        for (final card in home.cards) ...[
+          ActionCardView(card, onDone: _reload),
+          const SizedBox(height: 16),
+        ],
         for (final evening in evenings) ...[
           EveningCard(evening),
           const SizedBox(height: 16),
@@ -124,7 +134,8 @@ class HomePageState extends State<HomePage> {
             child: Text(l10n.browseEvents),
           ),
         ],
-        if (home.matchesPath case final path?) ...[
+        // Among the numbers below there is a way to them as well.
+        if (home.matchesPath case final path? when home.stats.isEmpty) ...[
           const SizedBox(height: 20),
           Card(
             child: LinkTile(
@@ -155,7 +166,12 @@ class HomePageState extends State<HomePage> {
             onLater: () => _answerPush(push.later),
           ),
         ],
+        for (final card in standingCards(home, onDone: _reload)) ...[
+          const SizedBox(height: 20),
+          card,
+        ],
         const SizedBox(height: 12),
+        // Premium and getting verified are not in the app yet.
         TextButton(
           onPressed: () => openWebPage(context, home.tabs.dashboard),
           child: Text(l10n.moreOnDashboard),

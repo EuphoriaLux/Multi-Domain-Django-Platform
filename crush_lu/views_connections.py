@@ -349,6 +349,83 @@ def _refresh_if_from_dashboard(request, response, message=None, level=messages.S
     return response
 
 
+def _is_out_of_reach(user, connection):
+    """Whether the member who asked is hidden from ``user`` by now.
+
+    A block placed after the request arrived must stop the pending → accepted
+    transition (an old notification / known accept URL could otherwise turn a
+    blocked pair into a shared connection). A safety-removed encounter
+    (removal_pending / removed) is treated like a block: the pair stays mutually
+    invisible, so it can't be accepted here. So is a requester who is no longer
+    verified (see ``_is_verified``).
+    """
+    from .services.blocking import is_blocked_pair
+    from .services.event_lobby import hidden_encounter_user_ids
+
+    return (
+        is_blocked_pair(user, connection.requester)
+        or connection.requester_id in hidden_encounter_user_ids(user)
+        or not _is_verified(connection.requester)
+    )
+
+
+def request_refusal(user, connection):
+    """Why ``user`` cannot answer this request, or None. The rules of
+    ``respond_connection`` for the member app."""
+    if (
+        connection.flow == EventConnection.FLOW_CRUSH
+        or connection.status != "pending"
+        or _is_out_of_reach(user, connection)
+    ):
+        return _("This connection is no longer available.")
+    registration = EventRegistration.objects.filter(
+        event=connection.event, user=user
+    ).first()
+    if registration is None:
+        return _("You are not registered for this event.")
+    if not registration.can_make_connections:
+        return _("You must have attended this event to respond to connections.")
+    return None
+
+
+def accept_request(request, connection):
+    """Accept, tell the other member, and return what happens next."""
+    if connection.is_same_gender:
+        # Same-gender: skip coach review, auto-share. Email and phone
+        # stay opt-in, chosen on the shared connection page (#1146).
+        connection.status = "shared"
+        connection.requester_consents_to_share = True
+        connection.recipient_consents_to_share = True
+        connection.shared_at = timezone.now()
+        connection.save()
+        text = _("Connection accepted! You can now see each other's profile details.")
+    else:
+        connection.status = "accepted"
+        connection.save()
+
+        # Assign coach
+        connection.assign_coach()
+        text = _("Connection accepted! A coach will help facilitate your introduction.")
+
+    # Notify requester that their connection was accepted
+    try:
+        notify_connection_accepted(
+            recipient=connection.requester,
+            connection=connection,
+            accepter=request.user,
+            request=request,
+        )
+    except Exception as e:
+        logger.error(f"Failed to send connection accepted notification: {e}")
+    return text
+
+
+def decline_request(connection):
+    connection.status = "declined"
+    connection.save()
+    return _("Connection request declined.")
+
+
 @crush_login_required
 @ratelimit(key="user", rate="10/h", method="POST")
 @require_http_methods(["POST"])
@@ -373,20 +450,7 @@ def respond_connection(request, connection_id, action):
         messages.error(request, _("This connection is no longer available."))
         return redirect("crush_lu:my_connections")
 
-    # Block guard: a block placed after the request arrived must stop the
-    # pending → accepted transition (an old notification / known accept URL
-    # could otherwise turn a blocked pair into a shared connection).
-    from .services.blocking import is_blocked_pair
-    from .services.event_lobby import hidden_encounter_user_ids
-
-    # A safety-removed encounter (removal_pending / removed) is treated like a
-    # block: the pair stays mutually invisible, so it can't be accepted here.
-    # So is a requester who is no longer verified (see ``_is_verified``).
-    if (
-        is_blocked_pair(request.user, connection.requester)
-        or connection.requester_id in hidden_encounter_user_ids(request.user)
-        or not _is_verified(connection.requester)
-    ):
+    if _is_out_of_reach(request.user, connection):
         if request.headers.get("HX-Request"):
             # A block placed after the dashboard rendered leaves its header,
             # badge and stats stale: refresh it like the other outcomes.
@@ -472,31 +536,7 @@ def respond_connection(request, connection_id, action):
     is_attendees_page = "connection-actions-" in hx_target
 
     if action == "accept":
-        if connection.is_same_gender:
-            # Same-gender: skip coach review, auto-share. Email and phone
-            # stay opt-in, chosen on the shared connection page (#1146).
-            connection.status = "shared"
-            connection.requester_consents_to_share = True
-            connection.recipient_consents_to_share = True
-            connection.shared_at = timezone.now()
-            connection.save()
-        else:
-            connection.status = "accepted"
-            connection.save()
-
-            # Assign coach
-            connection.assign_coach()
-
-        # Notify requester that their connection was accepted
-        try:
-            notify_connection_accepted(
-                recipient=connection.requester,
-                connection=connection,
-                accepter=request.user,
-                request=request,
-            )
-        except Exception as e:
-            logger.error(f"Failed to send connection accepted notification: {e}")
+        accepted = accept_request(request, connection)
 
         # Return HTMX partial or redirect
         if request.headers.get("HX-Request"):
@@ -519,32 +559,11 @@ def respond_connection(request, connection_id, action):
                     "crush_lu/_connection_response.html",
                     {"connection": connection, "action": "accept"},
                 ),
-                (
-                    _(
-                        "Connection accepted! You can now see each other's profile details."
-                    )
-                    if connection.is_same_gender
-                    else _(
-                        "Connection accepted! A coach will help facilitate "
-                        "your introduction."
-                    )
-                ),
+                accepted,
             )
-        if connection.is_same_gender:
-            messages.success(
-                request,
-                _("Connection accepted! You can now see each other's profile details."),
-            )
-        else:
-            messages.success(
-                request,
-                _(
-                    "Connection accepted! A coach will help facilitate your introduction."
-                ),
-            )
+        messages.success(request, accepted)
     elif action == "decline":
-        connection.status = "declined"
-        connection.save()
+        declined = decline_request(connection)
 
         # Return HTMX partial or redirect
         if request.headers.get("HX-Request"):
@@ -564,9 +583,9 @@ def respond_connection(request, connection_id, action):
                     "crush_lu/_connection_response.html",
                     {"connection": connection, "action": "decline"},
                 ),
-                _("Connection request declined."),
+                declined,
             )
-        messages.info(request, _("Connection request declined."))
+        messages.info(request, declined)
     else:
         if request.headers.get("HX-Request"):
             return render(

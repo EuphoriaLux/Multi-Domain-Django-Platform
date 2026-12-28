@@ -6,8 +6,8 @@
         "title": "Quiz Night",
         "type": "quiz_night",
         "typeLabel": "Quiz Night",
-        "startsAt": "2027-01-02T10:45:50.955085+01:00",
-        "endsAt": "2027-01-02T12:45:50.955085+01:00",
+        "startsAt": "2027-01-04T14:31:22.245965+01:00",
+        "endsAt": "2027-01-04T16:31:22.245965+01:00",
         "imageUrl": null,
         "place": {
           "name": "Café Saga",
@@ -26,7 +26,9 @@
         "webPath": "/en/events/1/"
       },
       "hasTicket": true,
-      "paymentState": null
+      "paymentState": null,
+      "actions": [],
+      "cancel": "Cancel Registration"
     }
   ],
   "past": [
@@ -36,8 +38,8 @@
         "title": "Past",
         "type": "quiz_night",
         "typeLabel": "Quiz Night",
-        "startsAt": "2026-12-17T10:45:50.966483+01:00",
-        "endsAt": "2026-12-17T12:45:50.966483+01:00",
+        "startsAt": "2026-12-19T14:31:22.256630+01:00",
+        "endsAt": "2026-12-19T16:31:22.256630+01:00",
         "imageUrl": null,
         "place": {
           "name": "Café Saga",
@@ -56,7 +58,15 @@
         "webPath": "/en/events/3/"
       },
       "hasTicket": true,
-      "paymentState": null
+      "paymentState": null,
+      "matches": null,
+      "actions": [
+        {
+          "label": "My connections",
+          "path": "/en/events/3/attendees/"
+        }
+      ]
     }
-  ]
+  ],
+  "matchesPath": null
 }

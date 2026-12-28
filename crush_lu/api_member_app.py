@@ -29,7 +29,8 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import get_language
+from django.utils.translation import get_language, ngettext
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -397,6 +398,7 @@ def _has_ticket(registration):
 
 
 def _booking_json(request, registration, booking_status=None):
+    """One booking. ``my_bookings`` adds what "My events" says about it."""
     return {
         "event": _event_json(request, registration.event, registration),
         "hasTicket": _has_ticket(registration),
@@ -421,20 +423,66 @@ def _my_registrations(user, now):
     return upcoming, past
 
 
+def _past_json(request, registration, matches):
+    """How it ended, who came of it, and what is left to do there."""
+    from .api_member_app_evening import evening_actions
+
+    event = registration.event
+    attended = registration.status == "attended"
+    data = _booking_json(request, registration)
+    if attended:
+        tone, label = "success", _("Attended")
+    elif registration.status == "no_show":
+        tone, label = "muted", _("Missed")
+    elif registration.missed_out or registration.status == "not_selected":
+        tone, label = "muted", _("No spot")
+    else:
+        tone, label = "muted", _("Past")
+    data["event"]["booking"].update(tone=tone, label=label)
+    actions = evening_actions(request, event, registration)
+    if attended and not event.connections_open:
+        # Closed for new answers, but the matches stay there.
+        path = reverse("crush_lu:event_attendees", args=[event.pk])
+        actions.append({"label": _("My connections"), "path": path})
+    return {
+        **data,
+        "matches": (
+            ngettext("%(counter)s mutual match", "%(counter)s mutual matches", matches)
+            % {"counter": matches}
+            if matches
+            else None
+        ),
+        "actions": actions,
+    }
+
+
 @member_app_api
 @signed_in
 @require_GET
 def my_bookings(request):
+    from .api_member_app_booking import cancel_label
+    from .api_member_app_evening import evening_actions
+    from .api_member_app_matches import matches_path
     from .services import booking_status
+    from .views_events import mutual_match_counts
 
     upcoming, past = _my_registrations(request.user, timezone.now())
     statuses = booking_status.statuses_for(upcoming)
+    matches = mutual_match_counts(
+        request.user, [r.event_id for r in past if r.status == "attended"]
+    )
     return JsonResponse(
         {
             "upcoming": [
-                _booking_json(request, r, statuses.get(r.pk)) for r in upcoming
+                {
+                    **_booking_json(request, r, statuses.get(r.pk)),
+                    "actions": evening_actions(request, r.event, r),
+                    "cancel": cancel_label(r, r.event),
+                }
+                for r in upcoming
             ],
-            "past": [_booking_json(request, r) for r in past],
+            "past": [_past_json(request, r, matches.get(r.event_id)) for r in past],
+            "matchesPath": matches_path(request.user),
         }
     )
 
@@ -513,13 +561,20 @@ def _tabs(user):
 @require_GET
 def home(request):
     from .api_member_app_evening import evenings_json
+    from .api_member_app_home import dashboard_json
     from .api_member_app_matches import matches_path
     from .services import booking_status
     from .services.connect_summary import connect_badge_count
+    from .services.member_context import member_context_data
+    from .views import _verify_pending_luxid_member
 
+    member = member_context_data(request)
+    if member.profile is not None:
+        # Like the dashboard: a member who has linked LuxID need not wait.
+        _verify_pending_luxid_member(request, member.profile, member.submission)
     upcoming, past = _my_registrations(request.user, timezone.now())
     next_booking = upcoming[:1]
-    statuses = booking_status.statuses_for(next_booking)
+    statuses = booking_status.statuses_for(upcoming)
     return JsonResponse(
         {
             "member": _member_json(request.user),
@@ -534,5 +589,6 @@ def home(request):
             ),
             "matchesPath": matches_path(request.user),
             "evenings": evenings_json(request, [*reversed(upcoming), *past]),
+            **dashboard_json(request, upcoming, statuses),
         }
     )
