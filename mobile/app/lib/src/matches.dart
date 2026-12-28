@@ -112,7 +112,7 @@ class MatchChat extends ChatPageData {
     : id = json['id'] as int,
       event = json['event'] as String,
       partner = ConnectMember.fromJson(json['partner'] as Json),
-      contact = MatchContact.fromJson(json['contact'] as Json),
+      contact = maybe(json['contact'], MatchContact.fromJson),
       coach = maybe(json['coachNote'], (note) => note['coach'] as String) ?? '',
       coachNote = maybe(json['coachNote'], (note) => note['text'] as String),
       joinConnectPath = json['joinConnectPath'] as String?,
@@ -123,7 +123,9 @@ class MatchChat extends ChatPageData {
   final int id;
   final String event;
   final ConnectMember partner;
-  final MatchContact contact;
+
+  /// Null while a coach still arranges the match.
+  final MatchContact? contact;
 
   /// The coach who introduced the two.
   final String coach;

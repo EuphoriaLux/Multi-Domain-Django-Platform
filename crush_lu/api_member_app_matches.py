@@ -31,6 +31,7 @@ from .api_member_app_connect import _badge_json, _photo_json, _text, _when
 from .decorators import ratelimit
 from .models import CrushProfile, EventConnection, EventRegistration, MeetupEvent
 from .views_connections import (
+    CAN_MESSAGE,
     CONNECTION_MESSAGE_MAX_LENGTH,
     _approved_messages,
     accept_request,
@@ -272,10 +273,19 @@ def _gone():
 
 def _shared_connection(user, connection_id):
     """``(connection, other member, None)``, or the answer that says why not."""
+    return _connection(user, connection_id, ("shared",))
+
+
+def _open_chat(user, connection_id):
+    """Two who both said yes may write while a coach still arranges the rest."""
+    return _connection(user, connection_id, CAN_MESSAGE)
+
+
+def _connection(user, connection_id, statuses):
     connection, other = connection_partner(user, connection_id)
     if other is None:
         return None, None, _gone()
-    if connection.status != "shared":
+    if connection.status not in statuses or is_private_lead(connection):
         path = reverse("crush_lu:connection_detail", args=[connection.pk])
         return None, None, _open_page(path)
     return connection, other, None
@@ -340,26 +350,44 @@ def _contact_json(connection, other, user):
     }
 
 
-def _connection_response(request, connection, other):
-    user, profile = request.user, other.crushprofile
-    member_app_push.chat_is_on_screen(connection, user)
+def partner_json(request, connection, other):
+    """What the page of a connection shows of the other member: the photo and
+    what they like only once the two share their profiles."""
+    profile = other.crushprofile
     languages = dict(CrushProfile.EVENT_LANGUAGE_CHOICES)
+    if connection.status == "shared":
+        shared = {
+            "vibe": profile.get_event_vibe_display() or None,
+            **_interests_json(profile),
+        }
+    else:
+        shared = {"photos": [], "badge": None}
+    return {
+        **_person_json(request, other),
+        "city": profile.city or None,
+        "languages": [
+            str(languages.get(code, code)) for code in profile.event_languages
+        ],
+        **shared,
+    }
+
+
+def _connection_response(request, connection, other):
+    user = request.user
+    member_app_push.chat_is_on_screen(connection, user)
     coach = connection.assigned_coach
     membership = getattr(user, "crush_connect_membership", None)
     return JsonResponse(
         {
             "id": connection.pk,
             "event": connection.event.title,
-            "partner": {
-                **_person_json(request, other),
-                "city": profile.city or None,
-                "languages": [
-                    str(languages.get(code, code)) for code in profile.event_languages
-                ],
-                "vibe": profile.get_event_vibe_display() or None,
-                **_interests_json(profile),
-            },
-            "contact": _contact_json(connection, other, user),
+            "partner": partner_json(request, connection, other),
+            # None while a coach still arranges the match.
+            "contact": (
+                _contact_json(connection, other, user)
+                if connection.status == "shared"
+                else None
+            ),
             "coachNote": (
                 {
                     "coach": coach.user.first_name if coach else "",
@@ -384,9 +412,12 @@ def _connection_response(request, connection, other):
 
 @member_get
 def match(request, connection_id):
+    """The chat of a match. While a coach still arranges the match, the app gets
+    the way to its page first, and from there the chat with ``?chat=1``."""
     from .services.event_swipes import live_connect_chat
 
-    connection, other, refusal = _shared_connection(request.user, connection_id)
+    find = _open_chat if request.GET.get("chat") else _shared_connection
+    connection, other, refusal = find(request.user, connection_id)
     if refusal:
         return refusal
     if connection.flow == EventConnection.FLOW_SWIPE:
@@ -402,7 +433,7 @@ def match(request, connection_id):
 @member_get
 def match_messages(request, connection_id):
     """New messages ``after`` one, or older ones ``before`` one."""
-    connection, _member, refusal = _shared_connection(request.user, connection_id)
+    connection, _member, refusal = _open_chat(request.user, connection_id)
     if refusal:
         return refusal
     member_app_push.chat_is_on_screen(connection, request.user)
@@ -418,7 +449,7 @@ def match_send(request, data, connection_id):
     """``{"text": "…", "submissionId": "<UUID>"}``: sent again after a lost
     answer, the same id does not post the message twice."""
     user = request.user
-    connection, _member, refusal = _shared_connection(user, connection_id)
+    connection, _member, refusal = _open_chat(user, connection_id)
     if refusal:
         return refusal
     try:

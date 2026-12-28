@@ -1,0 +1,259 @@
+"""Screens that the server describes and the member app draws.
+
+``/api/app/v1/screens/<address of the page on the website>`` answers with a
+title and a list of blocks (a heading, a text, a card, links, a form ...). The
+app shows them with its own widgets (``mobile/app/lib/src/screens/server_page.dart``),
+so a page can become a screen, or change, without a new version of the app.
+What needs more than these blocks, such as a chat or a map, stays a screen
+written in Dart.
+
+``@screen("url_name")`` registers the function that builds the screen of a page.
+It gets the request, ``data`` (what a button or a form sent, None when the screen
+is only shown) and the arguments of the page's address. It returns
+
+* ``page(title, *blocks)``: the screen,
+* ``done(...)``: after an answer, what happens next,
+* ``go_to(path)``: this page is somewhere else for this member,
+* or a response of its own, such as ``_refused``.
+
+The rules and the texts are those of the website's pages: the functions here use
+the ones behind the pages.
+"""
+
+from django.contrib.messages import get_messages
+from django.http import HttpResponse, JsonResponse
+from django.urls import Resolver404, resolve
+from django.utils.translation import get_language
+from django.views.decorators.http import require_http_methods
+
+from .api_member_app import _error, _json_object, member_app_api, signed_in
+
+_SCREENS = {}
+
+
+def screen(*url_names):
+    def register(view):
+        for name in url_names:
+            _SCREENS[name] = view
+        return view
+
+    return register
+
+
+@member_app_api
+@signed_in
+@require_http_methods(["GET", "POST"])
+def screens(request, page):
+    # Registers the screens. Not at the top: they need this module.
+    from . import api_member_app_screens_connect  # noqa: F401
+
+    data = None
+    if request.method == "POST":
+        data = _json_object(request)
+        if data is None:
+            return _error("invalid_request", 400)
+    try:
+        match = resolve(f"/{get_language()}/{page}")
+    except Resolver404:
+        return _error("no_screen", 404)
+    build = _SCREENS.get(match.url_name)
+    if build is None:
+        # The app then opens the page itself.
+        return _error("no_screen", 404)
+    answer = build(request, data, **match.kwargs)
+    return answer if isinstance(answer, HttpResponse) else JsonResponse(answer)
+
+
+# --------------------------------------------------------------------------
+# What a screen function returns
+# --------------------------------------------------------------------------
+
+
+def page(title, *blocks, refresh=None):
+    """``refresh``: the app asks for the screen again after so many seconds."""
+    return {
+        "title": str(title),
+        "blocks": [block for block in blocks if block],
+        "refresh": refresh,
+    }
+
+
+def done(message="", *, path=None, back=False, show=None):
+    """After an answer: say ``message``, then go on at ``path``, go ``back``,
+    ``show`` another screen, or (none of them) load this one again."""
+    return {
+        "message": str(message) or None,
+        "path": path,
+        "back": back,
+        "screen": show,
+    }
+
+
+def go_to(path, message=""):
+    return {"path": path, "message": str(message) or None}
+
+
+def follow(request, response):
+    """The redirect of a page's gate, with what the page wanted to say. The
+    message is taken out of the session: the app says it now."""
+    said = [str(message) for message in get_messages(request)]
+    return go_to(response.url, " ".join(said))
+
+
+# --------------------------------------------------------------------------
+# Buttons
+# --------------------------------------------------------------------------
+
+
+def to(button, path, look=None, instead=False):
+    """A button that opens a page of crush.lu, or another app. ``instead``: in
+    the place of this screen, so that Back does not lead here again."""
+    return {"button": str(button), "path": path, "look": look, "instead": instead}
+
+
+def act(request, button, look=None, ask=None, **data):
+    """A button that sends ``data`` to the function of this screen. ``ask`` is a
+    question before that: ``(title, text, yes)``."""
+    return {
+        "button": str(button),
+        "send": request.get_full_path(),
+        "data": data,
+        "look": look,
+        "question": ask
+        and {"title": str(ask[0]), "text": str(ask[1]), "yes": str(ask[2])},
+    }
+
+
+# --------------------------------------------------------------------------
+# Blocks. The names of the icons are in server_page.dart.
+# --------------------------------------------------------------------------
+
+
+def heading(text, small=False):
+    return {"kind": "heading", "text": str(text), "isSmall": small}
+
+
+def text(words, quiet=False):
+    return words and {"kind": "text", "text": str(words), "isQuiet": quiet}
+
+
+def points(*items):
+    return {"kind": "points", "items": [str(item) for item in items if item]}
+
+
+def chips(items, tone="info"):
+    items = [str(item) for item in items]
+    return items and {"kind": "chips", "items": items, "tone": tone}
+
+
+def steps(label, step, of):
+    return {"kind": "steps", "label": str(label), "step": step, "of": of}
+
+
+def card(title, words="", tone="info", *actions):
+    return {
+        "kind": "card",
+        "title": str(title),
+        "text": str(words),
+        "tone": tone,
+        "actions": [action for action in actions if action],
+    }
+
+
+def panel(title, *blocks):
+    return {
+        "kind": "panel",
+        "title": str(title),
+        "blocks": [block for block in blocks if block],
+    }
+
+
+def fold(title, *blocks):
+    """Blocks that the member opens with a tap on the title."""
+    return {**panel(title, *blocks), "kind": "fold"}
+
+
+def stages(*items):
+    """What happens one after the other, from ``stage(...)``."""
+    return {"kind": "stages", "items": list(items)}
+
+
+def stage(title, words="", is_done=False):
+    return {"title": str(title), "text": str(words), "isDone": is_done}
+
+
+def links(*items):
+    items = [item for item in items if item]
+    return items and {"kind": "links", "items": items}
+
+
+def link(title, path, words="", icon=None):
+    return {
+        "title": str(title),
+        "path": path,
+        "text": str(words) or None,
+        "icon": icon,
+    }
+
+
+def people(items):
+    """Rows of ``person(...)``."""
+    items = list(items)
+    return items and {"kind": "people", "items": items}
+
+
+def person(member, words="", path=None, *actions):
+    return {
+        "member": member,
+        "text": str(words),
+        "path": path,
+        "actions": list(actions),
+    }
+
+
+def member(who, source=None, source_id=None, rows=()):
+    """Photos and facts of a member. ``source`` is for a report about them
+    (``UserReport.SOURCE_CHOICES``); without one there is no safety menu."""
+    return {
+        "kind": "member",
+        "member": who,
+        "source": source,
+        "sourceId": source_id,
+        "rows": [
+            {"label": str(label), "text": str(words)} for label, words in rows if words
+        ],
+    }
+
+
+def bar(title, words, share=None):
+    return {
+        "kind": "bar",
+        "title": str(title),
+        "text": str(words),
+        "share": share,
+    }
+
+
+def buttons(*actions):
+    actions = [action for action in actions if action]
+    return actions and {"kind": "buttons", "actions": actions}
+
+
+def form(sections, submit, error=None):
+    """``sections`` from ``api_member_app_form``; ``submit`` from ``act``."""
+    return {
+        "kind": "form",
+        "sections": list(sections),
+        "error": error,
+        "submit": submit,
+    }
+
+
+def notice(title, words="", *actions):
+    """A page with nothing on it yet."""
+    return {
+        "kind": "notice",
+        "title": str(title),
+        "text": str(words),
+        "actions": [action for action in actions if action],
+    }

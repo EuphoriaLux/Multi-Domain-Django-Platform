@@ -45,10 +45,10 @@ class FakeServer {
   late final client = MockClient((request) async {
     if (offline) throw http.ClientException('no network');
     requests.add(request);
-    final answer = answers[request.url.path];
-    return answer == null
-        ? json({'code': 'not_found'}, status: 404)
-        : answer(request);
+    final path = request.url.path;
+    final isScreen = path.startsWith('/api/app/v1/screens/');
+    return answers[path]?.call(request) ??
+        json({'code': isScreen ? 'no_screen' : 'not_found'}, status: 404);
   });
 
   Future<LiveSocket> openSocket(

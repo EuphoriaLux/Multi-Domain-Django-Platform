@@ -6,9 +6,9 @@ it is for private testing only.
 
 Sign-in, home with the notifications, events, booking, tickets, the live quiz, the
 Event Lobby with its recap, the activity vote with the presentations, Crush Cache,
-swiping and the matches after an event, Crush Connect with its chats, Crush ID, the
-profile, the verification call and asking for another coach are the app's own
-screens. Everything else opens as a crush.lu page inside the app, already signed
+swiping and the matches after an event, Crush Connect from joining to its chats,
+Crush ID, the profile, the verification call and asking for another coach are the
+app's own screens. Everything else opens as a crush.lu page inside the app, already signed
 in. That is meant to end: the plan is an app without such pages, part by part.
 
 ## Run it
@@ -60,6 +60,18 @@ POST to an address of the API. A new card needs no new app version. Premium, the
 support card and getting verified are only on the dashboard page so far, so links
 to `/dashboard/` open that page.
 
+Many screens are not written in Dart: the server describes them
+(`crush_lu/api_member_app_screens.py`) as a title and a list of blocks, such as a
+text, a card, links or a form, and `lib/src/server_view.dart` draws those. Their
+address is `/api/app/v1/screens/` with the path of the website's page behind it.
+`lib/src/links.dart` asks for such a screen whenever the app has none of its own,
+and the server says `no_screen` when there is only the page. So a page can become
+a screen without a new app version, as long as it needs no new kind of block; an
+older app leaves out the kinds it does not know. Joining Connect, the Connect
+profile, the Mix, Coach's Pick, pausing, People I've Met, matches shown live and
+matches that a coach arranges are such screens
+(`crush_lu/api_member_app_screens_connect.py`).
+
 Connect shares its rules with the website's pages. Where the website sends a
 member to another page first, for example to add a photo, the server answers
 `open_page` with that page and the app shows it. Nothing about other members is
@@ -75,7 +87,7 @@ Booking and cancelling run the same functions as the website's pages
 (`booking_gate`, `booking_forms`, `book_event` and `cancel_booking` in
 `crush_lu/views_events.py`). The server sends the booking form as a list of
 questions and the sentences to show, so a new question or rule needs no new app
-version, as long as it is one of the kinds in `lib/src/screens/booking_page.dart`.
+version, as long as it is one of the kinds in `lib/src/form_view.dart`.
 Paying opens the payment provider in the phone's browser (`lib/src/payment.dart`);
 back in the app, it asks crush.lu whether the money has arrived.
 
@@ -132,7 +144,8 @@ through brings the card back. Two times yes is a match with an open chat, in
 Crush Connect when both are members there, otherwise in
 `lib/src/screens/match_page.dart`. Both chats are a `ChatThread`
 (`lib/src/chat.dart`). Matches from before swiping, which a coach still arranges,
-open as the website's page until the two can write to each other. The rules are
+open where they stand: what is still missing, the consent, and the way to the
+messages once the two may write. The rules are
 the functions in `crush_lu/views_connections.py` that the website's pages use.
 
 `test/fixtures/` holds example answers, two whole evenings of the live quiz, one
@@ -140,7 +153,7 @@ of the lobby, one with a vote and two hunts, as a guest's phone got them. The Dj
 tests fail when a real answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_home.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_home.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_screens.py crush_lu/tests/test_member_app_voting.py
 ```
 
 ## Notifications

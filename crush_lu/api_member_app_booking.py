@@ -12,7 +12,7 @@ Paying happens on the page of the payment provider, as on the website.
 import json
 
 from django.contrib.messages import SUCCESS
-from django.http import JsonResponse, QueryDict
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
@@ -27,6 +27,14 @@ from .api_member_app import (
     _visible_event,
     member_get,
     member_post,
+)
+from .api_member_app_form import (
+    choices_json,
+    errors_text,
+    field_json,
+    form_data,
+    range_json,
+    section_json,
 )
 from .decorators import ratelimit
 from .models import EventRegistration
@@ -314,37 +322,6 @@ def _answer_refusal(refusal):
     return _open_page(way_out[0], text) if way_out else _refused(refusal.code, text)
 
 
-def _field(form, name, kind, label="", **more):
-    bound = form[name]
-    value = bound.value()
-    if kind == "choices":
-        value = [str(item) for item in value or []]
-    elif kind == "check":
-        value = bool(value)
-    else:
-        value = "" if value is None else str(value)
-    return {
-        "name": name,
-        "kind": kind,
-        "label": str(label),
-        "value": value,
-        "error": " ".join(str(error) for error in bound.errors) or None,
-        **more,
-    }
-
-
-def _choices(field):
-    return [
-        {"value": str(value), "label": str(label)}
-        for value, label in field.choices
-        if value
-    ]
-
-
-def _section(title, text, *fields):
-    return {"title": str(title), "text": str(text), "fields": list(fields)}
-
-
 def _menu_section(form, event):
     """``components/event_menu_choice.html``."""
     showcase = event.menu_showcase
@@ -380,21 +357,14 @@ def _menu_section(form, event):
         }
         for option in form.fields["menu_option"].queryset
     ]
-    return _section(
+    return section_json(
         form["menu_option"].label,
         text,
-        _field(form, "menu_option", "choice", options=options),
+        field_json(form, "menu_option", "choice", options=options),
     )
 
 
 def _age_range_field(form, event):
-    values = [form["preferred_age_min"].value(), form["preferred_age_max"].value()]
-    errors = [*form["preferred_age_min"].errors, *form["preferred_age_max"].errors]
-    lowest, highest = 18, 99
-    try:
-        low, high = (int(value) if value else None for value in values)
-    except ValueError:
-        low, high = None, None
     # Curated only: there this range is a hard, mutual filter on every date.
     note = (
         _(
@@ -406,32 +376,23 @@ def _age_range_field(form, event):
         if event.uses_curated_registration
         else ""
     )
-    return {
-        "name": "preferred_age",
-        "kind": "range",
-        "label": _("Preferred age range"),
-        "value": [low or lowest, high or highest],
-        "min": lowest,
-        "max": highest,
-        "help": note,
-        "error": " ".join(str(error) for error in errors) or None,
-    }
+    return range_json(form, "preferred_age", _("Preferred age range"), 18, 99, note)
 
 
 def _preferences_section(form, event):
     """``components/event_preference_fields.html``."""
     fields = [
-        _field(
+        field_json(
             form,
             "preferred_genders",
             "choices",
             form["preferred_genders"].label,
-            options=_choices(form.fields["preferred_genders"]),
+            options=choices_json(form.fields["preferred_genders"]),
             help=_("Select all that apply. Leave empty if you're open to everyone."),
         )
     ]
     if form.gender_only:
-        return _section(
+        return section_json(
             _("Your Social Mixer ticket"),
             _(
                 "On the evening, your ticket lists the numbers of the guests you want "
@@ -442,16 +403,16 @@ def _preferences_section(form, event):
         )
     fields += [
         _age_range_field(form, event),
-        _field(
+        field_json(
             form,
             "languages",
             "choices",
             form["languages"].label,
-            options=_choices(form.fields["languages"]),
+            options=choices_json(form.fields["languages"]),
             help=_("Leave empty if any language works for you."),
         ),
     ]
-    return _section(
+    return section_json(
         _("Your speed-dating preferences"),
         _(
             "Used only by the organiser team to compose the tables — never shown to "
@@ -468,13 +429,13 @@ def _sections(event, forms):
     if "menu_option" in form.fields:
         yield _menu_section(form, event)
     if "dietary_restrictions" in form.fields:
-        yield _section(
+        yield section_json(
             f"{_('Dietary Restrictions')} ({_('Optional')})",
             _(
                 "This event includes food/drinks. Let us know about any dietary needs "
                 "or allergies."
             ),
-            _field(
+            field_json(
                 form,
                 "dietary_restrictions",
                 "text",
@@ -484,11 +445,11 @@ def _sections(event, forms):
             ),
         )
     if "bringing_guest" in form.fields:
-        yield _section(
+        yield section_json(
             _("Guest Information"),
             "",
-            _field(form, "bringing_guest", "check", _("I'm bringing a guest")),
-            _field(
+            field_json(form, "bringing_guest", "check", _("I'm bringing a guest")),
+            field_json(
                 form,
                 "guest_name",
                 "text",
@@ -498,7 +459,7 @@ def _sections(event, forms):
             ),
         )
     if forms.requires_age_confirmation:
-        yield _section(
+        yield section_json(
             _("Age Verification"),
             (
                 _("Please confirm your age to apply for this event.")
@@ -508,7 +469,7 @@ def _sections(event, forms):
                     "to register for this event."
                 )
             ),
-            _field(
+            field_json(
                 form,
                 "age_confirmation",
                 "check",
@@ -516,10 +477,12 @@ def _sections(event, forms):
             ),
         )
     if forms.requires_gender_selection:
-        yield _section(
+        yield section_json(
             form["gender"].label,
             "",
-            _field(form, "gender", "choice", options=_choices(form.fields["gender"])),
+            field_json(
+                form, "gender", "choice", options=choices_json(form.fields["gender"])
+            ),
         )
     if forms.preferences is not None:
         yield _preferences_section(forms.preferences, event)
@@ -582,25 +545,9 @@ def _form_json(request, event, profile, forms):
             else None
         ),
         "sections": list(_sections(event, forms)),
-        "error": " ".join(str(e) for e in forms.form.non_field_errors()) or None,
+        "error": errors_text(forms.form.non_field_errors()),
         "submit": submit,
     }
-
-
-def _form_data(data):
-    """The app's answers as a browser would post them."""
-    form = QueryDict(mutable=True)
-    for name, value in data.items():
-        if name == "preferred_age":
-            if isinstance(value, list) and len(value) == 2:
-                form["preferred_age_min"], form["preferred_age_max"] = map(str, value)
-        elif isinstance(value, list):
-            form.setlist(name, [str(item) for item in value])
-        elif value is True:
-            form[name] = "on"
-        elif value not in (None, False):
-            form[name] = str(value)
-    return form
 
 
 def _done_json(registration, event):
@@ -695,7 +642,9 @@ def _book(request, data, event_id):
     profile, refusal = booking_gate(request, event)
     if refusal is not None:
         return _answer_refusal(refusal)
-    forms = booking_forms(request.user, event, profile, data=_form_data(data))
+    forms = booking_forms(
+        request.user, event, profile, data=form_data(data, ranges=("preferred_age",))
+    )
     if not forms.are_valid():
         return JsonResponse(
             {"form": _form_json(request, event, profile, forms), "done": None}

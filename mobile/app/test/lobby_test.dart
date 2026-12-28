@@ -4,11 +4,10 @@ import 'dart:io';
 import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/connect_widgets.dart';
 import 'package:crush_app/src/screens/lobby_page.dart';
+import 'package:crush_app/src/screens/server_page.dart';
 import 'package:crush_app/src/theme.dart';
-import 'package:crush_app/src/web_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fakes.dart';
 
@@ -28,10 +27,6 @@ final Map<String, Json> evening = {
 Json lobbyAt(String name) => evening[name]!['lobby'] as Json;
 
 void main() {
-  late FakePages pages;
-
-  setUp(() => WebViewPlatform.instance = pages = FakePages());
-
   Future<Fake> openLobby(
     WidgetTester tester,
     Json lobby, {
@@ -205,18 +200,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('The recap window has closed.'), findsOneWidget);
     expect(find.byType(MemberPhotoView), findsNothing);
-    fake.server.serve('/api/app/v1/auth/web-session/', {
-      'url': 'https://test.crush.lu/one-time/',
-    });
-    await tester.tap(find.text("See People I've Met"));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(WebPage), findsOneWidget);
-    expect(
-      jsonDecode(fake.server.last('/api/app/v1/auth/web-session/').body),
-      containsPair('next', '/en/crush-connect/people-ive-met/'),
+    fake.server.serve(
+      '/api/app/v1/screens/crush-connect/people-ive-met/',
+      (fixture('screens')['people'] as Json)['screen'] as Json,
     );
-    expect(pages.opened, hasLength(1));
+    await tester.tap(find.text("See People I've Met"));
+    await tester.pumpAndSettle();
+    expect(find.byType(ServerPage), findsOneWidget);
+    expect(find.text('Marc'), findsOneWidget);
   });
 
   testWidgets('taps that cost nothing', (tester) async {

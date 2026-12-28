@@ -434,8 +434,10 @@ void main() {
       await tester.ensureVisible(find.text(button));
       await tester.pump();
       await tester.tap(find.text(button));
-      // A page would never settle: nothing loads here.
+      // A page would never settle: nothing loads here. It takes the place of
+      // the screen that the server does not have.
       await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(screen), findsOneWidget);
     }

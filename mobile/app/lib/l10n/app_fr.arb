@@ -629,5 +629,8 @@
   "rescheduleText": "L’appel sera annulé. Votre coach vous proposera d’autres créneaux.",
   "rescheduleYes": "Demander d’autres créneaux",
   "otherCoach": "Autre coach",
-  "speaks": "Parle : {languages}"
+  "speaks": "Parle : {languages}",
+  "leaveQuestion": "Quitter sans enregistrer ?",
+  "leaveText": "Vos réponses sur cette page seront perdues.",
+  "leaveYes": "Quitter"
 }

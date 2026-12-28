@@ -6,6 +6,7 @@ import '../connect_widgets.dart';
 import '../links.dart';
 import '../profile_models.dart';
 import '../scope.dart';
+import '../server_view.dart';
 import '../theme.dart';
 import '../web_page.dart';
 import '../widgets.dart';
@@ -18,7 +19,7 @@ import 'today_page.dart';
 enum ConnectSection { home, today, requests, chats }
 
 /// Crush Connect: home, today's cards, requests and chats. A member who is
-/// still preparing sees the steps instead, or the page crush.lu names.
+/// still preparing sees the steps instead, or the screen crush.lu names.
 class ConnectPage extends StatefulWidget {
   const ConnectPage({super.key, this.onBadge, this.onFindEvent});
 
@@ -33,13 +34,19 @@ class ConnectPage extends StatefulWidget {
 class ConnectPageState extends State<ConnectPage>
     with TickerProviderStateMixin, ReloadsWhenShown {
   final _web = GlobalKey<CrushWebViewState>();
+  final _view = GlobalKey<ServerViewState>();
   final _lists = {
     for (final section in ConnectSection.values)
       section: GlobalKey<DataPageState<Object?>>(),
   };
 
   ConnectHome? _home;
-  String? _webPath;
+
+  /// Where crush.lu sends a member who has no Connect yet.
+  String? _path;
+
+  /// This server has only the website's page for it.
+  bool _isWebPage = false;
   Object? _error;
   List<ConnectSection> _sections = const [];
   TabController? _tabs;
@@ -62,7 +69,7 @@ class ConnectPageState extends State<ConnectPage>
       if (!mounted) return;
       setState(() {
         _home = data.value;
-        _webPath = null;
+        _path = null;
         _error = null;
         _useSections([
           ConnectSection.home,
@@ -75,7 +82,7 @@ class ConnectPageState extends State<ConnectPage>
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
-        _webPath = error.path;
+        _path = error.path;
         _error = error;
         if (error.path != null) _home = null;
       });
@@ -110,14 +117,15 @@ class ConnectPageState extends State<ConnectPage>
 
   /// The tab was tapped again.
   Future<void> goToStart() async {
-    if (_webPath == null) return show(ConnectSection.home);
+    if (_path == null) return show(ConnectSection.home);
     await reload();
+    await _view.currentState?.reload();
     await _web.currentState?.goToStart();
   }
 
   /// One step back inside the tab. False when there is none.
   bool goBack() {
-    if (_webPath != null) return _web.currentState?.goBack() ?? false;
+    if (_path != null) return _web.currentState?.goBack() ?? false;
     if (_home == null || _tabs?.index == 0) return false;
     show(ConnectSection.home);
     return true;
@@ -135,14 +143,22 @@ class ConnectPageState extends State<ConnectPage>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final home = _home;
-    final path = _webPath;
+    final path = _path;
     final error = _error;
     return CrushScaffold(
       title: l10n.tabConnect,
       body: path != null && isCrushId(path)
           ? _StepsToConnect(onOpenConnect: reload)
-          : path != null
+          : path != null && _isWebPage
           ? CrushWebView(key: _web, path: path, handlesBack: false)
+          : path != null
+          ? ServerView(
+              key: _view,
+              path,
+              // Nothing else takes the place of the tab.
+              onMoved: (_) => reload(),
+              onNoScreen: () => setState(() => _isWebPage = true),
+            )
           : home != null
           ? _sectionsView(home)
           : error != null

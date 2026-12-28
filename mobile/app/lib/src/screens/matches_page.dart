@@ -8,7 +8,6 @@ import '../matches.dart';
 import '../safety.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
 import '../widgets.dart';
 import 'events_page.dart';
 
@@ -188,10 +187,8 @@ class _MatchesPageState extends State<MatchesPage> {
               : text),
       note: match.event,
       at: match.lastAt,
-      // As long as a coach arranges it, the website shows where it stands.
-      onTap: () => status == null
-          ? openPath(context, match.path)
-          : openWebPage(context, match.path),
+      // As long as a coach arranges it, this shows where it stands.
+      onTap: () => openPath(context, match.path),
     );
   }
 }

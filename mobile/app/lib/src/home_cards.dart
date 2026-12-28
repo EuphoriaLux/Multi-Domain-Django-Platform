@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'api.dart' show Json;
 import 'home_models.dart';
 import 'links.dart';
 import 'models.dart' show Home;
@@ -11,19 +12,66 @@ import 'widgets.dart';
 
 /// The cards of the start page below the next event.
 
-/// Does what a button of the start page says. [onDone] when something was sent.
-Future<void> runAction(
+/// Does what a button says. The server's answer when it sent something, with
+/// the [answers] of a form; null when it did not, or when that failed.
+Future<Json?> runAction(
   BuildContext context,
   CardAction action, {
-  Future<void> Function()? onDone,
+  Json? answers,
 }) async {
-  if (action.path case final path?) return openPath(context, path);
+  if (action.question case final question?) {
+    final isSure = await confirm(
+      context,
+      title: question.title,
+      text: question.text,
+      yes: question.yes,
+    );
+    if (!isSure || !context.mounted) return null;
+  }
+  if (action.path case final path?) {
+    await openPath(context, path);
+    return null;
+  }
   final api = context.session.api;
-  final answer = await attempt(context, () => api.post(action.send!));
+  final answer = await attempt(
+    context,
+    () => api.post(action.send!, {...action.data, ...?answers}),
+  );
   if (answer?['message'] case final String message when context.mounted) {
     showMessage(context, message);
   }
-  await onDone?.call();
+  return answer;
+}
+
+/// A button that the server describes.
+class ActionButton extends StatelessWidget {
+  const ActionButton(
+    this.action, {
+    super.key,
+    required this.isMain,
+    required this.onPressed,
+  });
+
+  final CardAction action;
+
+  /// When the server does not say how it looks.
+  final bool isMain;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(action.button, textAlign: TextAlign.center);
+    return switch (action.look ?? (isMain ? 'main' : 'second')) {
+      'main' => FilledButton(onPressed: onPressed, child: label),
+      'quiet' => TextButton(onPressed: onPressed, child: label),
+      'danger' => TextButton(
+        style: TextButton.styleFrom(foregroundColor: context.crush.danger),
+        onPressed: onPressed,
+        child: label,
+      ),
+      _ => OutlinedButton(onPressed: onPressed, child: label),
+    };
+  }
 }
 
 /// Something that needs the member.
@@ -42,7 +90,9 @@ class _ActionCardViewState extends State<ActionCardView> {
 
   Future<void> _run(CardAction action) async {
     setState(() => _isBusy = true);
-    await runAction(context, action, onDone: widget.onDone);
+    await runAction(context, action);
+    // Whatever came of it, the page may be another one now.
+    if (action.send != null) await widget.onDone();
     if (mounted) setState(() => _isBusy = false);
   }
 
@@ -55,16 +105,11 @@ class _ActionCardViewState extends State<ActionCardView> {
       tone: card.tone,
       children: [
         for (final (index, action) in card.actions.indexed)
-          if (index == 0)
-            FilledButton(
-              onPressed: _isBusy ? null : () => _run(action),
-              child: Text(action.button, textAlign: TextAlign.center),
-            )
-          else
-            OutlinedButton(
-              onPressed: _isBusy ? null : () => _run(action),
-              child: Text(action.button, textAlign: TextAlign.center),
-            ),
+          ActionButton(
+            action,
+            isMain: index == 0,
+            onPressed: _isBusy ? null : () => _run(action),
+          ),
       ],
     );
   }

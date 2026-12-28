@@ -4,10 +4,10 @@ import '../api.dart';
 import '../chat.dart';
 import '../connect_models.dart';
 import '../connect_widgets.dart';
+import '../links.dart';
 import '../safety.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
 import '../widgets.dart';
 import 'coffee_plan.dart';
 
@@ -85,7 +85,7 @@ class _ChatPageState extends State<ChatPage>
             (
               icon: Icons.health_and_safety_outlined,
               label: l10n.meetSafely,
-              onTap: () => openWebPage(context, chat.safetyPath),
+              onTap: () => openPath(context, chat.safetyPath),
             ),
           ],
         ),

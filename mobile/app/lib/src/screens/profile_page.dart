@@ -7,7 +7,6 @@ import '../links.dart';
 import '../profile_models.dart';
 import '../scope.dart';
 import '../theme.dart';
-import '../web_page.dart';
 import '../widgets.dart';
 import 'identity_page.dart';
 import 'photos_page.dart';
@@ -332,7 +331,7 @@ class _ContactFormState extends State<_ContactForm> {
                   Icons.phone_outlined,
                   l10n.phoneVerify,
                   text: contact.phone,
-                  onTap: () => openWebPage(context, contact.path),
+                  onTap: () => openPath(context, contact.path),
                 ),
             ],
           ),
