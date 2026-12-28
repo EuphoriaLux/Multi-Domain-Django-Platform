@@ -48,6 +48,7 @@ def screens(request, page):
     from . import (  # noqa: F401
         api_member_app_screens_account,
         api_member_app_screens_connect,
+        api_member_app_screens_premium,
     )
 
     data = None
@@ -241,6 +242,23 @@ def member(who, source=None, source_id=None, rows=()):
     }
 
 
+def coach(who, words="", *actions, note=""):
+    """``who`` from ``api_member_app_home.coach_facts``."""
+    return {
+        "kind": "coach",
+        "coach": who,
+        "text": str(words),
+        "note": str(note),
+        "actions": list(actions),
+    }
+
+
+def membership_card(membership):
+    """The card for the phone's wallet and the link to invite friends, from
+    ``api_member_app_home.membership_json``."""
+    return {"kind": "membership", "membership": membership}
+
+
 def bar(title, words, share=None):
     return {
         "kind": "bar",
@@ -257,6 +275,26 @@ def facts(*rows):
         "rows": [
             {"label": str(label), "text": str(words)} for label, words in rows if words
         ],
+    }
+
+
+def table(columns, *lines, no):
+    """Each of ``lines`` is a label and what stands below every column: words,
+    or True and False for a tick and none. ``no``: the missing tick in words, for
+    who can't see it."""
+    return {
+        "kind": "table",
+        "columns": [str(column) for column in columns],
+        "rows": [
+            {
+                "label": str(label),
+                "cells": [
+                    cell if isinstance(cell, bool) else str(cell) for cell in cells
+                ],
+            }
+            for label, *cells in lines
+        ],
+        "no": str(no),
     }
 
 

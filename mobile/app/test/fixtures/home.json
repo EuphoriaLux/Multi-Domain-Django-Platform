@@ -20,8 +20,8 @@
       "title": "Quiz Night",
       "type": "quiz_night",
       "typeLabel": "Quiz Night",
-      "startsAt": "2027-01-04T14:31:22.245965+01:00",
-      "endsAt": "2027-01-04T16:31:22.245965+01:00",
+      "startsAt": "2027-01-04T15:38:11.915771+01:00",
+      "endsAt": "2027-01-04T17:38:11.915771+01:00",
       "imageUrl": null,
       "place": {
         "name": "Café Saga",
@@ -51,12 +51,27 @@
   "membership": {
     "title": "Membership Card",
     "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "badge": null,
     "wallet": null,
     "applePass": null,
     "referral": {
       "button": "Share Referral Link",
       "text": "Join me on Crush.lu",
-      "url": "http://testserver/en/r/Q3G9LKAR/"
+      "url": "http://testserver/en/r/UEV8CNX5/"
     }
-  }
+  },
+  "links": [
+    {
+      "title": "Crush.lu Premium",
+      "path": "/en/premium/",
+      "text": "Ticket + your personal coach + the community.",
+      "icon": "star"
+    },
+    {
+      "title": "Membership",
+      "path": "/en/membership/",
+      "text": "Reward Levels",
+      "icon": "gift"
+    }
+  ]
 }

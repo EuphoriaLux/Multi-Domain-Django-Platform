@@ -298,23 +298,14 @@ class ServerViewState extends State<ServerView> {
             _StageRow(stage, number: index + 1),
         ],
       ),
-      LinksBlock(:final items) => Card(
-        child: Column(
-          children: [
-            for (final link in items)
-              LinkTile(
-                _icons[link.icon] ?? Icons.arrow_circle_right_outlined,
-                link.title,
-                text: link.text,
-                onTap: () => openPath(context, link.path),
-              ),
-          ],
-        ),
-      ),
+      LinksBlock(:final items) => LinksCard(items),
       PeopleBlock(:final items) => Card(
         child: Column(children: [for (final person in items) _person(person)]),
       ),
       MemberBlock() => _member(block),
+      CoachBlock() => _coach(block),
+      MembershipBlock(:final membership) => MembershipCard(membership),
+      TableBlock() => _PlanTable(block),
       BarBlock() => _Bar(block),
       FactsBlock(:final rows) => _facts(rows),
       RowsBlock(:final items) => Column(
@@ -425,6 +416,28 @@ class ServerViewState extends State<ServerView> {
     },
   );
 
+  Widget _coach(CoachBlock block) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          CoachHead(block.coach),
+          if (block.coach.bio.isNotEmpty) Text(block.coach.bio),
+          if (block.text.isNotEmpty)
+            Text(block.text, style: TextStyle(color: context.crush.muted)),
+          if (block.note.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Pill(block.note),
+            ),
+          ..._buttons(block.actions),
+        ],
+      ),
+    ),
+  );
+
   Widget _member(MemberBlock block) {
     final member = block.member;
     final source = block.source;
@@ -460,22 +473,6 @@ class ServerViewState extends State<ServerView> {
     );
   }
 }
-
-/// The names the server uses in `api_member_app_screens.link`.
-const _icons = {
-  'block': Icons.block,
-  'calendar': Icons.calendar_today_outlined,
-  'chat': Icons.chat_bubble_outline,
-  'coach': Icons.school_outlined,
-  'edit': Icons.edit_outlined,
-  'heart': Icons.favorite_border,
-  'lock': Icons.lock_outline,
-  'mail': Icons.mail_outline,
-  'pause': Icons.pause_circle_outline,
-  'people': Icons.people_outline,
-  'question': Icons.help_outline,
-  'verified': Icons.verified_user_outlined,
-};
 
 class _Steps extends StatelessWidget {
   const _Steps(this.steps);
@@ -550,6 +547,74 @@ class _StageRow extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+class _PlanTable extends StatelessWidget {
+  const _PlanTable(this.table);
+
+  final TableBlock table;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(fontSize: 13, color: context.crush.muted);
+    return Table(
+      columnWidths: const {0: FlexColumnWidth(2)},
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      border: TableBorder(
+        horizontalInside: BorderSide(
+          color: context.crush.muted.withValues(alpha: 0.2),
+        ),
+      ),
+      children: [
+        TableRow(
+          children: [
+            const SizedBox.shrink(),
+            for (final column in table.columns)
+              _cell(
+                Text(
+                  column,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
+        for (final (label, cells) in table.rows)
+          TableRow(
+            children: [
+              _cell(Text(label)),
+              for (final cell in cells)
+                _cell(
+                  Center(
+                    child: switch (cell) {
+                      true => Icon(
+                        Icons.check,
+                        color: context.crush.accent,
+                        semanticLabel: '✓',
+                      ),
+                      false => Text(
+                        '–',
+                        semanticsLabel: table.no,
+                        style: muted,
+                      ),
+                      _ => Text(
+                        '$cell',
+                        textAlign: TextAlign.center,
+                        style: muted,
+                      ),
+                    },
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static Widget _cell(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+    child: child,
   );
 }
 

@@ -38,6 +38,26 @@ Future<void> openSignedIn(Session session, String path) async {
   await launchUrl(address, mode: LaunchMode.externalApplication);
 }
 
+/// In the place of a page that the app has no screen for.
+class WebsiteNotice extends StatelessWidget {
+  const WebsiteNotice(this.path, {super.key});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Notice(
+    icon: Icons.public,
+    title: context.l10n.onlyOnWebsite,
+    actions: [
+      FilledButton(
+        onPressed: () =>
+            attempt(context, () => openSignedIn(context.session, path)),
+        child: Text(context.l10n.openInBrowser),
+      ),
+    ],
+  );
+}
+
 /// The page view's session. It is separate from the app's (see
 /// `web_session` in `crush_lu/api_member_app.py`) and shared by all page
 /// views, so one signed-in address per app start is enough.

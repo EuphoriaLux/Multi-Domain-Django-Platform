@@ -2828,11 +2828,8 @@ def profile_rejected(request):
 
 
 # Membership program page
-def membership(request):
-    """
-    Membership program landing page.
-    Public access for viewing, login required for wallet actions.
-    """
+def membership_context(request):
+    """The rewards of a member and the two plans, for the page and the app."""
     profile = None
     referral_url = None
 
@@ -2904,7 +2901,7 @@ def membership(request):
         premium_pricing_context,
     )
 
-    context = {
+    return {
         "profile": profile,
         # Free vs Premium comparison (Decision A, finding 1-01): the price is
         # rendered from the pricing settings, never hardcoded.
@@ -2928,4 +2925,10 @@ def membership(request):
         "current_points": profile.referral_points if profile else 0,
     }
 
-    return render(request, "crush_lu/membership.html", context)
+
+def membership(request):
+    """
+    Membership program landing page.
+    Public access for viewing, login required for wallet actions.
+    """
+    return render(request, "crush_lu/membership.html", membership_context(request))

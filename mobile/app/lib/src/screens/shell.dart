@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models.dart';
+import '../links.dart';
 import '../scope.dart';
+import '../server_view.dart';
 import '../web_page.dart';
 import '../widgets.dart';
 import 'connect_page.dart';
@@ -9,8 +10,7 @@ import 'crush_id_page.dart';
 import 'events_page.dart';
 import 'home_page.dart';
 
-/// The signed-in app: the website's five phone tabs. Coaching is a crush.lu
-/// page for now.
+/// The signed-in app: the website's five phone tabs.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -25,17 +25,25 @@ class _ShellState extends State<Shell> {
       _coaching = 3,
       _crushId = 4;
 
+  static const _coachingPath = '/coaching/';
+
   final _connectPage = GlobalKey<ConnectPageState>();
-  final _coachingPage = GlobalKey<CrushWebViewState>();
+  final _coachingPage = GlobalKey<ServerViewState>();
   final _opened = <int>{_home};
   int _tab = _home;
-  WebTabs? _tabs;
+  bool _hasCoaching = true;
   int _connectBadge = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    SessionScope.of(context).showHome = () => _select(_home);
+  }
 
   void _select(int tab) {
     if (tab == _tab) {
       if (tab == _connect) _connectPage.currentState?.goToStart();
-      if (tab == _coaching) _coachingPage.currentState?.goToStart();
+      if (tab == _coaching) _coachingPage.currentState?.reload();
     }
     setState(() {
       _tab = tab;
@@ -88,10 +96,8 @@ class _ShellState extends State<Shell> {
           index: _tab,
           children: [
             HomePage(
-              onHome: (home) => setState(() {
-                _tabs = home.tabs;
-                _connectBadge = home.connectBadge;
-              }),
+              onHome: (home) =>
+                  setState(() => _connectBadge = home.connectBadge),
               onBrowseEvents: () => _select(_events),
             ),
             _lazy(_events, () => const EventsPage()),
@@ -115,12 +121,7 @@ class _ShellState extends State<Shell> {
   }
 
   bool _tabWentBack() =>
-      switch (_tab) {
-        _connect => _connectPage.currentState?.goBack(),
-        _coaching => _coachingPage.currentState?.goBack(),
-        _ => false,
-      } ??
-      false;
+      _tab == _connect && (_connectPage.currentState?.goBack() ?? false);
 
   /// Builds a tab the first time it is opened, then keeps it.
   Widget _lazy(int tab, Widget Function() build) =>
@@ -128,13 +129,13 @@ class _ShellState extends State<Shell> {
 
   Widget _coachingTab() => CrushScaffold(
     title: context.l10n.tabCoaching,
-    body: switch (_tabs) {
-      null => const Center(child: CircularProgressIndicator()),
-      final tabs => CrushWebView(
-        key: _coachingPage,
-        path: tabs.coaching,
-        handlesBack: false,
-      ),
-    },
+    body: _hasCoaching
+        ? ServerView(
+            _coachingPath,
+            key: _coachingPage,
+            onMoved: (path) => openPath(context, path),
+            onNoScreen: () => setState(() => _hasCoaching = false),
+          )
+        : const WebsiteNotice(_coachingPath),
   );
 }

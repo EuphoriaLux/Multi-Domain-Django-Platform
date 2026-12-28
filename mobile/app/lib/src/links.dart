@@ -121,6 +121,16 @@ bool isPaymentReturn(String path) =>
 /// Crush ID, which is also where a member without Connect finds the steps.
 bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
 
+/// The website's start pages. The app has the first tab for them.
+bool isHome(String path) =>
+    const {'/', '/dashboard/'}.contains(_withoutLanguage(Uri.parse(path).path));
+
+/// Closes everything above the tabs and shows the first one.
+Future<void> goHome(NavigatorState navigator) async {
+  navigator.popUntil((route) => route.isFirst);
+  navigator.context.session.showHome?.call();
+}
+
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
 final _matchPath = RegExp(r'^/connections/(\d+)/(messages/)?$');
 final _stationCode = RegExp(r'^/cache/qr/([0-9a-f-]{36})/$');
@@ -221,6 +231,7 @@ Future<void> openCrushPath(NavigatorState navigator, String path) {
     }
   }
   if (Uri.parse(path).hasScheme) return openOutside(Uri.parse(path));
+  if (signedIn && isHome(path)) return goHome(navigator);
   final page = pageFor(path, signedIn: signedIn);
   return navigator.push(MaterialPageRoute<void>(builder: (_) => page));
 }

@@ -1,0 +1,1137 @@
+{
+ "coaching": {
+  "path": "/en/coaching/",
+  "screen": {
+   "title": "Coaching",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Get ready for dating with a coach",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Talk to one of our coaches one to one, or join a small workshop. Our coaches know the Luxembourg dating scene and meet our members at every event.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Talk to a coach",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Profile review call",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Video call",
+        "45 min",
+        "€35"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "We look at your profile together.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "1 coach offers this",
+       "isQuiet": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Choose a coach",
+         "path": "/en/coaching/1/",
+         "look": null,
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Workshops",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "First date workshop",
+       "path": "/en/events/1/",
+       "text": "Jan. 4, 2027, Luxembourg",
+       "icon": "calendar"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Coming in 2027",
+     "text": "Short lessons and missions with our coaches, to help you get ready for dating. Along the way you unlock a personal presentation made with a coach and selected blind dates organised by Crush.lu.",
+     "tone": "info",
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "offer": {
+  "path": "/en/coaching/1/",
+  "screen": {
+   "title": "Coaching",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Profile review call",
+     "isSmall": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Video call",
+      "45 min",
+      "€35"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "We look at your profile together.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Choose your coach",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Pick the coach you would like to talk to. Next you choose a time, or the coach calls you back to set one.",
+     "isQuiet": false
+    },
+    {
+     "kind": "coach",
+     "coach": {
+      "name": "Ben",
+      "photoUrl": null,
+      "languages": [
+       "🇬🇧 English",
+       "🇩🇪 Deutsch"
+      ],
+      "skills": "First dates",
+      "bio": "Hello, I am Ben."
+     },
+     "text": "",
+     "note": "Booking opens soon",
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "premium": {
+  "path": "/en/premium/",
+  "screen": {
+   "title": "Crush.lu Premium",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "A coach by your side, until it works.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Events and Crush Connect let you meet people on your own. Premium adds a real coach who gets to know you, meets you in person and introduces you to people who fit.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "How Premium starts",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Three steps, all with the same coach.",
+     "isQuiet": true
+    },
+    {
+     "kind": "stages",
+     "items": [
+      {
+       "title": "A first call with your coach",
+       "text": "You choose your coach and talk it through: who you are, what you are looking for, and whether Premium is right for you.",
+       "isDone": false
+      },
+      {
+       "title": "Verified in person",
+       "text": "Your coach meets you in real life, and you earn the gold “Met in person” badge. For each introduction you see how that person was verified; a gold badge means a coach has met them too.",
+       "isDone": false
+      },
+      {
+       "title": "Your first introduction",
+       "text": "Your coach proposes someone and tells you why. If you both say yes, your coach helps you set up the first date.",
+       "isDone": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "What Premium includes",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "1:1 coaching",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Private sessions with your coach: your profile, your first dates, what keeps getting in the way.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "See coaching",
+         "path": "/en/coaching/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Coach-curated workshops",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Small-group workshops chosen and led by our coaches, for Premium members only.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Introductions chosen by your coach",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No endless browsing. Your coach proposes people with a verified profile, shows how each one was verified and explains each choice.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Reserved event seats",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Some seats at our events are kept for Premium members, so a full event is not the end of the story.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Crush Connect is part of Premium",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Crush Connect is our online way to meet verified members between events: a small set of people each Connect Week, and one deliberate request.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "The Crush Connect open beta runs until Premium opens in early 2027. After that, Crush Connect is included in Premium.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Already in the beta? We will write to you before it closes.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "About Crush Connect",
+         "path": "/en/crush-connect/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Free vs Premium",
+     "blocks": [
+      {
+       "kind": "table",
+       "columns": [
+        "Free",
+        "Premium"
+       ],
+       "rows": [
+        {
+         "label": "Events: quiz nights, mixers, speed dating",
+         "cells": [
+          true,
+          true
+         ]
+        },
+        {
+         "label": "My Crush: say yes or no to the people you met",
+         "cells": [
+          true,
+          true
+         ]
+        },
+        {
+         "label": "Crush Connect",
+         "cells": [
+          "Open beta until Premium opens",
+          true
+         ]
+        },
+        {
+         "label": "Personal coach",
+         "cells": [
+          false,
+          true
+         ]
+        },
+        {
+         "label": "1:1 coaching and workshops",
+         "cells": [
+          false,
+          true
+         ]
+        },
+        {
+         "label": "Introductions chosen by your coach",
+         "cells": [
+          false,
+          true
+         ]
+        },
+        {
+         "label": "Reserved event seats",
+         "cells": [
+          false,
+          true
+         ]
+        }
+       ],
+       "no": "Not included"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Become a founding member",
+     "text": "Help us turn Crush.lu into a real company. Become a founding member from €10.",
+     "tone": "info",
+     "actions": [
+      {
+       "button": "See the founders' campaign",
+       "path": "/en/founders/",
+       "look": null,
+       "instead": false
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Joining Premium",
+     "text": "Available outside the mobile app",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Questions",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "Do I need Premium to come to events?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No. Events are open to every approved member, and so is My Crush after each event.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Is a LuxID check the same as meeting in person?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No. “Identity verified” means LuxID confirmed your identity online. A gold “Met in person” badge means that a Crush Coach has physically met this member at a Crush.lu event. A video call with a coach is never shown as an in-person meeting.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Is there a call with a coach for free members?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No. The first call and everything that follows with a coach is part of Premium. Free members meet our coaches at events.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "How long does my coach stay with me?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "For as long as you are Premium. The goal is simple: that you meet someone.",
+       "isQuiet": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coaches": {
+  "path": "/en/premium/coaches/",
+  "screen": {
+   "title": "Choose your coach",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Go Premium — choose your coach",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Pick the coach you'd like by your side. They'll assist you at events to help you find your Crush.",
+     "isQuiet": false
+    },
+    {
+     "kind": "coach",
+     "coach": {
+      "name": "Ben",
+      "photoUrl": null,
+      "languages": [
+       "🇬🇧 English",
+       "🇩🇪 Deutsch"
+      ],
+      "skills": "First dates",
+      "bio": "Hello, I am Ben."
+     },
+     "text": "",
+     "note": "",
+     "actions": [
+      {
+       "button": "Choose Ben",
+       "send": "/api/app/v1/screens/premium/coaches/",
+       "data": {
+        "coach": 2
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Great choice! We've reserved Ben for you. We'll be in touch to complete your premium membership.",
+    "path": "/en/dashboard/",
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "membership": {
+  "path": "/en/membership/",
+  "screen": {
+   "title": "Membership",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Free vs Premium",
+     "isSmall": false
+    },
+    {
+     "kind": "panel",
+     "title": "Standard",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Free account",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Events from €0",
+       "isQuiet": true
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Verified profile",
+        "Browse & buy event tickets",
+        "Meet people face-to-face",
+        "Post-event connections",
+        "In the Mix — discoverable in Crush Connect"
+       ]
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Browse Events",
+         "path": "/en/events/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Premium",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Your plan"
+       ],
+       "tone": "success"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Everything in Standard",
+        "Personal coach",
+        "In-person verification before the event",
+        "Reserved event seats",
+        "Crush Connect — Connect Week + human Coach Pick"
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Renews on Jan. 17, 2027.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Cancel renewal",
+         "send": "/api/app/v1/screens/membership/",
+         "data": {
+          "renewal": "stop"
+         },
+         "look": "second",
+         "question": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Rewards",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Get your digital membership card, earn rewards, and unlock exclusive benefits by inviting friends.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Prem",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "💜 Basic"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Points: 0",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "membership",
+     "membership": {
+      "title": "Membership Card",
+      "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+      "badge": null,
+      "wallet": null,
+      "applePass": null,
+      "referral": {
+       "button": "Share Referral Link",
+       "text": "Join me on Crush.lu",
+       "url": "http://testserver/en/r/7MG5H5DS/"
+      }
+     }
+    },
+    {
+     "kind": "heading",
+     "text": "Reward Levels",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "💜 Basic",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Starting tier",
+       "isQuiet": true
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Access to public events",
+        "Basic profile features",
+        "Connection messaging"
+       ]
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Current"
+       ],
+       "tone": "success"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "🥉 Bronze",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "100 points",
+       "isQuiet": true
+      },
+      {
+       "kind": "points",
+       "items": [
+        "All Basic benefits",
+        "Priority event registration",
+        "Profile badge"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "🥈 Silver",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "500 points",
+       "isQuiet": true
+      },
+      {
+       "kind": "points",
+       "items": [
+        "All Bronze benefits",
+        "Exclusive events access",
+        "Extended profile features"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "🥇 Gold",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "1000 points",
+       "isQuiet": true
+      },
+      {
+       "kind": "points",
+       "items": [
+        "All Silver benefits",
+        "VIP event access",
+        "Personal coach session"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "How to Earn Points",
+     "isSmall": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Invite Friends",
+       "text": "Earn 100 points when a friend signs up using your referral link.",
+       "note": "+100 points",
+       "actions": []
+      },
+      {
+       "title": "Profile Approved",
+       "text": "Earn 50 bonus points when your referred friend's profile is approved.",
+       "note": "+50 points",
+       "actions": []
+      },
+      {
+       "title": "Attend Events",
+       "text": "Coming soon: Earn points by attending Crush.lu events.",
+       "note": "Coming Soon",
+       "actions": []
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Your Premium will not renew. You keep it, and your coach, until Jan. 17, 2027.",
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "founders": {
+  "path": "/en/founders/",
+  "screen": {
+   "title": "Founders",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Help us turn Crush.lu into a real company.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Become a founding member from €10. Crush Premium unlocks for you the moment you contribute.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "",
+     "blocks": [
+      {
+       "kind": "bar",
+       "title": "€0 of €13000",
+       "text": "0% funded. €13000 to go.",
+       "share": 0.0
+      },
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "founders",
+         "text": "0"
+        },
+        {
+         "label": "days left",
+         "text": "30"
+        },
+        {
+         "label": "coach places left",
+         "text": "70"
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Your reward starts at once, whether or not the goal is reached.",
+       "isQuiet": true
+      }
+     ]
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "What is in Crush Premium?",
+       "path": "/en/premium/",
+       "text": null,
+       "icon": "star"
+      }
+     ]
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "1. You contribute",
+       "text": "Choose a tier from €10. Pay by card or bank, like an event ticket.",
+       "note": "",
+       "actions": []
+      },
+      {
+       "title": "2. Premium unlocks",
+       "text": "Crush Connect stays open for you, with Premium workshops and reserved event seats.",
+       "note": "",
+       "actions": []
+      },
+      {
+       "title": "3. At €13000 we found the company",
+       "text": "Crush.lu becomes an S.à r.l. and the €10 entry closes.",
+       "note": "",
+       "actions": []
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Choose your tier",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "One-time contributions. Each tier includes everything in the tiers before it.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Founding member",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€10",
+        "Open"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Premium unlocked until the campaign ends",
+        "Crush Connect stays open for you",
+        "Founder badge on your Crush ID"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Founding friend",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€25",
+        "Open"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Everything in Founding member",
+        "3 months of Premium after launch",
+        "Your first name on the founders' wall"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Event backer",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€50",
+        "Open"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Everything in Founding friend",
+        "6 months of Premium after launch",
+        "One event ticket"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Coach backer",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€100",
+        "50 of 50 left"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "12 months of Premium after launch",
+        "One 1:1 coaching session",
+        "A personal coach place"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Patron",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€250",
+        "20 of 20 left"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "12 months of Premium after launch",
+        "Three 1:1 coaching sessions",
+        "Invitation to the founders' evening"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Partner",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "€500",
+        "6 of 6 left"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "points",
+       "items": [
+        "For venues and local businesses",
+        "Your name on the founders' page",
+        "One Crush.lu event co-hosted at your venue"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "",
+     "text": "Available outside the mobile app",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "text",
+     "text": "Coach time is limited. Personal coach places are given in the order people contribute.",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Seller: Crush Test S.à r.l.-S, Luxembourg. VAT line for tests",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Where the money goes",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Founding a company in Luxembourg has a fixed price. That price is our goal, nothing more.",
+     "isQuiet": false
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Share capital of the S.à r.l.",
+       "text": "€12000"
+      },
+      {
+       "label": "Notary and registration",
+       "text": "€1000"
+      },
+      {
+       "label": "Goal",
+       "text": "€13000"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Every month until launch, founders get a short report: what came in, what was spent, what comes next.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "What happens at €13000",
+     "isSmall": true
+    },
+    {
+     "kind": "stages",
+     "items": [
+      {
+       "title": "The company is founded",
+       "text": "Crush.lu S.à r.l., at the notary in Luxembourg.",
+       "isDone": false
+      },
+      {
+       "title": "The €10 entry closes",
+       "text": "Premium moves to its regular price. Founders keep their months and their badge.",
+       "isDone": false
+      },
+      {
+       "title": "Premium launches in full",
+       "text": "Personal coach, 1:1 coaching, workshops and Crush Connect.",
+       "isDone": false
+      },
+      {
+       "title": "You see the plan",
+       "text": "Founders receive the business plan: income, costs and how Crush.lu stays sustainable.",
+       "isDone": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Founders' wall",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Everyone who contributes can add their first name here. It is optional.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "Be the first name on the wall.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Want to become a shareholder?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "A small number of patrons and partners can join the company itself. This is agreed in person, not bought online.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Talk to us",
+         "path": "mailto:hello@crush.lu",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Questions",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "What if the goal is not reached?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Your reward is yours from the day you contribute. If we are short at the end date, we extend the campaign once and tell every founder what happens next.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Do I get shares for my contribution?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No. A contribution buys the rewards of its tier. Shares are only possible through a personal agreement with a few patrons and partners.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Who receives my money?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Crush Test S.à r.l.-S receives the contributions and provides the rewards of every tier.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Do I need to contribute to come to events?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "No. Events and My Crush stay open to every approved member.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "I am in the Crush Connect open beta. What changes?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "The open beta stays open until Premium opens in early 2027. After that, Crush Connect stays open for founding members, from €10.",
+       "isQuiet": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

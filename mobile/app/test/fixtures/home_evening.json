@@ -85,6 +85,7 @@
   "membership": {
     "title": "Membership Card",
     "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "badge": null,
     "wallet": null,
     "applePass": null,
     "referral": {
@@ -92,5 +93,19 @@
       "text": "Join me on Crush.lu",
       "url": "http://testserver/en/r/22KY5YC2/"
     }
-  }
+  },
+  "links": [
+    {
+      "title": "Crush.lu Premium",
+      "path": "/en/premium/",
+      "text": "Ticket + your personal coach + the community.",
+      "icon": "star"
+    },
+    {
+      "title": "Membership",
+      "path": "/en/membership/",
+      "text": "Reward Levels",
+      "icon": "gift"
+    }
+  ]
 }
