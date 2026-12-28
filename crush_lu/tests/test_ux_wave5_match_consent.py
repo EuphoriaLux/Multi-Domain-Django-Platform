@@ -132,13 +132,14 @@ class MatchPhoneConsentTests(TestCase):
         self.assertNotIn("Contacts", html["en"])
 
     def test_same_gender_accept_messages_do_not_claim_contact_info_shared(self):
-        # Both accept paths (HTMX toast + non-HTMX message) share one msgid.
+        # The HTMX toast, the page's message and the member app all say what
+        # ``accept_request`` returns, so the text is there once.
         source = (
             Path(__file__).resolve().parents[1] / "views_connections.py"
         ).read_text(encoding="utf-8")
         self.assertNotIn("Contact info is now shared", source)
         message = "Connection accepted! You can now see each other's profile details."
-        self.assertEqual(source.count(message), 2)
+        self.assertEqual(source.count(message), 1)
         translated = {}
         for lang in ("en", "de", "fr"):
             with translation.override(lang):
