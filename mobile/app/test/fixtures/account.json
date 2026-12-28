@@ -1,0 +1,976 @@
+{
+ "settings": {
+  "path": "/en/id/account/?sub=settings",
+  "screen": {
+   "title": "Account Settings",
+   "blocks": [
+    {
+     "kind": "panel",
+     "title": "Account Information",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Email",
+         "text": "lea@example.com"
+        },
+        {
+         "label": "Name",
+         "text": "Lea"
+        },
+        {
+         "label": "Member since",
+         "text": "Dec. 28, 2026"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Linked Accounts",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Connect additional social accounts for easier login. You can use any connected account to log in.",
+       "isQuiet": true
+      },
+      {
+       "kind": "heading",
+       "text": "Connected",
+       "isSmall": true
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "LuxID",
+         "text": "",
+         "note": "",
+         "actions": [
+          {
+           "button": "Disconnect",
+           "send": "/api/app/v1/screens/id/account/?sub=settings",
+           "data": {
+            "disconnect": 1
+           },
+           "look": "danger",
+           "question": {
+            "title": "Disconnect",
+            "text": "Are you sure you want to disconnect this LuxID account?",
+            "yes": "Disconnect"
+           }
+          }
+         ]
+        },
+        {
+         "title": "Google",
+         "text": "lea@example.com",
+         "note": "",
+         "actions": [
+          {
+           "button": "Disconnect",
+           "send": "/api/app/v1/screens/id/account/?sub=settings",
+           "data": {
+            "disconnect": 2
+           },
+           "look": "danger",
+           "question": {
+            "title": "Disconnect",
+            "text": "Are you sure you want to disconnect this Google account?",
+            "yes": "Disconnect"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Password",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "You have a password set for email login.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "You can also login with your connected social accounts.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Change Password",
+         "path": "/accounts/password/change/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Dating Profile",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Approved"
+       ],
+       "tone": "success"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Edit Profile",
+         "path": "/en/id/profile/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "notifications": {
+  "path": "/en/id/account/?sub=notifications",
+  "screen": {
+   "title": "Notifications",
+   "blocks": [
+    {
+     "kind": "panel",
+     "title": "Email Notifications",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Changes are saved automatically.",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Choose which emails you'd like to receive:",
+       "isQuiet": false
+      },
+      {
+       "kind": "switches",
+       "items": [
+        {
+         "title": "Profile Updates",
+         "text": "Emails about profile approval, revision requests",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "email_profile_updates"
+         }
+        },
+        {
+         "title": "Event Reminders",
+         "text": "Reminders about upcoming events you're registered for",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "email_event_reminders"
+         }
+        },
+        {
+         "title": "New Connections",
+         "text": "Notifications about new connection requests",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "email_new_connections"
+         }
+        },
+        {
+         "title": "New Messages",
+         "text": "Notifications about new messages from connections",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "email_new_messages"
+         }
+        },
+        {
+         "title": "Marketing & Promotions",
+         "text": "Newsletters, special offers, and promotions",
+         "isOn": false,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "email_marketing"
+         }
+        },
+        {
+         "title": "Pause all emails",
+         "text": "Your choices above are kept, so you can pick up where you left off.",
+         "isOn": false,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "unsubscribed_all"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "WhatsApp Notifications",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Receive notifications via WhatsApp on: +352621000111",
+       "isQuiet": false
+      },
+      {
+       "kind": "switches",
+       "items": [
+        {
+         "title": "Enable WhatsApp Notifications",
+         "text": "Match alerts, new messages, and event reminders sent to your WhatsApp number.",
+         "isOn": false,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "preference": "whatsapp_opt_in"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Android app notifications",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Configure which notifications you receive on your devices. Changes are saved automatically.",
+       "isQuiet": false
+      },
+      {
+       "kind": "phoneAlerts"
+      },
+      {
+       "kind": "heading",
+       "text": "Pixel",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Last active: 12/28/2026 3:16 p.m.",
+       "isQuiet": true
+      },
+      {
+       "kind": "switches",
+       "items": [
+        {
+         "title": "New Messages",
+         "text": "",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "device": 1,
+          "preference": "newMessages"
+         }
+        },
+        {
+         "title": "Event Reminders",
+         "text": "",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "device": 1,
+          "preference": "eventReminders"
+         }
+        },
+        {
+         "title": "New Connections",
+         "text": "",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "device": 1,
+          "preference": "newConnections"
+         }
+        },
+        {
+         "title": "Profile Updates",
+         "text": "",
+         "isOn": true,
+         "send": "/api/app/v1/screens/id/account/?sub=notifications",
+         "data": {
+          "device": 1,
+          "preference": "profileUpdates"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "danger": {
+  "path": "/en/id/data/",
+  "screen": {
+   "title": "Danger Zone",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Privacy & Data",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Privacy Policy",
+       "path": "/en/privacy-policy/",
+       "text": null,
+       "icon": "lock"
+      },
+      {
+       "title": "Data Deletion Information",
+       "path": "/en/data-deletion/",
+       "text": null,
+       "icon": "question"
+      },
+      {
+       "title": "Blocked Members",
+       "path": "/en/settings/blocked/",
+       "text": null,
+       "icon": "block"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Take a Break",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Hide your profile from events, Connect matching and marketing emails. Fully reversible — resume any time from your dashboard.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Take a Break",
+         "path": "/en/id/data/take-a-break/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Delete Crush.lu Profile",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Permanently delete your dating profile and photos. Your login account stays active.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Warning: This cannot be undone.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "You can come back later, and start again with a new, unverified profile.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Delete Crush.lu Profile",
+         "path": "/en/id/data/delete-profile/",
+         "look": "danger",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Privacy & Data Management",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "View your consent status, download your data, or delete your entire account.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "GDPR Data Management",
+         "path": "/en/id/data/gdpr/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "support": {
+  "path": "/en/support/",
+  "screen": {
+   "title": "Support",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Need help with your account, safety tools, privacy controls, events, or profile verification? Contact the Crush.lu team.",
+     "isQuiet": false
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "General support",
+       "path": "mailto:support@crush.lu",
+       "text": "support@crush.lu",
+       "icon": "mail"
+      },
+      {
+       "title": "Privacy requests",
+       "path": "mailto:privacy@crush.lu",
+       "text": "privacy@crush.lu",
+       "icon": "lock"
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Report a safety concern",
+     "text": "If someone made you feel unsafe on Crush.lu or at an event, email us and tell us what happened.",
+     "tone": "warning",
+     "actions": [
+      {
+       "button": "support@crush.lu",
+       "path": "mailto:support@crush.lu",
+       "look": "second",
+       "instead": false
+      },
+      {
+       "button": "Child Safety",
+       "path": "/en/child-safety-standards/",
+       "look": "quiet",
+       "instead": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Frequently asked questions",
+     "isSmall": true
+    },
+    {
+     "kind": "fold",
+     "title": "How does Crush.lu work?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Create your profile, then get verified: a coach calls you, or you connect your LuxID or meet a coach at an event. Then join speed dating nights and social meetups to meet real people.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "How do I get verified?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event. That's how we keep the community authentic.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Is Crush.lu free to join?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Yes! Creating a profile is free. Some events may have a small registration fee to cover venue costs.",
+       "isQuiet": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "What happens at an event?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Explore speed dating nights, social mixers, themed events, and outdoor adventures. Show up, be yourself, and meet amazing people face-to-face. Real relationships start with real conversations.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "See How Voting Works",
+         "path": "/en/voting-demo/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "How do I delete my account?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Under GDPR and Luxembourg data protection laws, you have the right to request deletion of your personal data. Account deletion is permanent and cannot be undone.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Data deletion",
+         "path": "/en/data-deletion/",
+         "look": "second",
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Useful links",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Privacy Policy",
+       "path": "/en/privacy-policy/",
+       "text": null,
+       "icon": "lock"
+      },
+      {
+       "title": "Terms of Service",
+       "path": "/en/terms-of-service/",
+       "text": null,
+       "icon": "lock"
+      },
+      {
+       "title": "Data deletion",
+       "path": "/en/data-deletion/",
+       "text": null,
+       "icon": "lock"
+      },
+      {
+       "title": "Account data controls",
+       "path": "/en/id/data/gdpr/",
+       "text": null,
+       "icon": "verified"
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "password": {
+  "path": "/accounts/password/change/",
+  "screen": {
+   "title": "Change Password",
+   "blocks": [
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "oldpassword",
+         "kind": "password",
+         "label": "Current Password",
+         "value": "",
+         "error": null,
+         "help": ""
+        },
+        {
+         "name": "password1",
+         "kind": "password",
+         "label": "New Password",
+         "value": "",
+         "error": null,
+         "help": "Your password can’t be too similar to your other personal information. Your password must contain at least 8 characters. Your password can’t be a commonly used password. Your password can’t be entirely numeric."
+        },
+        {
+         "name": "password2",
+         "kind": "password",
+         "label": "Confirm New Password",
+         "value": "",
+         "error": null,
+         "help": ""
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Change Password",
+      "send": "/api/app/v1/screens/accounts/password/change/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    },
+    {
+     "kind": "text",
+     "text": "Your password is securely encrypted",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Change Password",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "oldpassword",
+           "kind": "password",
+           "label": "Current Password",
+           "value": "",
+           "error": "Please type your current password.",
+           "help": ""
+          },
+          {
+           "name": "password1",
+           "kind": "password",
+           "label": "New Password",
+           "value": "",
+           "error": null,
+           "help": "Your password can’t be too similar to your other personal information. Your password must contain at least 8 characters. Your password can’t be a commonly used password. Your password can’t be entirely numeric."
+          },
+          {
+           "name": "password2",
+           "kind": "password",
+           "label": "Confirm New Password",
+           "value": "",
+           "error": "This field is required.",
+           "help": ""
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Change Password",
+        "send": "/api/app/v1/screens/accounts/password/change/",
+        "data": {},
+        "look": null,
+        "question": null
+       }
+      },
+      {
+       "kind": "text",
+       "text": "Your password is securely encrypted",
+       "isQuiet": true
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ },
+ "data": {
+  "path": "/en/id/data/gdpr/",
+  "screen": {
+   "title": "GDPR Data Management",
+   "blocks": [
+    {
+     "kind": "panel",
+     "title": "Download Your Data",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Request a copy of all your personal data in JSON format (GDPR Article 20).",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Download My Data",
+         "path": "/en/id/data/gdpr/export/",
+         "look": null,
+         "instead": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Your Consent Status",
+     "blocks": [
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "Login account",
+         "text": "Your email and sign-in methods. It can also be used for other services run by the same operator.",
+         "note": "Active · Dec. 28, 2026",
+         "actions": []
+        },
+        {
+         "title": "Crush.lu Profile",
+         "text": "Dating profile, photos, events",
+         "note": "Active",
+         "actions": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Account Deletion",
+     "isSmall": false
+    },
+    {
+     "kind": "heading",
+     "text": "Option 1: Delete Crush.lu Profile Only",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Removes your dating profile, photos, and event history. Your login account stays active.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "Warning: This cannot be undone.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "You can come back later, and start again with a new, unverified profile.",
+     "isQuiet": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Delete Crush.lu Profile Only",
+       "path": "/en/id/data/delete-profile/",
+       "look": "danger",
+       "instead": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Option 2: Delete your entire account",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Permanently deletes your login account and your personal data, including on any other service run by the same operator where you use it. We keep only payment and credit records, a record of this deletion, and safety reports. This cannot be undone.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "confirm_email",
+         "kind": "email",
+         "label": "Type your email address to confirm",
+         "value": "",
+         "error": null,
+         "help": "Your account email is lea@example.com."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Delete entire account",
+      "send": "/api/app/v1/screens/id/data/gdpr/",
+      "data": {
+       "deletion_type": "full_account"
+      },
+      "look": "danger",
+      "question": {
+       "title": "Delete entire account",
+       "text": "Delete your entire account and your personal data? This cannot be undone.",
+       "yes": "Delete account"
+      }
+     }
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Your account has been deleted. We keep only what we need to: payment and credit records, a record of this deletion, and safety reports.",
+    "path": null,
+    "back": false,
+    "screen": null,
+    "signedOut": true
+   }
+  ]
+ },
+ "left": {
+  "path": "/en/account/banned/",
+  "screen": {
+   "title": "You left Crush.lu",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "You deleted your Crush.lu profile. Your profile, your photos and your event history are gone. Your login account still exists.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "Since: Dec. 28, 2026",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Want to come back?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "You are welcome back at any time. You start again with a new profile, and it has to be verified again.",
+     "isQuiet": false
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Terms of Service",
+       "path": "/en/terms-of-service/",
+       "text": null,
+       "icon": "lock"
+      },
+      {
+       "title": "Privacy Policy",
+       "path": "/en/privacy-policy/",
+       "text": null,
+       "icon": "lock"
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Required: Crush.lu Terms & Privacy",
+       "text": "",
+       "fields": [
+        {
+         "name": "crushlu_consent",
+         "kind": "check",
+         "label": "I agree to the Terms of Service and Privacy Policy",
+         "value": false,
+         "error": null
+        }
+       ]
+      },
+      {
+       "title": "Optional: Marketing Communications",
+       "text": "",
+       "fields": [
+        {
+         "name": "marketing_consent",
+         "kind": "check",
+         "label": "I consent to receive marketing emails about new features, events, and promotions.",
+         "value": false,
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Come back to Crush.lu",
+      "send": "/api/app/v1/screens/account/banned/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Delete my login account too",
+       "path": "/en/id/data/gdpr/",
+       "look": "danger",
+       "instead": false
+      },
+      {
+       "button": "Log out",
+       "path": "/en/logout/",
+       "look": "quiet",
+       "instead": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "code": "not_agreed",
+    "message": "You must consent to continue using Crush.lu."
+   }
+  ]
+ }
+}

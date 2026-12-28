@@ -435,7 +435,10 @@ def test_tabs_open_real_pages(app):
 def test_banned_member_gets_no_data_but_can_sign_out(app, member):
     UserDataConsent.objects.filter(user=member).update(crushlu_banned=True)
     response = app.get(f"{API}/home/")
-    assert (response.status_code, response.json()) == (403, {"error": "banned"})
+    assert (response.status_code, response.json()) == (
+        403,
+        {"error": "banned", "path": "/en/account/banned/"},
+    )
     assert app.post(f"{API}/auth/sign-out/").status_code == 200
 
 

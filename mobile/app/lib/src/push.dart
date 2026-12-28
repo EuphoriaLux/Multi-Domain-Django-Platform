@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 
@@ -84,6 +85,15 @@ class Push {
       ]);
     }
     await register();
+  }
+
+  /// Where the member can change their mind about [PushPermission.off].
+  Future<void> openSettings() async {
+    if (_isIPhone) {
+      await launchUrl(Uri.parse('app-settings:'));
+    } else {
+      await PermissionHandlerPlatform.instance.openAppSettings();
+    }
   }
 
   /// Tells crush.lu about this phone. Runs on every start, because the

@@ -1722,6 +1722,22 @@ def _edit_section_about_crushlu(request, profile):
 
 def _edit_sub_account_settings(request, profile):
     """Handle account settings sub-section (account info, linked accounts, password)."""
+    context = {
+        "profile": profile,
+        "section": "account",
+        **account_settings_state(request),
+    }
+    template = "crush_lu/partials/edit_account_settings.html"
+    if request.htmx:
+        return render(request, template, context)
+    return render(
+        request, "crush_lu/edit_profile.html", {**context, "section_template": template}
+    )
+
+
+def account_settings_state(request):
+    """The accounts a member signs in with, and those they could add. For the
+    settings page and the member app."""
     from allauth.socialaccount.models import SocialApp
     from django.contrib.sites.models import Site
     from .social_photos import get_all_social_photos
@@ -1809,9 +1825,7 @@ def _edit_sub_account_settings(request, profile):
             account.provider == "luxid" or account.pk in _luxid_oidc_acct_ids
         )
 
-    context = {
-        "profile": profile,
-        "section": "account",
+    return {
         "google_connected": "google" in connected_providers,
         "facebook_connected": "facebook" in connected_providers,
         "microsoft_connected": "microsoft" in connected_providers,
@@ -1831,11 +1845,20 @@ def _edit_sub_account_settings(request, profile):
         ),
         "show_apple_link_banner": request.GET.get("apple_link") == "1",
     }
-    template = "crush_lu/partials/edit_account_settings.html"
-    if request.htmx:
-        return render(request, template, context)
-    return render(
-        request, "crush_lu/edit_profile.html", {**context, "section_template": template}
+
+
+def android_push_devices(user):
+    """The phones that get alerts through the Android app, with their switches."""
+    from .models import AndroidAppDevice
+
+    return AndroidAppDevice.objects.filter(user=user, enabled=True).values(
+        "id",
+        "device_name",
+        "last_seen_at",
+        "notify_new_messages",
+        "notify_event_reminders",
+        "notify_new_connections",
+        "notify_profile_updates",
     )
 
 
@@ -1844,7 +1867,7 @@ def _edit_sub_account_notifications(request, profile):
     Email preferences are saved via the JSON API endpoint (api_update_email_preference).
     """
     import json
-    from .models import AndroidAppDevice, EmailPreference, PushSubscription
+    from .models import EmailPreference, PushSubscription
     from .services.coach_whatsapp import welcome_enabled
 
     def get_device_type(device_name):
@@ -1920,17 +1943,7 @@ def _edit_sub_account_notifications(request, profile):
         "whatsapp_welcome_available": welcome_enabled(),
         # A browser opened from a notification can belong to a member who
         # receives pushes through the Play app. Keep the two channels separate.
-        "android_push_devices": AndroidAppDevice.objects.filter(
-            user=request.user, enabled=True
-        ).values(
-            "id",
-            "device_name",
-            "last_seen_at",
-            "notify_new_messages",
-            "notify_event_reminders",
-            "notify_new_connections",
-            "notify_profile_updates",
-        ),
+        "android_push_devices": android_push_devices(request.user),
         "push_subscriptions": push_subscriptions,
         "push_subscriptions_json": push_subscriptions_json,
         "is_coach": is_coach,
@@ -1947,20 +1960,14 @@ def _edit_sub_account_notifications(request, profile):
 
 def _edit_sub_account_danger(request, profile):
     """Handle danger zone sub-section (privacy, delete, logout)."""
-    from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.views_account import deletion_is_unfinished
 
     context = {
         "profile": profile,
         "section": "account",
-        # A deletion that stopped after erasing the CrushProfile leaves the
-        # account banned as "deletion_in_progress": keep its Delete action so
-        # the member can finish it (delete_crushlu_profile_view resumes it).
+        # Keeps the Delete action so the member can finish the deletion.
         "deletion_retry_in_progress": profile is None
-        and UserDataConsent.objects.filter(
-            user=request.user,
-            crushlu_banned=True,
-            crushlu_ban_reason="deletion_in_progress",
-        ).exists(),
+        and deletion_is_unfinished(request.user),
     }
     template = "crush_lu/partials/edit_account_danger.html"
     if request.htmx:

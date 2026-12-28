@@ -38,7 +38,8 @@ class FormQuestion {
 
   final String name;
 
-  /// "choice", "choices", "select", "text", "code", "check" or "range".
+  /// "choice", "choices", "select", "text", "email", "password", "code",
+  /// "check" or "range".
   final String kind;
   final String label;
 

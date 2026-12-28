@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'scope.dart';
+import 'screens/account_page.dart';
 import 'screens/booking_page.dart';
 import 'screens/call_page.dart';
 import 'screens/cancel_page.dart';
@@ -37,7 +38,8 @@ enum LinkAction {
   /// "Log out" on the website means the app too.
   signOut,
 
-  /// Apple Wallet passes: the page view cannot download them, Safari can.
+  /// A download, such as a pass for Apple Wallet or the member's own data: the
+  /// phone's browser can keep it.
   signedInBrowser,
 
   /// Linking LuxID, Google, ... to the account.
@@ -99,7 +101,9 @@ LinkAction classifyLink(Uri uri, Uri origin) {
   if (path == '/logout/' || path == '/accounts/logout/') {
     return LinkAction.signOut;
   }
-  if (path.startsWith('/wallet/apple/')) return LinkAction.signedInBrowser;
+  if (path.startsWith('/wallet/apple/') || path.endsWith('/gdpr/export/')) {
+    return LinkAction.signedInBrowser;
+  }
   if (_huntPage.hasMatch(path)) return LinkAction.screen;
   return LinkAction.open;
 }
@@ -121,8 +125,7 @@ final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
 final _matchPath = RegExp(r'^/connections/(\d+)/(messages/)?$');
 final _stationCode = RegExp(r'^/cache/qr/([0-9a-f-]{36})/$');
 
-/// The parts of the profile editor that are screens. The others (account,
-/// notifications) are pages.
+/// The parts of the profile editor that are screens written in Dart.
 const _profileSections = {
   null,
   'photos',
@@ -130,6 +133,9 @@ const _profileSections = {
   'contact',
   'privacy',
 };
+
+/// The parts of the account that the server describes.
+const _accountParts = {'settings', 'notifications', 'danger'};
 
 /// The app's own screen for a crush.lu path, or null when it has none yet.
 /// Connect and Crush ID are for members only: a visitor gets the page, which
@@ -164,12 +170,16 @@ Widget? screenFor(String path, {required bool signedIn}) {
     return HuntCodePage(match[1]!);
   }
   final section = uri.queryParameters['section'];
+  final isAccount = !_accountParts.contains(uri.queryParameters['sub']);
   return switch (plain) {
     '/id/' => const CrushIdPage(),
     '/id/privacy/' => const PrivacyPage(),
     '/id/profile/' || '/profile/edit/'
         when _profileSections.contains(section) =>
       sectionPage(section),
+    '/id/account/' when isAccount => const AccountPage(),
+    '/id/profile/' || '/profile/edit/' when section == 'account' && isAccount =>
+      const AccountPage(),
     '/notifications/' => const NotificationsPage(),
     '/my-events/' => const EventsPage(showMine: true),
     '/connections/' => const MatchesPage(),
@@ -188,13 +198,6 @@ Widget? screenFor(String path, {required bool signedIn}) {
   };
 }
 
-/// Linking an account and passes for Apple Wallet: see [LinkAction].
-bool _needsBrowser(String path, Uri origin) =>
-    switch (classifyLink(origin.resolve(path), origin)) {
-      LinkAction.linkAccount || LinkAction.signedInBrowser => true,
-      _ => false,
-    };
-
 Future<void> openScreen(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
@@ -207,8 +210,15 @@ Future<void> openPath(BuildContext context, String path) =>
 Future<void> openCrushPath(NavigatorState navigator, String path) {
   final session = navigator.context.session;
   final signedIn = session.api.hasSession;
-  if (signedIn && _needsBrowser(path, Uri.parse(session.api.origin))) {
-    return attempt(navigator.context, () => openSignedIn(session, path));
+  if (signedIn) {
+    final origin = Uri.parse(session.api.origin);
+    switch (classifyLink(origin.resolve(path), origin)) {
+      case LinkAction.linkAccount || LinkAction.signedInBrowser:
+        return attempt(navigator.context, () => openSignedIn(session, path));
+      case LinkAction.signOut:
+        return askToSignOut(navigator.context);
+      case _:
+    }
   }
   if (Uri.parse(path).hasScheme) return openOutside(Uri.parse(path));
   final page = pageFor(path, signedIn: signedIn);

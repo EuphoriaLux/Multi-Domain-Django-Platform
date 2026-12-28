@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/app.dart';
+import 'package:crush_app/src/app_settings.dart';
 import 'package:crush_app/src/config.dart';
 import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
@@ -257,6 +258,7 @@ const signedInCookies =
   final session = Session(
     environment: CrushEnvironment.staging,
     appVersion: '2.0.0',
+    settings: AppSettings(store),
     api: api,
     openSignIn:
         openSignIn ??

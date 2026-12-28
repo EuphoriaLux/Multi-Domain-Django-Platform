@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'src/api.dart';
 import 'src/app.dart';
+import 'src/app_settings.dart';
 import 'src/config.dart';
 import 'src/push.dart';
 import 'src/secure_store.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   final session = Session(
     environment: environment,
     appVersion: version,
+    settings: AppSettings(store),
     api: api,
     openSignIn: (url, scheme, {fresh = false}) => FlutterWebAuth2.authenticate(
       url: '$url',

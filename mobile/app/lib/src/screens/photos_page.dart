@@ -1,6 +1,7 @@
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart' show listOf;
 import '../connect_widgets.dart';
 import '../photos.dart';
 import '../profile_models.dart';
@@ -22,28 +23,41 @@ class _PhotosPageState extends State<PhotosPage> {
   final _busy = <int>{};
 
   Future<void> _change(int slot) async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final linked = _linkedPhotos();
+    final source = await showModalBottomSheet<Object>(
       context: context,
       backgroundColor: context.crush.card,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LinkTile(
-              Icons.photo_library_outlined,
-              context.l10n.photoPick,
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            LinkTile(
-              Icons.photo_camera_outlined,
-              context.l10n.photoTake,
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      builder: (context) => _Sources(linked),
     );
-    if (source == null || !mounted) return;
+    if (!mounted) return;
+    switch (source) {
+      case final ImageSource source:
+        await _upload(slot, source);
+      case final LinkedPhoto photo:
+        final api = context.session.api;
+        await _send(
+          slot,
+          () => api.post('/api/app/v1/id/photos/$slot/import/', {
+            'accountId': photo.accountId,
+          }),
+        );
+    }
+  }
+
+  Future<List<LinkedPhoto>> _linkedPhotos() async {
+    try {
+      final json = await context.session.api.get(
+        '/api/app/v1/id/photos/linked/',
+      );
+      return listOf(json['photos'], LinkedPhoto.fromJson);
+    } on Exception {
+      // The phone's own photos are there without them.
+      return const [];
+    }
+  }
+
+  Future<void> _upload(int slot, ImageSource source) async {
     final photo = await pickPhoto(
       context,
       source,
@@ -111,6 +125,57 @@ class _PhotosPageState extends State<PhotosPage> {
             ),
             const SizedBox(height: 16),
           ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Where a photo can come from.
+class _Sources extends StatelessWidget {
+  const _Sources(this.linked);
+
+  final Future<List<LinkedPhoto>> linked;
+
+  static ImageProvider _imageAt(Uri url) => switch (url.data) {
+    final data? => MemoryImage(data.contentAsBytes()),
+    null => NetworkImage('$url'),
+  };
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LinkTile(
+            Icons.photo_library_outlined,
+            context.l10n.photoPick,
+            onTap: () => Navigator.pop(context, ImageSource.gallery),
+          ),
+          LinkTile(
+            Icons.photo_camera_outlined,
+            context.l10n.photoTake,
+            onTap: () => Navigator.pop(context, ImageSource.camera),
+          ),
+          FutureBuilder(
+            future: linked,
+            builder: (context, linked) => Column(
+              children: [
+                for (final photo in linked.data ?? const <LinkedPhoto>[])
+                  ListTile(
+                    leading: CircleAvatar(
+                      foregroundImage: _imageAt(photo.url),
+                      onForegroundImageError: (_, _) {},
+                      child: const Icon(Icons.person_outline),
+                    ),
+                    title: Text(context.l10n.photoFrom(photo.name)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(context, photo),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     ),

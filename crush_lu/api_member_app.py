@@ -185,6 +185,18 @@ def sign_out(request):
     return JsonResponse({"ok": True})
 
 
+@member_post
+def language(request, data):
+    """The language that the member picked in the app: emails and alerts use it
+    too, as after a pick on the website."""
+    from .views_language import remember_language
+
+    if data.get("language") not in dict(settings.LANGUAGES):
+        return _error("invalid_request", 400)
+    remember_language(request.user, data["language"])
+    return JsonResponse({"ok": True})
+
+
 @member_app_api
 @signed_in
 @require_POST

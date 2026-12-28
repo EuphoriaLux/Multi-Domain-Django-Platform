@@ -130,7 +130,7 @@ def _tap(app, screen, button):
     return _send(app, action["send"], action["data"])
 
 
-READ = ("title", "text", "label", "button", "help", "hint", "error", "name")
+READ = ("title", "text", "label", "button", "help", "hint", "error", "name", "note")
 
 
 def _words(value, key=None):
@@ -147,14 +147,18 @@ def _words(value, key=None):
 
 
 def _plain(text):
-    return " ".join(html.unescape(text).split())
+    text = " ".join(html.unescape(text).split())
+    # Without the tags, "(<a>the page</a>)." has spaces that nobody sees.
+    return re.sub(r" (?=[.,)])|(?<=\() ", "", text)
 
 
 def _assert_page_says(user, path, screen, language="en", platform="android", but=()):
     """``but``: what the page writes in another way."""
     client = Client(HTTP_USER_AGENT=UA[platform])
     client.force_login(user)
-    response = client.get(path.replace("/en/", f"/{language}/", 1))
+    response = client.get(
+        path.replace("/en/", f"/{language}/", 1), headers={"Accept-Language": language}
+    )
     assert response.status_code == 200, response.get("Location")
     source = _plain(response.content.decode())
     page = _plain(re.sub(r"<[^>]+>", " ", source))

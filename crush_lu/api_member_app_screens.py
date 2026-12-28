@@ -45,23 +45,30 @@ def screen(*url_names):
 @require_http_methods(["GET", "POST"])
 def screens(request, page):
     # Registers the screens. Not at the top: they need this module.
-    from . import api_member_app_screens_connect  # noqa: F401
+    from . import (  # noqa: F401
+        api_member_app_screens_account,
+        api_member_app_screens_connect,
+    )
 
     data = None
     if request.method == "POST":
         data = _json_object(request)
         if data is None:
             return _error("invalid_request", 400)
-    try:
-        match = resolve(f"/{get_language()}/{page}")
-    except Resolver404:
-        return _error("no_screen", 404)
-    build = _SCREENS.get(match.url_name)
-    if build is None:
+    match = _page_at(f"/{get_language()}/{page}") or _page_at(f"/{page}")
+    build = match and _SCREENS.get(match.url_name)
+    if not build:
         # The app then opens the page itself.
         return _error("no_screen", 404)
     answer = build(request, data, **match.kwargs)
     return answer if isinstance(answer, HttpResponse) else JsonResponse(answer)
+
+
+def _page_at(path):
+    try:
+        return resolve(path)
+    except Resolver404:
+        return None
 
 
 # --------------------------------------------------------------------------
@@ -89,15 +96,24 @@ def done(message="", *, path=None, back=False, show=None):
     }
 
 
+def signed_out(message):
+    """After an answer that ended the member's session."""
+    return {**done(message), "signedOut": True}
+
+
 def go_to(path, message=""):
     return {"path": path, "message": str(message) or None}
 
 
 def follow(request, response):
-    """The redirect of a page's gate, with what the page wanted to say. The
-    message is taken out of the session: the app says it now."""
-    said = [str(message) for message in get_messages(request)]
-    return go_to(response.url, " ".join(said))
+    """The redirect of a page's gate, with what the page wanted to say."""
+    return go_to(response.url, said(request))
+
+
+def said(request):
+    """What a page wanted to say. The message is taken out of the session: the
+    app says it now."""
+    return " ".join(str(message) for message in get_messages(request))
 
 
 # --------------------------------------------------------------------------
@@ -232,6 +248,52 @@ def bar(title, words, share=None):
         "text": str(words),
         "share": share,
     }
+
+
+def facts(*rows):
+    """Pairs ``(label, words)``; one without words is left out."""
+    return {
+        "kind": "facts",
+        "rows": [
+            {"label": str(label), "text": str(words)} for label, words in rows if words
+        ],
+    }
+
+
+def rows(*items):
+    """Things in a list, from ``row(...)``."""
+    return items and {"kind": "rows", "items": list(items)}
+
+
+def row(title, words="", note="", actions=()):
+    """``note`` stands at the end of the row, where its state belongs."""
+    return {
+        "title": str(title),
+        "text": str(words),
+        "note": str(note),
+        "actions": list(actions),
+    }
+
+
+def switches(*items):
+    return {"kind": "switches", "items": list(items)}
+
+
+def switch(request, title, is_on, words="", **data):
+    """A tap sends ``data`` and the new ``value`` to the function of this screen."""
+    return {
+        "title": str(title),
+        "text": str(words),
+        "isOn": is_on,
+        "send": request.get_full_path(),
+        "data": data,
+    }
+
+
+def phone_alerts():
+    """Whether this phone lets the app show alerts, and the way to change it.
+    Only the app knows that."""
+    return {"kind": "phoneAlerts"}
 
 
 def buttons(*actions):

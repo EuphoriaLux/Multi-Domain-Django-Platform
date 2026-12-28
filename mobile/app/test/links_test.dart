@@ -195,8 +195,7 @@ void main() {
     }
     for (final path in [
       '/en/crush-connect/pause/',
-      '/en/id/profile/?section=account',
-      '/en/id/account/',
+      '/en/id/account/?sub=settings',
       '/en/id/verify/',
     ]) {
       expect(screenFor(path, signedIn: true), isNull, reason: path);

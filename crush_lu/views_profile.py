@@ -1106,75 +1106,33 @@ def import_social_photo(request):
         {"success": true, "photo_url": "https://..."}
         {"success": false, "error": "No photo available for this provider"}
     """
-    from allauth.socialaccount.models import SocialAccount
-    from .social_photos import download_and_save_social_photo
-
     try:
         data = json.loads(request.body)
-        social_account_id = data.get("social_account_id")
         photo_slot = data.get("photo_slot")
-
-        # Validate input
-        if not social_account_id:
-            return JsonResponse(
-                {"success": False, "error": _("Missing social_account_id")}, status=400
-            )
-
-        if photo_slot not in [1, 2, 3]:
-            return JsonResponse(
-                {"success": False, "error": _("photo_slot must be 1, 2, or 3")},
-                status=400,
-            )
-
-        # Get the social account and verify ownership
-        try:
-            social_account = SocialAccount.objects.get(
-                id=social_account_id, user=request.user
-            )
-        except SocialAccount.DoesNotExist:
-            return JsonResponse(
-                {"success": False, "error": _("Social account not found")}, status=404
-            )
-
-        from .services.photo_publication import photo_upload_refusal
-
-        refusal = photo_upload_refusal(
-            CrushProfile.objects.filter(user=request.user).first(),
-            f"photo_{photo_slot}",
+        result, status = take_social_photo(
+            request.user, data.get("social_account_id"), photo_slot
         )
-        if refusal:
-            return JsonResponse({"success": False, "error": refusal}, status=429)
-
-        # Download and save the photo
-        result = download_and_save_social_photo(
-            request.user, social_account, photo_slot
-        )
-
         if result["success"]:
             # Render the updated photo card partial for seamless DOM replacement
             from .social_photos import get_all_social_photos
 
             profile = CrushProfile.objects.get(user=request.user)
-            html = render_to_string(
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": photo_slot,
-                    "photo": getattr(profile, f"photo_{photo_slot}"),
-                    "is_main": photo_slot == 1,
-                    "social_photos": get_all_social_photos(request.user),
-                },
-                request=request,
-            )
-            return JsonResponse(
-                {
-                    "success": True,
-                    "photo_url": result["photo_url"],
-                    "html": html,
-                    "photo_slot": photo_slot,
-                }
-            )
-        else:
-            return JsonResponse(result, status=400)
+            result = {
+                "success": True,
+                "photo_url": result["photo_url"],
+                "html": render_to_string(
+                    "crush_lu/partials/photo_card.html",
+                    {
+                        "slot": photo_slot,
+                        "photo": getattr(profile, f"photo_{photo_slot}"),
+                        "is_main": photo_slot == 1,
+                        "social_photos": get_all_social_photos(request.user),
+                    },
+                    request=request,
+                ),
+                "photo_slot": photo_slot,
+            }
+        return JsonResponse(result, status=status)
 
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "error": _("Invalid JSON")}, status=400)
@@ -1184,6 +1142,36 @@ def import_social_photo(request):
             {"success": False, "error": _("Unexpected error. Please try again.")},
             status=500,
         )
+
+
+def take_social_photo(user, social_account_id, photo_slot):
+    """Put the photo of a linked account into one photo slot, for the website
+    and the member app. Returns the result (``success`` and ``error`` or
+    ``photo_url``) and the status of the answer."""
+    from allauth.socialaccount.models import SocialAccount
+
+    from .services.photo_publication import photo_upload_refusal
+    from .social_photos import download_and_save_social_photo
+
+    def refused(error, status):
+        return {"success": False, "error": error}, status
+
+    if not social_account_id:
+        return refused(_("Missing social_account_id"), 400)
+    if photo_slot not in PHOTO_SLOTS:
+        return refused(_("photo_slot must be 1, 2, or 3"), 400)
+    # Only an account of their own.
+    try:
+        social_account = SocialAccount.objects.get(id=social_account_id, user=user)
+    except SocialAccount.DoesNotExist:
+        return refused(_("Social account not found"), 404)
+    refusal = photo_upload_refusal(
+        CrushProfile.objects.filter(user=user).first(), f"photo_{photo_slot}"
+    )
+    if refusal:
+        return refused(refusal, 429)
+    result = download_and_save_social_photo(user, social_account, photo_slot)
+    return result, 200 if result["success"] else 400
 
 
 PHOTO_SLOTS = (1, 2, 3)
