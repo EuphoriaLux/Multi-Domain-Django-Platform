@@ -147,7 +147,8 @@
     <!-- PWA Meta Tags -->
     {# Status-bar colour per OS scheme (browsers take the first matching meta, so dark comes first); #}
     {# theme-manager.js sets both on a manual theme pick or a theme-locked page #}
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a">
+    {# Members see the top bar's gradient under the status bar, so it takes the colour the gradient starts with. #}
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{% if user.is_authenticated %}#6d28d9{% else %}#0f172a{% endif %}">
     <meta name="theme-color" content="#9B59B6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -264,8 +265,9 @@
     </div>
 
     {# Mobile page title - override in child templates for drill-down pages #}
-    {# Leave empty for tab root pages (Dashboard, Events, Connections, Profile) #}
-    <meta name="mobile-page-title" content="{% block mobile_page_title %}{% endblock %}">
+    {# Leave it empty for the logo (Home). A page a bottom tab opens also fills mobile_tab_root: #}
+    {# title only, no back arrow, because there is nothing to go back to. #}
+    <meta name="mobile-page-title" content="{% block mobile_page_title %}{% endblock %}" data-tab-root="{% block mobile_tab_root %}{% endblock %}">
 
     <!-- Mobile Top Bar (hidden on desktop) -->
     {# Override this block empty for focused flows (e.g. Crush Connect wizard) #}

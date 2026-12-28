@@ -178,7 +178,7 @@ class DashboardStatsTilesTests(TestCase):
 
 
 class DashboardNextEventButtonsTests(TestCase):
-    """5-07: 44px canonical buttons, Cancel separated from View Ticket."""
+    """5-07: 44px targets, Cancel separated from View Ticket (STYLE.md 2c)."""
 
     def setUp(self):
         self.user = _make_member("buttons@example.com")
@@ -190,7 +190,25 @@ class DashboardNextEventButtonsTests(TestCase):
     def _get(self):
         return self.client.get("/en/dashboard/", HTTP_HOST="crush.lu")
 
-    def test_view_ticket_and_details_use_canonical_44px_buttons(self):
+    def test_view_ticket_is_the_one_filled_button_and_details_a_44px_link(self):
+        event = _make_event(days_from_now=7)
+        EventRegistration.objects.create(
+            user=self.user, event=event, status="confirmed"
+        )
+
+        response = self._get()
+        html = response.content.decode()
+        self.assertRegex(
+            html,
+            rf'<a href="/en/events/{event.id}/ticket/" '
+            r'class="btn-crush-solid w-full gap-2 min-h-\[50px\]',
+        )
+        # .app-link is a 44px target (min-h-11) without a box.
+        self.assertIn(
+            f'<a href="/en/events/{event.id}/" class="app-link">Details</a>', html
+        )
+
+    def test_cancel_is_the_quiet_danger_link_not_a_hand_rolled_outline(self):
         event = _make_event(days_from_now=7)
         EventRegistration.objects.create(
             user=self.user, event=event, status="confirmed"
@@ -199,48 +217,29 @@ class DashboardNextEventButtonsTests(TestCase):
         response = self._get()
         html = response.content.decode()
         self.assertIn(
-            "btn-crush-solid btn-sm inline-flex items-center justify-center gap-1.5 min-h-[44px]",
+            f'<a href="/en/events/{event.id}/cancel/" '
+            'class="app-link app-link-danger ml-auto">',
             html,
         )
-        self.assertIn(
-            "btn-crush-outline btn-sm inline-flex items-center justify-center gap-1.5 min-h-[44px]",
-            html,
-        )
-
-    def test_cancel_uses_danger_variant_not_a_hand_rolled_outline(self):
-        event = _make_event(days_from_now=7)
-        EventRegistration.objects.create(
-            user=self.user, event=event, status="confirmed"
-        )
-
-        response = self._get()
-        html = response.content.decode()
-        self.assertIn("btn-danger btn-sm", html)
         # The old hand-rolled red outline classes must be gone.
         self.assertNotIn("border-red-300", html)
 
     def test_cancel_no_longer_shares_a_row_with_view_ticket(self):
-        """Spatial separation: Cancel's wrapping div comes after the button
-        row's closing tag, not inside the same flex row."""
+        """Spatial separation: the ticket button sits alone, Cancel is on the
+        row under it, pushed to the far end past Details."""
         event = _make_event(days_from_now=7)
         EventRegistration.objects.create(
             user=self.user, event=event, status="confirmed"
         )
 
         html = self._get().content.decode()
-        details_index = html.index("Details</a>")
-        cancel_index = html.index("Cancel</a>")
-        # Between Details and Cancel, the action row's </div> must close
-        # before Cancel's own wrapper opens. The old markup had both links in
-        # one flex row, with no tags between them.
-        between = html[details_index:cancel_index]
-        row_close = between.find("</div>")
-        cancel_wrapper = between.rfind('<div class="mt-2.5">')
-        self.assertNotEqual(row_close, -1)
-        self.assertNotEqual(cancel_wrapper, -1)
-        self.assertLess(row_close, cancel_wrapper)
-        # No other link (i.e. Cancel) sits inside the action row.
-        self.assertNotIn("<a ", between[:row_close])
+        ticket = html.index("View Ticket")
+        details = html.index("Details</a>", ticket)
+        cancel = html.index("Cancel</a>", details)
+        # The row holding both quiet links opens after the ticket button.
+        self.assertIn("<div class=", html[ticket:details])
+        self.assertNotIn("</div>", html[details:cancel])
+        self.assertIn("ml-auto", html[details:cancel])
 
 
 class ProductsPremiumCtaPaddingTests(TestCase):

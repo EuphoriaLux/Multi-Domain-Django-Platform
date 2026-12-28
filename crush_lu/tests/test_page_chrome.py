@@ -53,7 +53,7 @@ def _drawer(html):
 
 
 def _mobile_title(html):
-    match = re.search(r'<meta name="mobile-page-title" content="([^"]*)">', html)
+    match = re.search(r'<meta name="mobile-page-title" content="([^"]*)"', html)
     return match.group(1)
 
 

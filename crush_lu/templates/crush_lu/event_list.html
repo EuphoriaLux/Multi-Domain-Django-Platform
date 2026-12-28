@@ -3,6 +3,8 @@
 {% load i18n %}
 
 {# The year in the title follows the calendar ("speed dating luxembourg 2026" is a real search); it used to be typed into the string. #}
+{% block mobile_page_title %}{% trans "Events" %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 {% block title %}{% now "Y" as current_year %}{% blocktrans trimmed %}Speed Dating Luxembourg - Singles Events & Meetups {{ current_year }} | Crush.lu{% endblocktrans %}{% endblock %}
 
 {% block og_title %}{% trans "Speed Dating & Singles Events in Luxembourg | Crush.lu" %}{% endblock %}
@@ -70,7 +72,7 @@
 {% endif %}
 
 <div x-data="eventTabs">
-    <h1 class="font-sans sm:font-display text-2xl sm:text-3xl font-bold sm:font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">{% trans "Events" %}</h1>
+    <h1 class="app-headline mb-3 sm:mb-4{% if user.is_authenticated %} max-lg:sr-only{% endif %}">{% trans "Events" %}</h1>
     {% if entry_filter %}
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3">
         <p class="text-sm font-medium text-emerald-800 dark:text-emerald-200 mb-0">{% trans "Showing entry events only" %}</p>
@@ -78,12 +80,12 @@
     </div>
     {% endif %}
     {# Tab navigation #}
-    <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
-        <div class="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 gap-1" role="tablist" aria-label="{% trans 'Event time range' %}">
-            <button type="button" role="tab" id="events-tab-upcoming" x-ref="tabUpcoming" aria-controls="events-panel-upcoming" x-bind:aria-selected="upcomingAriaSelected" tabindex="0" x-bind:tabindex="upcomingTabIndex" @click="showUpcoming" @keydown="onTabKeydown" x-bind:class="upcomingTabClass" class="px-4 py-2.5 min-h-11 text-sm sm:text-base font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-none">
+    <div class="mb-4{% if user.is_authenticated %} max-sm:-mx-4 max-sm:-mt-8{% endif %}">
+        <div class="app-tabs" role="tablist" aria-label="{% trans 'Event time range' %}">
+            <button type="button" role="tab" id="events-tab-upcoming" x-ref="tabUpcoming" aria-controls="events-panel-upcoming" aria-selected="true" x-bind:aria-selected="upcomingAriaSelected" tabindex="0" x-bind:tabindex="upcomingTabIndex" @click="showUpcoming" @keydown="onTabKeydown" class="app-tab sm:flex-none sm:px-6">
                 {% trans "Upcoming" %}
             </button>
-            <button type="button" role="tab" id="events-tab-past" x-ref="tabPast" aria-controls="events-panel-past" x-bind:aria-selected="pastAriaSelected" tabindex="-1" x-bind:tabindex="pastTabIndex" @click="showPast" @keydown="onTabKeydown" x-bind:class="pastTabClass" class="px-4 py-2.5 min-h-11 text-sm sm:text-base font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-none">
+            <button type="button" role="tab" id="events-tab-past" x-ref="tabPast" aria-controls="events-panel-past" aria-selected="false" x-bind:aria-selected="pastAriaSelected" tabindex="-1" x-bind:tabindex="pastTabIndex" @click="showPast" @keydown="onTabKeydown" class="app-tab sm:flex-none sm:px-6">
                 {% trans "Past Events" %}
             </button>
         </div>
@@ -97,11 +99,11 @@
     — otherwise clicking a chip there silently changes nothing visible.
     {% endcomment %}
     <div class="flex gap-2 mb-4 sm:mb-6 sm:flex-wrap max-sm:overflow-x-auto max-sm:py-1 max-sm:[&>button]:shrink-0 max-sm:[&>button]:whitespace-nowrap" x-show="isUpcoming" role="group" aria-label="{% trans 'Filter by event type' %}">
-        <button type="button" data-filter-type="all" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-12 text-sm font-medium rounded-full border transition-colors">
+        <button type="button" data-filter-type="all" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-4 min-h-11 text-sm font-semibold rounded-full border transition-colors">
             {% trans "All types" %}
         </button>
         {% for option in event_type_filter_options %}
-        <button type="button" data-filter-type="{{ option.value }}" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-3 py-1.5 min-h-12 text-sm font-medium rounded-full border transition-colors">
+        <button type="button" data-filter-type="{{ option.value }}" x-data="eventTypeFilterChip" x-bind:class="chipClass" x-bind:aria-pressed="ariaPressed" @click="activate" class="px-4 min-h-11 text-sm font-semibold rounded-full border transition-colors">
             {{ option.label }}
         </button>
         {% endfor %}
@@ -110,18 +112,18 @@
 
     {# Upcoming events tab #}
     <div id="events-panel-upcoming" role="tabpanel" aria-labelledby="events-tab-upcoming" x-show="isUpcoming">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {% for event in upcoming_event_list %}
                 <div x-data="eventTypeFilterCard" x-show="visible" data-event-type="{{ event.event_type }}">
                 {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=False compact_list=True %}
                 </div>
             {% empty %}
             <div class="col-span-full">
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20">
+                <div class="app-card">
                     <div class="text-center py-12 px-6 min-h-[55vh] flex flex-col items-center justify-center">
                         <div class="mx-auto w-32 h-32 mb-4 ghost-glow">{% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}</div>
-                        <h2 class="text-xl font-semibold mb-2 dark:text-white">{% trans "The ghosts are planning something" %}</h2>
-                        <p class="text-gray-500 dark:text-gray-400 {% if not user.is_authenticated %}mb-4{% endif %}">{% trans "No upcoming events right now — check back soon for speed dating nights and social mixers." %}</p>
+                        <h2 class="app-title mb-2">{% trans "The ghosts are planning something" %}</h2>
+                        <p class="text-muted-fg {% if not user.is_authenticated %}mb-4{% endif %}">{% trans "No upcoming events right now — check back soon for speed dating nights and social mixers." %}</p>
                         {% if not user.is_authenticated %}
 
                         <a href="{% url 'account_signup' %}" class="btn-crush-outline btn-sm">{% trans "Create a free account" %}</a>
@@ -135,19 +137,19 @@
 
     {# Past events tab #}
     <div id="events-panel-past" role="tabpanel" aria-labelledby="events-tab-past" x-show="isPast" style="display: none;">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {% for event, user_attended in past_events_with_attendance %}
                 {% include "crush_lu/includes/event_card.html" with event=event heading_level="2" is_past=True user_attended=user_attended compact_list=True %}
             {% empty %}
             <div class="col-span-full">
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20">
+                <div class="app-card">
                     <div class="text-center py-12 px-6">
                         <div class="mx-auto w-32 h-32 mb-4 ghost-glow">{% include "crush_lu/includes/ghost-story-lonely.html" with class="w-full h-full" %}</div>
-                        <h2 class="text-xl font-semibold mb-2 dark:text-white">{% trans "Nothing in the rear-view mirror yet" %}</h2>
+                        <h2 class="app-title mb-2">{% trans "Nothing in the rear-view mirror yet" %}</h2>
                         {% if user.is_authenticated %}
-                        <p class="text-gray-500 dark:text-gray-400">{% trans "Past events will appear here once you've attended your first meetup." %}</p>
+                        <p class="text-muted-fg">{% trans "Past events will appear here once you've attended your first meetup." %}</p>
                         {% else %}
-                        <p class="text-gray-500 dark:text-gray-400">{% trans "Sign in to see the events you've attended." %}</p>
+                        <p class="text-muted-fg">{% trans "Sign in to see the events you've attended." %}</p>
                         {% endif %}
                     </div>
                 </div>

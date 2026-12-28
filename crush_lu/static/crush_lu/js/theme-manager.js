@@ -33,7 +33,7 @@
     }
 
     // Status-bar colours come from the two <meta name="theme-color"> tags in
-    // base.html as rendered (light = brand purple, dark = the slate top bar),
+    // base.html as rendered (light = brand purple, dark = the page or top bar),
     // so the brand token stays in its canonical places. Each meta's original
     // value is kept in data-theme-color before it is ever overwritten.
     function themeColors(metas) {

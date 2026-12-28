@@ -1,8 +1,8 @@
 {% load i18n %}
 {% load static %}
 {# Slim mobile top bar - hidden on desktop (lg:+) #}
-{# Shows logo on tab roots, back arrow + title on drill-down pages #}
-{# Page title is read from <meta name="mobile-page-title"> set in base.html block #}
+{# Logo on Home, title on the other tab roots, back arrow + title on drill-down pages #}
+{# Title and tab root are read from <meta name="mobile-page-title"> set in base.html blocks #}
 {# Bell badge = unread in-app notifications (same helper as /api/notifications/) #}
 {# and follows the desktop notificationBell's "notif-unread-count" broadcasts #}
 <header class="top-bar-mobile" x-data="topBarMobile"
@@ -11,7 +11,7 @@
         data-i18n-notifications="{% trans 'Notifications' %}"
         data-i18n-unread-notifications="{% trans 'Unread notifications: {count}' %}">
 
-    {# Left: Logo (tab roots) or Back button (drill-down pages) #}
+    {# Left: Logo (Home) or back arrow (drill-down pages) #}
     <div x-show="showLogo">
         {% if user.is_authenticated %}
         <a href="{% url 'crush_lu:dashboard' %}" class="top-bar-mobile-logo">
@@ -27,14 +27,14 @@
     </div>
 
     <button type="button" x-show="showBackButton" x-cloak @click="goBack" class="top-bar-mobile-back">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
         </svg>
-        <span>{% trans "Back" %}</span>
+        <span class="sr-only">{% trans "Back" %}</span>
     </button>
 
-    {# Center: Page title (drill-down pages only) #}
-    <span class="top-bar-mobile-title" x-show="showBackButton" x-text="pageTitle" x-cloak></span>
+    {# Page title #}
+    <span class="top-bar-mobile-title" x-show="showTitle" x-text="pageTitle" x-cloak></span>
 
     {# Right: Notification bell #}
     <div class="top-bar-mobile-actions">
@@ -51,7 +51,7 @@
                 @click="toggleDrawer"
                 aria-controls="mobile-drawer-panel"
                 :aria-expanded="drawerOpen"
-                class="p-2 text-white/90 hover:bg-white/10 hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
+                class="p-2 text-white hover:bg-white/10 hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
                 aria-label="{% trans 'Open menu' %}">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />

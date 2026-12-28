@@ -747,10 +747,12 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
-    // Slim mobile top bar - logo or back arrow + title
+    // Slim mobile top bar - logo, title, or back arrow + title
     Alpine.data("topBarMobile", function () {
         return {
             pageTitle: "",
+            // A page a bottom tab opens: title, but nothing to go back to.
+            tabRoot: false,
             // Unread in-app notifications (not connection requests — those
             // badge the bottom nav's Connections tab).
             notificationCount: 0,
@@ -761,6 +763,7 @@ document.addEventListener("alpine:init", function () {
                 // Read page title from meta tag set by {% block mobile_page_title %}
                 var meta = document.querySelector('meta[name="mobile-page-title"]');
                 this.pageTitle = meta ? meta.getAttribute("content") : "";
+                this.tabRoot = !!(meta && meta.dataset.tabRoot);
                 this.notificationCount = parseInt(
                     this.$el.dataset.notificationCount || "0",
                     10,
@@ -774,8 +777,11 @@ document.addEventListener("alpine:init", function () {
                 }
             },
 
-            get showBackButton() {
+            get showTitle() {
                 return this.pageTitle !== "";
+            },
+            get showBackButton() {
+                return this.showTitle && !this.tabRoot;
             },
             get drawerOpen() {
                 return this.$store.drawer.open;
@@ -1495,13 +1501,9 @@ document.addEventListener("alpine:init", function () {
     });
 
     Alpine.data("eventTabs", function () {
-        // Composes makeTabs (state + setTab/isTabActive) with the page-specific
-        // gradient class getters and showUpcoming/showPast aliases the template
-        // already references. Keep the template-facing API stable.
-        var activeClass =
-            "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md";
-        var inactiveClass =
-            "text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-700/50 hover:bg-white/80 dark:hover:bg-gray-700/80";
+        // Composes makeTabs (state + setTab/isTabActive) with the
+        // showUpcoming/showPast aliases the template references. The open tab
+        // is styled from its aria-selected (.app-tab in tailwind-input.css).
         return mixin(makeTabs("upcoming", ["upcoming", "past"]), {
             init() {
                 if (new URLSearchParams(window.location.search).get("tab") === "past") {
@@ -1513,12 +1515,6 @@ document.addEventListener("alpine:init", function () {
             },
             get isPast() {
                 return this.isTabActive("past");
-            },
-            get upcomingTabClass() {
-                return this.isUpcoming ? activeClass : inactiveClass;
-            },
-            get pastTabClass() {
-                return this.isPast ? activeClass : inactiveClass;
             },
             showUpcoming() {
                 this.setTab("upcoming");
@@ -1590,8 +1586,8 @@ document.addEventListener("alpine:init", function () {
             },
             get chipClass() {
                 return this.isActive
-                    ? "bg-crush-purple text-white border-crush-purple"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700";
+                    ? "bg-purple-200 text-purple-900 border-purple-200 dark:bg-purple-300/25 dark:text-purple-100 dark:border-transparent"
+                    : "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700";
             },
             // Round-2 finding: the chip's selected state was only visible as
             // color, which a screen-reader user activating it can't see.
@@ -9945,31 +9941,12 @@ document.addEventListener("alpine:init", function () {
                     var on = btn.getAttribute("data-amount") === active;
 
                     btn.classList.toggle("border-2", on);
-                    btn.classList.toggle("border-pink-500", on);
-                    // pink-700: white / pink-100 on pink-500 was 2.7 / 2.2:1
-                    btn.classList.toggle("bg-pink-700", on);
-                    btn.classList.toggle("shadow-md", on);
+                    btn.classList.toggle("border-crush-purple", on);
+                    btn.classList.toggle("bg-crush-purple/10", on);
                     btn.classList.toggle("border", !on);
                     btn.classList.toggle("border-gray-200", !on);
                     btn.classList.toggle("dark:border-white/20", !on);
-                    btn.classList.toggle("bg-gray-50", !on);
-                    btn.classList.toggle("dark:bg-white/10", !on);
-                    btn.classList.toggle("hover:bg-pink-50", !on);
-                    btn.classList.toggle("dark:hover:bg-pink-600/30", !on);
-
-                    var amountSpan = btn.querySelector(".tier-amount");
-                    if (amountSpan) {
-                        amountSpan.classList.toggle("text-white", on);
-                        amountSpan.classList.toggle("text-gray-900", !on);
-                        amountSpan.classList.toggle("dark:text-white", !on);
-                    }
-
-                    var labelSpan = btn.querySelector(".tier-label");
-                    if (labelSpan) {
-                        labelSpan.classList.toggle("text-pink-100", on);
-                        labelSpan.classList.toggle("text-gray-600", !on);
-                        labelSpan.classList.toggle("dark:text-purple-200", !on);
-                    }
+                    btn.classList.toggle("hover:bg-crush-purple/5", !on);
                 });
             },
         };
