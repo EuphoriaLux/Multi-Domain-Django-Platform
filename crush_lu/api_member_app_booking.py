@@ -217,11 +217,24 @@ def payment_json(registration, event, status):
     }
 
 
+def cancel_label(registration, event):
+    """The button that gives the seat back, or None when it is too late."""
+    from .views_events import can_cancel_registration
+
+    if not can_cancel_registration(registration, event):
+        return None
+    return (
+        _("Withdraw Application")
+        if registration.status == "applied"
+        else _("Cancel Registration")
+    )
+
+
 def _seat_json(event, registration, status):
     """What the event page says and offers to a member with a booking."""
     from .services.attendance_check import awaits_attendance_answer
     from .templatetags.registration_status_tags import registration_tone
-    from .views_events import can_cancel_registration, shows_promoted_note
+    from .views_events import shows_promoted_note
 
     tone = registration_tone(registration, event)
     payment = payment_json(registration, event, status)
@@ -251,15 +264,7 @@ def _seat_json(event, registration, status):
             if awaits_attendance_answer(registration)
             else None
         ),
-        "cancel": (
-            (
-                _("Withdraw Application")
-                if registration.status == "applied"
-                else _("Cancel Registration")
-            )
-            if can_cancel_registration(registration, event)
-            else None
-        ),
+        "cancel": cancel_label(registration, event),
     }
 
 

@@ -31,6 +31,13 @@ Future<void> openOutside(Uri uri) async {
   }
 }
 
+/// Opens a crush.lu address in the phone's browser, signed in as this member:
+/// what begins there can also end there.
+Future<void> openSignedIn(Session session, String path) async {
+  final address = await session.signedInPage(path);
+  await launchUrl(address, mode: LaunchMode.externalApplication);
+}
+
 /// The page view's session. It is separate from the app's (see
 /// `web_session` in `crush_lu/api_member_app.py`) and shared by all page
 /// views, so one signed-in address per app start is enough.
@@ -291,8 +298,7 @@ class CrushWebViewState extends State<CrushWebView> {
 
   Future<void> _openInSignedInBrowser(String path) async {
     try {
-      final address = await _session.signedInPage(path);
-      await launchUrl(address, mode: LaunchMode.externalApplication);
+      await openSignedIn(_session, path);
     } on Exception {
       _showOffline();
     }

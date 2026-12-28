@@ -33,11 +33,14 @@ from .models import CrushProfile, EventConnection, EventRegistration, MeetupEven
 from .views_connections import (
     CONNECTION_MESSAGE_MAX_LENGTH,
     _approved_messages,
+    accept_request,
     connection_partner,
     connections_of,
     deck_blocker,
+    decline_request,
     is_private_lead,
     notify_connection_message,
+    request_refusal,
     save_contact_choices,
     shared_contacts,
     swipe_on,
@@ -215,9 +218,13 @@ def matches(request):
     listed = reverse("crush_lu:my_connections")
     return JsonResponse(
         {
-            # Accepting and declining is done on the page.
             "received": [
-                {**_row_json(request, connection), "path": f"{listed}#received"}
+                {
+                    **_row_json(request, connection),
+                    # For versions of the app that answer on the page.
+                    "path": f"{listed}#received",
+                    "note": connection.requester_note or None,
+                }
                 for connection in received
             ],
             "active": [_row_json(request, connection) for connection in active],
@@ -233,6 +240,25 @@ def matches(request):
             ),
         }
     )
+
+
+@member_post
+@ratelimit(key="user", rate="10/h", method="POST")
+def match_answer(request, data, connection_id):
+    """``{"accept": true}`` to a request."""
+    connection = get_object_or_404(
+        EventConnection, pk=connection_id, recipient=request.user
+    )
+    accept = data.get("accept")
+    if type(accept) is not bool:
+        return _error("invalid_request", 400)
+    refusal = request_refusal(request.user, connection)
+    if refusal:
+        return _refused("refused", refusal)
+    done = (
+        accept_request(request, connection) if accept else decline_request(connection)
+    )
+    return JsonResponse({"message": str(done)})
 
 
 # --------------------------------------------------------------------------

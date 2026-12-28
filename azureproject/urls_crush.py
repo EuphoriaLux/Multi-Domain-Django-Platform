@@ -67,6 +67,7 @@ from crush_lu import (
     api_member_app_cache,
     api_member_app_connect,
     api_member_app_evening,
+    api_member_app_home,
     api_member_app_id,
     api_member_app_lobby,
     api_member_app_matches,
@@ -327,6 +328,38 @@ urlpatterns = (
             name="api_app_auth_web_session",
         ),
         path("api/app/v1/home/", api_member_app.home, name="api_app_home"),
+        path(
+            "api/app/v1/home/resume/", api_member_app_home.resume, name="api_app_resume"
+        ),
+        path(
+            "api/app/v1/home/welcome-seen/",
+            api_member_app_home.welcome_seen,
+            name="api_app_welcome_seen",
+        ),
+        path(
+            "api/app/v1/home/wallet/", api_member_app_home.wallet, name="api_app_wallet"
+        ),
+        path(
+            "api/app/v1/notifications/",
+            api_member_app_home.notifications,
+            name="api_app_notifications",
+        ),
+        path(
+            "api/app/v1/notifications/read/",
+            api_member_app_home.notifications_read,
+            name="api_app_notifications_read",
+        ),
+        path(
+            "api/app/v1/notifications/<int:notification_id>/read/",
+            api_member_app_home.notification_read,
+            name="api_app_notification_read",
+        ),
+        path("api/app/v1/call/", api_member_app_home.call, name="api_app_call"),
+        path(
+            "api/app/v1/coach-change/",
+            api_member_app_home.coach_change,
+            name="api_app_coach_change",
+        ),
         path("api/app/v1/events/", api_member_app.events, name="api_app_events"),
         path(
             "api/app/v1/events/<int:event_id>/",
@@ -482,6 +515,11 @@ urlpatterns = (
             "api/app/v1/matches/<int:connection_id>/",
             api_member_app_matches.match,
             name="api_app_match",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/answer/",
+            api_member_app_matches.match_answer,
+            name="api_app_match_answer",
         ),
         path(
             "api/app/v1/matches/<int:connection_id>/messages/",

@@ -55,9 +55,13 @@ class _Brand extends StatelessWidget {
     spacing: 8,
     children: [
       Image.asset('assets/logo.png', width: 30, excludeFromSemantics: true),
-      const Text(
-        'Crush.lu',
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+      const Flexible(
+        child: Text(
+          'Crush.lu',
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
       ),
     ],
   );

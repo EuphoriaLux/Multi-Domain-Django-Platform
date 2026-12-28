@@ -1167,5 +1167,34 @@
   "walkBlockedText": "Please contact your coach before continuing.",
   "walkSolved": "You opened the cache together!",
   "walkSolvedText": "What did you learn about someone tonight that made you smile?",
-  "huntOver": "This hunt has finished."
+  "huntOver": "This hunt has finished.",
+  "markAllRead": "Mark all read",
+  "unread": "Not read yet",
+  "noNotifications": "No notifications yet",
+  "noNotificationsText": "You're all caught up. New activity will appear here.",
+  "wantsToConnect": "{name} wants to connect",
+  "@wantsToConnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accept": "Accept",
+  "decline": "Decline",
+  "declineQuestion": "Decline this request?",
+  "declineText": "Are you sure you want to decline this connection request?",
+  "verificationCall": "Verification call",
+  "rescheduleQuestion": "Need to reschedule?",
+  "rescheduleText": "This cancels the call. Your coach will suggest new times.",
+  "rescheduleYes": "Ask for other times",
+  "otherCoach": "Different coach",
+  "speaks": "Speaks: {languages}",
+  "@speaks": {
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      }
+    }
+  }
 }

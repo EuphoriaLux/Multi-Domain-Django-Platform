@@ -42,6 +42,7 @@ class Deck {
 class MatchRow extends EventMatch {
   MatchRow.fromJson(super.json)
     : event = json['event'] as String,
+      note = json['note'] as String?,
       status = json['status'] as String?,
       lastText = maybe(json['lastMessage'], (last) => last['text'] as String),
       lastIsMine =
@@ -53,6 +54,9 @@ class MatchRow extends EventMatch {
       super.fromJson();
 
   final String event;
+
+  /// What the other member wrote with their request.
+  final String? note;
 
   /// Where a coach is with it. Null once the two can write to each other.
   final String? status;

@@ -1,0 +1,27 @@
+{
+  "title": "Ask for a different coach",
+  "text": "Your coach is Coco. If it doesn't feel right, tell us and the Crush.lu team will pick someone else for you. This is free.",
+  "waiting": null,
+  "question": "What happened?",
+  "reasons": [
+    {
+      "value": "language",
+      "label": "We don't speak the same language well"
+    },
+    {
+      "value": "no_click",
+      "label": "We didn't get along"
+    },
+    {
+      "value": "uncomfortable",
+      "label": "I felt uncomfortable"
+    },
+    {
+      "value": "other",
+      "label": "Something else"
+    }
+  ],
+  "note": "Anything you want us to know (optional)",
+  "noteHelp": "Only the Crush.lu team reads this. Your coach doesn't see it.",
+  "submit": "Send request"
+}

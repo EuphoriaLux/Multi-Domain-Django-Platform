@@ -432,6 +432,7 @@ void main() {
 
     Future<void> open(String button, Type screen) async {
       await tester.ensureVisible(find.text(button));
+      await tester.pump();
       await tester.tap(find.text(button));
       // A page would never settle: nothing loads here.
       await tester.pump();

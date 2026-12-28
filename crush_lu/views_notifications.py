@@ -21,12 +21,32 @@ def _wants_json(request) -> bool:
     return requested_with == "xmlhttprequest"
 
 
+def latest_notifications(user):
+    """What the notifications page lists, the newest first."""
+    return list(Notification.objects.filter(user=user)[:100])
+
+
+def mark_read(user, notification_id):
+    """The notification, read by now; None when ``user`` has no such one."""
+    notification = Notification.objects.filter(id=notification_id, user=user).first()
+    if notification is not None and notification.read_at is None:
+        notification.read_at = timezone.now()
+        notification.save(update_fields=["read_at"])
+    return notification
+
+
+def mark_all_read(user):
+    """How many were unread."""
+    return Notification.objects.filter(user=user, read_at__isnull=True).update(
+        read_at=timezone.now()
+    )
+
+
 @crush_login_required
 def notifications_page(request):
     """Full-page notification history with mark-all-read button."""
-    qs = Notification.objects.filter(user=request.user)
     unread_count = Notification.unread_count_for(request.user)
-    notifications = list(qs[:100])
+    notifications = latest_notifications(request.user)
     return render(
         request,
         "crush_lu/notifications.html",
@@ -76,15 +96,11 @@ def api_notification_mark_read(request, notification_id):
     Returns JSON for fetch/AJAX clients, redirects HTML form posts back
     to the full notifications page so the browser doesn't render raw JSON.
     """
-    try:
-        notif = Notification.objects.get(id=notification_id, user=request.user)
-    except Notification.DoesNotExist:
+    notif = mark_read(request.user, notification_id)
+    if notif is None:
         if _wants_json(request):
             return JsonResponse({"error": "not_found"}, status=404)
         return redirect("crush_lu:notifications")
-    if notif.read_at is None:
-        notif.read_at = timezone.now()
-        notif.save(update_fields=["read_at"])
     if _wants_json(request):
         return JsonResponse({"ok": True, "id": notif.id})
     return redirect("crush_lu:notifications")
@@ -98,9 +114,7 @@ def api_notifications_mark_all_read(request):
     JSON for fetch, redirect for HTML form posts (the notifications page
     has a regular form button as a no-JS fallback).
     """
-    updated = Notification.objects.filter(
-        user=request.user, read_at__isnull=True
-    ).update(read_at=timezone.now())
+    updated = mark_all_read(request.user)
     if _wants_json(request):
         return JsonResponse({"ok": True, "updated": updated})
     return redirect("crush_lu:notifications")

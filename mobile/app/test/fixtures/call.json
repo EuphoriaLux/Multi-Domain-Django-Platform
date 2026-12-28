@@ -1,0 +1,22 @@
+{
+  "title": "Choose a time for your verification call",
+  "with": "Coco · 15 min · Luxembourg time",
+  "when": null,
+  "text": "Your coach will call your verified phone number. Allow 15 minutes.",
+  "choices": [
+    {
+      "value": "0",
+      "day": "Wednesday 30 December",
+      "time": "14:29"
+    },
+    {
+      "value": "1",
+      "day": "Wednesday 30 December",
+      "time": "15:29"
+    }
+  ],
+  "confirm": "Confirm this time",
+  "otherTimes": "Ask for other times",
+  "isBooked": false,
+  "revision": "b6e47659-3892-4076-acaf-1813e677f7d1"
+}

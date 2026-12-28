@@ -614,5 +614,20 @@
   "walkBlockedText": "Contactez votre coach avant de continuer.",
   "walkSolved": "Vous avez ouvert la cache ensemble !",
   "walkSolvedText": "Quelle découverte sur quelqu'un vous a fait sourire ce soir ?",
-  "huntOver": "Cette chasse est terminée."
+  "huntOver": "Cette chasse est terminée.",
+  "markAllRead": "Tout marquer comme lu",
+  "unread": "Pas encore lu",
+  "noNotifications": "Pas encore de notifications",
+  "noNotificationsText": "Vous êtes à jour. La nouvelle activité apparaîtra ici.",
+  "wantsToConnect": "{name} veut se connecter",
+  "accept": "Accepter",
+  "decline": "Refuser",
+  "declineQuestion": "Refuser cette demande ?",
+  "declineText": "Êtes-vous sûr de vouloir refuser cette demande de connexion ?",
+  "verificationCall": "Appel de vérification",
+  "rescheduleQuestion": "Vous souhaitez changer de créneau ?",
+  "rescheduleText": "L’appel sera annulé. Votre coach vous proposera d’autres créneaux.",
+  "rescheduleYes": "Demander d’autres créneaux",
+  "otherCoach": "Autre coach",
+  "speaks": "Parle : {languages}"
 }

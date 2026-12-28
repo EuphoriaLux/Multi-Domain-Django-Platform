@@ -16,12 +16,12 @@
   "connectBadge": 0,
   "nextBooking": {
     "event": {
-      "id": 14,
+      "id": 1,
       "title": "Quiz Night",
       "type": "quiz_night",
       "typeLabel": "Quiz Night",
-      "startsAt": "2026-12-27T13:58:46.093821+01:00",
-      "endsAt": "2026-12-27T15:58:46.093821+01:00",
+      "startsAt": "2026-12-28T13:53:14.926261+01:00",
+      "endsAt": "2026-12-28T15:53:14.926261+01:00",
       "imageUrl": null,
       "place": {
         "name": "Café Saga",
@@ -37,7 +37,7 @@
         "tone": "success",
         "label": "Attended"
       },
-      "webPath": "/en/events/14/"
+      "webPath": "/en/events/1/"
     },
     "hasTicket": true,
     "paymentState": null
@@ -46,12 +46,12 @@
   "evenings": [
     {
       "event": {
-        "id": 14,
+        "id": 1,
         "title": "Quiz Night",
         "type": "quiz_night",
         "typeLabel": "Quiz Night",
-        "startsAt": "2026-12-27T13:58:46.093821+01:00",
-        "endsAt": "2026-12-27T15:58:46.093821+01:00",
+        "startsAt": "2026-12-28T13:53:14.926261+01:00",
+        "endsAt": "2026-12-28T15:53:14.926261+01:00",
         "imageUrl": null,
         "place": {
           "name": "Café Saga",
@@ -67,15 +67,30 @@
           "tone": "success",
           "label": "Attended"
         },
-        "webPath": "/en/events/14/"
+        "webPath": "/en/events/1/"
       },
       "isLive": true,
       "actions": [
         {
           "label": "Join Quiz",
-          "path": "/en/events/14/quiz/"
+          "path": "/en/events/1/quiz/"
         }
       ]
     }
-  ]
+  ],
+  "cards": [],
+  "connect": null,
+  "stats": [],
+  "coach": null,
+  "membership": {
+    "title": "Membership Card",
+    "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "wallet": null,
+    "applePass": null,
+    "referral": {
+      "button": "Share Referral Link",
+      "text": "Join me on Crush.lu",
+      "url": "http://testserver/en/r/22KY5YC2/"
+    }
+  }
 }

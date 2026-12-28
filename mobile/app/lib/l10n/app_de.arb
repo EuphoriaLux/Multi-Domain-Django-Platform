@@ -614,5 +614,20 @@
   "walkBlockedText": "Melde dich bei deinem Coach, bevor du weitermachst.",
   "walkSolved": "Ihr habt den Cache gemeinsam geöffnet!",
   "walkSolvedText": "Was hast du heute Abend über jemanden erfahren, das dich zum Lächeln gebracht hat?",
-  "huntOver": "Diese Jagd ist beendet."
+  "huntOver": "Diese Jagd ist beendet.",
+  "markAllRead": "Alle als gelesen markieren",
+  "unread": "Noch nicht gelesen",
+  "noNotifications": "Noch keine Benachrichtigungen",
+  "noNotificationsText": "Du bist auf dem neuesten Stand. Neue Aktivitäten erscheinen hier.",
+  "wantsToConnect": "{name} möchte sich verbinden",
+  "accept": "Akzeptieren",
+  "decline": "Ablehnen",
+  "declineQuestion": "Diese Anfrage ablehnen?",
+  "declineText": "Möchtest du diese Verbindungsanfrage wirklich ablehnen?",
+  "verificationCall": "Verifizierungsanruf",
+  "rescheduleQuestion": "Möchtest du den Termin verschieben?",
+  "rescheduleText": "Der Anruf wird abgesagt. Dein Coach wird dir neue Termine vorschlagen.",
+  "rescheduleYes": "Andere Termine anfragen",
+  "otherCoach": "Anderer Coach",
+  "speaks": "Spricht: {languages}"
 }

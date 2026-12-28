@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'scope.dart';
 import 'screens/booking_page.dart';
+import 'screens/call_page.dart';
 import 'screens/cancel_page.dart';
 import 'screens/chat_page.dart';
+import 'screens/coach_change_page.dart';
 import 'screens/connect_page.dart';
 import 'screens/crush_id_page.dart';
 import 'screens/deck_page.dart';
@@ -13,6 +15,7 @@ import 'screens/hunt_page.dart';
 import 'screens/lobby_page.dart';
 import 'screens/match_page.dart';
 import 'screens/matches_page.dart';
+import 'screens/notifications_page.dart';
 import 'screens/presentations_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/quiz_page.dart';
@@ -20,6 +23,7 @@ import 'screens/review_page.dart';
 import 'screens/ticket_page.dart';
 import 'screens/voting_page.dart';
 import 'web_page.dart';
+import 'widgets.dart';
 
 /// What to do with an address the member taps on a page inside the app.
 enum LinkAction {
@@ -162,7 +166,11 @@ Widget? screenFor(String path, {required bool signedIn}) {
     '/id/profile/' || '/profile/edit/'
         when _profileSections.contains(section) =>
       sectionPage(section),
+    '/notifications/' => const NotificationsPage(),
+    '/my-events/' => const EventsPage(showMine: true),
     '/connections/' => const MatchesPage(),
+    '/verification/call/' => const CallPage(),
+    '/my-coach/change/' => const CoachChangePage(),
     '/crush-connect/home/' => const ConnectPage(),
     '/crush-connect/week/' => const ConnectSectionPage(ConnectSection.today),
     '/crush-connect/week/review/' => const ReviewPage(),
@@ -176,6 +184,13 @@ Widget? screenFor(String path, {required bool signedIn}) {
   };
 }
 
+/// Linking an account and passes for Apple Wallet: see [LinkAction].
+bool _needsBrowser(String path, Uri origin) =>
+    switch (classifyLink(origin.resolve(path), origin)) {
+      LinkAction.linkAccount || LinkAction.signedInBrowser => true,
+      _ => false,
+    };
+
 Future<void> openScreen(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
@@ -186,7 +201,11 @@ Future<void> openPath(BuildContext context, String path) =>
 /// Opens a crush.lu path from outside a page: a link into the app or a
 /// notification.
 Future<void> openCrushPath(NavigatorState navigator, String path) {
-  final signedIn = navigator.context.session.api.hasSession;
+  final session = navigator.context.session;
+  final signedIn = session.api.hasSession;
+  if (signedIn && _needsBrowser(path, Uri.parse(session.api.origin))) {
+    return attempt(navigator.context, () => openSignedIn(session, path));
+  }
   final screen = screenFor(path, signedIn: signedIn) ?? WebPage(path);
   return navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
 }
