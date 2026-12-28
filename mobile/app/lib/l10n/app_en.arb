@@ -918,5 +918,254 @@
   },
   "coachNotePlain": "Message from your coach",
   "joinConnect": "Join Crush Connect",
-  "joinConnectText": "Matches between Crush Connect members chat in Crush Connect, with venue ideas and a coffee date. Join to get that for your next match."
+  "joinConnectText": "Matches between Crush Connect members chat in Crush Connect, with venue ideas and a coffee date. Join to get that for your next match.",
+  "huntWaiting": "Waiting for the coach to start the hunt…",
+  "huntViewEvent": "View event",
+  "huntYourTeam": "Your team",
+  "huntJoinCode": "Join code",
+  "huntCopyCode": "Copy code",
+  "huntCopied": "Join code copied. Shout it or share it!",
+  "huntLeave": "Leave team",
+  "huntLeaveText": "You can join another team or this one again.",
+  "huntJoinTitle": "Join a team",
+  "huntTeamCode": "Team code",
+  "huntJoin": "Join",
+  "huntOrNew": "or start your own",
+  "huntTeamName": "New team name",
+  "huntCreate": "Create",
+  "huntHowTeam": "Team up",
+  "huntHowTeamText": "Join with a code or start your own",
+  "huntHowClues": "Follow the clues",
+  "huntHowCluesText": "Reach each station on foot",
+  "huntHowPoints": "Solve for points",
+  "huntHowPointsText": "Answer challenges, top the board",
+  "huntTeams": "Teams ({count})",
+  "@huntTeams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntStation": "Station {number} of {total}",
+  "@huntStation": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntPoints": "{count} pts",
+  "@huntPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntTeamPoints": "Team points: {count}",
+  "@huntTeamPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntReach": "Get to the location to unlock this station.",
+  "huntReachHidden": "Your clue is all you get. Your phone tells you as soon as you're there.",
+  "guideOn": "Turn on GPS and compass",
+  "guideOnHidden": "Turn on GPS",
+  "guideOff": "Stop sharing my location",
+  "guideText": "One phone per team is enough. While you're looking for a station, it tells Crush.lu where it is, and your coach can see the last position. It stays on for the next stations until you turn it off or leave this screen.",
+  "guideToGo": "to go",
+  "guideKilometres": "{count} km",
+  "@guideKilometres": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "guideMetres": "{count} m",
+  "@guideMetres": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guideAccuracy": "GPS accuracy: ±{metres} m",
+  "@guideAccuracy": {
+    "placeholders": {
+      "metres": {
+        "type": "int"
+      }
+    }
+  },
+  "guideSearching": "Waiting for GPS…",
+  "guideLost": "GPS signal lost. Searching…",
+  "guideWeak": "Your position is too vague. Step outdoors, and allow the precise location in this phone's settings.",
+  "guideDenied": "Without your location this phone can't lead the way. A teammate's phone can do it too.",
+  "guideBlocked": "Crush.lu may not use your location. You can allow it in this phone's settings, or let a teammate's phone lead the way.",
+  "guideDisabled": "Location is turned off on this phone.",
+  "openSettings": "Open settings",
+  "guideStraight": "The arrow points straight to the station. Follow pedestrian routes and stop to read the screen.",
+  "guideNorthUp": "North is up",
+  "compassPoints": "N E S W",
+  "mapStation": "Station",
+  "mapYou": "You",
+  "mapLarge": "Large map",
+  "mapMe": "Show where I am",
+  "huntArrived": "You've arrived!",
+  "huntFindCode": "Find the QR code and scan it.",
+  "huntCodeLater": "Reach the location first, then scan the QR code you find there.",
+  "huntScan": "Open scanner",
+  "scanTitle": "Scan station code",
+  "scanText": "Point your camera at the QR code you found at the station.",
+  "scanOther": "Not a Crush Cache QR code. Keep looking!",
+  "scanTyped": "Camera not working? Type the short code printed under the QR:",
+  "scanExample": "e.g. ABC234",
+  "scanSend": "Submit code",
+  "scanNoCamera": "The camera is not available. Please type the code.",
+  "flashOn": "Flash on",
+  "flashOff": "Flash off",
+  "huntQuestion": "Challenge {number} of {total}",
+  "@huntQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntAnswer": "Your answer",
+  "huntSend": "Submit answer",
+  "huntCorrect": "Correct!",
+  "huntWrong": "Not quite. {count, plural, =1{1 try} other{{count} tries}} so far. Keep going!",
+  "@huntWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntTries": "{count, plural, =1{1 try} other{{count} tries}} so far",
+  "@huntTries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHints": "Hints (cost points)",
+  "huntHint": "Hint {number} (−{cost} pts)",
+  "@huntHint": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHintQuestion": "Reveal for −{cost} pts?",
+  "@huntHintQuestion": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHintReveal": "Reveal",
+  "huntStationDone": "Station complete!",
+  "huntDone": "Hunt complete!",
+  "huntTotal": "{count, plural, =1{1 point} other{{count} points}} in total",
+  "@huntTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntNext": "On to the next station",
+  "huntResults": "See results",
+  "huntRank": "Rank {rank} of {total}",
+  "@huntRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntOthers": "Other teams are still out hunting. The standings update as they play.",
+  "huntRanking": "Leaderboard",
+  "huntRoute": "Your route",
+  "huntNotDone": "not completed",
+  "huntBack": "Back to event",
+  "walkJoining": "Joining your group…",
+  "walkDenied": "You can't join this group right now",
+  "walkDeniedText": "Please check with your coach.",
+  "walkLetter": "Your letter",
+  "walkTimeLeft": "Time left",
+  "walkStartsIn": "Starts in",
+  "walkRound": "Round {number} of {total}",
+  "@walkRound": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walkNextPartner": "Find your next partner",
+  "walkPartner": "Your partner",
+  "walkSolo": "Solo challenge",
+  "walkSoloText": "Stay with your group. This round is yours to play on your own.",
+  "walkArrived": "Your team has arrived!",
+  "walkArrivedText": "Stay together. Your round starts automatically when both teams arrive.",
+  "walkTeamsHere": "Teams here: {count} of 2",
+  "@walkTeamsHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walkTeamsMeet": "Both teams meet at Place de la Constitution. Stay together from now on.",
+  "walkChange": "Show your letter and say hello. Your next challenge will appear when the timer ends.",
+  "walkSoloSoon": "Your solo challenge will appear when the timer ends.",
+  "walkCard": "Card {number} of {total}",
+  "@walkCard": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walkNextCard": "Next card",
+  "walkFirstCard": "Back to the first card",
+  "walkSkip": "You can skip any question. Everyone switches partners together.",
+  "walkFinale": "One last riddle for everyone",
+  "walkFinaleText": "Read your clue aloud, listen to the other team and agree on a single word.",
+  "walkWrong": "Try another word together.",
+  "walkOpen": "Open the cache",
+  "walkBlocked": "The group has changed",
+  "walkBlockedText": "Please contact your coach before continuing.",
+  "walkSolved": "You opened the cache together!",
+  "walkSolvedText": "What did you learn about someone tonight that made you smile?",
+  "huntOver": "This hunt has finished."
 }

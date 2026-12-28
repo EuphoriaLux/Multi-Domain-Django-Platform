@@ -9,6 +9,7 @@ import 'screens/crush_id_page.dart';
 import 'screens/deck_page.dart';
 import 'screens/event_page.dart';
 import 'screens/events_page.dart';
+import 'screens/hunt_page.dart';
 import 'screens/lobby_page.dart';
 import 'screens/match_page.dart';
 import 'screens/matches_page.dart';
@@ -34,6 +35,9 @@ enum LinkAction {
   /// Apple Wallet passes: the page view cannot download them, Safari can.
   signedInBrowser,
 
+  /// A hunt: play it in the app, which finds the way better than a page.
+  screen,
+
   /// Another site, a phone number, an email address, a payment page.
   outside,
 }
@@ -42,6 +46,8 @@ final _language = RegExp(r'^/(en|de|fr)(?=/|$)');
 final _loginPage = RegExp(
   r'^/(login|accounts/login|accounts/([^/]+/){1,2}login)/$',
 );
+
+final _huntPage = RegExp(r'^/events/\d+/cache/(play/)?$');
 
 String _withoutLanguage(String path) {
   final rest = path.replaceFirst(_language, '');
@@ -60,13 +66,14 @@ LinkAction classifyLink(Uri uri, Uri origin) {
     return LinkAction.signOut;
   }
   if (path.startsWith('/wallet/apple/')) return LinkAction.signedInBrowser;
+  if (_huntPage.hasMatch(path)) return LinkAction.screen;
   return LinkAction.open;
 }
 
 final _eventPath = RegExp(
   r'^/events/(\d+)/'
   r'(?:(ticket|register|cancel|quiz|lobby|voting|voting/lobby|presentations'
-  r'|attendees)/)?$',
+  r'|attendees|cache|cache/play|cache/scanner)/)?$',
 );
 
 /// Where the payment provider sends a member after paying.
@@ -78,6 +85,7 @@ bool isCrushId(String path) => _withoutLanguage(Uri.parse(path).path) == '/id/';
 
 final _chatPath = RegExp(r'^/crush-connect/week/chats/(\d+)/$');
 final _matchPath = RegExp(r'^/connections/(\d+)/$');
+final _stationCode = RegExp(r'^/cache/qr/([0-9a-f-]{36})/$');
 
 /// The parts of the profile editor that are screens. The others (account,
 /// notifications) are pages.
@@ -106,6 +114,7 @@ Widget? screenFor(String path, {required bool signedIn}) {
       'voting' || 'voting/lobby' when signedIn => VotingPage(id),
       'presentations' when signedIn => PresentationsPage(id),
       'attendees' when signedIn => DeckPage(id),
+      'cache' || 'cache/play' || 'cache/scanner' when signedIn => HuntPage(id),
       _ => EventPage(id),
     };
   }
@@ -116,6 +125,9 @@ Widget? screenFor(String path, {required bool signedIn}) {
   }
   if (_matchPath.firstMatch(plain) case final match?) {
     return MatchPage(int.parse(match[1]!));
+  }
+  if (_stationCode.firstMatch(plain) case final match?) {
+    return HuntCodePage(match[1]!);
   }
   final section = uri.queryParameters['section'];
   return switch (plain) {

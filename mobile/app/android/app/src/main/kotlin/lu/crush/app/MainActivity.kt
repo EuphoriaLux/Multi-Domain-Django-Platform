@@ -7,7 +7,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** Hosts the Flutter app and the native half of `lib/src/push.dart`. */
+/** Hosts the Flutter app and the native half of `lib/src/push.dart`. The other
+ * half of `lib/src/guide.dart` is in [HuntSensors]. */
 class MainActivity : FlutterActivity() {
     private var push: MethodChannel? = null
     private var openedLink: String? = null
@@ -21,6 +22,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        HuntSensors(this, flutterEngine.dartExecutor.binaryMessenger)
         openedLink = linkBehind(intent)
         push = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lu.crush.app/push").apply {
             setMethodCallHandler { call, result ->

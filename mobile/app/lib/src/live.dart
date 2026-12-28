@@ -96,7 +96,8 @@ class LiveConnection {
 }
 
 /// An answer of crush.lu that is asked for again every few seconds while its
-/// screen is open, with a countdown in between.
+/// screen is open, with a countdown in between. Where crush.lu has a WebSocket
+/// for it, that only says that something has changed: the app then asks sooner.
 abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
   LiveAnswer(this.api, this.path, {required this.every});
 
@@ -121,16 +122,27 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
   bool get isOpen => _isOpen;
   bool _isOpen = false;
 
+  LiveConnection? _hints;
   Timer? _poll;
   Timer? _clock;
   int _requests = 0;
   bool _isDisposed = false;
 
   @protected
+  Future<Json> ask() => api.get(path);
+
+  @protected
   T read(Json json);
 
   @protected
-  int secondsOf(T answer);
+  int secondsOf(T answer) => 0;
+
+  /// The path of the WebSocket, if there is one.
+  @protected
+  String? socketOf(T answer) => null;
+
+  @protected
+  void onHint(Json hint) {}
 
   /// Right before the listeners hear of [answer].
   @protected
@@ -153,6 +165,24 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
     _poll?.cancel();
     _clock?.cancel();
     _poll = _clock = null;
+    _listenTo(null);
+  }
+
+  void _listenTo(String? socket) {
+    if (socket == null) {
+      _hints?.stop();
+      _hints = null;
+    } else {
+      _hints ??= LiveConnection(
+        open: () => api.connect(socket),
+        onMessage: (hint) {
+          onHint(hint);
+          load();
+        },
+        onChange: () {},
+        onRefused: () {},
+      )..start();
+    }
   }
 
   @override
@@ -175,7 +205,7 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
     final number = ++_requests;
     final T answer;
     try {
-      answer = read(await api.get(path));
+      answer = read(await ask());
     } on Exception catch (error) {
       if (number != _requests) return;
       if (_answer == null || (error is ApiException && error.isRefusal)) {
@@ -183,6 +213,7 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
         _answer = null;
         _error = error;
         secondsLeft.value = 0;
+        _listenTo(null);
         onRefused();
       } else {
         _isOffline = true;
@@ -195,8 +226,13 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
 
   /// Sends what the member chose. crush.lu answers with how things are then.
   @protected
-  Future<void> send(String action, Json fields) async {
-    final answer = read(await api.post('$path$action/', fields));
+  Future<void> send(String action, Json fields) =>
+      take(() => api.post('$path$action/', fields));
+
+  /// Shows the answer to a request that has changed something.
+  @protected
+  Future<void> take(Future<Json> Function() request) async {
+    final answer = read(await request());
     if (_isDisposed) return;
     // Whatever is still on its way was asked for before.
     _requests++;
@@ -209,6 +245,7 @@ abstract class LiveAnswer<T extends Object> extends ChangeNotifier {
     _error = null;
     _isOffline = false;
     secondsLeft.value = secondsOf(answer);
+    _listenTo(isOpen ? socketOf(answer) : null);
     onAnswer(answer, before: before);
     notifyListeners();
   }
