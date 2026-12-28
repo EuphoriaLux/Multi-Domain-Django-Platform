@@ -5,21 +5,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title|default:"Your space" }}{% endblock %} · MaxLooking</title>
+  {% include 'maxlooking/discovery.html' %}
+  <link rel="icon" href="{% static 'maxlooking/mark.svg' %}" type="image/svg+xml">
   <script src="{% static 'maxlooking/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'maxlooking/site.css' %}">
+  {% block styles %}{% endblock %}
 </head>
 <body{% if membership or request.resolver_match.url_name == 'gallery' %} class="member"{% endif %}>
   <header>
-    <a class="logo" href="{% url 'home' %}">{% include 'maxlooking/icon.html' with icon='heart' %}MaxLooking</a>
+    <a class="logo" href="{% url 'home' %}"><img width="34" height="34" alt="" src="{% static 'maxlooking/mark.svg' %}">MaxLooking</a>
     {% if membership or request.resolver_match.url_name == 'gallery' %}
       <nav class="iconnav" aria-label="Member navigation">
         <a href="{% url 'profile' %}">{% include 'maxlooking/icon.html' with icon='house' %}Home</a>
         <a href="{% url 'gallery' %}">{% include 'maxlooking/icon.html' with icon='images' %}Photos</a>
-        <a href="{% url 'demo' %}">{% include 'maxlooking/icon.html' with icon='sparkles' %}Demo</a>
+        <a href="{% url 'compare' %}">{% include 'maxlooking/icon.html' with icon='sparkles' %}Compare</a>
         <a href="{% url 'profile' %}#membership">{% include 'maxlooking/icon.html' with icon='user' %}Profile</a>
       </nav>
+    {% elif user.is_authenticated and request.resolver_match.url_name == 'compare' %}
+      <a href="{% url 'profile' %}">Profile</a>
     {% elif not user.is_authenticated %}
-      <nav class="guestnav"><a href="{% url 'home' %}#steps">How it works</a><a href="{% url 'privacy' %}">Privacy</a></nav>
+      <nav class="guestnav" aria-label="Main"><a href="{% url 'compare' %}">Compare photos</a><a href="{% url 'home' %}#steps">How it works</a><a href="{% url 'privacy' %}">Privacy</a></nav>
     {% endif %}
     <div class="row">
       <button id="theme" class="round" aria-label="Dark mode" hidden>{% include 'maxlooking/icon.html' with icon='moon' %}{% include 'maxlooking/icon.html' with icon='sun' %}</button>
@@ -27,7 +32,7 @@
         <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button>Sign out</button></form>
       {% else %}
         <a href="{% url 'account_login' %}">Sign in</a>
-        <a href="{% url 'account_signup' %}" class="primary">Get started</a>
+        <a href="{% url 'account_signup' %}" class="secondary">Create account</a>
       {% endif %}
     </div>
   </header>
@@ -39,6 +44,11 @@
       </section>
     {% endblock %}
   </main>
-  <footer><span>MaxLooking · Luxembourg &amp; Greater Region · 18+</span><a href="{% url 'privacy' %}">Privacy &amp; help</a><a href="{% url 'demo' %}">Explore the demo</a></footer>
+  <footer>
+    <span>MaxLooking · A <a href="https://power-up.lu/" rel="noreferrer">Power-Up</a> project</span>
+    <span>Luxembourg &amp; Greater Region · 18+</span>
+    <a href="{% url 'privacy' %}">Privacy &amp; help</a>
+    <a href="{% url 'demo' %}">Community feedback demo</a>
+  </footer>
 </body>
 </html>

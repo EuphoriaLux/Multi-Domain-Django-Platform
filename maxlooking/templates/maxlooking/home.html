@@ -1,45 +1,75 @@
 {% extends "maxlooking/base.html" %}
-{% block title %}Find your best profile photo{% endblock %}
+{% load static %}
+{% block title %}Compare and crop profile photos privately{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'maxlooking/landing.css' %}">
+{% endblock %}
 {% block layout %}
   <section class="hero">
     <div class="width">
-      <div>
-        <span class="tag">{% include 'maxlooking/icon.html' with icon='map-pin' %}Luxembourg &amp; Greater Region</span>
-        <h1>Two photos.<br>One <em>clear pick.</em></h1>
-        <p>Build your private photo gallery today. Try the demo to see how community feedback will work.</p>
+      <div class="intro">
+        <span class="eyebrow">{% include 'maxlooking/icon.html' with icon='lock-keyhole' %} Private photo comparison</span>
+        <h1>Which photo<br>feels like <em>you?</em></h1>
+        <p>See two portraits side by side, try different crops and save the one you love. Your photos stay on your device.</p>
         <div class="wrap">
-          <a class="primary" href="{% url 'account_signup' %}">Get started free {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
-          <a href="{% url 'demo' %}">Try the demo {% include 'maxlooking/icon.html' with icon='mouse-pointer-click' %}</a>
+          <a class="primary" href="{% url 'compare' %}">Compare my photos {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
+          <a class="sample-link" href="{% url 'compare' %}?sample=1">Try a sample</a>
         </div>
-        <small>{% include 'maxlooking/icon.html' with icon='lock-keyhole' %}Private by default · No photos imported from Crush.lu</small>
+        <small>Free to use <span>·</span> No sign-up <span>·</span> No upload</small>
       </div>
-      <div class="scene">
-        {% include 'maxlooking/pair.html' %}
+      <div class="showcase">
+        <a class="duo" href="{% url 'compare' %}?sample=1" aria-label="Open these sample portraits in the comparison tool">
+          <span class="photo"><b>A</b></span>
+          <span class="photo right"><b>B</b></span>
+          <span class="vs">or</span>
+        </a>
+        <svg class="rays" viewBox="0 0 62 63" aria-hidden="true"><path d="M9 29 5 5M24 37Q37 17 45 14M33 53l24-4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="7"/></svg>
         <span class="sticker">{% include 'maxlooking/icon.html' with icon='heart' %}</span>
-        <span class="bling">{% include 'maxlooking/icon.html' with icon='sparkles' %}</span>
-        <span class="bubble">{% include 'maxlooking/icon.html' with icon='message-circle' %}“The smile in A feels so natural!”</span>
       </div>
     </div>
   </section>
   <section class="width steps" id="steps">
-    <h2>How it <em>works</em></h2>
+    <h2>Find your favorite <em>in three steps</em></h2>
     <div class="grid">
-      <div class="card stack">
-        <span class="round">{% include 'maxlooking/icon.html' with icon='images' %}</span>
-        <h3>Start your gallery</h3>
-        <p>Use your shared login and join MaxLooking separately. Add up to ten solo portraits.</p>
-      </div>
-      <div class="card stack" id="privacy">
-        <span class="round">{% include 'maxlooking/icon.html' with icon='shield-check' %}</span>
-        <h3>Keep it private</h3>
-        <p>We remove embedded metadata. Only you and authorized staff reviewing pending uploads can see your photos.</p>
-      </div>
-      <div class="card stack">
-        <span class="round">{% include 'maxlooking/icon.html' with icon='hand-heart' %}</span>
-        <h3>Try a comparison</h3>
-        <p>Practice giving feedback with sample portraits. Community reviews and credits are in preview.</p>
-      </div>
+      <article>
+        <div class="mini-pair" aria-hidden="true"><span class="photo"></span><span class="photo right"></span></div>
+        <h3>Pick two photos</h3>
+        <p>Choose two portraits from your phone or computer. Only you see them.</p>
+      </article>
+      <article>
+        <div class="mini-crop" aria-hidden="true"><span class="photo right"></span></div>
+        <h3>Get the framing right</h3>
+        <p>Drag and zoom each photo. Switch between a portrait, a square and a round avatar preview.</p>
+      </article>
+      <article>
+        <div class="mini-save" aria-hidden="true"><span class="photo"></span><b>✓</b></div>
+        <h3>Save your favorite</h3>
+        <p>Download your chosen crop as a JPEG. Your original stays untouched.</p>
+      </article>
     </div>
-    <a class="text" href="{% url 'account_login' %}">Already on Crush.lu? Use your existing login →</a>
+  </section>
+  <section class="width questions" aria-labelledby="questions-title">
+    <div>
+      <h2 id="questions-title">Good to know</h2>
+      <a class="text" href="{% url 'privacy' %}">Privacy &amp; help {% include 'maxlooking/icon.html' with icon='arrow-right' %}</a>
+    </div>
+    <div>
+      <details>
+        <summary>Do I need an account?</summary>
+        <p>No. Compare and download photos without signing in. For a private online gallery, <a href="{% url 'account_signup' %}">create an account</a> or <a href="{% url 'account_login' %}">sign in</a> with your existing Power-Up ID or Crush.lu login. You choose which photos to upload separately.</p>
+      </details>
+      <details>
+        <summary>What happens to my photos?</summary>
+        <p>The comparison tool opens files in this tab. Leaving it or selecting Clear removes your previews. Only the copy you choose to download is saved.</p>
+      </details>
+      <details>
+        <summary>Which crop works best for a profile photo?</summary>
+        <p>Try the circle preview for round avatars. Keep your eyes near the upper third and leave a little room above your head. Choose 4:5 for a taller portrait.</p>
+      </details>
+      <details>
+        <summary>Can other people vote on my photos?</summary>
+        <p>No. You choose your own favorite. Our <a href="{% url 'demo' %}">feedback demo</a> uses sample portraits and simulated votes only.</p>
+      </details>
+    </div>
   </section>
 {% endblock %}
