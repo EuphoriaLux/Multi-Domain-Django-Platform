@@ -1,4 +1,5 @@
 import 'package:crush_app/src/links.dart';
+import 'package:crush_app/src/screens/hunt_page.dart';
 import 'package:crush_app/src/screens/booking_page.dart';
 import 'package:crush_app/src/screens/cancel_page.dart';
 import 'package:crush_app/src/screens/chat_page.dart';
@@ -46,6 +47,22 @@ void main() {
 
   test('logging out on a page logs out of the app', () {
     expect(classify('https://crush.lu/fr/logout/'), LinkAction.signOut);
+  });
+
+  test('a hunt on a page is played on the screen of the app', () {
+    for (final path in ['/en/events/7/cache/', '/de/events/7/cache/play/']) {
+      expect(classify('https://crush.lu$path'), LinkAction.screen);
+      expect(screenFor(path, signedIn: true), isA<HuntPage>());
+      expect(screenFor(path, signedIn: false), isA<EventPage>());
+    }
+    // What coaches do stays on the website.
+    const control = '/en/events/7/cache/coach/';
+    expect(classify('https://crush.lu$control'), LinkAction.open);
+    expect(screenFor(control, signedIn: true), isNull);
+
+    const code = '/cache/qr/0b0e6f0c-5a0e-4a57-9d4c-0c2f3c1b9a11/';
+    expect(screenFor('/fr$code', signedIn: true), isA<HuntCodePage>());
+    expect(screenFor(code, signedIn: false), isNull);
   });
 
   test('wallet passes open in the browser', () {

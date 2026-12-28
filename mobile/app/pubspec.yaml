@@ -12,14 +12,20 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_map: ^8.4.0
   flutter_secure_storage: ^11.2.0
   flutter_web_auth_2: ^6.1.0
+  geolocator_android: ^5.3.1
+  geolocator_apple: ^2.5.0
+  geolocator_platform_interface: ^4.5.0
   http: ^1.7.0
   image_picker_android: ^0.8.13+26
   image_picker_ios: ^0.8.13+16
   image_picker_platform_interface: ^2.11.2
   intl: ^0.20.3
+  latlong2: ^0.10.1
   material_ui: ^1.1.0
+  mobile_scanner: ^7.5.1
   package_info_plus: ^10.2.2
   permission_handler_android: ^14.2.1
   permission_handler_platform_interface: ^4.5.0
@@ -41,6 +47,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/arrived.mp3
     - assets/ghost_moving.png
     - assets/ghost_party.png
     - assets/ghost_waiting.png

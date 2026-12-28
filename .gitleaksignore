@@ -34,3 +34,7 @@ e7f936a1f82dfdafb531bb8b15ddde83150c634a:crush_lu/tests/test_event_intent_signup
 # Mollie donations commit of #1322; the next commit replaces it with a
 # low-entropy placeholder, so the squash-merged file holds no such literal.
 27133f761a7e99a88c627c69ee88ab885420f9dc:crush_lu/tests/test_mollie_donations.py:generic-api-key:31
+
+# A made-up station id in a Flutter test of #1552, taken for a key because its
+# variable was called "token"; the next commit renames it.
+8872a6d67d81766e0bfd94dc960db7fb203d66c2:mobile/app/test/hunt_test.dart:generic-api-key:574

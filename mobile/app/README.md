@@ -5,11 +5,10 @@ One app for Android and iPhone. It will replace the two web shells in
 it is for private testing only.
 
 Sign-in, home, events, booking, tickets, the live quiz, the Event Lobby with its
-recap, the activity vote with the presentations, swiping and the matches after an
-event, Crush Connect with its chats, Crush ID and the profile are the app's own
-screens. Everything else opens as a
-crush.lu page inside the app, already signed in. The website stays the place to
-join and to pay.
+recap, the activity vote with the presentations, Crush Cache, swiping and the
+matches after an event, Crush Connect with its chats, Crush ID and the profile are
+the app's own screens. Everything else opens as a crush.lu page inside the app,
+already signed in. The website stays the place to join and to pay.
 
 ## Run it
 
@@ -37,7 +36,8 @@ the Xcode project.
 The app talks to `/api/app/v1/` (`crush_lu/api_member_app.py`, Connect in
 `crush_lu/api_member_app_connect.py`, Crush ID and the profile in
 `crush_lu/api_member_app_id.py`, booking in `crush_lu/api_member_app_booking.py`,
-the evening itself in `crush_lu/api_member_app_evening.py`, what comes after it in
+the evening itself in `crush_lu/api_member_app_evening.py`, Crush Cache in
+`crush_lu/api_member_app_cache.py`, what comes after an event in
 `crush_lu/api_member_app_matches.py`). It answers 404 unless
 `MEMBER_APP_API_ENABLED` is on.
 `MEMBER_APP_MIN_SUPPORTED_VERSION` makes older apps ask for an update.
@@ -92,6 +92,27 @@ WebSocket: the app asks every few seconds, like the website's pages. The coach
 runs both on the website. `LiveAnswer` in `lib/src/live.dart` does the asking,
 for the lobby too.
 
+Crush Cache (`lib/src/hunt.dart`, `lib/src/screens/hunt_page.dart`) is the city
+hunt, and the Christmas walk with its rounds in pairs
+(`lib/src/screens/walk_view.dart`). crush.lu decides what is unlocked and what an
+answer is worth; the app sends where the phone is, what it scanned and what the
+team answered. A coach runs the hunt on the website.
+
+- `lib/src/guide.dart` reads the location. It starts only when the member turns it
+  on, sends a position every three seconds at most, stops while the app is not on
+  the screen and ends with the hunt.
+- The compass, the arrival sound and keeping the screen on are the app's own native
+  code: `HuntSensors.kt` on Android, `HuntSensors.swift` on the iPhone.
+- The map tiles come from OpenStreetMap, like on the website's page.
+- iPhone builds need `BYPASS_PERMISSION_LOCATION_ALWAYS=1` in the environment, so
+  that the location plugin leaves out its question for access in the background.
+- The server hides hunts from iPhones until `IOS_NATIVE_CACHE_ENABLED` is on.
+
+To try it, open the Crush Cache rehearsals on test.crush.lu from the coach
+dashboard. A hunt there takes one phone and a walk outside; the Christmas walk has
+a rehearsal of its own. Locally: `CRUSH_CACHE_ENABLED=true` and
+`manage.py seed_crush_cache --reset --live`.
+
 After an event, `lib/src/screens/deck_page.dart` shows who was there, one card at
 a time. A yes or no is final once crush.lu has stored it; one that did not get
 through brings the card back. Two times yes is a match with an open chat, in
@@ -102,11 +123,11 @@ open as the website's page until the two can write to each other. The rules are
 the functions in `crush_lu/views_connections.py` that the website's pages use.
 
 `test/fixtures/` holds example answers, two whole evenings of the live quiz, one
-of the lobby and one with a vote, as a guest's phone got them. The Django tests fail when a real
-answer no longer has the same shape. To write them again:
+of the lobby, one with a vote and two hunts, as a guest's phone got them. The Django
+tests fail when a real answer no longer has the same shape. To write them again:
 
 ```sh
-WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
+WRITE_APP_FIXTURES=1 pytest crush_lu/tests/test_member_app_api.py crush_lu/tests/test_member_app_booking.py crush_lu/tests/test_member_app_cache.py crush_lu/tests/test_member_app_connect.py crush_lu/tests/test_member_app_evening.py crush_lu/tests/test_member_app_id.py crush_lu/tests/test_member_app_lobby.py crush_lu/tests/test_member_app_matches.py crush_lu/tests/test_member_app_voting.py
 ```
 
 ## Notifications

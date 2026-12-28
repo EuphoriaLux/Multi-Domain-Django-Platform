@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Asked for by crush.lu pages inside the app: video and voice calls with
-         a coach, scanning QR codes, and finding stations in a Crush Cache
-         hunt. Never in the background. -->
+    <!-- For Crush Cache (finding stations, scanning their QR codes) and for
+         crush.lu pages inside the app, such as calls with a coach. Never in
+         the background. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

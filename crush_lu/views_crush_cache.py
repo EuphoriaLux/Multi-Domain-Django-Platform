@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -67,6 +68,15 @@ ACCURACY_TOLERANCE_CAP_M = 50
 # =============================================================================
 # Helpers
 # =============================================================================
+
+
+class HuntRefusal(Exception):
+    """Why a player's step does not count, in their language."""
+
+    def __init__(self, text, level=messages.ERROR):
+        super().__init__(text)
+        self.text = text
+        self.level = level
 
 
 def _cache_enabled(request=None, hunt=None, *, allow_draft=False):
@@ -344,81 +354,95 @@ def cache_lobby(request, event_id):
     )
 
 
-@crush_login_required
-@require_POST
-def cache_join_team(request, event_id):
-    """Join an existing team by code, or create a new one."""
-    hunt = _get_hunt_or_404(event_id, request=request)
-    registration = _get_registration(hunt, request.user)
+def join_team(hunt, user, *, code="", name=""):
+    """Join the team with this code, or start one with this name.
 
+    Shared with the member app (``api_member_app_cache``)."""
+    registration = _get_registration(hunt, user)
     if registration is None:
-        messages.error(request, _("You must be registered for this event to play."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
+        raise HuntRefusal(_("You must be registered for this event to play."))
     if hunt.status == "finished":
-        messages.error(request, _("This hunt has already finished."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
+        raise HuntRefusal(_("This hunt has already finished."))
     if hunt.rotation_mode or not hunt.allow_self_join:
         # Coach forms ALL teams for this hunt — joining by code would let
         # anyone with a leaked code alter coach-made rosters.
-        messages.error(request, _("Teams are formed by the coach for this hunt."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
+        raise HuntRefusal(_("Teams are formed by the coach for this hunt."))
+    if _get_membership(hunt, user):
+        raise HuntRefusal(_("You are already in a team."), messages.INFO)
 
-    if _get_membership(hunt, request.user):
-        messages.info(request, _("You are already in a team."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
-    join_code = request.POST.get("join_code", "").strip().upper()
-    team_name = request.POST.get("team_name", "").strip()
-
+    code = code.strip().upper()
+    name = name.strip()
     try:
         with transaction.atomic():
-            if join_code:
+            if code:
                 # Lock the team row so two concurrent joins can't both pass
                 # the capacity check for the last remaining slot.
-                team = (
-                    hunt.teams.select_for_update().filter(join_code=join_code).first()
-                )
+                team = hunt.teams.select_for_update().filter(join_code=code).first()
                 if team is None:
-                    messages.error(request, _("No team found with that code."))
-                    return redirect("crush_lu:cache_lobby", event_id=event_id)
+                    raise HuntRefusal(_("No team found with that code."))
                 if team.member_count() >= hunt.team_size_max:
-                    messages.error(request, _("That team is already full."))
-                    return redirect("crush_lu:cache_lobby", event_id=event_id)
+                    raise HuntRefusal(_("That team is already full."))
                 if team.members.filter(
-                    registration__user__in=UserBlock.objects.blocked_ids_for(
-                        request.user
-                    )
+                    registration__user__in=UserBlock.objects.blocked_ids_for(user)
                 ).exists():
                     # Never say why: that would disclose who blocked whom.
-                    messages.error(
-                        request,
-                        _("You can't join this team. Please ask your coach."),
+                    raise HuntRefusal(
+                        _("You can't join this team. Please ask your coach.")
                     )
-                    return redirect("crush_lu:cache_lobby", event_id=event_id)
-            elif team_name:
+            elif name:
                 color = CacheTeam.COLOR_CHOICES[
                     hunt.teams.count() % len(CacheTeam.COLOR_CHOICES)
                 ][0]
-                team = CacheTeam.objects.create(
-                    hunt=hunt, name=team_name[:100], color=color
-                )
+                team = CacheTeam.objects.create(hunt=hunt, name=name[:100], color=color)
             else:
-                messages.error(request, _("Enter a join code or a new team name."))
-                return redirect("crush_lu:cache_lobby", event_id=event_id)
+                raise HuntRefusal(_("Enter a join code or a new team name."))
 
             CacheTeamMember.objects.create(
                 hunt=hunt, team=team, registration=registration
             )
     except IntegrityError:
-        messages.info(request, _("You are already in a team."))
+        raise HuntRefusal(_("You are already in a team."), messages.INFO) from None
+    return team
+
+
+@crush_login_required
+@require_POST
+def cache_join_team(request, event_id):
+    """Join an existing team by code, or create a new one."""
+    hunt = _get_hunt_or_404(event_id, request=request)
+    try:
+        team = join_team(
+            hunt,
+            request.user,
+            code=request.POST.get("join_code", ""),
+            name=request.POST.get("team_name", ""),
+        )
+    except HuntRefusal as refusal:
+        messages.add_message(request, refusal.level, refusal.text)
         return redirect("crush_lu:cache_lobby", event_id=event_id)
 
     messages.success(request, _("You joined %(team)s!") % {"team": team.name})
     if hunt.is_live:
         return redirect("crush_lu:cache_play", event_id=event_id)
     return redirect("crush_lu:cache_lobby", event_id=event_id)
+
+
+def leave_team(hunt, user, *, is_rehearsing=False):
+    """Leave the team while the hunt hasn't started (or in a staging
+    rehearsal). False without one. Shared with the member app."""
+    if hunt.status != "draft" and not is_rehearsing:
+        raise HuntRefusal(_("Teams are locked once the hunt has started."))
+    if hunt.rotation_mode or (not hunt.allow_self_join and not is_rehearsing):
+        raise HuntRefusal(_("Teams are formed by the coach for this hunt."))
+    membership = _get_membership(hunt, user)
+    if membership is None:
+        return False
+    team = membership.team
+    membership.delete()
+    # Remove empty self-created teams so stale codes don't linger
+    if not team.members.exists():
+        team.delete()
+    return True
 
 
 @crush_login_required
@@ -435,22 +459,11 @@ def cache_leave_team(request, event_id):
         cache_rehearsal_enabled() and resolve_rehearsal_actor(request) is not None
     )
 
-    if hunt.status != "draft" and not is_rehearsal_actor:
-        messages.error(request, _("Teams are locked once the hunt has started."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
-    if hunt.rotation_mode or (not hunt.allow_self_join and not is_rehearsal_actor):
-        messages.error(request, _("Teams are formed by the coach for this hunt."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
-    membership = _get_membership(hunt, request.user)
-    if membership:
-        team = membership.team
-        membership.delete()
-        # Remove empty self-created teams so stale codes don't linger
-        if not team.members.exists():
-            team.delete()
-        messages.success(request, _("You left the team."))
+    try:
+        if leave_team(hunt, request.user, is_rehearsing=is_rehearsal_actor):
+            messages.success(request, _("You left the team."))
+    except HuntRefusal as refusal:
+        messages.add_message(request, refusal.level, refusal.text)
     return redirect("crush_lu:cache_lobby", event_id=event_id)
 
 
@@ -520,6 +533,22 @@ def cache_play(request, event_id):
     return render(request, "crush_lu/cache/play.html", context)
 
 
+def sync_walk(hunt, membership, answer=None):
+    """``cache_rotations.synchronize``, and everyone hears of a step forward.
+    Shared with the member app."""
+    state = cache_rotations.synchronize(hunt, membership, answer)
+    finished = state.pop("just_finished", False)
+    if finished:
+        _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
+    if state.pop("just_advanced", False) or finished:
+        _broadcast_cache(
+            hunt.pk,
+            "cache.leaderboard",
+            {"leaderboard": hunt.get_serialized_leaderboard()},
+        )
+    return state
+
+
 @crush_login_required
 @require_POST
 @never_cache
@@ -534,17 +563,7 @@ def cache_rotation_sync(request, event_id):
     member = _get_membership(hunt, request.user)
     if not member:
         return JsonResponse({"ok": False, "error": "no_team"}, status=403)
-    state = cache_rotations.synchronize(hunt, member, request.POST.get("answer"))
-    finished = state.pop("just_finished", False)
-    if finished:
-        _broadcast_cache(hunt.pk, "cache.status", {"status": "finished"})
-    if state.pop("just_advanced", False) or finished:
-        _broadcast_cache(
-            hunt.pk,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
-    return JsonResponse(state)
+    return JsonResponse(sync_walk(hunt, member, request.POST.get("answer")))
 
 
 @crush_login_required
@@ -576,6 +595,27 @@ def cache_qr_scan(request, token):
     return _process_station_scan(request, station)
 
 
+def station_for_code(hunt, code):
+    """The hunt's station with this printed code or QR code, or None. Shared
+    with the member app."""
+    code = code.strip()
+    if not code:
+        return None
+    # A pasted QR URL or raw UUID still works; otherwise treat the
+    # input as the printed short code. Both scoped to this hunt.
+    try:
+        token = uuid.UUID(code.rstrip("/").rsplit("/", 1)[-1])
+    except ValueError:
+        return hunt.stations.filter(manual_code=code.upper()).first()
+    return hunt.stations.filter(qr_token=token).first()
+
+
+UNKNOWN_CODE = gettext_lazy(
+    "That code doesn't match any station of this hunt — check the "
+    "characters printed under the QR code."
+)
+
+
 @crush_login_required
 @require_POST
 @ratelimit(key="user", rate="20/m", method="POST")
@@ -587,51 +627,46 @@ def cache_manual_code(request, event_id):
         messages.error(request, _("Join a team first, then enter the code again."))
         return redirect("crush_lu:cache_lobby", event_id=event_id)
 
-    code = request.POST.get("code", "").strip()
-    station = None
-    if code:
-        # A pasted QR URL or raw UUID still works; otherwise treat the
-        # input as the printed short code. Both scoped to this hunt.
-        try:
-            token = uuid.UUID(code.rstrip("/").rsplit("/", 1)[-1])
-        except ValueError:
-            station = hunt.stations.filter(manual_code=code.upper()).first()
-        else:
-            station = hunt.stations.filter(qr_token=token).first()
-
+    station = station_for_code(hunt, request.POST.get("code", ""))
     if station is None:
-        messages.error(
-            request,
-            _(
-                "That code doesn't match any station of this hunt — check the "
-                "characters printed under the QR code."
-            ),
-        )
+        messages.error(request, UNKNOWN_CODE)
         return redirect("crush_lu:cache_scanner", event_id=event_id)
 
     return _process_station_scan(request, station)
 
 
 def _process_station_scan(request, station):
-    """Shared body of the QR-scan and manual-code endpoints: record the
-    scan for the user's team if this is their current station."""
+    """Shared body of the QR-scan and manual-code endpoints."""
+    event_id = station.hunt.event_id
+    try:
+        notice = scan_station(station, request.user)
+    except HuntRefusal as refusal:
+        messages.add_message(request, refusal.level, refusal.text)
+        return redirect("crush_lu:cache_lobby", event_id=event_id)
+    if notice:
+        messages.add_message(request, *notice)
+    return redirect("crush_lu:cache_play", event_id=event_id)
+
+
+def scan_station(station, user):
+    """Record the scan for the user's team if this is their current station.
+
+    Returns ``(message level, text)`` for the play screen, or None once the
+    team has finished. Refused while the member cannot play at all. Shared with
+    the member app."""
     hunt = station.hunt
-    event_id = hunt.event_id
     if hunt.rotation_mode:
         raise Http404
 
-    membership = _get_membership(hunt, request.user)
+    membership = _get_membership(hunt, user)
     if membership is None:
-        messages.error(request, _("Join a team first, then scan the code again."))
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
-
+        raise HuntRefusal(_("Join a team first, then scan the code again."))
     if not hunt.is_live:
-        messages.error(
-            request,
-            _("The hunt isn't running right now — this code will work once it starts."),
+        raise HuntRefusal(
+            _("The hunt isn't running right now — this code will work once it starts.")
         )
-        return redirect("crush_lu:cache_lobby", event_id=event_id)
 
+    name = {"station": station.name}
     progress = _ensure_progress(hunt, membership.team)
     with transaction.atomic():
         # Lock CacheTeamProgress before touching CacheStationAttempt to match
@@ -640,27 +675,23 @@ def _process_station_scan(request, station):
             CacheTeamProgress.objects.select_for_update().filter(pk=progress.pk).first()
         )
         if progress is None:
-            messages.error(request, _("Join a team first, then scan the code again."))
-            return redirect("crush_lu:cache_lobby", event_id=event_id)
+            raise HuntRefusal(_("Join a team first, then scan the code again."))
         if progress.is_finished:
-            return redirect("crush_lu:cache_play", event_id=event_id)
+            return None
 
         if progress.current_station_id != station.id:
             already_done = CacheStationAttempt.objects.filter(
                 team=membership.team, station=station, completed_at__isnull=False
             ).exists()
             if already_done:
-                messages.info(
-                    request,
-                    _("Your team already completed %(station)s.")
-                    % {"station": station.name},
+                return (
+                    messages.INFO,
+                    _("Your team already completed %(station)s.") % name,
                 )
-            else:
-                messages.warning(
-                    request,
-                    _("That's not your current station — keep following your clue!"),
-                )
-            return redirect("crush_lu:cache_play", event_id=event_id)
+            return (
+                messages.WARNING,
+                _("That's not your current station — keep following your clue!"),
+            )
 
         attempt, _created = CacheStationAttempt.objects.get_or_create(
             team=membership.team, station=station
@@ -672,32 +703,27 @@ def _process_station_scan(request, station):
             ).update(scanned_at=now)
             attempt.scanned_at = now  # reflect the write for the is_unlocked check
             if attempt.is_unlocked:
-                messages.success(
-                    request,
-                    _("Code scanned — %(station)s unlocked!")
-                    % {"station": station.name},
+                return (
+                    messages.SUCCESS,
+                    _("Code scanned — %(station)s unlocked!") % name,
                 )
-            else:
-                # A gps_qr station scanned before the team has arrived: the scan is
-                # recorded, but GPS arrival is still required — don't claim it's
-                # unlocked when it isn't.
-                messages.info(
-                    request,
-                    _("Code scanned — now reach the location to unlock %(station)s.")
-                    % {"station": station.name},
-                )
-        elif attempt.is_unlocked:
-            messages.info(
-                request,
+            # A gps_qr station scanned before the team has arrived: the scan is
+            # recorded, but GPS arrival is still required — don't claim it's
+            # unlocked when it isn't.
+            return (
+                messages.INFO,
+                _("Code scanned — now reach the location to unlock %(station)s.")
+                % name,
+            )
+        if attempt.is_unlocked:
+            return (
+                messages.INFO,
                 _("Already scanned — your challenges await below."),
             )
-        else:
-            messages.info(
-                request,
-                _("Already scanned — now reach the location to unlock %(station)s.")
-                % {"station": station.name},
-            )
-    return redirect("crush_lu:cache_play", event_id=event_id)
+        return (
+            messages.INFO,
+            _("Already scanned — now reach the location to unlock %(station)s.") % name,
+        )
 
 
 @crush_login_required
@@ -727,24 +753,38 @@ def cache_position_api(request, event_id):
 
     try:
         payload = json.loads(request.body)
+    except ValueError:
+        payload = None
+    answer, status = record_position(hunt, membership, payload)
+    return JsonResponse(answer, status=status)
+
+
+def record_position(hunt, membership, payload):
+    """One GPS fix of a team: ``(answer, HTTP status)``. See
+    ``cache_position_api``; shared with the member app."""
+
+    def refused(error, status):
+        return {"ok": False, "error": error}, status
+
+    try:
         lat = float(payload["lat"])
         lng = float(payload["lng"])
         accuracy = float(payload.get("accuracy", 0))
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
-        return JsonResponse({"ok": False, "error": "bad_payload"}, status=400)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return refused("bad_payload", 400)
 
     if not (-90 <= lat <= 90 and -180 <= lng <= 180 and accuracy >= 0):
-        return JsonResponse({"ok": False, "error": "bad_payload"}, status=400)
+        return refused("bad_payload", 400)
 
     if not hunt.is_live or (hunt.rotation_mode and hunt.event.is_cancelled):
-        return JsonResponse({"ok": False, "error": "not_live"}, status=403)
+        return refused("not_live", 403)
 
     progress = _ensure_progress(hunt, membership.team)
     if progress.is_finished:
-        return JsonResponse({"ok": False, "error": "finished"}, status=403)
+        return refused("finished", 403)
 
     if accuracy > MAX_ACCEPTED_ACCURACY_M:
-        return JsonResponse({"ok": True, "accepted": False, "reason": "accuracy"})
+        return {"ok": True, "accepted": False, "reason": "accuracy"}, 200
 
     now = timezone.now()
     response = {"ok": True, "accepted": True, "arrived": False, "unlocked": False}
@@ -760,7 +800,7 @@ def cache_position_api(request, event_id):
                 or not locked.rotation_roster
                 or cache_rotations.roster(locked) != locked.rotation_roster
             ):
-                return JsonResponse({"ok": False, "error": "not_ready"}, status=409)
+                return refused("not_ready", 409)
         # Serialize with reset_team_run / gameplay using the same
         # CacheTeamProgress -> CacheStationAttempt lock order so a concurrent
         # reset cannot delete the attempt mid-arrival or race with stale station state.
@@ -768,15 +808,15 @@ def cache_position_api(request, event_id):
             CacheTeamProgress.objects.select_for_update().filter(pk=progress.pk).first()
         )
         if progress is None:
-            return JsonResponse({"ok": False, "error": "no_team"}, status=403)
+            return refused("no_team", 403)
         if progress.is_finished:
-            return JsonResponse({"ok": False, "error": "finished"}, status=403)
+            return refused("finished", 403)
 
         if (
             hunt.rotation_mode
             and payload.get("station_id") != progress.current_station_id
         ):
-            return JsonResponse({"ok": False, "error": "stale_station"}, status=409)
+            return refused("stale_station", 409)
         if (
             hunt.rotation_mode
             and CacheStationAttempt.objects.filter(
@@ -785,8 +825,9 @@ def cache_position_api(request, event_id):
                 arrived_at__isnull=False,
             ).exists()
         ):
-            return JsonResponse(
-                {"ok": True, "accepted": False, "arrived": True, "unlocked": True}
+            return (
+                {"ok": True, "accepted": False, "arrived": True, "unlocked": True},
+                200,
             )
         CacheTeamProgress.objects.filter(pk=progress.pk).update(
             last_lat=lat, last_lng=lng, last_accuracy=accuracy, last_position_at=now
@@ -820,13 +861,14 @@ def cache_position_api(request, event_id):
                     except CacheStationAttempt.DoesNotExist:
                         # Attempt was removed concurrently (e.g. reset on a
                         # backend without row locks); treat as pre-arrival.
-                        return JsonResponse(
+                        return (
                             {
                                 "ok": True,
                                 "accepted": True,
                                 "arrived": False,
                                 "unlocked": False,
-                            }
+                            },
+                            200,
                         )
                     response["arrived"] = True
 
@@ -848,7 +890,121 @@ def cache_position_api(request, event_id):
         coach_only=True,
     )
 
-    return JsonResponse(response)
+    return response, 200
+
+
+def answer_challenge(hunt, team, user, challenge, answer, photo=None):
+    """Judge one answer and move the team on. Shared with the member app.
+
+    ``result`` says what became of it: ``correct``, ``wrong``, or why it was not
+    judged at all: ``stale`` (the team is elsewhere by now), ``locked``,
+    ``solved`` or ``no_photo``. With ``correct`` also whether that completed the
+    station and the hunt, and with how many points.
+
+    Concurrency: any team member may answer; the progress row is locked
+    and the (station_attempt, challenge) unique constraint makes the
+    first correct submission win.
+    """
+    now = timezone.now()
+    outcome = {
+        "result": "wrong",
+        "station_completed": False,
+        "hunt_completed": False,
+        "station_points": 0,
+    }
+
+    with transaction.atomic():
+        progress = CacheTeamProgress.objects.select_for_update().get(team=team)
+        if progress.is_finished or progress.current_station_id != challenge.station_id:
+            return {**outcome, "result": "stale"}
+
+        attempt, _created = CacheStationAttempt.objects.get_or_create(
+            team=team, station=challenge.station
+        )
+        if not attempt.is_unlocked:
+            return {**outcome, "result": "locked"}
+
+        ca, _created = CacheChallengeAttempt.objects.get_or_create(
+            station_attempt=attempt, challenge=challenge
+        )
+        if ca.is_correct:
+            return {**outcome, "result": "solved"}
+
+        answer = answer.strip()
+        if challenge.challenge_type == "photo_task" and photo is None:
+            return {**outcome, "result": "no_photo"}
+
+        ca.last_answer = answer[:2000]
+        ca.attempts_count += 1
+        ca.answered_by = user
+        if photo is not None:
+            ca.photo = photo
+
+        if challenge.check_answer(answer):
+            outcome["result"] = "correct"
+            ca.is_correct = True
+            ca.points_earned = max(0, challenge.points_awarded - ca.hint_cost_total())
+            ca.answered_at = now
+            progress.total_points += ca.points_earned
+        ca.save()
+
+        if outcome["result"] == "correct":
+            total_challenges = challenge.station.challenges.count()
+            correct_count = attempt.challenge_attempts.filter(is_correct=True).count()
+            if correct_count >= total_challenges:
+                outcome["station_completed"] = True
+                attempt.completed_at = now
+                attempt.points_earned = (
+                    attempt.challenge_attempts.aggregate(Sum("points_earned"))[
+                        "points_earned__sum"
+                    ]
+                    or 0
+                )
+                attempt.save(update_fields=["completed_at", "points_earned"])
+                outcome["station_points"] = attempt.points_earned
+
+                next_station = (
+                    hunt.stations.filter(order__gt=challenge.station.order)
+                    .order_by("order")
+                    .first()
+                )
+                if next_station:
+                    progress.current_station = next_station
+                else:
+                    outcome["hunt_completed"] = True
+                    progress.current_station = None
+                    progress.is_finished = True
+                    progress.finished_at = now
+        progress.save()
+
+    if outcome["result"] == "correct":
+        if outcome["station_completed"]:
+            _broadcast_cache(
+                hunt.id,
+                "cache.progress",
+                {
+                    "team_id": team.id,
+                    "team_name": team.name,
+                    "station_order": challenge.station.order,
+                    "station_name": challenge.station.name,
+                    "points": progress.total_points,
+                    "is_finished": outcome["hunt_completed"],
+                },
+            )
+        _broadcast_cache(
+            hunt.id,
+            "cache.leaderboard",
+            {"leaderboard": hunt.get_serialized_leaderboard()},
+        )
+    return outcome
+
+
+def _challenge_of(hunt, challenge_id):
+    return get_object_or_404(
+        CacheChallenge.objects.select_related("station"),
+        pk=challenge_id,
+        station__hunt=hunt,
+    )
 
 
 @crush_login_required
@@ -857,10 +1013,8 @@ def cache_position_api(request, event_id):
 def cache_answer_api(request, event_id, challenge_id):
     """Submit an answer for the current station (HTMX form post).
 
-    Concurrency: any team member may answer; the progress row is locked
-    and the (station_attempt, challenge) unique constraint makes the
-    first correct submission win — a concurrent duplicate re-renders as
-    "already answered".
+    A concurrent duplicate re-renders as "already answered" (see
+    ``answer_challenge``).
 
     Rate-limited per user: without it a multiple-choice challenge is
     brute-forceable in seconds (position API is likewise capped). We ask
@@ -884,144 +1038,75 @@ def cache_answer_api(request, event_id, challenge_id):
             request, hunt, membership, extra={"rate_limited": True}
         )
 
-    challenge = get_object_or_404(
-        CacheChallenge.objects.select_related("station"),
-        pk=challenge_id,
-        station__hunt=hunt,
+    challenge = _challenge_of(hunt, challenge_id)
+    outcome = answer_challenge(
+        hunt,
+        membership.team,
+        request.user,
+        challenge,
+        request.POST.get("answer", ""),
+        request.FILES.get("photo"),
     )
-    team = membership.team
-    now = timezone.now()
-    station_completed = False
-    hunt_completed = False
-    answer_correct = False
 
+    extra = None
+    if outcome["result"] == "stale":
+        # Stale form — another member advanced the team meanwhile
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse(status=200, headers={"HX-Refresh": "true"})
+    elif outcome["result"] == "no_photo":
+        messages.error(request, _("Please take a photo to complete this task."))
+    elif outcome["result"] == "wrong":
+        extra = {"just_wrong": True}
+    elif outcome["station_completed"]:
+        # Render an in-flow celebration instead of an abrupt HX-Refresh;
+        # its "Continue" link does the full reload that refreshes the
+        # stale play shell (map, target coords). A manual refresh in the
+        # meantime simply lands on the next station's derived state.
+        extra = {
+            "celebrated_station": challenge.station,
+            "celebrated_points": outcome["station_points"],
+            "hunt_completed": outcome["hunt_completed"],
+        }
+    elif outcome["result"] == "correct":
+        # Correct but more challenges remain at this station: flash the
+        # success before showing the next challenge.
+        extra = {
+            "just_correct": True,
+            "just_correct_message": challenge.success_message,
+        }
+    return _render_play_content(request, hunt, membership, extra=extra)
+
+
+def reveal_hint(team, challenge, number):
+    """Show the team a hint of their current challenge. False when they are at
+    another station by now. Shared with the member app.
+
+    The cost is deducted at scoring time (Journey semantics), so peeking is
+    free until the team actually answers."""
     with transaction.atomic():
         progress = CacheTeamProgress.objects.select_for_update().get(team=team)
-
         if progress.is_finished or progress.current_station_id != challenge.station_id:
-            # Stale form — another member advanced the team meanwhile
-            if request.headers.get("HX-Request") == "true":
-                return HttpResponse(status=200, headers={"HX-Refresh": "true"})
-            return _render_play_content(request, hunt, membership)
+            return False
 
         attempt, _created = CacheStationAttempt.objects.get_or_create(
             team=team, station=challenge.station
         )
         if not attempt.is_unlocked:
-            return _render_play_content(request, hunt, membership)
+            return True
 
         ca, _created = CacheChallengeAttempt.objects.get_or_create(
             station_attempt=attempt, challenge=challenge
         )
-        if ca.is_correct:
-            return _render_play_content(request, hunt, membership)
-
-        answer = request.POST.get("answer", "").strip()
-        photo = request.FILES.get("photo")
-
-        if challenge.challenge_type == "photo_task" and photo is None:
-            messages.error(request, _("Please take a photo to complete this task."))
-            return _render_play_content(request, hunt, membership)
-
-        ca.last_answer = answer[:2000]
-        ca.attempts_count += 1
-        ca.answered_by = request.user
-        if photo is not None:
-            ca.photo = photo
-
-        answer_correct = challenge.check_answer(answer)
-        if answer_correct:
-            ca.is_correct = True
-            ca.points_earned = max(0, challenge.points_awarded - ca.hint_cost_total())
-            ca.answered_at = now
-            progress.total_points += ca.points_earned
-        ca.save()
-
-        if answer_correct:
-            total_challenges = challenge.station.challenges.count()
-            correct_count = attempt.challenge_attempts.filter(is_correct=True).count()
-            if correct_count >= total_challenges:
-                station_completed = True
-                attempt.completed_at = now
-                attempt.points_earned = (
-                    attempt.challenge_attempts.aggregate(Sum("points_earned"))[
-                        "points_earned__sum"
-                    ]
-                    or 0
-                )
-                attempt.save(update_fields=["completed_at", "points_earned"])
-
-                next_station = (
-                    hunt.stations.filter(order__gt=challenge.station.order)
-                    .order_by("order")
-                    .first()
-                )
-                if next_station:
-                    progress.current_station = next_station
-                else:
-                    hunt_completed = True
-                    progress.current_station = None
-                    progress.is_finished = True
-                    progress.finished_at = now
-        progress.save()
-
-    if answer_correct:
-        if station_completed:
-            _broadcast_cache(
-                hunt.id,
-                "cache.progress",
-                {
-                    "team_id": team.id,
-                    "team_name": team.name,
-                    "station_order": challenge.station.order,
-                    "station_name": challenge.station.name,
-                    "points": progress.total_points,
-                    "is_finished": hunt_completed,
-                },
-            )
-        _broadcast_cache(
-            hunt.id,
-            "cache.leaderboard",
-            {"leaderboard": hunt.get_serialized_leaderboard()},
-        )
-
-    if station_completed:
-        # Render an in-flow celebration instead of an abrupt HX-Refresh;
-        # its "Continue" link does the full reload that refreshes the
-        # stale play shell (map, target coords). A manual refresh in the
-        # meantime simply lands on the next station's derived state.
-        return _render_play_content(
-            request,
-            hunt,
-            membership,
-            extra={
-                "celebrated_station": challenge.station,
-                "celebrated_points": attempt.points_earned,
-                "hunt_completed": hunt_completed,
-            },
-        )
-
-    if answer_correct:
-        # Correct but more challenges remain at this station: flash the
-        # success before showing the next challenge.
-        return _render_play_content(
-            request,
-            hunt,
-            membership,
-            extra={
-                "just_correct": True,
-                "just_correct_message": challenge.success_message,
-            },
-        )
-
-    return _render_play_content(request, hunt, membership, extra={"just_wrong": True})
+        if not ca.is_correct and number not in (ca.hints_used or []):
+            ca.hints_used = sorted((ca.hints_used or []) + [number])
+            ca.save(update_fields=["hints_used"])
+    return True
 
 
 @crush_login_required
 @require_POST
 def cache_hint_api(request, event_id, challenge_id, hint_number):
-    """Reveal a hint. The cost is deducted at scoring time (Journey
-    semantics), so peeking is free until the team actually answers."""
+    """Reveal a hint (see ``reveal_hint``)."""
     hunt = _get_hunt_or_404(event_id, request=request)
     if hunt.rotation_mode:
         raise Http404
@@ -1031,36 +1116,13 @@ def cache_hint_api(request, event_id, challenge_id, hint_number):
     if not hunt.is_live or hint_number not in (1, 2, 3):
         return _render_play_content(request, hunt, membership)
 
-    challenge = get_object_or_404(
-        CacheChallenge.objects.select_related("station"),
-        pk=challenge_id,
-        station__hunt=hunt,
-    )
-    if not challenge.get_hint(hint_number):
-        return _render_play_content(request, hunt, membership)
-
-    with transaction.atomic():
-        progress = CacheTeamProgress.objects.select_for_update().get(
-            team=membership.team
-        )
-        if progress.is_finished or progress.current_station_id != challenge.station_id:
-            if request.headers.get("HX-Request") == "true":
-                return HttpResponse(status=200, headers={"HX-Refresh": "true"})
-            return _render_play_content(request, hunt, membership)
-
-        attempt, _created = CacheStationAttempt.objects.get_or_create(
-            team=membership.team, station=challenge.station
-        )
-        if not attempt.is_unlocked:
-            return _render_play_content(request, hunt, membership)
-
-        ca, _created = CacheChallengeAttempt.objects.get_or_create(
-            station_attempt=attempt, challenge=challenge
-        )
-        if not ca.is_correct and hint_number not in (ca.hints_used or []):
-            ca.hints_used = sorted((ca.hints_used or []) + [hint_number])
-            ca.save(update_fields=["hints_used"])
-
+    challenge = _challenge_of(hunt, challenge_id)
+    if (
+        challenge.get_hint(hint_number)
+        and not reveal_hint(membership.team, challenge, hint_number)
+        and request.headers.get("HX-Request") == "true"
+    ):
+        return HttpResponse(status=200, headers={"HX-Refresh": "true"})
     return _render_play_content(request, hunt, membership)
 
 

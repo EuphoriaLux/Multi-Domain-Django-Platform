@@ -1,0 +1,814 @@
+[
+  {
+    "name": "no ticket",
+    "answer": {
+      "kind": "lobby",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": null,
+      "team": null,
+      "links": [],
+      "lobby": {
+        "text": "Find three hidden spots in the old town.",
+        "title": "You need to be registered for this event to play.",
+        "note": null,
+        "isRegistered": false,
+        "isWaiting": false,
+        "canJoin": false,
+        "teamSize": 2,
+        "teams": []
+      },
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "no team",
+    "answer": {
+      "kind": "lobby",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": null,
+      "team": null,
+      "links": [],
+      "lobby": {
+        "text": "Find three hidden spots in the old town.",
+        "title": null,
+        "note": null,
+        "isRegistered": true,
+        "isWaiting": true,
+        "canJoin": true,
+        "teamSize": 2,
+        "teams": []
+      },
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "own team",
+    "answer": {
+      "kind": "lobby",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#ef4444",
+        "joinCode": "GL7LXH",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": true
+      },
+      "links": [],
+      "lobby": {
+        "text": "Find three hidden spots in the old town.",
+        "title": null,
+        "note": null,
+        "isRegistered": true,
+        "isWaiting": true,
+        "canJoin": false,
+        "teamSize": 2,
+        "teams": [
+          {
+            "name": "The Foxes",
+            "color": "#ef4444",
+            "count": 1
+          }
+        ]
+      },
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "waiting",
+    "answer": {
+      "kind": "lobby",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": true
+      },
+      "links": [],
+      "lobby": {
+        "text": "Find three hidden spots in the old town.",
+        "title": null,
+        "note": null,
+        "isRegistered": true,
+        "isWaiting": true,
+        "canJoin": false,
+        "teamSize": 2,
+        "teams": [
+          {
+            "name": "The Foxes",
+            "color": "#f97316",
+            "count": 1
+          },
+          {
+            "name": "The Owls",
+            "color": "#ef4444",
+            "count": 1
+          }
+        ]
+      },
+      "play": null,
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "map",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 0,
+        "stations": 3,
+        "station": {
+          "id": 1,
+          "order": 1,
+          "name": "Gëlle Fra",
+          "text": "She holds a wreath over the city.",
+          "photoUrl": null,
+          "needsLocation": true,
+          "needsCode": false,
+          "isUnlocked": false,
+          "showsWay": true,
+          "map": {
+            "lat": 49.60972,
+            "lng": 6.12917,
+            "radius": 30,
+            "trail": []
+          }
+        },
+        "question": null
+      },
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "fix",
+    "answer": {
+      "ok": true,
+      "accepted": true,
+      "arrived": false,
+      "unlocked": false,
+      "distance_m": 284,
+      "bearing": 30
+    }
+  },
+  {
+    "name": "arrived",
+    "answer": {
+      "ok": true,
+      "accepted": true,
+      "arrived": true,
+      "unlocked": true,
+      "distance_m": 0,
+      "bearing": 0
+    }
+  },
+  {
+    "name": "choice",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 0,
+        "stations": 3,
+        "station": {
+          "id": 1,
+          "order": 1,
+          "name": "Gëlle Fra",
+          "text": "She holds a wreath over the city.",
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 1,
+          "kind": "choice",
+          "text": "What does she hold?",
+          "options": [
+            {
+              "key": "A",
+              "text": "A wreath"
+            },
+            {
+              "key": "B",
+              "text": "A sword"
+            }
+          ],
+          "points": 100,
+          "number": 1,
+          "total": 2,
+          "tries": 0,
+          "lastAnswer": "",
+          "hints": []
+        }
+      },
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "wrong",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 0,
+        "stations": 3,
+        "station": {
+          "id": 1,
+          "order": 1,
+          "name": "Gëlle Fra",
+          "text": "She holds a wreath over the city.",
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 1,
+          "kind": "choice",
+          "text": "What does she hold?",
+          "options": [
+            {
+              "key": "A",
+              "text": "A wreath"
+            },
+            {
+              "key": "B",
+              "text": "A sword"
+            }
+          ],
+          "points": 100,
+          "number": 1,
+          "total": 2,
+          "tries": 1,
+          "lastAnswer": "B",
+          "hints": []
+        }
+      },
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": true
+    }
+  },
+  {
+    "name": "right",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 100,
+        "stations": 3,
+        "station": {
+          "id": 1,
+          "order": 1,
+          "name": "Gëlle Fra",
+          "text": "She holds a wreath over the city.",
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 2,
+          "kind": "text",
+          "text": "Which year is carved at her feet?",
+          "options": [],
+          "points": 100,
+          "number": 2,
+          "total": 2,
+          "tries": 0,
+          "lastAnswer": "",
+          "hints": [
+            {
+              "number": 1,
+              "cost": 20,
+              "text": null
+            },
+            {
+              "number": 2,
+              "cost": 50,
+              "text": null
+            }
+          ]
+        }
+      },
+      "result": null,
+      "notice": null,
+      "celebration": {
+        "kind": "answer",
+        "points": null,
+        "text": "Of laurel."
+      },
+      "isWrong": false
+    }
+  },
+  {
+    "name": "hint",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 100,
+        "stations": 3,
+        "station": {
+          "id": 1,
+          "order": 1,
+          "name": "Gëlle Fra",
+          "text": "She holds a wreath over the city.",
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 2,
+          "kind": "text",
+          "text": "Which year is carved at her feet?",
+          "options": [],
+          "points": 100,
+          "number": 2,
+          "total": 2,
+          "tries": 0,
+          "lastAnswer": "",
+          "hints": [
+            {
+              "number": 1,
+              "cost": 20,
+              "text": "Between the wars."
+            },
+            {
+              "number": 2,
+              "cost": 50,
+              "text": null
+            }
+          ]
+        }
+      },
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "station done",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 180,
+        "stations": 3,
+        "station": {
+          "id": 2,
+          "order": 2,
+          "name": "The bar",
+          "text": null,
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": true,
+          "isUnlocked": false,
+          "showsWay": true,
+          "map": null
+        },
+        "question": null
+      },
+      "result": null,
+      "notice": null,
+      "celebration": {
+        "kind": "station",
+        "points": 180,
+        "text": "She has seen a lot."
+      },
+      "isWrong": false
+    }
+  },
+  {
+    "name": "wrong code",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 180,
+        "stations": 3,
+        "station": {
+          "id": 2,
+          "order": 2,
+          "name": "The bar",
+          "text": null,
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": true,
+          "isUnlocked": false,
+          "showsWay": true,
+          "map": null
+        },
+        "question": null
+      },
+      "result": null,
+      "notice": {
+        "text": "That's not your current station — keep following your clue!",
+        "tone": "warning"
+      },
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "scanned",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 180,
+        "stations": 3,
+        "station": {
+          "id": 2,
+          "order": 2,
+          "name": "The bar",
+          "text": null,
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 3,
+          "kind": "text",
+          "text": "What would you order for your team?",
+          "options": [],
+          "points": 100,
+          "number": 1,
+          "total": 1,
+          "tries": 0,
+          "lastAnswer": "",
+          "hints": []
+        }
+      },
+      "result": null,
+      "notice": {
+        "text": "Code scanned — The bar unlocked!",
+        "tone": "success"
+      },
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "bar done",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 280,
+        "stations": 3,
+        "station": {
+          "id": 3,
+          "order": 3,
+          "name": "Pont Adolphe",
+          "text": null,
+          "photoUrl": null,
+          "needsLocation": true,
+          "needsCode": true,
+          "isUnlocked": false,
+          "showsWay": true,
+          "map": {
+            "lat": 49.6075,
+            "lng": 6.12722,
+            "radius": 100,
+            "trail": [
+              {
+                "lat": 49.60972,
+                "lng": 6.12917
+              }
+            ]
+          }
+        },
+        "question": null
+      },
+      "result": null,
+      "notice": null,
+      "celebration": {
+        "kind": "station",
+        "points": 100,
+        "text": null
+      },
+      "isWrong": false
+    }
+  },
+  {
+    "name": "photo",
+    "answer": {
+      "kind": "play",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": {
+        "points": 280,
+        "stations": 3,
+        "station": {
+          "id": 3,
+          "order": 3,
+          "name": "Pont Adolphe",
+          "text": null,
+          "photoUrl": null,
+          "needsLocation": false,
+          "needsCode": false,
+          "isUnlocked": true,
+          "showsWay": true,
+          "map": null
+        },
+        "question": {
+          "id": 4,
+          "kind": "photo",
+          "text": "All of you on the bridge",
+          "options": [],
+          "points": 100,
+          "number": 1,
+          "total": 1,
+          "tries": 0,
+          "lastAnswer": "",
+          "hints": []
+        }
+      },
+      "result": null,
+      "notice": null,
+      "celebration": null,
+      "isWrong": false
+    }
+  },
+  {
+    "name": "finished",
+    "answer": {
+      "kind": "finished",
+      "id": 1,
+      "game": "Crush Cache",
+      "title": "Old Town Hunt",
+      "event": "City Hunt Night",
+      "eventPath": "/en/events/1/",
+      "socketPath": "/ws/cache/1/",
+      "team": {
+        "name": "The Foxes",
+        "color": "#f97316",
+        "joinCode": "FXS234",
+        "members": [
+          "Lea"
+        ],
+        "canLeave": false
+      },
+      "links": [],
+      "lobby": null,
+      "play": null,
+      "result": {
+        "points": 380,
+        "rank": 1,
+        "isFinal": false,
+        "ranking": [
+          {
+            "name": "The Foxes",
+            "color": "#f97316",
+            "points": 380,
+            "isMine": true,
+            "hasFinished": true
+          }
+        ],
+        "route": [
+          {
+            "name": "Gëlle Fra",
+            "points": 180,
+            "isDone": true
+          },
+          {
+            "name": "The bar",
+            "points": 100,
+            "isDone": true
+          },
+          {
+            "name": "Pont Adolphe",
+            "points": 100,
+            "isDone": true
+          }
+        ]
+      },
+      "notice": null,
+      "celebration": {
+        "kind": "hunt",
+        "points": 100,
+        "text": null
+      },
+      "isWrong": false
+    }
+  }
+]
