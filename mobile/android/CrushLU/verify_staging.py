@@ -80,12 +80,13 @@ def check_manifest(badging, tree, code):
             # A path only narrows the link of its filter.
             if not data or set(data) - {"path", "pathPrefix", "pathPattern"}:
                 routes.append(data)
-    if len(routes) != 2 or any(
-        route not in routes
-        for route in (
-            {"scheme": "https", "host": "test.crush.lu"},
-            {"scheme": "crushlustaging", "host": "auth"},
-        )
+    # More than one filter may use the site's address.
+    expected = (
+        {"scheme": "https", "host": "test.crush.lu"},
+        {"scheme": "crushlustaging", "host": "auth"},
+    )
+    if any(route not in expected for route in routes) or any(
+        route not in routes for route in expected
     ):
         raise InvalidConfig("Unexpected app link or authentication callback.")
 
