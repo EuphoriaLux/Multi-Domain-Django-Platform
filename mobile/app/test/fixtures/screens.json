@@ -68,6 +68,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -86,6 +87,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1277,6 +1279,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1407,6 +1410,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1462,6 +1466,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1502,6 +1507,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1578,6 +1584,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1652,6 +1659,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1864,6 +1872,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -2112,7 +2121,7 @@
        "items": [
         {
          "title": "Connection Requested",
-         "text": "Dec. 28, 2026, 5:32 p.m.\n\"We talked about sailing.\"",
+         "text": "Dec. 28, 2026, 5:44 p.m.\n\"We talked about sailing.\"",
          "isDone": true
         },
         {
@@ -2139,6 +2148,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     }
    ],

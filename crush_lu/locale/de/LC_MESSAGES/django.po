@@ -55107,3 +55107,11 @@ msgstr "„%(hunt)s“ ist geschlossen."
 #: crush_lu/admin/crush_cache.py
 msgid "Close team hunt on crush.lu"
 msgstr "Team-Schnitzeljagd auf crush.lu schließen"
+
+#: crush_lu/api_member_app_screens_coach_stage.py
+msgid "Advance to the next presenter?"
+msgstr "Zur nächsten Vorstellung wechseln?"
+
+#: crush_lu/api_member_app_screens_coach_door.py
+msgid "This QR code is not a Crush.lu ticket."
+msgstr "Dieser QR-Code ist kein Crush.lu-Ticket."

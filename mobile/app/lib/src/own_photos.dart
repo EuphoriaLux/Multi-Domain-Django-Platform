@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart' show listOf;
 import 'connect_widgets.dart';
+import 'files.dart' show ChosenFile;
 import 'photos.dart';
 import 'profile_models.dart';
 import 'scope.dart';
@@ -119,7 +120,7 @@ Future<Object?> _chooseSource(
   builder: (context) => _Sources(linked),
 );
 
-Future<ChosenPhoto?> _pick(BuildContext context, ImageSource source) async {
+Future<ChosenFile?> _pick(BuildContext context, ImageSource source) async {
   final photo = await pickPhoto(
     context,
     source,
@@ -137,7 +138,7 @@ class PhotoChoiceView extends StatelessWidget {
   final PhotoChoiceBlock photo;
 
   /// Null while something is being sent.
-  final ValueChanged<ChosenPhoto>? onPhoto;
+  final ValueChanged<ChosenFile>? onPhoto;
 
   static const _size = 96.0;
 

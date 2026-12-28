@@ -6,6 +6,7 @@ import re
 from datetime import timedelta
 
 import pytest
+from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
@@ -51,7 +52,8 @@ def app_on(settings):
 
 def make_team():
     """Two coaches, an event, and the methods that make members."""
-    LuxidUnmetBase.setUpClass()
+    # What its setUpClass does, without the transaction that stays open after it.
+    Site.objects.get_or_create(id=1, defaults={"domain": "testserver", "name": "Test"})
     team = LuxidUnmetBase()
     team.setUp()
     return team
@@ -105,11 +107,11 @@ def busy(team):
     return team
 
 
-def coach_page(team, path, language="en", but=()):
-    """The screen, which says nothing that the page does not say."""
+def coach_page(team, path, language="en", but=(), signs="[✓✕] | ✓"):
+    """The screen, which says nothing that the page does not say. The page has
+    pictures for these ``signs``."""
     screen = _get(_app(team.coach_user), path, language)
-    # The page has pictures for these signs.
-    words = re.sub(r"[✓✕] | ✓", "", json.dumps(screen, ensure_ascii=False))
+    words = re.sub(signs, "", json.dumps(screen, ensure_ascii=False))
     _assert_page_says(team.coach_user, path, json.loads(words), language, but=but)
     return screen
 

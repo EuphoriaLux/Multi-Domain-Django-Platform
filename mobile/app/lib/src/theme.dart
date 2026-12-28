@@ -217,3 +217,7 @@ ThemeData crushTheme(Brightness brightness, {CrushColors? palette}) {
     ),
   );
 }
+
+/// The colour of a team as the website writes it, such as #8E44AD.
+Color teamColor(String hex) =>
+    Color(int.parse('FF${hex.replaceFirst('#', '')}', radix: 16));

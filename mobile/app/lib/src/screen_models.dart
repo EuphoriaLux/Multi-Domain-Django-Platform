@@ -3,6 +3,7 @@ import 'connect_models.dart' show ConnectMember, MemberPhoto;
 import 'form_models.dart';
 import 'home_models.dart' show ActionCard, CardAction, Coach, Link, Membership;
 import 'profile_models.dart' show OwnPhoto;
+import 'quiz.dart' show QuizMedia;
 
 /// The JSON of `crush_lu/api_member_app_screens.py`: a screen that the server
 /// describes and the app draws. New screens need no new version of the app.
@@ -10,13 +11,17 @@ class ServerScreen {
   ServerScreen.fromJson(Json json)
     : title = json['title'] as String,
       blocks = Block.listFromJson(json['blocks']),
-      refresh = json['refresh'] as int?;
+      refresh = json['refresh'] as int?,
+      socket = json['socket'] as String?;
 
   final String title;
   final List<Block> blocks;
 
   /// Ask again after so many seconds: somebody else changes this screen.
   final int? refresh;
+
+  /// The path of the WebSocket that says when to ask sooner.
+  final String? socket;
 
   Iterable<FormBlock> get forms => Block.all(blocks).whereType();
 }
@@ -34,6 +39,8 @@ sealed class Block {
       yield block;
       if (block case PanelBlock(:final blocks) || FoldBlock(:final blocks)) {
         yield* all(blocks);
+      } else if (block case SearchBlock(:final items)) {
+        yield* all([for (final item in items) item.block]);
       }
     }
   }
@@ -70,10 +77,17 @@ sealed class Block {
     'notice' => NoticeBlock.fromJson(json),
     'picture' => PictureBlock.fromJson(json),
     'media' => MediaBlock.fromJson(json),
+    'quizMedia' => QuizMediaBlock.fromJson(json),
+    'scores' => ScoresBlock.fromJson(json),
     'puzzle' => PuzzleBlock.fromJson(json),
     'tiles' => TilesBlock.fromJson(json),
     'scanner' => ScannerBlock.fromJson(json),
     'framing' => FramingBlock.fromJson(json),
+    'search' => SearchBlock.fromJson(json),
+    'ticketPrinter' => TicketPrinterBlock.fromJson(json),
+    'deck' => DeckBlock.fromJson(json),
+    'map' => PlaceMapBlock.fromJson(json),
+    'clock' => ClockBlock.fromJson(json),
     _ => null,
   };
 }
@@ -142,13 +156,15 @@ class PanelBlock extends Block {
     : title = json['title'] as String,
       blocks = Block.listFromJson(json['blocks']),
       photo = maybe(json['photo'], MemberPhoto.fromJson),
+      isPerson = json['isPerson'] as bool? ?? false,
       path = json['path'] as String?;
 
   final String title;
   final List<Block> blocks;
 
-  /// Stands beside the title.
+  /// Stands beside the title of a card about somebody, who may have none.
   final MemberPhoto? photo;
+  final bool isPerson;
 
   /// Where a tap on the title leads.
   final String? path;
@@ -531,6 +547,172 @@ class ScannerBlock extends Block {
   final CardAction action;
 }
 
+/// A long list with a field that looks through it.
+class SearchBlock extends Block {
+  SearchBlock.fromJson(Json json)
+    : hint = json['hint'] as String,
+      only = json['only'] as String,
+      nothing = json['no'] as String,
+      items = [
+        for (final item in (json['items'] as List).cast<Json>())
+          if (Block._fromJson(item['block'] as Json) case final block?)
+            (
+              words: (item['words'] as String).toLowerCase(),
+              isOpen: item['isOpen'] as bool,
+              block: block,
+            ),
+      ];
+
+  final String hint;
+
+  /// The box that leaves the open items.
+  final String only;
+
+  /// Nothing was found.
+  final String nothing;
+  final List<({String words, bool isOpen, Block block})> items;
+}
+
+/// Cards to swipe with somebody who looks at this phone. Nothing is sent.
+class DeckBlock extends Block {
+  DeckBlock.fromJson(Json json)
+    : cards = [
+        for (final card in (json['cards'] as List).cast<Json>())
+          (
+            member: ConnectMember.fromJson(card['member'] as Json),
+            blocks: Block.listFromJson(card['blocks']),
+          ),
+      ],
+      yes = json['yes'] as String,
+      no = json['no'] as String,
+      undo = json['undo'] as String,
+      progress = json['progress'] as String,
+      summary = json['summary'] as String,
+      end = json['end'] as String,
+      actions = listOf(json['actions'], CardAction.fromJson);
+
+  final List<({ConnectMember member, List<Block> blocks})> cards;
+  final String yes;
+  final String no;
+  final String undo;
+
+  /// With the places {current} and {total}.
+  final String progress;
+
+  /// With the places {count} and {total}.
+  final String summary;
+
+  /// Below the [summary].
+  final String end;
+  final List<CardAction> actions;
+}
+
+typedef MapPlace = ({String name, double lat, double lng, double radius});
+typedef MapPerson = ({String name, double lat, double lng, String color});
+
+/// A map with places, and with people who move between them.
+class PlaceMapBlock extends Block {
+  PlaceMapBlock.fromJson(Json json)
+    : places = listOf(
+        json['places'],
+        (place) => (
+          name: place['name'] as String,
+          lat: (place['lat'] as num).toDouble(),
+          lng: (place['lng'] as num).toDouble(),
+          radius: (place['radius'] as num? ?? 0).toDouble(),
+        ),
+      ),
+      people = listOf(
+        json['people'],
+        (person) => (
+          name: person['name'] as String,
+          lat: (person['lat'] as num).toDouble(),
+          lng: (person['lng'] as num).toDouble(),
+          color: person['color'] as String,
+        ),
+      );
+
+  final List<MapPlace> places;
+  final List<MapPerson> people;
+}
+
+/// The time that is left for something.
+class ClockBlock extends Block {
+  ClockBlock.fromJson(Json json)
+    : text = json['text'] as String,
+      seconds = json['seconds'] as int;
+
+  /// Before the time.
+  final String text;
+  final int seconds;
+}
+
+class QuizMediaBlock extends Block {
+  QuizMediaBlock.fromJson(Json json)
+    : media = QuizMedia.fromJson(json['media'] as Json);
+
+  final QuizMedia media;
+}
+
+/// The tables of a quiz, to say who has the right answer.
+class ScoresBlock extends Block {
+  ScoresBlock.fromJson(Json json)
+    : title = json['title'] as String,
+      text = json['text'] as String,
+      tables = listOf(json['tables'], ScoredTable.fromJson),
+      action = CardAction.fromJson(json['action'] as Json),
+      held = json['held'] as String,
+      undo = json['undo'] as String;
+
+  final String title;
+  final String text;
+  final List<ScoredTable> tables;
+
+  /// Gets `table_id` and `is_correct`.
+  final CardAction action;
+
+  /// While the last table waits; `{n}` are the seconds.
+  final String held;
+  final String undo;
+
+  int get questionId => action.data['question_id'] as int;
+}
+
+class ScoredTable {
+  ScoredTable.fromJson(Json json)
+    : id = json['id'] as int,
+      title = json['title'] as String,
+      isScored = json['isScored'] as bool,
+      isCorrect = json['isCorrect'] as bool?,
+      yes = json['yes'] as String,
+      no = json['no'] as String;
+
+  final int id;
+  final String title;
+  final bool isScored;
+
+  /// Null until all tables have a score.
+  final bool? isCorrect;
+
+  /// The two buttons in words, for who can't see them.
+  final String yes;
+  final String no;
+}
+
+/// Whether this phone prints the tickets at the door.
+class TicketPrinterBlock extends Block {
+  TicketPrinterBlock.fromJson(Json json)
+    : on = json['on'] as String,
+      off = json['off'] as String,
+      test = CardAction.fromJson(json['test'] as Json);
+
+  final String on;
+  final String off;
+
+  /// Prints a sample.
+  final CardAction test;
+}
+
 /// A member's photo with the point that every crop of it keeps.
 class FramingBlock extends Block {
   FramingBlock.fromJson(Json json)
@@ -591,6 +773,7 @@ class SendResult {
     : path = json['path'] as String?,
       goesBack = json['back'] as bool? ?? false,
       isSignedOut = json['signedOut'] as bool? ?? false,
+      ticket = maybe(json['print'], PrintedTicket.fromJson),
       screen = maybe(json['screen'], ServerScreen.fromJson);
 
   /// Go on there, instead of this screen.
@@ -602,6 +785,22 @@ class SendResult {
   /// The account is gone, and the session with it.
   final bool isSignedOut;
 
+  /// For the printer at the door.
+  final PrintedTicket? ticket;
+
   /// Show this instead, for example with what is wrong in the form.
   final ServerScreen? screen;
+}
+
+/// A guest's ticket in the printer's own language.
+class PrintedTicket {
+  PrintedTicket.fromJson(Json json)
+    : data = json['data'] as String,
+      isAsked = json['isAsked'] as bool;
+
+  /// Base64.
+  final String data;
+
+  /// A coach wants it now, whether or not this phone prints every ticket.
+  final bool isAsked;
 }

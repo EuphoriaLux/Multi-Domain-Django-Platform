@@ -17,7 +17,18 @@ final joiningScreens = fixture('joining').cast<String, Json>();
 final extraScreens = fixture('extras').cast<String, Json>();
 final journeyScreens = fixture('journey').cast<String, Json>();
 final coachScreens = _together([
-  for (final name in ['coach', 'coach_desk', 'coach_checks'])
+  for (final name in [
+    'coach',
+    'coach_desk',
+    'coach_checks',
+    'coach_events',
+    'coach_door',
+    'coach_guests',
+    'coach_stage',
+    'coach_quiz',
+    'coach_host',
+    'coach_rehearsal',
+  ])
     fixture(name).cast<String, Json>(),
 ]);
 final screens = _together([

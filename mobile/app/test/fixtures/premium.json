@@ -56,6 +56,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -214,6 +215,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -227,6 +229,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -240,6 +243,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -253,6 +257,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -288,6 +293,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -355,6 +361,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -395,6 +402,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -409,6 +417,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -423,6 +432,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -437,6 +447,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     }
@@ -546,6 +557,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -590,6 +602,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -620,6 +633,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -633,7 +647,7 @@
       "referral": {
        "button": "Share Referral Link",
        "text": "Join me on Crush.lu",
-       "url": "http://testserver/en/r/EQY77J8X/"
+       "url": "http://testserver/en/r/5YZJMZZ4/"
       }
      }
     },
@@ -668,6 +682,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -689,6 +704,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -710,6 +726,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -731,6 +748,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -825,6 +843,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -896,6 +915,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -920,6 +940,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -944,6 +965,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -968,6 +990,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -992,6 +1015,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1016,6 +1040,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1135,6 +1160,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null
     },
     {
@@ -1153,6 +1179,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1167,6 +1194,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1181,6 +1209,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1195,6 +1224,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     },
@@ -1209,6 +1239,7 @@
       }
      ],
      "photo": null,
+     "isPerson": false,
      "path": null,
      "isOpen": false
     }

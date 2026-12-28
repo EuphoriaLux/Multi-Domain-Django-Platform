@@ -109,6 +109,10 @@ def _blocks(blocks):
     for block in blocks:
         yield block
         yield from _blocks(block.get("blocks", []))
+        if block["kind"] == "search":
+            yield from _blocks(item["block"] for item in block["items"])
+        for card in block.get("cards", []):
+            yield from _blocks(card["blocks"])
 
 
 def _kind(screen, kind):
@@ -132,7 +136,8 @@ def _tap(app, screen, button):
 
 READ = (
     *("title", "text", "label", "button", "help", "hint", "error", "name", "note"),
-    *("skills", "bio", "badge"),
+    *("skills", "bio", "badge", "only", "on", "off"),
+    *("undo", "progress", "summary", "end", "add", "mark", "tooLarge", "held"),
 )
 LISTS = ("items", "languages", "columns", "cells")
 
@@ -164,7 +169,10 @@ def _assert_page_says(user, path, screen, language="en", platform="android", but
         path.replace("/en/", f"/{language}/", 1), headers={"Accept-Language": language}
     )
     assert response.status_code == 200, response.get("Location")
-    source = _plain(response.content.decode())
+    source = response.content.decode()
+    # As ``escapejs`` writes the texts of a script.
+    source = re.sub(r"\\u([0-9A-F]{4})", lambda found: chr(int(found[1], 16)), source)
+    source = _plain(source)
     page = _plain(re.sub(r"<[^>]+>", " ", source))
     words = [_plain(line) for line in _words(screen["blocks"])]
     words = [line for line in words if line not in but]

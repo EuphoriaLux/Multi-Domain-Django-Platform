@@ -37,22 +37,24 @@ from .api_member_app_screens import (
 )
 
 
-def coach_screen(*url_names):
+def coach_screen(*url_names, reads=None):
     """Registers the screen of a coach page. The function below it gets
-    ``(request, shown, **kwargs)``; ``shown`` is the context of the template."""
+    ``(request, shown, **kwargs)``; ``shown`` is the context of the template.
+    ``reads``: turns the answers into what the page's script would send."""
 
     def register(build):
         def answer(request, data, **kwargs):
             if data and data.pop("filter", False):
                 return done(path=_filtered(request, data))
-            page = ask(request, data)
+            page = ask(request, reads(data) if reads and data else data)
             if not isinstance(page, TemplateResponse):
                 return follow(request, page) if data is None else went(request, page)
             blocks = build(request, page.context_data, **kwargs)
             if data is None or not isinstance(blocks, dict):
                 return blocks
-            # The form was not accepted, and the page shows it again.
-            return done(show=blocks)
+            # The page shows itself again: the form was not accepted, or the
+            # page does not lead anywhere else.
+            return done(said(request), show=blocks)
 
         screen(*url_names)(answer)
         return build
@@ -90,6 +92,9 @@ def ask(request, data, path=None):
     asked.path = asked.path_info = path = path or request.website_path
     asked.resolver_match = page = resolve(path)
     asked.method = "GET" if data is None else "POST"
+    # Without them, a page that looks for a file reads the request again, and then
+    # the answers are gone.
+    asked._files = request.FILES
     # Most pages read a form, a few read JSON.
     asked.POST = form_data(data or {})
     asked._body = json.dumps(data or {}).encode()
@@ -193,7 +198,13 @@ def find(request, button, *questions, **kept):
 
 
 def _filtered(request, answers):
-    asked = {name: value for name, value in answers.items() if value}
+    asked = {}
+    for name, value in answers.items():
+        if isinstance(value, list) and value and isinstance(value[0], int):
+            # The two ends of a range.
+            asked[f"{name}_min"], asked[f"{name}_max"] = value
+        elif value:
+            asked[name] = value
     return f"{request.website_path}?{urlencode(asked, doseq=True)}"
 
 
