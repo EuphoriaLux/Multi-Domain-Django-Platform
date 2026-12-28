@@ -571,18 +571,20 @@ void main() {
   });
 
   testWidgets('a code opened with the camera of the phone', (tester) async {
-    const token = '0b0e6f0c-5a0e-4a57-9d4c-0c2f3c1b9a11';
+    const station = '0b0e6f0c-5a0e-4a57-9d4c-0c2f3c1b9a11';
     final fake = fakeSession(signedIn: true);
     serveEverything(fake.server);
     fake.server
-      ..serve('/api/app/v1/cache/qr/$token/', hunt['scanned']!)
+      ..serve('/api/app/v1/cache/qr/$station/', hunt['scanned']!)
       ..serve(huntPath, {...hunt['scanned']!, 'notice': null});
     await openApp(tester, fake);
     unawaited(
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .push(
-            MaterialPageRoute<void>(builder: (_) => const HuntCodePage(token)),
+            MaterialPageRoute<void>(
+              builder: (_) => const HuntCodePage(station),
+            ),
           ),
     );
     await tester.pumpAndSettle();
