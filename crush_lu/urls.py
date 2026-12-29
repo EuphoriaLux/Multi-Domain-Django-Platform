@@ -1776,6 +1776,11 @@ urlpatterns = [
         name="connection_actions",
     ),
     path("connections/", views.my_connections, name="my_connections"),
+    # Notifications led here until 29 December 2026, and people still have them.
+    path(
+        "my-connections/",
+        RedirectView.as_view(pattern_name="crush_lu:my_connections"),
+    ),
     path(
         "connections/<int:connection_id>/",
         views.connection_detail,

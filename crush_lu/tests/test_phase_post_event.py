@@ -229,7 +229,7 @@ class NotificationServiceWritesRowTests(_SiteSetup, TestCase):
         self.assertEqual(n.user, user)
         self.assertEqual(n.notification_type, "mutual_match")
         self.assertTrue(n.title)
-        self.assertEqual(n.link_url, "/my-connections/")
+        self.assertEqual(n.link_url, "/connections/")
         self.assertIsNone(n.read_at)
 
 
@@ -248,7 +248,7 @@ class NotificationAPITests(_SiteSetup, TestCase):
             notification_type="mutual_match",
             title="It's a match",
             body="x",
-            link_url="/my-connections/",
+            link_url="/connections/",
         )
         resp = self.client.get(
             reverse("api_notifications_list"),

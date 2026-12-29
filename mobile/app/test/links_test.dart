@@ -19,6 +19,8 @@ import 'package:crush_app/src/screens/voting_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fakes.dart';
+
 void main() {
   test('pages of crush.lu open in the app', () {
     for (final path in [
@@ -135,6 +137,20 @@ void main() {
     ]) {
       final path = '/de/events/7/$page/';
       expect(screenFor(path, signedIn: true), screen, reason: path);
+    }
+  });
+
+  test('every notification opens in the app', () {
+    // The server's own test wrote the file. It has screens for the others.
+    final links = (fixture('notification_links')['app'] as List).cast<String>();
+    expect(links, contains('/connections/'));
+    for (final path in links) {
+      expect(classifyLink(path), LinkAction.open, reason: path);
+      expect(
+        isHome(path) || screenFor(path, signedIn: true) != null,
+        isTrue,
+        reason: path,
+      );
     }
   });
 
