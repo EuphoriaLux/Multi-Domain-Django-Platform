@@ -38,7 +38,6 @@ from django.core.exceptions import DisallowedHost  # noqa: E402
 from django.core.handlers.asgi import ASGIRequest  # noqa: E402
 from whitenoise import WhiteNoise  # noqa: E402
 
-from azureproject.db_pool import install_helper_threads  # noqa: E402
 from azureproject.domains import get_redirect_target  # noqa: E402
 from azureproject.host_validation import validate_production_request_host  # noqa: E402
 from crush_lu.playground_asgi import PlaygroundFreshnessASGIMiddleware  # noqa: E402
@@ -307,7 +306,6 @@ async def application(scope, receive, send):
         while True:
             message = await receive()
             if message["type"] == "lifespan.startup":
-                install_helper_threads()
                 await send({"type": "lifespan.startup.complete"})
             elif message["type"] == "lifespan.shutdown":
                 await send({"type": "lifespan.shutdown.complete"})

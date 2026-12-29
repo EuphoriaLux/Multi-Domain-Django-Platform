@@ -13,8 +13,7 @@ django-cors-headers==4.9.0
 django-htmx==1.29.0  # HTMX server-side integration
 
 # Database
-psycopg[binary,pool]==3.3.11  # psycopg 3; the pool extra is for azureproject/db_pool.py
-psycopg-pool==3.3.4
+psycopg2-binary==2.9.13  # Updated from 2.9.10 (security & bug fixes)
 
 # Authentication
 django-allauth==65.23.3  # Updated from 65.1.0 (latest stable)
@@ -70,10 +69,6 @@ pywebpush==2.5.0
 # Azure Application Insights - SDK-based for exception filtering
 # IMPORTANT: Set ApplicationInsightsAgent_EXTENSION_VERSION=disabled in Azure App Service
 azure-monitor-opentelemetry==1.8.13
-# The distro only instruments psycopg2. Unpinned on purpose: this package needs
-# the exact opentelemetry-instrumentation version the distro above pins, so pip
-# picks the matching release and a distro bump needs no second edit here.
-opentelemetry-instrumentation-psycopg
 
 # Cookie Consent (GDPR/ePrivacy)
 django-cookie-consent==2.0.1
