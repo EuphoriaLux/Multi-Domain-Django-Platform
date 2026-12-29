@@ -21960,7 +21960,7 @@ msgstr "Telefonverifizierung erforderlich!"
 #: templates/crush_lu/dashboard.html:52
 msgid "Please verify your phone number to access all features."
 msgstr ""
-"Bitte verifiziere deine Telefonnummer, um alle Funktionen nutzenzu können."
+"Bitte verifiziere deine Telefonnummer, um alle Funktionen nutzen zu können."
 
 #: templates/crush_lu/dashboard.html:55
 msgid "Verify Now"
@@ -51426,14 +51426,20 @@ msgstr "Wenn unser Team dein Konto gesperrt oder dein Profil nicht genehmigt hat
 msgid "Last Updated: December 13, 2026"
 msgstr "Zuletzt aktualisiert: 13. Dezember 2026"
 
-msgid "Version 2.2"
-msgstr "Version 2.2"
+msgid "Last Updated: December 29, 2026"
+msgstr "Zuletzt aktualisiert: 29. Dezember 2026"
 
-msgid "This Privacy Policy applies to Version 2.2 of our terms. Your consent records reference this version number for traceability."
-msgstr "Diese Datenschutzrichtlinie gilt für Version 2.2 unserer Bedingungen. Ihre Einwilligungsdatensätze referenzieren diese Versionsnummer zur Nachverfolgbarkeit."
+msgid "Location during Crush Cache and Crush Walk: if you turn it on, the exact position of your phone while the game is on your screen. It shows your team the way and tells us when you have arrived. We keep only the last position of each team. The coaches who run the game can see it, other members cannot."
+msgstr "Standort bei Crush Cache und Crush Walk: wenn Sie ihn einschalten, die genaue Position Ihres Handys, solange das Spiel auf Ihrem Bildschirm ist. Die Position zeigt Ihrem Team den Weg und sagt uns, wann Sie angekommen sind. Wir behalten nur die letzte Position jedes Teams. Die Coaches, die das Spiel leiten, können sie sehen, andere Mitglieder nicht."
 
-msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.2."
-msgstr "Jede Einwilligung wird mit Ihrer IP-Adresse, einem Zeitstempel und der Version dieser Nutzungsbedingungen, die Sie akzeptiert haben, aufgezeichnet. Diese Version ist 2.2."
+msgid "Version 2.3"
+msgstr "Version 2.3"
+
+msgid "This Privacy Policy applies to Version 2.3 of our terms. Your consent records reference this version number for traceability."
+msgstr "Diese Datenschutzrichtlinie gilt für Version 2.3 unserer Bedingungen. Ihre Einwilligungsdatensätze referenzieren diese Versionsnummer zur Nachverfolgbarkeit."
+
+msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.3."
+msgstr "Jede Einwilligung wird mit Ihrer IP-Adresse, einem Zeitstempel und der Version dieser Nutzungsbedingungen, die Sie akzeptiert haben, aufgezeichnet. Diese Version ist 2.3."
 
 #: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
 msgid "Connect preview"

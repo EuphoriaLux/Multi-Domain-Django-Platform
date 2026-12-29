@@ -46,6 +46,9 @@ class Session extends ChangeNotifier {
   int get takeovers => _takeovers;
   int _takeovers = 0;
 
+  /// Where this phone gets a newer version. Null where nobody told us.
+  Uri? storeUrl;
+
   /// Goes to the first tab. Set while the tabs are there.
   VoidCallback? showHome;
 
@@ -65,6 +68,9 @@ class Session extends ChangeNotifier {
     _set(api.hasSession ? SessionPhase.signedIn : SessionPhase.signedOut);
     try {
       final config = await api.get('/api/app/v1/config/');
+      if (config['storeUrl'] case final String url when url.isNotEmpty) {
+        storeUrl = Uri.parse(url);
+      }
       final minimum = config['minSupportedVersion'];
       if (minimum is String && isOlderVersion(appVersion, minimum)) {
         _set(SessionPhase.updateRequired);

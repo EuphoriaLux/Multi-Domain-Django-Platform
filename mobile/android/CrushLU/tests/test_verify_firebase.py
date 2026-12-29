@@ -85,6 +85,31 @@ class FirebaseReleaseTests(unittest.TestCase):
         self.assertLess(bundle_check, workflow.index("actions/upload-artifact"))
         self.assertLess(bundle_check, workflow.index("r0adkll/upload-google-play"))
 
+    def test_the_flutter_bundle_is_checked_before_uploading_too(self):
+        release = ANDROID.parents[2] / ".github/workflows/android-release.yml"
+        workflow = release.read_text(encoding="utf-8")
+        flutter = workflow[workflow.index("Build and verify the signed bundle") :]
+        steps = [
+            'python3 "$verify" "$firebase" --project-id "$FIREBASE_PROJECT_ID"\n',
+            "flutter build appbundle --release --flavor production",
+            '--bundle "$bundle"',
+            "https://test.crush.lu",
+            "jarsigner -verify",
+            "r0adkll/upload-google-play",
+        ]
+        places = [flutter.index(step) for step in steps]
+        self.assertEqual(places, sorted(places))
+        # The members' notes, and no copy of the bundle on the public run.
+        self.assertIn("whatsNewDirectory: mobile/app/distribution/whatsnew", flutter)
+        self.assertNotIn("actions/upload-artifact", flutter)
+
+    def test_the_notes_for_members_fit_into_the_store(self):
+        notes = ANDROID.parents[1] / "app/distribution/whatsnew"
+        names = {path.name for path in notes.iterdir()}
+        self.assertEqual(names, {"whatsnew-en-US", "whatsnew-de-DE", "whatsnew-fr-FR"})
+        for path in notes.iterdir():
+            self.assertLessEqual(len(path.read_text(encoding="utf-8")), 500)
+
     def test_rejects_wrong_project_package_and_invalid_identifiers(self):
         self.verify(project="other-project")
         for changes in (

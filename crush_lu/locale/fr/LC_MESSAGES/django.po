@@ -51578,14 +51578,20 @@ msgstr "Si notre équipe avait suspendu votre compte ou n’avait pas approuvé 
 msgid "Last Updated: December 13, 2026"
 msgstr "Dernière mise à jour : 13 décembre 2026"
 
-msgid "Version 2.2"
-msgstr "Version 2.2"
+msgid "Last Updated: December 29, 2026"
+msgstr "Dernière mise à jour : 29 décembre 2026"
 
-msgid "This Privacy Policy applies to Version 2.2 of our terms. Your consent records reference this version number for traceability."
-msgstr "Cette politique de confidentialité s'applique à la version 2.2 de nos conditions. Vos enregistrements de consentement font référence à ce numéro de version pour la traçabilité."
+msgid "Location during Crush Cache and Crush Walk: if you turn it on, the exact position of your phone while the game is on your screen. It shows your team the way and tells us when you have arrived. We keep only the last position of each team. The coaches who run the game can see it, other members cannot."
+msgstr "Position pendant Crush Cache et Crush Walk : si vous l’activez, la position exacte de votre téléphone tant que le jeu est à l’écran. Elle montre le chemin à votre équipe et nous indique quand vous êtes arrivés. Nous ne gardons que la dernière position de chaque équipe. Les coachs qui animent le jeu peuvent la voir, les autres membres non."
 
-msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.2."
-msgstr "Chaque consentement est enregistré avec votre adresse IP, un horodatage et la version de ces conditions que vous avez acceptée. Cette version est la 2.2."
+msgid "Version 2.3"
+msgstr "Version 2.3"
+
+msgid "This Privacy Policy applies to Version 2.3 of our terms. Your consent records reference this version number for traceability."
+msgstr "Cette politique de confidentialité s'applique à la version 2.3 de nos conditions. Vos enregistrements de consentement font référence à ce numéro de version pour la traçabilité."
+
+msgid "Each consent is recorded with your IP address, timestamp, and the version of these Terms you accepted. This version is 2.3."
+msgstr "Chaque consentement est enregistré avec votre adresse IP, un horodatage et la version de ces conditions que vous avez acceptée. Cette version est la 2.3."
 
 #: crush_lu/templates/crush_lu/partials/_how_profile_looks_card.html
 msgid "Connect preview"

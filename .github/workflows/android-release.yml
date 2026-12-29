@@ -2,6 +2,14 @@ name: Android Release Build
 
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: >-
+          Which app goes to internal testing. Both have the same id: "flutter" is
+          version 2 (mobile/app), "current" the web shell before it.
+        type: choice
+        options: [current, flutter]
+        default: current
 
 concurrency:
   # Run releases one at a time. Combined with the execution-time versionCode
@@ -31,6 +39,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install and verify the production Firebase Android client
+        if: inputs.app != 'flutter'
         working-directory: mobile/android/CrushLU
         env:
           ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
@@ -51,21 +60,25 @@ jobs:
         # 32-bit versionCode until ~2092.
         run: echo "value=$(( $(date +%s) - 1704067200 ))" >> "$GITHUB_OUTPUT"
 
-      - name: Set up JDK 17
+      - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: '17'
+          # Android's lint tool fails on 17 with the Flutter app.
+          java-version: ${{ inputs.app == 'flutter' && '21' || '17' }}
 
       - name: Setup Gradle
+        if: inputs.app != 'flutter'
         uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Install Signing Keystore
+        if: inputs.app != 'flutter'
         run: |
           mkdir -p mobile/android/CrushLU/app/keystores
           echo -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > mobile/android/CrushLU/app/keystores/crush-lu-upload.jks
 
       - name: Generate gradle.properties
+        if: inputs.app != 'flutter'
         run: |
           cat <<EOF > mobile/android/CrushLU/gradle.properties
           android.useAndroidX=true
@@ -77,12 +90,14 @@ jobs:
           EOF
 
       - name: Build Signed Release App Bundle
+        if: inputs.app != 'flutter'
         working-directory: mobile/android/CrushLU
         run: |
           chmod +x ./gradlew
           ./gradlew bundleRelease -PCRUSH_ENV=production -PCRUSH_VERSION_CODE=${{ steps.versioncode.outputs.value }}
 
       - name: Verify Firebase resources in the signed bundle before any upload
+        if: inputs.app != 'flutter'
         working-directory: mobile/android/CrushLU
         run: |
           python3 verify_firebase.py app/src/release/google-services.json \
@@ -90,6 +105,7 @@ jobs:
             --bundle app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload Release Artifact
+        if: inputs.app != 'flutter'
         uses: actions/upload-artifact@v4
         with:
           name: app-release
@@ -97,6 +113,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to Google Play Store (Internal Track)
+        if: inputs.app != 'flutter'
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
         uses: r0adkll/upload-google-play@v1
@@ -108,3 +125,62 @@ jobs:
           status: completed
           # Release notes shipped from the repo (edit before each release).
           whatsNewDirectory: mobile/android/CrushLU/distribution/whatsnew
+
+      - name: Install Flutter
+        if: inputs.app == 'flutter'
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          flutter/bin/flutter config --no-analytics
+
+      - name: Build and verify the signed bundle of the Flutter app
+        if: inputs.app == 'flutter'
+        id: flutter
+        working-directory: mobile/app
+        env:
+          STORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FIREBASE_CONFIG: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          VERSION_CODE: ${{ steps.versioncode.outputs.value }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.jks
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_CRUSH_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          firebase=android/app/src/production/google-services.json
+          verify=../android/CrushLU/verify_firebase.py
+          trap 'rm -f "$RUNNER_TEMP/upload.jks" "$firebase"' EXIT
+          printf '%s' "${STORE_BASE64:?}" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          mkdir -p "$(dirname "$firebase")"
+          printf '%s' "${FIREBASE_CONFIG:?}" > "$firebase"
+          python3 "$verify" "$firebase" --project-id "$FIREBASE_PROJECT_ID"
+          flutter pub get --enforce-lockfile
+          flutter build appbundle --release --flavor production --build-number "$VERSION_CODE"
+          bundle=build/app/outputs/bundle/productionRelease/app-production-release.aab
+          python3 "$verify" "$firebase" --project-id "$FIREBASE_PROJECT_ID" --bundle "$bundle"
+          # Members' phones must never talk to the test server.
+          unzip -p "$bundle" base/lib/arm64-v8a/libapp.so > "$RUNNER_TEMP/libapp.so"
+          grep -qaF https://crush.lu "$RUNNER_TEMP/libapp.so"
+          if grep -qaF https://test.crush.lu "$RUNNER_TEMP/libapp.so"; then
+            echo "::error::The bundle knows the test server"
+            exit 1
+          fi
+          # Google refuses an unsigned one too, but with a message nobody understands.
+          jarsigner -verify "$bundle" > "$RUNNER_TEMP/signature.txt"
+          grep -q '^jar verified' "$RUNNER_TEMP/signature.txt"
+          echo "bundle=mobile/app/$bundle" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the Flutter app to Google Play (Internal Track)
+        if: inputs.app == 'flutter'
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ env.SERVICE_ACCOUNT_JSON }}
+          packageName: lu.crush.app
+          releaseFiles: ${{ steps.flutter.outputs.bundle }}
+          tracks: internal
+          status: completed
+          whatsNewDirectory: mobile/app/distribution/whatsnew

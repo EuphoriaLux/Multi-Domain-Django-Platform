@@ -3,10 +3,12 @@ Meet people in Luxembourg, in person and online. Crush.lu brings local events an
 Explore upcoming events, create your profile, and stay in touch with the people you meet. Crush Connect offers a more thoughtful way to discover members and build a connection, with access based on your profile and verification status.
 
 With Crush.lu you can:
-• Discover and book local events
+• Discover and book local events, with your ticket on your phone even without internet
 • Create and manage your profile
 • Complete the available verification steps
-• Explore eligible Crush Connect features and manage your connections
+• Explore eligible Crush Connect features and chat with your connections
+• Play along on event night: quiz, voting and matches
+• Play Crush Cache, our city game: with your location turned on, the app leads your team from station to station with a compass and a map
 • Receive updates about events and your account
 • Adjust privacy settings and request account deletion
 

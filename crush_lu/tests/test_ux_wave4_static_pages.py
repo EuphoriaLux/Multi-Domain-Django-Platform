@@ -344,37 +344,55 @@ class ErrorPagesTests(TestCase):
 class LegalVersionBumpTests(TestCase):
     """Decision G is a clarification: bump the date and minor version.
 
-    Version 2.2 adds what is kept when a member the team suspended or did not
-    approve deletes their account (verification review of 2026-12-13, D7).
+    Version 2.3 names the phone's position in Crush Cache and Crush Walk.
     """
 
     def setUp(self):
         cache.clear()
 
-    def test_privacy_and_terms_show_version_2_2(self):
+    def test_privacy_and_terms_show_version_2_3(self):
         for path in ("/en/privacy-policy/", "/en/terms-of-service/"):
             response = self.client.get(path, **HOST)
             self.assertEqual(response.status_code, 200, path)
-            self.assertContains(response, "Version 2.2")
-            self.assertContains(response, "Last Updated: December 13, 2026")
-            self.assertNotContains(response, "Version 2.1")
+            self.assertContains(response, "Version 2.3")
+            self.assertContains(response, "Last Updated: December 29, 2026")
+            self.assertNotContains(response, "Version 2.2")
 
     def test_the_date_is_translated(self):
+        cases = {
+            "de": "Zuletzt aktualisiert: 29. Dezember 2026",
+            "fr": "Dernière mise à jour : 29 décembre 2026",
+        }
+        for lang, text in cases.items():
+            for page in ("privacy-policy", "terms-of-service"):
+                response = self.client.get(f"/{lang}/{page}/", **HOST)
+                self.assertContains(response, text, msg_prefix=f"{lang} {page}")
+
+    def test_the_deletion_page_keeps_its_own_date(self):
         cases = {
             "de": "Zuletzt aktualisiert: 13. Dezember 2026",
             "fr": "Dernière mise à jour : 13 décembre 2026",
         }
         for lang, text in cases.items():
-            for page in ("privacy-policy", "terms-of-service", "data-deletion"):
-                response = self.client.get(f"/{lang}/{page}/", **HOST)
-                self.assertContains(response, text, msg_prefix=f"{lang} {page}")
+            response = self.client.get(f"/{lang}/data-deletion/", **HOST)
+            self.assertContains(response, text, msg_prefix=lang)
+
+    def test_the_policy_names_the_position_in_the_city_games(self):
+        cases = {
+            "en": "Location during Crush Cache and Crush Walk",
+            "de": "Standort bei Crush Cache und Crush Walk",
+            "fr": "Position pendant Crush Cache et Crush Walk",
+        }
+        for lang, text in cases.items():
+            response = self.client.get(f"/{lang}/privacy-policy/", **HOST)
+            self.assertContains(response, text, msg_prefix=lang)
 
     def test_terms_consent_sentence_names_the_current_version(self):
         # Codex P1 on #1103: the Acceptance section still said 2.0.
         cases = {
-            "en": "This version is 2.2.",
-            "de": "Diese Version ist 2.2.",
-            "fr": "Cette version est la 2.2.",
+            "en": "This version is 2.3.",
+            "de": "Diese Version ist 2.3.",
+            "fr": "Cette version est la 2.3.",
         }
         bodies = {}
         for lang in cases:
@@ -383,4 +401,4 @@ class LegalVersionBumpTests(TestCase):
             bodies[lang] = response.content.decode()
         for lang, sentence in cases.items():
             self.assertIn(sentence, bodies[lang], lang)
-            self.assertNotIn(sentence.replace("2.2", "2.1"), bodies[lang], lang)
+            self.assertNotIn(sentence.replace("2.3", "2.2"), bodies[lang], lang)
