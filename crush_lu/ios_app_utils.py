@@ -22,6 +22,16 @@ def is_ios_native_request(request, *, include_source=True):
     return False
 
 
+def is_app_login_sheet(request):
+    """Return True while the browser tab an app signs in through may be asking.
+
+    Any app: the Android shell, the iOS shell and the Flutter app all start at
+    ``/api/mobile/<platform>/auth/handoff/``. The limits of the session flag
+    described in is_ios_login_sheet apply here too.
+    """
+    return peek_mobile_handoff_url(request) is not None
+
+
 def is_ios_login_sheet(request):
     """Return True while the iOS app's login sheet may be the one asking.
 

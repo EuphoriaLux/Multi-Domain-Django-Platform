@@ -33,6 +33,7 @@ from crush_lu.tests.test_connect_week_experience import (
     _seed_cycle_pool,
 )
 from crush_lu.tests.test_crush_connect import _login_eligible
+from crush_lu.tests.test_prompt_queue import ANDROID
 from crush_lu.tests.test_ux_wave3_dashboard import _make_event, _make_member
 
 
@@ -464,7 +465,7 @@ class MyConnectionsFollowupTests(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# #1083 + decision I — install card / push prompt gating
+# #1083 + decision I — store app offer / push prompt gating
 # ---------------------------------------------------------------------------
 
 
@@ -478,19 +479,19 @@ class PromptGatingTests(TestCase):
         return user
 
     def _xdata(self, path):
-        body = self.client.get(path, HTTP_HOST="crush.lu").content.decode()
+        body = self.client.get(path, HTTP_HOST="crush.lu", **ANDROID).content.decode()
         return [attrs.get("x-data") for tag, attrs, _d in _tags(body)]
 
     def test_unapproved_member_without_booking_gets_neither_prompt(self):
         self._login("wp13a-new@example.com", approved=False)
         xdata = self._xdata("/en/events/")
-        self.assertNotIn("pwaInstallBanner", xdata)
+        self.assertNotIn("storeAppBanner", xdata)
         self.assertNotIn("pushActivationPrompt", xdata)
 
-    def test_approved_member_gets_install_but_not_push(self):
+    def test_approved_member_gets_store_app_but_not_push(self):
         self._login("wp13a-approved@example.com", approved=True)
         xdata = self._xdata("/en/events/")
-        self.assertIn("pwaInstallBanner", xdata)
+        self.assertIn("storeAppBanner", xdata)
         self.assertNotIn("pushActivationPrompt", xdata)
 
     def test_first_confirmed_booking_unlocks_both_prompts(self):
@@ -499,7 +500,7 @@ class PromptGatingTests(TestCase):
             user=user, event=_make_event(), status="confirmed"
         )
         xdata = self._xdata("/en/events/")
-        self.assertIn("pwaInstallBanner", xdata)
+        self.assertIn("storeAppBanner", xdata)
         self.assertIn("pushActivationPrompt", xdata)
 
     def test_a_waitlist_or_pending_payment_booking_is_not_a_success(self):
@@ -512,20 +513,16 @@ class PromptGatingTests(TestCase):
         )
         xdata = self._xdata("/en/events/")
         self.assertNotIn("pushActivationPrompt", xdata)
-        self.assertNotIn("pwaInstallBanner", xdata)
+        self.assertNotIn("storeAppBanner", xdata)
 
-    def test_dashboard_install_card_replaces_the_global_banner(self):
+    def test_dashboard_follows_the_same_rule(self):
         self._login("wp13a-dash@example.com", approved=True)
-        xdata = self._xdata("/en/dashboard/")
-        self.assertIn("pwaInstallButton", xdata)
-        self.assertNotIn("pwaInstallBanner", xdata)
+        self.assertIn("storeAppBanner", self._xdata("/en/dashboard/"))
 
-    def test_dashboard_has_no_install_card_before_approval_or_booking(self):
+    def test_dashboard_has_no_offer_before_approval_or_booking(self):
         self._login("wp13a-dash-new@example.com", approved=False)
-        xdata = self._xdata("/en/dashboard/")
-        self.assertNotIn("pwaInstallButton", xdata)
-        self.assertNotIn("pwaInstallBanner", xdata)
+        self.assertNotIn("storeAppBanner", self._xdata("/en/dashboard/"))
 
-    def test_anonymous_visitor_gets_no_install_banner(self):
+    def test_anonymous_visitor_gets_no_store_app_banner(self):
         xdata = self._xdata("/en/events/")
-        self.assertNotIn("pwaInstallBanner", xdata)
+        self.assertNotIn("storeAppBanner", xdata)

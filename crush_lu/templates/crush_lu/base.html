@@ -154,7 +154,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Crush.lu">
     <meta name="mobile-web-app-capable" content="yes">
-    {% url 'pwa_manifest' as manifest_url %}{% if manifest_url %}<link rel="manifest" href="{{ manifest_url }}">{% endif %}
+    {# Not in the tab an app signs in through: with a manifest, Chrome offers an app to someone who already has it. #}
+    {% url 'pwa_manifest' as manifest_url %}{% if manifest_url and not is_app_login_sheet %}<link rel="manifest" href="{{ manifest_url }}">{% endif %}
+    {# Safari's own offer of the app. Off until the App Store has it (IOS_APP_STORE_URL). #}
+    {% if ios_app_store_id %}<meta name="apple-itunes-app" content="app-id={{ ios_app_store_id }}">{% endif %}
 
     <!-- Apple Touch Icons -->
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'crush_lu/icons/ios/180.png' %}">
@@ -1127,10 +1130,11 @@
     {% endif %}
     {% endblock %}
 
-    <!-- PWA install card + push prompt: queued by Alpine.store("prompts"), never in native shells.
-         Install only after approval or a first booking, push only after a first booking (prompt_*_eligible). -->
+    <!-- Store app offer + push prompt: queued by Alpine.store("prompts"), never in native shells.
+         The offer only after approval or a first booking and where the phone's store has our app,
+         push only after a first booking (prompt_*_eligible). -->
     {% if not is_native_app and prompt_install_eligible %}
-        {% block pwa_install_banner %}{% include "crush_lu/partials/pwa_install_banner.html" %}{% endblock %}
+        {% block store_app_banner %}{% include "crush_lu/partials/store_app_banner.html" %}{% endblock %}
     {% endif %}
     {% if user.is_authenticated and not is_native_app and prompt_push_eligible %}
         {% include "crush_lu/partials/_push_activation_prompt.html" %}
@@ -1390,9 +1394,9 @@
     {% comment %}
         push-notifications.js (13 KB) only where something drives it: the push
         activation prompt (same condition as its include above), or a page that
-        overrides the push_js block (the notification settings). pwa-install.js
-        only where the install banner is rendered (same condition as its include).
-        Everyone else never downloads either.
+        overrides the push_js block (the notification settings). store-app.js
+        where the store app offer or the push prompt is rendered: both wait for
+        the visits it counts. Everyone else never downloads either.
     {% endcomment %}
     {% if user.is_authenticated and not is_native_app and prompt_push_eligible %}
         <script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/js/push-notifications.js' %}"></script>
@@ -1400,9 +1404,9 @@
         {% block push_js %}{% endblock %}
     {% endif %}
 
-    {% if not is_native_app and prompt_install_eligible %}
-        <script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/js/pwa-install.js' %}"></script>
-    {% endif %}
+    {% if not is_native_app %}{% if prompt_install_eligible or prompt_push_eligible %}
+        <script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/js/store-app.js' %}"></script>
+    {% endif %}{% endif %}
 
     <!-- PWA Update Handler -->
     <script nonce="{{ csp_nonce }}" defer src="{% static 'crush_lu/js/pwa-update.js' %}"></script>

@@ -87,6 +87,7 @@ def crush_user_context(request):
         ios_cache_suppressed,
         is_android_device,
         is_android_native_request,
+        is_app_login_sheet,
         is_ios_device,
         is_ios_native_request,
         is_ios_tracking_suppressed,
@@ -97,6 +98,7 @@ def crush_user_context(request):
         real_person_badge_visible,
         real_person_check_enabled,
     )
+    from .store_app import has_store_app, ios_app_store_id, store_app_url
 
     is_ios_native_app = is_ios_native_request(request)
     is_android_native_app = is_android_native_request(request)
@@ -122,6 +124,12 @@ def crush_user_context(request):
         "is_android_native_app": is_android_native_app,
         "is_native_app": is_ios_native_app or is_android_native_app,
         "is_member_app": is_member_app_request(request),
+        # The browser tab an app signs in through: never offer an app there.
+        # base.html leaves the manifest out, because Chrome makes its own
+        # offer on any page that links one.
+        "is_app_login_sheet": is_app_login_sheet(request),
+        "store_app_url": store_app_url(request),
+        "ios_app_store_id": ios_app_store_id(request),
         "android_app_package": getattr(settings, "ANDROID_APP_PACKAGE", "lu.crush.app"),
         "is_ios_device": is_ios,
         "is_android_device": is_android,
@@ -282,7 +290,7 @@ def crush_user_context(request):
         upcoming_registrations = member_data.navigation_registrations
 
         # Prompt gating (UX Wave 4 · WP13a, decision I): the push prompt only
-        # after a first successful booking, the install card only after that
+        # after a first successful booking, the store app offer only after that
         # or profile approval. The prompts store adds "never on a first visit".
         #
         # Widened 2026-11-12 (Tom): a member who finished Connect onboarding
@@ -293,9 +301,11 @@ def crush_user_context(request):
         # booking, so members who booked cost no extra query.
         has_booked = member_data.has_booked
         context["prompt_push_eligible"] = has_booked or member_data.connect_onboarded
-        context["prompt_install_eligible"] = has_booked or bool(
-            profile and profile.is_approved
+        context["prompt_install_eligible"] = bool(context["store_app_url"]) and (
+            has_booked or bool(profile and profile.is_approved)
         )
+        if context["prompt_install_eligible"]:
+            context["has_store_app"] = has_store_app(request)
 
         context["upcoming_events"] = upcoming_registrations
         context["upcoming_events_count"] = len(upcoming_registrations)

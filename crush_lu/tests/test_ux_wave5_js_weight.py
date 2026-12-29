@@ -1,7 +1,7 @@
 """UX Wave 5 . WP11b: less JavaScript per page.
 
-* 1-14/8-17: push-notifications.js and pwa-install.js load only where the push
-  prompt / install banner render (or on the notification settings), not on
+* 1-14/8-17: push-notifications.js and store-app.js load only where the push
+  prompt / store app offer render (or on the notification settings), not on
   every page.
 * 3-14: create_profile no longer ships Firebase + intl-tel-input + the phone
   verification module: its phone widget moved to /onboarding/phone/, so the
@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from crush_lu.models import CrushProfile, EventRegistration
 from crush_lu.tests.test_profile_edit_connect_card import _make_member
+from crush_lu.tests.test_prompt_queue import ANDROID
 from crush_lu.tests.test_ux_wave3_dashboard import _make_event
 from crush_lu.tests.test_ux_wave3_profile_wizard import _grant_consent
 
@@ -43,10 +44,10 @@ def _count(html, name):
     return sum(name in src for src in _srcs(html))
 
 
-class DeferredPushAndInstallScriptTests(TestCase):
+class DeferredPushAndStoreAppScriptTests(TestCase):
     def setUp(self):
         cache.clear()
-        self.client = Client(HTTP_HOST="crush.lu")
+        self.client = Client(HTTP_HOST="crush.lu", **ANDROID)
 
     def _get(self, path="/en/events/", **extra):
         response = self.client.get(path, **extra)
@@ -63,29 +64,35 @@ class DeferredPushAndInstallScriptTests(TestCase):
     def test_anonymous_visitor_gets_neither_script(self):
         html = self._get("/en/")
         self.assertEqual(_count(html, "push-notifications.js"), 0)
-        self.assertEqual(_count(html, "pwa-install.js"), 0)
+        self.assertEqual(_count(html, "store-app.js"), 0)
         # Service worker registration and the update handler stay everywhere.
         self.assertEqual(_count(html, "sw-register.js"), 1)
         self.assertEqual(_count(html, "pwa-update.js"), 1)
 
-    def test_approved_member_without_booking_gets_install_only(self):
+    def test_approved_member_without_booking_gets_store_app_only(self):
         self.client.force_login(_make_member("nobooking@example.com"))
         html = self._get()
-        self.assertEqual(_count(html, "pwa-install.js"), 1)
-        self.assertIn('id="pwa-install-banner"', html)
+        self.assertEqual(_count(html, "store-app.js"), 1)
+        self.assertIn('id="store-app-banner"', html)
         self.assertEqual(_count(html, "push-notifications.js"), 0)
 
     def test_member_with_booking_gets_both_scripts_once(self):
         self.client.force_login(self._booked_member("booked@example.com"))
         html = self._get()
         self.assertEqual(_count(html, "push-notifications.js"), 1)
-        self.assertEqual(_count(html, "pwa-install.js"), 1)
+        self.assertEqual(_count(html, "store-app.js"), 1)
+
+    def test_computer_still_counts_visits_for_the_push_prompt(self):
+        self.client.force_login(self._booked_member("desk@example.com"))
+        html = self._get(HTTP_USER_AGENT="Mozilla/5.0 (Windows NT 10.0) Chrome/143.0")
+        self.assertNotIn('id="store-app-banner"', html)
+        self.assertEqual(_count(html, "store-app.js"), 1)
 
     def test_native_shell_gets_neither_script(self):
         self.client.force_login(self._booked_member("native@example.com"))
         html = self._get(**NATIVE)
         self.assertEqual(_count(html, "push-notifications.js"), 0)
-        self.assertEqual(_count(html, "pwa-install.js"), 0)
+        self.assertEqual(_count(html, "store-app.js"), 0)
 
     def test_notification_settings_load_push_script_without_booking(self):
         self.client.force_login(_make_member("settings@example.com"))

@@ -375,7 +375,7 @@ class TranslationSettingsFrenchTests(SimpleTestCase):
             "Notifications about new messages from connections": (
                 "Notifications des nouveaux messages de vos connexions"
             ),
-            "Install Crush.lu App": "Installer l'app Crush.lu",
+            "Get the Crush.lu app": "Installez l'app Crush.lu",
             "Permanently Delete My Account": "Supprimer définitivement mon compte",
             "Declare My Crush!": "Déclarer mon coup de cœur !",
             "Email Preferences": "Préférences e-mail",

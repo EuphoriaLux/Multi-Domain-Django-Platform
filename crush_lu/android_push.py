@@ -289,6 +289,7 @@ def send_native_android_push_notification(
         data_payload["url"] = str(url)
 
     success_count = 0
+    member_app_success = 0
     failed_count = 0
     attempted = 0
     token_rejected = False
@@ -316,6 +317,10 @@ def send_native_android_push_notification(
             if response.status_code == 200:
                 device.mark_success()
                 success_count += 1
+                # The Flutter app registers only while its notifications are
+                # allowed. The older app always does, so a success there does
+                # not mean that the member saw anything.
+                member_app_success += MEMBER_APP_TOKEN in device.user_agent
             else:
                 logger.warning(
                     f"FCM send failed for device {device.id}: {response.status_code} - {response.text}"
@@ -353,6 +358,7 @@ def send_native_android_push_notification(
 
     return {
         "success": success_count,
+        "member_app_success": member_app_success,
         "failed": failed_count,
         "total": total,
         "skipped": skipped,

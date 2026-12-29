@@ -544,18 +544,18 @@ one at a time**, in this order: **`cookie`** (the shared cookie sheet, which has
 Alpine and dispatches a `cookie-banner-toggle` document event), **`messages`**
 (`base.html` flash messages, `x-data="flashMessage"`: each visible one holds the
 slot until dismissed or auto-hidden, and messages themselves are never hidden),
-**`install`** (the PWA install card) and **`push`** (the push activation prompt).
+**`install`** (the offer of the app in the phone's store) and **`push`** (the push activation prompt).
 A prompt calls `Alpine.store("prompts").set(name, on)` and binds `x-show` to a
 getter that also checks `isActive(name)`; `install`/`push` wait for DOMContentLoaded.
 Anchor bottom prompts with `.prompt-above-nav` (clears `.bottom-nav` below `lg`).
-The install card never renders in native shells (`is_native_app`), and
-`pwa-install.js` offers it only from the 2nd session, outside `/account/`,
+The store app offer never renders in native shells (`is_native_app`), and
+`store-app.js` offers it only from the 2nd session, outside `/account/`,
 `/payments/` and the Connect wizard. The store itself never activates
-`install`/`push` on a first visit. `base.html` includes the install card only
-when `prompt_install_eligible` (approved profile or a first confirmed
-booking) and the push prompt only when `prompt_push_eligible` (a first
-confirmed booking). On `/dashboard/` the dashboard's own install card is the
-`install` prompt, so the page empties `{% block pwa_install_banner %}`.
+`install`/`push` on a first visit. `base.html` includes the offer only when
+`prompt_install_eligible` (approved profile or a first confirmed booking, on a
+phone whose store has our app: `store_app.py`) and the push prompt only when
+`prompt_push_eligible` (a first confirmed booking). Nothing offers the web app
+(PWA) any more; the offer has a second text for members who still use one.
 
 ### Failed HTMX requests
 

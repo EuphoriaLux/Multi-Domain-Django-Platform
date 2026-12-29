@@ -241,8 +241,12 @@ def manifest_view(request):
             },
         ],
         "categories": ["social", "lifestyle"],
-        "prefer_related_applications": False,
-        "related_applications": [],
+        # Chrome on Android offers this app from the Play Store instead of the
+        # web app. The manifest stays for the web apps already installed.
+        "prefer_related_applications": True,
+        "related_applications": [
+            {"platform": "play", "id": settings.ANDROID_APP_PACKAGE}
+        ],
         "shortcuts": [
             {
                 "name": "Browse Events",

@@ -1,19 +1,18 @@
 """Playwright: the prompt queue on a phone (UX review Wave 2 · WP8).
 
 ``test_prompt_queue.py`` pins the markup. Only a browser can prove the
-runtime rules in ``Alpine.store("prompts")``, ``pwa-install.js`` and the push
+runtime rules in ``Alpine.store("prompts")``, ``store-app.js`` and the push
 settings cards:
 
 * 8-01 — one prompt at a time (cookie > messages > install > push); the cookie
   sheet and the push prompt sit on top of the tab bar instead of covering it;
-  the install card only comes from the 2nd session, never on /account/, and
-  is an overlay that shifts no content.
-* 8-02 — ``PWAInstaller.init()`` returns early in a native shell.
+  the store app offer only comes from the 2nd session, never on /account/,
+  and is an overlay that shifts no content.
 * 8-09 — "Checking notification support…" gives up after 3 s with Try Again.
 
-The default user agent is an iPhone, where pwa-install.js offers the install
-card without waiting for ``beforeinstallprompt``. The French push settings
-tests also cover Android Chrome and the Play app.
+The default user agent is Samsung's browser, where store-app.js makes its offer
+without waiting for ``beforeinstallprompt``. The French push settings tests also
+cover Android Chrome and the Play app.
 
 Excluded from the default run (``-m "not playwright"`` in pytest.ini). Run:
     pytest -m playwright crush_lu/tests/test_prompt_queue_playwright.py -n 0
@@ -36,10 +35,15 @@ PHONE = {"width": 390, "height": 844}
 # The push cards live in the account drill-down's notifications sub-section
 # since /account/settings/ was retired (UX Wave 4 · WP9b).
 NOTIFICATIONS = "/en/profile/edit/?section=account&sub=notifications"
+SAMSUNG_UA = (
+    "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36"
+)
 IPHONE_UA = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
     "(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
 )
+APP_STORE_URL = "https://apps.apple.com/app/id1234567890"
 DECLINED = json.dumps({"essential": True, "analytics": False, "marketing": False})
 OPTIONAL_EXTERNAL_RESOURCES = (
     "**://fonts.googleapis.com/**",
@@ -53,12 +57,19 @@ if (!sessionStorage.getItem("pq-seeded")) {
     localStorage.setItem("crush-pwa-sessions", "1");
 }
 """
-# Record where the content started, to prove the install card shifts nothing.
+# Record where the content started, to prove the store app offer shifts nothing.
 MAIN_TOP_JS = """
 document.addEventListener("DOMContentLoaded", () => {
     const main = document.getElementById("main-content");
     window.__mainTop = main ? main.getBoundingClientRect().top : null;
 });
+"""
+# The web app a member once put on their home screen.
+WEB_APP_JS = """
+const realMatchMedia = window.matchMedia.bind(window);
+window.matchMedia = query => query === "(display-mode: standalone)"
+    ? Object.assign(new EventTarget(), {matches: true, media: query})
+    : realMatchMedia(query);
 """
 # No service worker ever answers (failed registration, private mode, WebView).
 HANGING_SW_JS = """
@@ -71,9 +82,8 @@ Object.defineProperty(ServiceWorkerContainer.prototype, "ready", {
 
 def _member():
     """An approved member with a first confirmed booking: since UX Wave 4 ·
-    WP13a (decision I) only such a member gets the global install card and
-    the push prompt. The pages under test are ``/en/events/``: the dashboard
-    shows its own install card (the same "install" prompt) instead."""
+    WP13a (decision I) only such a member gets the store app offer and the
+    push prompt."""
     from crush_lu.tests.test_prompt_queue import _make_eligible_member
 
     return _make_eligible_member("prompt-queue@example.com")
@@ -87,7 +97,7 @@ def _phone(
     consent=True,
     returning=False,
     extra=None,
-    user_agent=IPHONE_UA,
+    user_agent=SAMSUNG_UA,
 ):
     context = browser.new_context(
         viewport=PHONE,
@@ -141,7 +151,7 @@ def _bottom(locator):
     return box["y"] + box["height"]
 
 
-def test_first_visit_cookie_sheet_sits_above_the_tab_bar_and_no_install(
+def test_first_visit_cookie_sheet_sits_above_the_tab_bar_and_no_offer(
     browser, live_server
 ):
     page = _phone(browser, live_server, _member(), consent=False)
@@ -151,35 +161,34 @@ def test_first_visit_cookie_sheet_sits_above_the_tab_bar_and_no_install(
     expect(sheet).to_be_visible()
     assert abs(_bottom(sheet) - _nav_top(page)) <= 1
     assert page.evaluate("() => Alpine.store('prompts').active") == "cookie"
-    # First session: the install card is not offered at all.
+    # First session: the store app is not offered at all.
     page.wait_for_timeout(500)
-    expect(page.locator("#pwa-install-banner")).to_be_hidden()
+    expect(page.locator("#store-app-banner")).to_be_hidden()
     assert page.evaluate("() => localStorage.getItem('crush-pwa-sessions')") == "1"
 
 
-def test_second_session_install_card_waits_for_the_cookie_choice(browser, live_server):
+def test_second_session_offer_waits_for_the_cookie_choice(browser, live_server):
     page = _phone(browser, live_server, _member(), consent=False, returning=True)
     _open(page, f"{live_server.url}/en/events/")
 
-    card = page.locator("#pwa-install-banner")
+    card = page.locator("#store-app-banner")
     expect(page.locator("#cookie-consent-banner")).to_be_visible()
     page.wait_for_timeout(500)
     expect(card).to_be_hidden()
 
     page.locator("#cookie-btn-decline").click()
     expect(card).to_be_visible()
-    expect(page.locator("#pwa-install-button")).to_have_attribute(
-        "aria-label", "Install Crush.lu App"
+    expect(card.get_by_role("link", name="Get the app")).to_have_attribute(
+        "href", "https://play.google.com/store/apps/details?id=lu.crush.app"
     )
+    expect(card.get_by_text("remove this old version")).to_be_hidden()
 
 
-def test_second_session_install_card_is_an_overlay_above_the_tab_bar(
-    browser, live_server
-):
+def test_second_session_offer_is_an_overlay_above_the_tab_bar(browser, live_server):
     page = _phone(browser, live_server, _member(), returning=True)
     _open(page, f"{live_server.url}/en/events/")
 
-    card = page.locator("#pwa-install-banner")
+    card = page.locator("#store-app-banner")
     expect(card).to_be_visible()
     assert card.evaluate("el => getComputedStyle(el).position") == "fixed"
     # 8px (mb-2) above the tab bar.
@@ -188,11 +197,11 @@ def test_second_session_install_card_is_an_overlay_above_the_tab_bar(
         "() => document.getElementById('main-content').getBoundingClientRect().top"
     )
     assert main_top == page.evaluate("() => window.__mainTop")
-    dismiss = page.locator("#pwa-dismiss-button").bounding_box()
+    dismiss = page.locator("#store-app-dismiss").bounding_box()
     assert dismiss["width"] >= 44 and dismiss["height"] >= 44
 
 
-def test_flash_message_holds_the_install_card_until_dismissed(browser, live_server):
+def test_flash_message_holds_the_offer_until_dismissed(browser, live_server):
     from django.contrib.messages import constants
     from django.contrib.messages.storage.base import Message
     from django.contrib.messages.storage.cookie import CookieStorage
@@ -209,10 +218,10 @@ def test_flash_message_holds_the_install_card_until_dismissed(browser, live_serv
     message = page.get_by_role("alert").filter(has_text="Something went wrong")
     expect(message).to_be_visible()
     page.wait_for_timeout(500)
-    expect(page.locator("#pwa-install-banner")).to_be_hidden()
+    expect(page.locator("#store-app-banner")).to_be_hidden()
 
     message.get_by_role("button", name="Dismiss this message").click()
-    expect(page.locator("#pwa-install-banner")).to_be_visible()
+    expect(page.locator("#store-app-banner")).to_be_visible()
 
 
 @pytest.mark.parametrize(
@@ -226,50 +235,93 @@ def test_flash_message_holds_the_install_card_until_dismissed(browser, live_serv
         "/en/account/delete/",
     ],
 )
-def test_no_install_card_on_account_pages(browser, live_server, path):
+def test_no_offer_on_account_pages(browser, live_server, path):
     page = _phone(browser, live_server, _member(), returning=True)
     _open(page, f"{live_server.url}{path}")
     page.wait_for_timeout(500)
-    expect(page.locator("#pwa-install-banner")).to_be_hidden()
+    expect(page.locator("#store-app-banner")).to_be_hidden()
     assert page.evaluate("() => Alpine.store('prompts').install") is False
 
 
-def test_profile_edit_outside_the_account_section_keeps_the_install_card(
-    browser, live_server
-):
+def test_profile_edit_outside_the_account_section_keeps_the_offer(browser, live_server):
     page = _phone(browser, live_server, _member(), returning=True)
     _open(page, f"{live_server.url}/en/profile/edit/")
-    expect(page.locator("#pwa-install-banner")).to_be_visible()
+    expect(page.locator("#store-app-banner")).to_be_visible()
 
 
-def test_installer_returns_early_in_a_native_shell(browser, live_server):
-    page = _phone(browser, live_server, _member(), returning=True)
+def test_installed_web_app_points_to_the_store_app(browser, live_server):
+    from crush_lu.models import AndroidAppDevice
+
+    user = _member()
+    page = _phone(browser, live_server, user, returning=True)
+    page.context.add_init_script(WEB_APP_JS)
     _open(page, f"{live_server.url}/en/events/")
-    shown = page.evaluate("""() => {
-        let shown = 0;
-        window.addEventListener("pwa-show-install", () => { shown += 1; });
-        new PWAInstaller();
-        const browserShown = shown;
-        document.documentElement.setAttribute("data-native-app", "");
-        new PWAInstaller();
-        return [browserShown, shown];
-    }""")
-    assert shown == [1, 1]
+    card = page.locator("#store-app-banner")
+    expect(card.get_by_text("Crush.lu is now on Google Play")).to_be_visible()
+    expect(card.get_by_text("Then remove this old version")).to_be_visible()
+    expect(card.get_by_text("Free on Google Play")).to_be_hidden()
+    expect(card.get_by_role("link", name="Get the app")).to_be_visible()
+
+    # Once the app is there, only the old icon is left to remove.
+    AndroidAppDevice.objects.create(user=user, registration_token="has-the-app")
+    _open(page, f"{live_server.url}/en/events/")
+    expect(card.get_by_text("You already have the Crush.lu app")).to_be_visible()
+    expect(card.get_by_role("link")).to_have_count(0)
+
+    # Dismissed: quiet on the following pages.
+    page.locator("#store-app-dismiss").click()
+    expect(card).to_be_hidden()
+    _open(page, f"{live_server.url}/en/dashboard/")
+    page.wait_for_timeout(500)
+    expect(card).to_be_hidden()
 
 
-def test_push_prompt_waits_behind_the_install_card_and_clears_the_tab_bar(
+def test_iphone_web_app_points_to_the_app_store_once_it_is_there(
+    browser, live_server, settings
+):
+    user = _member()
+    page = _phone(browser, live_server, user, returning=True, user_agent=IPHONE_UA)
+    page.context.add_init_script(WEB_APP_JS)
+    settings.IOS_APP_STORE_URL = ""
+    _open(page, f"{live_server.url}/en/events/")
+    expect(page.locator("#store-app-banner")).to_have_count(0)
+
+    settings.IOS_APP_STORE_URL = APP_STORE_URL
+    _open(page, f"{live_server.url}/en/events/")
+    card = page.locator("#store-app-banner")
+    expect(card.get_by_text("Crush.lu is now in the App Store")).to_be_visible()
+    expect(card.get_by_role("link", name="Get the app")).to_have_attribute(
+        "href", APP_STORE_URL
+    )
+
+
+@pytest.mark.parametrize("user_agent", [IPHONE_UA, "Mozilla/5.0 (Windows NT 10.0)"])
+def test_push_prompt_needs_no_store_app_offer(browser, live_server, user_agent):
+    """store-app.js counts the visits that the web app's push prompt waits for,
+    so it has to load where there is no store app to offer too."""
+    page = _phone(browser, live_server, _member(), user_agent=user_agent)
+    page.context.add_init_script(
+        RETURNING_VISITOR_JS + WEB_APP_JS + PERMISSION_DEFAULT_JS + PUSH_READY_JS
+    )
+    _open(page, f"{live_server.url}/en/events/")
+    expect(page.locator("#store-app-banner")).to_have_count(0)
+    expect(page.locator("[x-data='pushActivationPrompt']")).to_be_visible(timeout=15000)
+    assert page.evaluate("() => localStorage.getItem('crush-pwa-sessions')") == "2"
+
+
+def test_push_prompt_waits_behind_the_offer_and_clears_the_tab_bar(
     browser, live_server
 ):
     page = _phone(browser, live_server, _member(), returning=True)
     _open(page, f"{live_server.url}/en/events/")
-    expect(page.locator("#pwa-install-banner")).to_be_visible()
+    expect(page.locator("#store-app-banner")).to_be_visible()
 
     prompt = page.locator("[x-data='pushActivationPrompt']")
     prompt.evaluate("el => { Alpine.$data(el).shouldShowPrompt = true; }")
     page.wait_for_timeout(400)
     expect(prompt).to_be_hidden()
 
-    page.locator("#pwa-dismiss-button").click()
+    page.locator("#store-app-dismiss").click()
     expect(prompt).to_be_visible()
     assert abs(_bottom(prompt) - _nav_top(page)) <= 1
 
@@ -311,6 +363,15 @@ Object.defineProperty(Notification, "permission", {
     get() { return "default"; },
 });
 """
+# Push works here, and this browser has no subscription yet.
+PUSH_READY_JS = """
+Object.defineProperty(ServiceWorkerContainer.prototype, "ready", {
+    configurable: true,
+    get: () => Promise.resolve({
+        pushManager: {getSubscription: async () => null},
+    }),
+});
+"""
 # A browser with a service worker but no Push API (e.g. an iOS Safari tab).
 NO_PUSH_MANAGER_JS = "delete window.PushManager;"
 
@@ -321,17 +382,8 @@ def test_new_tab_in_the_same_visit_is_not_a_second_session(browser, live_server)
     _open(page, f"{live_server.url}/en/events/")
 
     page.wait_for_timeout(500)
-    expect(page.locator("#pwa-install-banner")).to_be_hidden()
+    expect(page.locator("#store-app-banner")).to_be_hidden()
     assert page.evaluate("() => localStorage.getItem('crush-pwa-sessions')") == "1"
-
-
-def test_ios_guide_stays_hidden_without_javascript(browser, live_server):
-    context = browser.new_context(
-        viewport=PHONE, user_agent=IPHONE_UA, java_script_enabled=False
-    )
-    page = context.new_page()
-    page.goto(f"{live_server.url}/en/")
-    expect(page.get_by_text("Step 1: Tap Share")).to_be_hidden()
 
 
 def test_coach_card_without_push_api_says_not_supported_not_retry(browser, live_server):
@@ -379,7 +431,7 @@ def test_restored_tab_after_inactivity_is_a_new_session(browser, live_server):
     page.context.add_init_script(RESTORED_TAB_JS)
     _open(page, f"{live_server.url}/en/events/")
 
-    expect(page.locator("#pwa-install-banner")).to_be_visible()
+    expect(page.locator("#store-app-banner")).to_be_visible()
     assert page.evaluate("() => localStorage.getItem('crush-pwa-sessions')") == "2"
 
 
@@ -396,7 +448,7 @@ def test_blocked_notifications_win_over_try_again(browser, live_server):
     expect(card.get_by_role("button", name="Try Again")).to_have_count(0)
 
 
-def test_whatsapp_button_tucks_away_while_the_install_card_shows(browser, live_server):
+def test_whatsapp_button_tucks_away_while_the_offer_shows(browser, live_server):
     from crush_lu import context_processors
     from crush_lu.models import CrushSiteConfig
 
@@ -410,11 +462,11 @@ def test_whatsapp_button_tucks_away_while_the_install_card_shows(browser, live_s
         _open(page, f"{live_server.url}/en/events/")
 
         fab = page.locator(".crush-whatsapp-btn")
-        expect(page.locator("#pwa-install-banner")).to_be_visible()
+        expect(page.locator("#store-app-banner")).to_be_visible()
         expect(fab).to_have_class(re.compile(r"crush-whatsapp-btn--tucked"))
 
-        page.locator("#pwa-dismiss-button").click()
-        expect(page.locator("#pwa-install-banner")).to_be_hidden()
+        page.locator("#store-app-dismiss").click()
+        expect(page.locator("#store-app-banner")).to_be_hidden()
         expect(fab).not_to_have_class(re.compile(r"crush-whatsapp-btn--tucked"))
     finally:
         context_processors._site_config_cache["config"] = None

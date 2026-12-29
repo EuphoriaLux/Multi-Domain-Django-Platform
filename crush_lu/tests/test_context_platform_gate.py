@@ -16,6 +16,7 @@ from crush_lu.context_processors import (
     site_config_context,
 )
 from crush_lu.models import CrushProfile, CrushSiteConfig
+from crush_lu.tests.test_prompt_queue import ANDROID
 
 
 @override_settings(ALLOWED_HOSTS=["*"])
@@ -39,7 +40,7 @@ class ContextPlatformGateTests(TestCase):
         )
 
     def _request(self, host="crush.lu", path="/en/dashboard/", *, routed=True):
-        request = self.factory.get(path, HTTP_HOST=host)
+        request = self.factory.get(path, HTTP_HOST=host, **ANDROID)
         request.user = self.user
         request.session = {}
         if routed:
