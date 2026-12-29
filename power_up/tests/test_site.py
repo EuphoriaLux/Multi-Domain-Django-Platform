@@ -182,15 +182,14 @@ class PowerUpNavigationTestCase(TestCase):
         self.assertIn('href="/en/contact/"', content)
 
     def test_work_labels_project_relationships(self):
-        """Work page distinguishes client, owned and internal projects."""
+        """Work page distinguishes client, owned and concept projects."""
         response = self.client.get("/en/work/")
         content = response.content.decode()
         self.assertIn("Client delivery", content)
         self.assertIn("Owned product", content)
-        self.assertIn("Internal tool", content)
         self.assertIn("Concept", content)
         self.assertIn("Coming soon", content)
-        self.assertNotIn('href="/finops/"', content)
+        self.assertNotIn("FinOps", content)
         self.assertIn("https://crush.lu", content)
         self.assertIn("https://vinsdelux.com", content)
 

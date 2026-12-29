@@ -1,0 +1,2169 @@
+{
+ "welcome": {
+  "path": "/en/welcome/",
+  "screen": {
+   "title": "Welcome",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 1 · Get set up",
+     "step": 1,
+     "of": 5
+    },
+    {
+     "kind": "heading",
+     "text": "Hi Nora,\nwelcome to Crush.lu.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Before we start, one quick question to help us guide you.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "What brings you here?",
+     "blocks": [
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "I want to meet people at real events",
+         "send": "/api/app/v1/screens/welcome/",
+         "data": {
+          "intent": "events"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "I'm curious but still exploring",
+         "send": "/api/app/v1/screens/welcome/",
+         "data": {
+          "intent": "curious"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "I want online dating, events are a bonus",
+         "send": "/api/app/v1/screens/welcome/",
+         "data": {
+          "intent": "online"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "A friend recommended it",
+         "send": "/api/app/v1/screens/welcome/",
+         "data": {
+          "intent": "friend"
+         },
+         "look": "second",
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "The road ahead · ≈ 12 min to get started",
+     "isSmall": true
+    },
+    {
+     "kind": "stages",
+     "items": [
+      {
+       "title": "Get set up",
+       "text": "Welcome · Verify number · 2m",
+       "isDone": false
+      },
+      {
+       "title": "Build your profile",
+       "text": "Meet the Coaches · Build profile · 10m",
+       "isDone": false
+      },
+      {
+       "title": "Get verified",
+       "text": "A call with a coach, LuxID or an event",
+       "isDone": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "What makes us different",
+     "blocks": [
+      {
+       "kind": "facts",
+       "rows": [
+        {
+         "label": "Events first",
+         "text": "Mixers, hikes, speed dating — real rooms."
+        },
+        {
+         "label": "Verified, real people",
+         "text": "We check every member: on a call with a coach, with LuxID or at an event."
+        },
+        {
+         "label": "Privacy-first",
+         "text": "No public browsing. No swiping feed. Ever."
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Continue",
+       "path": "/en/onboarding/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "I'll finish later",
+       "path": "/en/dashboard/",
+       "look": "quiet",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "phone": {
+  "path": "/en/onboarding/phone/",
+  "screen": {
+   "title": "Verify number",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 1 · Get set up",
+     "step": 2,
+     "of": 5
+    },
+    {
+     "kind": "heading",
+     "text": "Let's verify your phone number.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "This keeps Crush.lu real and spam-free, and it's the number a Crush Coach calls to welcome you. We never show it to other members.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Verify with LuxID",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Recommended"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "One tap verifies your number and your identity — your profile goes live the moment you submit it. No SMS code, no waiting.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Verify with LuxID",
+         "path": "/accounts/luxid/login/?process=connect&next=%2Fen%2Fonboarding%2Fphone%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Free via POST. LuxID verifies you through your mobile number — Luxembourg or abroad, no Luxembourg ID required.",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "phone_number",
+         "kind": "phone",
+         "label": "Phone Number",
+         "value": "+352 ",
+         "error": null,
+         "help": "We'll send a 6-digit code to your WhatsApp. It takes a few seconds.",
+         "hint": "+352 XX XX XX XX"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Get my code on WhatsApp",
+      "send": "/api/app/v1/screens/onboarding/phone/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "panel",
+     "title": "No WhatsApp?",
+     "blocks": [
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Get the code by SMS",
+         "path": "/en/onboarding/phone/",
+         "look": "second",
+         "instead": false,
+         "browser": true
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Verification code sent to your WhatsApp.",
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Verify Your Phone",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "We sent a 6-digit code to +352621123456\nvia WhatsApp",
+       "isQuiet": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "code",
+           "kind": "code",
+           "label": "Verification code",
+           "value": "",
+           "error": null,
+           "max": 6
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Verify Code",
+        "send": "/api/app/v1/screens/onboarding/phone/",
+        "data": {
+         "phone_number": "+352621123456"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Resend Code",
+         "send": "/api/app/v1/screens/onboarding/phone/",
+         "data": {
+          "phone_number": "+352621123456"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "Change phone number",
+         "send": "/api/app/v1/screens/onboarding/phone/",
+         "data": {
+          "change": true
+         },
+         "look": "quiet",
+         "question": null
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   },
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Verify Your Phone",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "We sent a 6-digit code to +352621123456\nvia WhatsApp",
+       "isQuiet": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "code",
+           "kind": "code",
+           "label": "Verification code",
+           "value": "",
+           "error": "Code is required",
+           "max": 6
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Verify Code",
+        "send": "/api/app/v1/screens/onboarding/phone/",
+        "data": {
+         "phone_number": "+352621123456"
+        },
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "card",
+       "title": "",
+       "text": "Having trouble verifying your phone? Our team can help you directly.",
+       "tone": "info",
+       "actions": [
+        {
+         "button": "support@crush.lu",
+         "path": "mailto:support@crush.lu",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Resend Code",
+         "send": "/api/app/v1/screens/onboarding/phone/",
+         "data": {
+          "phone_number": "+352621123456"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "Change phone number",
+         "send": "/api/app/v1/screens/onboarding/phone/",
+         "data": {
+          "change": true
+         },
+         "look": "quiet",
+         "question": null
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ },
+ "coachIntro": {
+  "path": "/en/onboarding/coach-intro/",
+  "screen": {
+   "title": "Meet the Coaches",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 2 · Build your profile",
+     "step": 3,
+     "of": 5
+    },
+    {
+     "kind": "heading",
+     "text": "A coach will call you.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "One of our coaches calls you on +352621123456 to say hello and verify your profile. It's a friendly chat of about 15 minutes, not an interview.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "The call can come from a number you don't know, so please pick up.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "What happens on the call",
+     "isSmall": true
+    },
+    {
+     "kind": "stages",
+     "items": [
+      {
+       "title": "The coach checks that it's really you",
+       "text": "",
+       "isDone": false
+      },
+      {
+       "title": "You tell them who you'd like to meet",
+       "text": "",
+       "isDone": false
+      },
+      {
+       "title": "You're verified, and you can join our events and Crush Connect",
+       "text": "",
+       "isDone": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "It could be one of them",
+     "blocks": [
+      {
+       "kind": "coaches",
+       "items": [
+        {
+         "name": "Ben",
+         "photoUrl": null,
+         "languages": [],
+         "skills": "",
+         "bio": ""
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "In a hurry?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "With LuxID you're verified as soon as your profile is done. No call needed.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Use LuxID instead",
+         "path": "/accounts/luxid/login/?process=connect&next=%2Fen%2Fonboarding%2Fcoach-intro%2F",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Got it — let's build my profile",
+       "path": "/en/create-profile/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "basics": {
+  "path": "/en/create-profile/?section=1",
+  "screen": {
+   "title": "Build your profile",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 2 · Build your profile",
+     "step": 4,
+     "of": 5
+    },
+    {
+     "kind": "steps",
+     "label": "Section 1 of 4 — Basic Info",
+     "step": 1,
+     "of": 4
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Basic Information",
+       "text": "Let's start with the essentials",
+       "fields": [
+        {
+         "name": "date_of_birth",
+         "kind": "date",
+         "label": "Date of Birth",
+         "value": "1997-01-04",
+         "error": null,
+         "help": "Must be 18+ to join",
+         "first": "1926-12-29",
+         "last": "2008-12-28"
+        },
+        {
+         "name": "gender",
+         "kind": "choice",
+         "label": "Gender",
+         "value": "F",
+         "error": null,
+         "help": "How do you identify?",
+         "options": [
+          {
+           "value": "M",
+           "label": "👨 Male"
+          },
+          {
+           "value": "F",
+           "label": "👩 Female"
+          },
+          {
+           "value": "NB",
+           "label": "🧑 Non-binary"
+          },
+          {
+           "value": "O",
+           "label": "✨ Other"
+          }
+         ]
+        },
+        {
+         "name": "location",
+         "kind": "select",
+         "label": "Location in Luxembourg",
+         "value": "canton-luxembourg",
+         "error": null,
+         "hint": "Select your region...",
+         "options": [
+          {
+           "value": "canton-capellen",
+           "label": "Capellen"
+          },
+          {
+           "value": "canton-clervaux",
+           "label": "Clervaux"
+          },
+          {
+           "value": "canton-diekirch",
+           "label": "Diekirch"
+          },
+          {
+           "value": "canton-echternach",
+           "label": "Echternach"
+          },
+          {
+           "value": "canton-esch",
+           "label": "Esch-sur-Alzette"
+          },
+          {
+           "value": "canton-grevenmacher",
+           "label": "Grevenmacher"
+          },
+          {
+           "value": "canton-luxembourg",
+           "label": "Luxembourg"
+          },
+          {
+           "value": "canton-mersch",
+           "label": "Mersch"
+          },
+          {
+           "value": "canton-redange",
+           "label": "Redange"
+          },
+          {
+           "value": "canton-remich",
+           "label": "Remich"
+          },
+          {
+           "value": "canton-vianden",
+           "label": "Vianden"
+          },
+          {
+           "value": "canton-wiltz",
+           "label": "Wiltz"
+          },
+          {
+           "value": "border-belgium",
+           "label": "Belgium (Arlon area)"
+          },
+          {
+           "value": "border-germany",
+           "label": "Germany (Trier/Saarland area)"
+          },
+          {
+           "value": "border-france",
+           "label": "France (Thionville/Metz area)"
+          }
+         ]
+        },
+        {
+         "name": "event_languages",
+         "kind": "choices",
+         "label": "Languages for Events",
+         "value": [
+          "en",
+          "fr"
+         ],
+         "error": null,
+         "help": "Which languages can you speak at in-person events? You will only be able to sign up for events in your selected languages. Open Format events are available to everyone regardless of language selection.",
+         "options": [
+          {
+           "value": "en",
+           "label": "🇬🇧 English"
+          },
+          {
+           "value": "de",
+           "label": "🇩🇪 Deutsch"
+          },
+          {
+           "value": "fr",
+           "label": "🇫🇷 Français"
+          },
+          {
+           "value": "lu",
+           "label": "🇱🇺 Lëtzebuergesch"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Continue",
+      "send": "/api/app/v1/screens/create-profile/?section=1",
+      "data": {
+       "section": 1
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "identity": {
+  "path": "/en/create-profile/?section=2",
+  "screen": {
+   "title": "Build your profile",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 2 · Build your profile",
+     "step": 4,
+     "of": 5
+    },
+    {
+     "kind": "steps",
+     "label": "Section 2 of 4 — Event Identity",
+     "step": 2,
+     "of": 4
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Your Event Identity",
+       "text": "This is what people will discover about you at our events — no long bio needed. (All optional.)",
+       "fields": [
+        {
+         "name": "qualities_ids",
+         "kind": "choices",
+         "label": "My Qualities",
+         "value": [],
+         "error": null,
+         "max": 5,
+         "options": [
+          {
+           "value": "2",
+           "label": "Funny",
+           "group": "Social"
+          },
+          {
+           "value": "13",
+           "label": "Sociable",
+           "group": "Social"
+          },
+          {
+           "value": "19",
+           "label": "Confident",
+           "group": "Social"
+          },
+          {
+           "value": "1",
+           "label": "Patient",
+           "group": "Emotional"
+          },
+          {
+           "value": "8",
+           "label": "Kind-hearted",
+           "group": "Emotional"
+          },
+          {
+           "value": "11",
+           "label": "Calm",
+           "group": "Emotional"
+          },
+          {
+           "value": "18",
+           "label": "Empathetic",
+           "group": "Emotional"
+          },
+          {
+           "value": "3",
+           "label": "Ambitious",
+           "group": "Mindset"
+          },
+          {
+           "value": "6",
+           "label": "Creative",
+           "group": "Mindset"
+          },
+          {
+           "value": "9",
+           "label": "Curious",
+           "group": "Mindset"
+          },
+          {
+           "value": "12",
+           "label": "Optimistic",
+           "group": "Mindset"
+          },
+          {
+           "value": "4",
+           "label": "Generous",
+           "group": "Relational"
+          },
+          {
+           "value": "10",
+           "label": "Loyal",
+           "group": "Relational"
+          },
+          {
+           "value": "14",
+           "label": "Honest",
+           "group": "Relational"
+          },
+          {
+           "value": "15",
+           "label": "Caring",
+           "group": "Relational"
+          },
+          {
+           "value": "20",
+           "label": "Romantic",
+           "group": "Relational"
+          },
+          {
+           "value": "5",
+           "label": "Adventurous",
+           "group": "Energy"
+          },
+          {
+           "value": "7",
+           "label": "Independent",
+           "group": "Energy"
+          },
+          {
+           "value": "16",
+           "label": "Organized",
+           "group": "Energy"
+          },
+          {
+           "value": "17",
+           "label": "Spontaneous",
+           "group": "Energy"
+          }
+         ]
+        },
+        {
+         "name": "defects_ids",
+         "kind": "choices",
+         "label": "My Defects",
+         "value": [],
+         "error": null,
+         "max": 5,
+         "options": [
+          {
+           "value": "30",
+           "label": "Talkative",
+           "group": "Social"
+          },
+          {
+           "value": "31",
+           "label": "Reserved",
+           "group": "Social"
+          },
+          {
+           "value": "33",
+           "label": "Sarcastic",
+           "group": "Social"
+          },
+          {
+           "value": "36",
+           "label": "Clumsy",
+           "group": "Social"
+          },
+          {
+           "value": "23",
+           "label": "Impatient",
+           "group": "Emotional"
+          },
+          {
+           "value": "27",
+           "label": "Anxious",
+           "group": "Emotional"
+          },
+          {
+           "value": "28",
+           "label": "Sensitive",
+           "group": "Emotional"
+          },
+          {
+           "value": "21",
+           "label": "Stubborn",
+           "group": "Mindset"
+          },
+          {
+           "value": "25",
+           "label": "Absent-minded",
+           "group": "Mindset"
+          },
+          {
+           "value": "26",
+           "label": "Perfectionist",
+           "group": "Mindset"
+          },
+          {
+           "value": "32",
+           "label": "Indecisive",
+           "group": "Mindset"
+          },
+          {
+           "value": "37",
+           "label": "Cynical",
+           "group": "Mindset"
+          },
+          {
+           "value": "24",
+           "label": "Jealous",
+           "group": "Relational"
+          },
+          {
+           "value": "35",
+           "label": "Possessive",
+           "group": "Relational"
+          },
+          {
+           "value": "39",
+           "label": "Bossy",
+           "group": "Relational"
+          },
+          {
+           "value": "22",
+           "label": "Messy",
+           "group": "Energy"
+          },
+          {
+           "value": "29",
+           "label": "Homebody",
+           "group": "Energy"
+          },
+          {
+           "value": "34",
+           "label": "Workaholic",
+           "group": "Energy"
+          },
+          {
+           "value": "38",
+           "label": "Spender",
+           "group": "Energy"
+          },
+          {
+           "value": "40",
+           "label": "Always late",
+           "group": "Energy"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "interests_new",
+         "kind": "choices",
+         "label": "Your interests",
+         "value": [],
+         "error": null,
+         "max": 8,
+         "options": [
+          {
+           "value": "21",
+           "label": "Cinema",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "22",
+           "label": "Reading",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "23",
+           "label": "Museums",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "24",
+           "label": "Photography",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "25",
+           "label": "Theatre",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "26",
+           "label": "Painting & drawing",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "44",
+           "label": "Anime & manga",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "47",
+           "label": "Languages",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "49",
+           "label": "DIY & crafts",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "16",
+           "label": "Cooking",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "17",
+           "label": "Dining out",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "18",
+           "label": "Wine",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "19",
+           "label": "Coffee",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "20",
+           "label": "Baking",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "31",
+           "label": "Board games",
+           "group": "Games"
+          },
+          {
+           "value": "32",
+           "label": "Video games",
+           "group": "Games"
+          },
+          {
+           "value": "33",
+           "label": "Chess",
+           "group": "Games"
+          },
+          {
+           "value": "34",
+           "label": "Esports",
+           "group": "Games"
+          },
+          {
+           "value": "50",
+           "label": "Tech",
+           "group": "Games"
+          },
+          {
+           "value": "7",
+           "label": "Live music",
+           "group": "Music"
+          },
+          {
+           "value": "8",
+           "label": "Electronic",
+           "group": "Music"
+          },
+          {
+           "value": "9",
+           "label": "Classical",
+           "group": "Music"
+          },
+          {
+           "value": "10",
+           "label": "Playing an instrument",
+           "group": "Music"
+          },
+          {
+           "value": "11",
+           "label": "Singing",
+           "group": "Music"
+          },
+          {
+           "value": "39",
+           "label": "Dancing",
+           "group": "Music"
+          },
+          {
+           "value": "45",
+           "label": "Nightlife & going out",
+           "group": "Music"
+          },
+          {
+           "value": "27",
+           "label": "Hiking",
+           "group": "Outdoors"
+          },
+          {
+           "value": "28",
+           "label": "Camping",
+           "group": "Outdoors"
+          },
+          {
+           "value": "29",
+           "label": "Gardening",
+           "group": "Outdoors"
+          },
+          {
+           "value": "30",
+           "label": "Climbing",
+           "group": "Outdoors"
+          },
+          {
+           "value": "42",
+           "label": "Animals & pets",
+           "group": "Outdoors"
+          },
+          {
+           "value": "1",
+           "label": "Football",
+           "group": "Sports"
+          },
+          {
+           "value": "2",
+           "label": "Running",
+           "group": "Sports"
+          },
+          {
+           "value": "3",
+           "label": "Cycling",
+           "group": "Sports"
+          },
+          {
+           "value": "4",
+           "label": "Swimming",
+           "group": "Sports"
+          },
+          {
+           "value": "5",
+           "label": "Tennis",
+           "group": "Sports"
+          },
+          {
+           "value": "6",
+           "label": "Fitness & gym",
+           "group": "Sports"
+          },
+          {
+           "value": "40",
+           "label": "Ball & racket sports",
+           "group": "Sports"
+          },
+          {
+           "value": "41",
+           "label": "Water sports",
+           "group": "Sports"
+          },
+          {
+           "value": "43",
+           "label": "Cars & motorcycles",
+           "group": "Sports"
+          },
+          {
+           "value": "46",
+           "label": "Winter sports",
+           "group": "Sports"
+          },
+          {
+           "value": "12",
+           "label": "City trips",
+           "group": "Travel"
+          },
+          {
+           "value": "13",
+           "label": "Backpacking",
+           "group": "Travel"
+          },
+          {
+           "value": "14",
+           "label": "Beach holidays",
+           "group": "Travel"
+          },
+          {
+           "value": "15",
+           "label": "Road trips",
+           "group": "Travel"
+          },
+          {
+           "value": "35",
+           "label": "Yoga",
+           "group": "Wellness"
+          },
+          {
+           "value": "36",
+           "label": "Meditation",
+           "group": "Wellness"
+          },
+          {
+           "value": "37",
+           "label": "Spa & wellness",
+           "group": "Wellness"
+          },
+          {
+           "value": "38",
+           "label": "Mindfulness",
+           "group": "Wellness"
+          },
+          {
+           "value": "48",
+           "label": "Self-development",
+           "group": "Wellness"
+          }
+         ],
+         "help": "Pick up to 8 — these appear as chips at events."
+        },
+        {
+         "name": "ask_me_about",
+         "kind": "choices",
+         "label": "Ask me about…",
+         "value": [],
+         "error": null,
+         "max": 3,
+         "options": [
+          {
+           "value": "21",
+           "label": "Cinema",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "22",
+           "label": "Reading",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "23",
+           "label": "Museums",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "24",
+           "label": "Photography",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "25",
+           "label": "Theatre",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "26",
+           "label": "Painting & drawing",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "44",
+           "label": "Anime & manga",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "47",
+           "label": "Languages",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "49",
+           "label": "DIY & crafts",
+           "group": "Arts & Culture"
+          },
+          {
+           "value": "16",
+           "label": "Cooking",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "17",
+           "label": "Dining out",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "18",
+           "label": "Wine",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "19",
+           "label": "Coffee",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "20",
+           "label": "Baking",
+           "group": "Food & Drink"
+          },
+          {
+           "value": "31",
+           "label": "Board games",
+           "group": "Games"
+          },
+          {
+           "value": "32",
+           "label": "Video games",
+           "group": "Games"
+          },
+          {
+           "value": "33",
+           "label": "Chess",
+           "group": "Games"
+          },
+          {
+           "value": "34",
+           "label": "Esports",
+           "group": "Games"
+          },
+          {
+           "value": "50",
+           "label": "Tech",
+           "group": "Games"
+          },
+          {
+           "value": "7",
+           "label": "Live music",
+           "group": "Music"
+          },
+          {
+           "value": "8",
+           "label": "Electronic",
+           "group": "Music"
+          },
+          {
+           "value": "9",
+           "label": "Classical",
+           "group": "Music"
+          },
+          {
+           "value": "10",
+           "label": "Playing an instrument",
+           "group": "Music"
+          },
+          {
+           "value": "11",
+           "label": "Singing",
+           "group": "Music"
+          },
+          {
+           "value": "39",
+           "label": "Dancing",
+           "group": "Music"
+          },
+          {
+           "value": "45",
+           "label": "Nightlife & going out",
+           "group": "Music"
+          },
+          {
+           "value": "27",
+           "label": "Hiking",
+           "group": "Outdoors"
+          },
+          {
+           "value": "28",
+           "label": "Camping",
+           "group": "Outdoors"
+          },
+          {
+           "value": "29",
+           "label": "Gardening",
+           "group": "Outdoors"
+          },
+          {
+           "value": "30",
+           "label": "Climbing",
+           "group": "Outdoors"
+          },
+          {
+           "value": "42",
+           "label": "Animals & pets",
+           "group": "Outdoors"
+          },
+          {
+           "value": "1",
+           "label": "Football",
+           "group": "Sports"
+          },
+          {
+           "value": "2",
+           "label": "Running",
+           "group": "Sports"
+          },
+          {
+           "value": "3",
+           "label": "Cycling",
+           "group": "Sports"
+          },
+          {
+           "value": "4",
+           "label": "Swimming",
+           "group": "Sports"
+          },
+          {
+           "value": "5",
+           "label": "Tennis",
+           "group": "Sports"
+          },
+          {
+           "value": "6",
+           "label": "Fitness & gym",
+           "group": "Sports"
+          },
+          {
+           "value": "40",
+           "label": "Ball & racket sports",
+           "group": "Sports"
+          },
+          {
+           "value": "41",
+           "label": "Water sports",
+           "group": "Sports"
+          },
+          {
+           "value": "43",
+           "label": "Cars & motorcycles",
+           "group": "Sports"
+          },
+          {
+           "value": "46",
+           "label": "Winter sports",
+           "group": "Sports"
+          },
+          {
+           "value": "12",
+           "label": "City trips",
+           "group": "Travel"
+          },
+          {
+           "value": "13",
+           "label": "Backpacking",
+           "group": "Travel"
+          },
+          {
+           "value": "14",
+           "label": "Beach holidays",
+           "group": "Travel"
+          },
+          {
+           "value": "15",
+           "label": "Road trips",
+           "group": "Travel"
+          },
+          {
+           "value": "35",
+           "label": "Yoga",
+           "group": "Wellness"
+          },
+          {
+           "value": "36",
+           "label": "Meditation",
+           "group": "Wellness"
+          },
+          {
+           "value": "37",
+           "label": "Spa & wellness",
+           "group": "Wellness"
+          },
+          {
+           "value": "38",
+           "label": "Mindfulness",
+           "group": "Wellness"
+          },
+          {
+           "value": "48",
+           "label": "Self-development",
+           "group": "Wellness"
+          }
+         ],
+         "help": "Highlight up to 3 of your interests as conversation starters.",
+         "hint": "Select some interests above first.",
+         "within": "interests_new"
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "event_vibe",
+         "kind": "choice",
+         "label": "My event vibe",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "dance_floor",
+           "label": "First one on the dance floor"
+          },
+          {
+           "value": "quiet_corner",
+           "label": "Quiet corner conversations"
+          },
+          {
+           "value": "meet_everyone",
+           "label": "Here to meet everyone"
+          },
+          {
+           "value": "dragged_along",
+           "label": "Dragged along by friends"
+          },
+          {
+           "value": "at_the_bar",
+           "label": "I'll be at the bar — come say hi"
+          },
+          {
+           "value": "",
+           "label": "Skip for now"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Continue",
+      "send": "/api/app/v1/screens/create-profile/?section=2",
+      "data": {
+       "section": 2
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back",
+       "path": "/en/create-profile/?section=1",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "photos": {
+  "path": "/en/create-profile/?section=3",
+  "screen": {
+   "title": "Build your profile",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 2 · Build your profile",
+     "step": 4,
+     "of": 5
+    },
+    {
+     "kind": "steps",
+     "label": "Section 3 of 4 — Photos",
+     "step": 3,
+     "of": 4
+    },
+    {
+     "kind": "heading",
+     "text": "Add Photos",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Add 1–3 photos. Optional, but recommended.",
+     "isQuiet": false
+    },
+    {
+     "kind": "ownPhotos",
+     "items": [
+      {
+       "slot": 1,
+       "photo": {
+        "url": "http://testserver/en/media/profile/5/photo_1/?v=3c931ee4",
+        "focus": null
+       },
+       "review": null
+      },
+      {
+       "slot": 2,
+       "photo": null,
+       "review": null
+      },
+      {
+       "slot": 3,
+       "photo": null,
+       "review": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Tip: Use clear photos where your face is visible. Avoid group photos!",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Privacy Settings",
+       "text": "",
+       "fields": [
+        {
+         "name": "show_full_name",
+         "kind": "check",
+         "label": "Show my full name",
+         "value": false,
+         "error": null,
+         "help": "Otherwise only your first name will be shown"
+        },
+        {
+         "name": "show_exact_age",
+         "kind": "check",
+         "label": "Show my exact age",
+         "value": true,
+         "error": null,
+         "help": "Otherwise show age range (e.g., 25-29)"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Continue",
+      "send": "/api/app/v1/screens/create-profile/?section=3",
+      "data": {
+       "section": 3
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back",
+       "path": "/en/create-profile/?section=2",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "review": {
+  "path": "/en/create-profile/?section=4",
+  "screen": {
+   "title": "Build your profile",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 2 · Build your profile",
+     "step": 4,
+     "of": 5
+    },
+    {
+     "kind": "steps",
+     "label": "Section 4 of 4 — Review",
+     "step": 4,
+     "of": 4
+    },
+    {
+     "kind": "heading",
+     "text": "Review & Submit",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Almost done! Review your information",
+     "isQuiet": false
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "Photos",
+       "text": "",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=3",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": [
+        {
+         "url": "http://testserver/en/media/profile/5/photo_1/?v=3c931ee4",
+         "focus": null
+        }
+       ]
+      },
+      {
+       "title": "Your Event Identity",
+       "text": "Nothing selected yet (optional)",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=2",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "Languages for Events",
+       "text": "English · Français",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=1",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "Phone Number",
+       "text": "+352621000003",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "Date of Birth",
+       "text": "4 Jan 1997",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=1",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "Gender",
+       "text": "Female",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=1",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": []
+      },
+      {
+       "title": "Location",
+       "text": "Luxembourg",
+       "note": "",
+       "actions": [
+        {
+         "button": "Edit",
+         "path": "/en/create-profile/?section=1",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ],
+       "photos": []
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "What Happens Next?",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Profile Complete",
+         "text": "Your profile is ready — you're almost there!",
+         "isDone": false
+        },
+        {
+         "title": "Get Verified",
+         "text": "A coach calls you to verify your profile. Don't want to wait? Connect your LuxID or meet a coach at an event.",
+         "isDone": false
+        },
+        {
+         "title": "Start Connecting",
+         "text": "Join events and start meeting real people!",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "text",
+     "text": "Privacy First: We use your phone number to verify it's really you, and a Crush Coach may call you on it. It won't be shared with other members without your consent.",
+     "isQuiet": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Submit Profile",
+       "send": "/api/app/v1/screens/create-profile/?section=4",
+       "data": {
+        "section": 4
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back",
+       "path": "/en/create-profile/?section=3",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "verify": {
+  "path": "/en/id/verify/",
+  "screen": {
+   "title": "Get verified",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 3 · Get verified",
+     "step": 5,
+     "of": 5
+    },
+    {
+     "kind": "heading",
+     "text": "Your profile is ready. A coach will call you.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "You don't have to do anything. Just keep your phone close.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Your coach call",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "One of our coaches calls you on +352621000004 to say hello and verify your profile. It takes about 15 minutes.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "The call can come from a number you don't know, so please pick up.",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Don't want to wait?",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "You can also get verified with LuxID or at an event.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Verify with LuxID",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Recommended"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "With LuxID (Luxembourg's official login app), a few clicks are all it takes to verify it's you. Once that's done, your profile shows “Verified with LuxID” and Crush Connect unlocks automatically.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Connect LuxID",
+         "path": "/accounts/luxid/login/?process=connect",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Come to an event",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Prefer real life? No problem — come to an event and a Coach will verify you face to face. On your marks, get set, go: you can then start meeting the person who'll become your Crush.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Browse Events",
+         "path": "/en/events/",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Edit Profile Details",
+       "path": "/en/create-profile/?edit=1",
+       "look": "quiet",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "coach": {
+  "path": "/en/id/verify/",
+  "screen": {
+   "title": "Get verified",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Chapter 3 · Get verified",
+     "step": 5,
+     "of": 5
+    },
+    {
+     "kind": "heading",
+     "text": "Claire will call you to verify your profile",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Your Crush coach will get in touch by phone or message to arrange a short call.",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Your Crush Coach",
+     "isSmall": true
+    },
+    {
+     "kind": "coach",
+     "coach": {
+      "name": "Claire Muller",
+      "photoUrl": null,
+      "languages": [],
+      "skills": "General",
+      "bio": "Test coach"
+     },
+     "text": "",
+     "note": "",
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "Send a note to your coach",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "Let your coach know anything relevant - availability for the screening call, special circumstances, or questions.",
+         "fields": [
+          {
+           "name": "note",
+           "kind": "text",
+           "label": "",
+           "value": "",
+           "error": null,
+           "hint": "e.g., I am available for a call weekdays after 6 PM...",
+           "max": 500
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Send Note",
+        "send": "/api/app/v1/screens/id/verify/",
+        "data": {},
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "fold",
+     "title": "Prepare for your screening call",
+     "blocks": [
+      {
+       "kind": "points",
+       "items": [
+        "Have your phone nearby and charged",
+        "Think about what you're looking for in a partner",
+        "Review your profile photos - make sure they represent you well",
+        "The call usually takes 5-10 minutes",
+        "It's a friendly chat to verify your identity - not an interview!"
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Don't want to wait?",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "You can also get verified with LuxID or at an event.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Verify with LuxID",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Recommended"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "With LuxID (Luxembourg's official login app), a few clicks are all it takes to verify it's you. Once that's done, your profile shows “Verified with LuxID” and Crush Connect unlocks automatically.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Connect LuxID",
+         "path": "/accounts/luxid/login/?process=connect",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Come to an event",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Prefer real life? No problem — come to an event and a Coach will verify you face to face. On your marks, get set, go: you can then start meeting the person who'll become your Crush.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Browse Events",
+         "path": "/en/events/",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

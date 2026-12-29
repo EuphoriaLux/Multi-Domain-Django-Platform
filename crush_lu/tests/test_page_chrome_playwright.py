@@ -135,7 +135,7 @@ def test_drawer_theme_choice_drives_theme_and_status_bar(browser, live_server):
 
     # No manual choice: loading a page must not save one ("System").
     assert page.evaluate("() => localStorage.getItem('theme')") is None
-    assert page.evaluate(THEME_COLORS_JS) == ["#0f172a", "#9B59B6"]
+    assert page.evaluate(THEME_COLORS_JS) == ["#6d28d9", "#9B59B6"]
 
     choice = _open_drawer(page)
     system = choice.get_by_role("button", name="System")
@@ -150,7 +150,7 @@ def test_drawer_theme_choice_drives_theme_and_status_bar(browser, live_server):
     expect(dark).to_have_attribute("aria-pressed", "true")
     expect(system).to_have_attribute("aria-pressed", "false")
     # A manual pick overrides the OS scheme, so both metas follow it.
-    assert page.evaluate(THEME_COLORS_JS) == ["#0f172a", "#0f172a"]
+    assert page.evaluate(THEME_COLORS_JS) == ["#6d28d9", "#6d28d9"]
     # The navbar toggle (another themeToggle instance) stays in step.
     assert (
         page.evaluate(
@@ -167,7 +167,7 @@ def test_drawer_theme_choice_drives_theme_and_status_bar(browser, live_server):
     system.click()
     assert page.evaluate("() => localStorage.getItem('theme')") is None
     assert not _is_dark(page)  # the emulated OS scheme is light
-    assert page.evaluate(THEME_COLORS_JS) == ["#0f172a", "#9B59B6"]
+    assert page.evaluate(THEME_COLORS_JS) == ["#6d28d9", "#9B59B6"]
     expect(system).to_have_attribute("aria-pressed", "true")
 
     # "System" survives a reload and still follows the OS.

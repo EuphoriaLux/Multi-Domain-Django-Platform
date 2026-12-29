@@ -340,7 +340,7 @@
     </a>
     <div class="mt-6">
         <small class="text-gray-500 dark:text-gray-400">
-            {% trans "Join free, upgrade when you want your own coach. Cancel anytime." %}
+            {% if not premium_hidden %}{% trans "Join free, upgrade when you want your own coach. Cancel anytime." %}{% endif %}
         </small>
     </div>
 </div>

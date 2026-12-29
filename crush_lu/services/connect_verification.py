@@ -19,6 +19,7 @@ from crush_lu.real_person_check_rules import (
     MEDIUM_VIDEO,
     PURPOSE_CONNECT_WEEK,
 )
+from crush_lu.request_memo import remember
 
 
 def video_verification_mode():
@@ -31,7 +32,10 @@ def is_video_verification_pilot(user):
         user
         and user.is_authenticated
         and user.is_active
-        and user.groups.filter(name=CONNECT_VIDEO_PILOT_GROUP).exists()
+        and remember(
+            ("video_pilot", user.pk),
+            user.groups.filter(name=CONNECT_VIDEO_PILOT_GROUP).exists,
+        )
     )
 
 
@@ -96,7 +100,10 @@ def has_valid_video_admission(user):
         user
         and user.is_authenticated
         and user.is_active
-        and valid_video_admissions().filter(profile__user_id=user.pk).exists()
+        and remember(
+            ("video_admission", user.pk),
+            valid_video_admissions().filter(profile__user_id=user.pk).exists,
+        )
     )
 
 
@@ -106,10 +113,17 @@ def human_verification_method(user):
     The event route preserves grandfathered coach-attested verification
     methods; its result alone must not claim attendance at a particular event.
     """
-    from crush_lu.models import CrushProfile
-
     if not user or not user.is_authenticated or not user.is_active:
         return ""
+    return remember(
+        ("human_verification_method", user.pk),
+        lambda: _read_human_verification_method(user),
+    )
+
+
+def _read_human_verification_method(user):
+    from crush_lu.models import CrushProfile
+
     profile = (
         CrushProfile.objects.select_related("user")
         .filter(

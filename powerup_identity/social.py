@@ -29,8 +29,9 @@ from requests import RequestException
 
 from azureproject.facebook_deletion import AmbiguousApplication, belongs_to_app
 
+from .access import VIEW_PROVIDERS, privileged, verified, viewer
 from .routing import portal_for_request
-from .views import METHODS, eligible, mark_entry
+from .views import METHODS, mark_entry
 
 PROVIDERS = {**METHODS, "luxid": "LuxID"}
 logger = logging.getLogger(__name__)
@@ -112,7 +113,7 @@ def buttons(request):
 
 def application(request, key):
     app = configured(request).get(key)
-    if not app or request.user.is_authenticated:
+    if not app or request.user.is_authenticated or viewer(request):
         raise Http404
     return app
 
@@ -158,6 +159,15 @@ def apple_post(request):
     return apple_post_callback(request)
 
 
+def valid_link(account, app):
+    if app.provider != "facebook":
+        return True
+    try:
+        return belongs_to_app(account, app)
+    except AmbiguousApplication:
+        return False
+
+
 def linked_member(request, app):
     provider = app.get_provider(request)
     state_id = request.GET.get("state")
@@ -189,9 +199,11 @@ def linked_member(request, app):
         .filter(provider=app.provider, uid=identity.uid)
         .first()
     )
-    if not account or not eligible(account.user):
+    if not account or not verified(account.user):
         return None
-    if app.provider == "facebook" and not belongs_to_app(account, app):
+    if privileged(account.user) and app.provider not in VIEW_PROVIDERS:
+        return None
+    if not valid_link(account, app):
         return None
     return account
 
@@ -207,6 +219,9 @@ def callback(request, key):
     if not account:
         return retry(request)
     user = account.user
+    request.identity_login_owner = user.pk
+    request.identity_login_link = account
+    request.identity_login_app = app
     record_authentication(request, user, "socialaccount", provider=key, uid=account.uid)
     response = perform_login(request, user, redirect_url=reverse("dashboard"))
     mark_entry(request, user)

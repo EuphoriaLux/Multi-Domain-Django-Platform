@@ -28,6 +28,7 @@ from django.middleware.csp import get_nonce
 from django.utils.dateparse import parse_datetime
 from django.utils.safestring import mark_safe
 
+from azureproject.private_urls import redacted_url
 from crush_lu.ios_app_utils import is_ios_tracking_suppressed
 
 register = template.Library()
@@ -37,6 +38,12 @@ def _tracking_suppressed(context):
     """True where iOS must get no GA4 / Meta Pixel / App Insights tags."""
     request = context.get("request")
     return request is not None and is_ios_tracking_suppressed(request)
+
+
+def _on_private_url(context):
+    """True on a page whose address carries a private code (private_urls)."""
+    request = context.get("request")
+    return request is not None and redacted_url(request) is not None
 
 
 def _json_default(value):
@@ -109,14 +116,21 @@ def _cookie_group_version(cookie_group):
     "" while the group has no cookies) and treats an acceptance recorded before
     that date as undecided, so adding a cookie to a group asks everyone again.
     None (no such group, or the lookup failed) means no version to check against.
+
+    Read from ``group.cookies``, the list that comes with the library's cached
+    groups. ``get_version()`` goes through ``cookie_set`` instead, which the
+    cache does not fill, so it asks the database on every call.
     """
     try:
-        from cookie_consent.cache import get_cookie_group
+        from cookie_consent.cache import all_cookie_groups
 
-        group = get_cookie_group(cookie_group)
+        group = all_cookie_groups().get(cookie_group)
+        if group is None:
+            return None
+        newest = max(group.cookies, key=lambda cookie: cookie.created, default=None)
+        return newest.get_version() if newest is not None else ""
     except Exception:
         return None
-    return group.get_version() if group is not None else None
 
 
 def _request_cookie_group_version(request, cookie_group):
@@ -158,6 +172,28 @@ def _stamp_is_current(stamp, reference):
     return stamp >= reference
 
 
+def _library_cookie_choice(request, cookie_group):
+    """
+    The choice in django-cookie-consent's own cookie: True, False or None.
+
+    The rule of ``cookie_consent.util.get_cookie_value_from_request``, which
+    asks the database for the group's version on every call. This one shares
+    the version already looked up for the request.
+    """
+    from cookie_consent.conf import settings as consent_settings
+    from cookie_consent.util import get_cookie_dict_from_request
+
+    value = get_cookie_dict_from_request(request).get(cookie_group)
+    if value is None:
+        return None
+    version = _request_cookie_group_version(request, cookie_group)
+    if version is None:  # not an optional group here
+        return None
+    if value == consent_settings.COOKIE_CONSENT_DECLINE:
+        return False
+    return True if value >= version else None
+
+
 def stored_cookie_choice(request, cookie_group):
     """
     The visitor's stored choice for a cookie group: True, False or None.
@@ -192,9 +228,7 @@ def stored_cookie_choice(request, cookie_group):
     reference, looked_up = None, False
 
     try:
-        from cookie_consent.util import get_cookie_value_from_request
-
-        library = get_cookie_value_from_request(request, cookie_group)
+        library = _library_cookie_choice(request, cookie_group)
     except Exception:
         library = None
     flag = request.COOKIES.get(f"cookie_consent_{cookie_group}", "")
@@ -388,6 +422,14 @@ def analytics_head(context):
         "\n    'traffic_type': 'internal'," if _is_internal_user(request) else ""
     )
 
+    # Confirmation, reset and similar links: GA4 gets the address without the
+    # code. Set before 'config', so it applies to every hit from this page.
+    private_url = redacted_url(request) if request is not None else None
+    location_js = ""
+    if private_url is not None:
+        safe_url = json.dumps(private_url).replace("<", "\\u003c")
+        location_js = f"\n  gtag('set', {{'page_location': {safe_url}}});"
+
     # Google Consent Mode v2 + GA4 gtag.js
     # CRITICAL: Default consent MUST be set BEFORE gtag.js loads
     script = f"""<!-- Google Consent Mode v2 + gtag.js -->
@@ -406,7 +448,7 @@ def analytics_head(context):
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id={ga4_id}"{nonce_attr}></script>
 <script{nonce_attr}>
-  gtag('js', new Date());
+  gtag('js', new Date());{location_js}
   gtag('config', '{ga4_id}', {{{internal_js}
     // Custom dimension for language tracking (prevents traffic split across /en/, /de/, /fr/ URLs)
     'custom_map': {{'dimension1': 'content_language'}},
@@ -438,7 +480,9 @@ def analytics_body(context):
     its own, so emitting it earlier would fire PageView before any choice.
     This tag should be placed right after the opening <body> tag.
     """
-    if _tracking_suppressed(context):
+    # The Pixel and App Insights always send the real address, so a page with a
+    # private code in it gets neither.
+    if _tracking_suppressed(context) or _on_private_url(context):
         return ""
 
     fb_pixel_id = context.get("FACEBOOK_PIXEL_ID")
@@ -651,7 +695,7 @@ def appinsights_head(context):
         window.appInsights.trackEvent({name: 'ButtonClicked', properties: {buttonId: 'signup'}});
         window.appInsights.trackPageView({name: 'Profile Page'});
     """
-    if _tracking_suppressed(context):
+    if _tracking_suppressed(context) or _on_private_url(context):
         return ""
 
     connection_string = context.get("APPLICATIONINSIGHTS_CONNECTION_STRING")

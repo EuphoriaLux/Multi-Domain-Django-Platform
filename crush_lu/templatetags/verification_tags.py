@@ -13,7 +13,7 @@ def verification_funnel(context):
         request._verification_funnel = member_funnel(request.user)
     if (
         request.resolver_match
-        and request.resolver_match.url_name == "crush_connect_hub"
+        and request.resolver_match.url_name in ("crush_connect_hub", "api_app_connect")
         and request._verification_funnel["state"] in ("ready", "paused")
     ):
         return None

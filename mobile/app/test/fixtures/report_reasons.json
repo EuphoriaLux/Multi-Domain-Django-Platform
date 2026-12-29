@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "value": "harassment",
+      "label": "Harassment or abuse"
+    },
+    {
+      "value": "fake_profile",
+      "label": "Fake or impersonating profile"
+    },
+    {
+      "value": "inappropriate_photos",
+      "label": "Inappropriate photos"
+    },
+    {
+      "value": "spam",
+      "label": "Spam or solicitation"
+    },
+    {
+      "value": "underage",
+      "label": "Appears underage"
+    },
+    {
+      "value": "other",
+      "label": "Other"
+    }
+  ]
+}

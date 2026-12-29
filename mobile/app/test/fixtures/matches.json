@@ -1,0 +1,224 @@
+{
+  "deck": {
+    "title": "Lobby Test Event",
+    "closesAt": "2026-12-30T13:23:23.166947+01:00",
+    "total": 3,
+    "done": 0,
+    "cards": [
+      {
+        "id": 2,
+        "name": "Marc",
+        "ageRange": "31",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/2/photo_1/",
+            "focus": null
+          }
+        ],
+        "badge": null,
+        "city": "Luxembourg City",
+        "interests": [
+          "Hiking",
+          "Concerts"
+        ],
+        "askMeAbout": [
+          "Hiking"
+        ]
+      },
+      {
+        "id": 4,
+        "name": "Noah",
+        "ageRange": "31",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/4/photo_1/",
+            "focus": null
+          }
+        ],
+        "badge": null,
+        "city": "Luxembourg City",
+        "interests": [],
+        "askMeAbout": []
+      },
+      {
+        "id": 3,
+        "name": "Paul",
+        "ageRange": "31",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/3/photo_1/",
+            "focus": null
+          }
+        ],
+        "badge": null,
+        "city": "Luxembourg City",
+        "interests": [],
+        "askMeAbout": []
+      }
+    ],
+    "matches": []
+  },
+  "swiped": {
+    "match": {
+      "id": 2,
+      "member": {
+        "id": 2,
+        "name": "Marc",
+        "ageRange": "31",
+        "photos": [
+          {
+            "url": "http://testserver/en/media/profile/2/photo_1/",
+            "focus": null
+          }
+        ],
+        "badge": null
+      },
+      "path": "/en/connections/2/"
+    }
+  },
+  "matches": {
+    "received": [
+      {
+        "id": 1,
+        "member": {
+          "id": 4,
+          "name": "Noah",
+          "ageRange": "31",
+          "photos": [
+            {
+              "url": "http://testserver/en/media/profile/4/photo_1/",
+              "focus": null
+            }
+          ],
+          "badge": null
+        },
+        "path": "/en/connections/#received",
+        "event": "Lobby Test Event",
+        "status": "Awaiting Response",
+        "lastMessage": null,
+        "note": null
+      }
+    ],
+    "active": [
+      {
+        "id": 3,
+        "member": {
+          "id": 3,
+          "name": "Paul",
+          "ageRange": "31",
+          "photos": [
+            {
+              "url": "http://testserver/en/media/profile/3/photo_1/",
+              "focus": null
+            }
+          ],
+          "badge": null
+        },
+        "path": "/en/connections/3/",
+        "event": "Lobby Test Event",
+        "status": "Coach Reviewing",
+        "lastMessage": null
+      },
+      {
+        "id": 2,
+        "member": {
+          "id": 2,
+          "name": "Marc",
+          "ageRange": "31",
+          "photos": [
+            {
+              "url": "http://testserver/en/media/profile/2/photo_1/",
+              "focus": null
+            }
+          ],
+          "badge": null
+        },
+        "path": "/en/connections/2/",
+        "event": "Lobby Test Event",
+        "status": null,
+        "lastMessage": {
+          "text": "Hi Lea! That last quiz round was close.",
+          "mine": false,
+          "sentAt": "2026-12-28T13:23:23.693436+00:00"
+        }
+      }
+    ],
+    "sent": [],
+    "peopleMet": null
+  },
+  "match": {
+    "id": 2,
+    "event": "Lobby Test Event",
+    "partner": {
+      "id": 2,
+      "name": "Marc",
+      "ageRange": "31",
+      "photos": [
+        {
+          "url": "http://testserver/en/media/profile/2/photo_1/",
+          "focus": null
+        }
+      ],
+      "badge": null,
+      "city": "Luxembourg City",
+      "languages": [
+        "English",
+        "Lëtzebuergesch"
+      ],
+      "vibe": "First one on the dance floor",
+      "interests": [
+        "Hiking",
+        "Concerts"
+      ],
+      "askMeAbout": [
+        "Hiking"
+      ]
+    },
+    "contact": {
+      "email": null,
+      "emailNote": "Marc chose not to share their email.",
+      "phone": "+352 621 123 456",
+      "phoneNote": null,
+      "whatsapp": "+352621123456",
+      "sharesEmail": false,
+      "sharesPhone": null
+    },
+    "coachNote": {
+      "coach": "",
+      "text": "You two laughed at the same table."
+    },
+    "joinConnectPath": "/en/id/connect/onboarding/",
+    "maxLength": 500,
+    "safetyPath": "/en/support/#safety",
+    "is_open": true,
+    "messages": [
+      {
+        "id": 1,
+        "text": "Hi Lea! That last quiz round was close.",
+        "mine": false,
+        "sent_at": "2026-12-28T13:23:23.693436+00:00",
+        "coach": null
+      }
+    ],
+    "has_older": false,
+    "has_more": false
+  },
+  "sent": {
+    "message": {
+      "id": 2,
+      "text": "It was!",
+      "mine": true,
+      "sent_at": "2026-12-28T13:23:23.749889+00:00",
+      "coach": null
+    }
+  },
+  "contact": {
+    "email": null,
+    "emailNote": "Marc chose not to share their email.",
+    "phone": "+352 621 123 456",
+    "phoneNote": null,
+    "whatsapp": "+352621123456",
+    "sharesEmail": true,
+    "sharesPhone": null
+  }
+}

@@ -15,6 +15,8 @@ import uuid
 # because Django stores the alias reference, not the evaluated storage instance
 from django.core.files.storage import storages, default_storage
 
+from crush_lu.request_memo import remember
+
 logger = logging.getLogger(__name__)
 
 
@@ -1211,7 +1213,10 @@ class CrushProfile(models.Model):
         gate (LuxID is the ticket into the candidate pool).
         """
         native, oidc_token = self.luxid_account_querysets(self.user_id)
-        return native.exists() or oidc_token.exists()
+        return remember(
+            ("luxid_connected", self.user_id),
+            lambda: native.exists() or oidc_token.exists(),
+        )
 
     @property
     def has_attended_event(self) -> bool:
@@ -1244,15 +1249,17 @@ class CrushProfile(models.Model):
         # the photo attestation is the trace that scan does leave. Kept in step
         # with `services.crush_connect.filter_connect_identity_verified`, which
         # is the queryset form of this same gate.
-        if (
-            attended.filter(checkin_scanned_by_coach__isnull=False).exists()
-            or attended.filter(checkin_granted_coach__isnull=False).exists()
-            or attended.exclude(checkin_attested_photo_key="").exists()
-        ):
-            return True
+        evidence = (
+            models.Q(checkin_scanned_by_coach__isnull=False)
+            | models.Q(checkin_granted_coach__isnull=False)
+            | ~models.Q(checkin_attested_photo_key="")
+        )
         if self.assigned_coach_id is not None:
-            return attended.filter(event__coaches=self.assigned_coach).exists()
-        return False
+            evidence |= models.Q(event__coaches=self.assigned_coach_id)
+        return remember(
+            ("attended_event", self.user_id, self.assigned_coach_id),
+            attended.filter(evidence).exists,
+        )
 
     @property
     def is_coach_call_verified(self) -> bool:
@@ -1395,9 +1402,12 @@ class CrushProfile(models.Model):
                 None,
             )
         else:
-            state = self.photo_review_states.filter(
-                photo_field=photo_field, photo_key=current_key
-            ).first()
+            state = remember(
+                ("photo_review_state", self.pk, photo_field, current_key),
+                self.photo_review_states.filter(
+                    photo_field=photo_field, photo_key=current_key
+                ).first,
+            )
         if state is not None:
             return state
 
@@ -1515,9 +1525,10 @@ class CrushProfile(models.Model):
 
         # Lazy expiry: a period that ended (past grace) stops granting Premium
         # here even before the lapse sweep marks the row cancelled.
-        return PremiumMembership.objects.filter(
-            entitled_q(), user_id=self.user_id
-        ).exists()
+        return remember(
+            ("active_premium", self.user_id),
+            PremiumMembership.objects.filter(entitled_q(), user_id=self.user_id).exists,
+        )
 
     @property
     def premium_coach_lock(self):
@@ -3553,7 +3564,13 @@ class ProfileReminder(models.Model):
         ("v72h", _("Verification 72 Hour")),
         ("v7d", _("Verification 7 Day Final")),
         ("vlegacy", _("Verification catch-up (submitted before reminders)")),
+        # Sent when something happens, not on the daily timer.
+        ("ready", _("Profile submitted: what happens next")),
+        ("missedcall", _("A coach called and got no answer")),
     ]
+    #: Not reminders. Every new member who submits gets "ready", so counting it
+    #: would turn "verified after a reminder" into "verified at all".
+    EVENT_TYPES = ("ready", "missedcall")
 
     user = models.ForeignKey(
         User,

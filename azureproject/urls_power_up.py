@@ -23,8 +23,6 @@ urlpatterns = base_patterns + [
     path("power-admin/", power_up_admin_site.urls),
     # Standard Django admin (language-neutral)
     path("admin/", admin.site.urls),
-    # FinOps Hub - Azure cost management dashboard (language-neutral)
-    path("finops/", include(("power_up.finops.urls", "finops_hub"))),
     # CRM - Customer groups dashboard (language-neutral)
     path("crm/", include("power_up.crm.urls")),
     # Onboarding - Customer onboarding email builder (language-neutral)

@@ -18,7 +18,8 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q, prefetch_related_objects
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -65,6 +66,7 @@ from .views_checkin import _run_post_verification_side_effects
 from .views_coach import (
     REJECTION_LIFT_REFUSAL,
     _close_overtaken_review,
+    _no_answer_logged,
     _record_panel_verification,
     _screening_outreach_context,
 )
@@ -402,7 +404,7 @@ def coach_verify_workspace(request, profile_id):
         "back_url": back_url,
         **outreach,
     }
-    return render(request, "crush_lu/coach_verify_workspace.html", context)
+    return TemplateResponse(request, "crush_lu/coach_verify_workspace.html", context)
 
 
 @coach_required
@@ -616,10 +618,7 @@ def _handle_log_call_action(request, coach, profile, claim):
             notes=notes,
             **target,
         )
-        messages.info(
-            request,
-            _("No answer from %(name)s logged.") % {"name": profile.display_name},
-        )
+        _no_answer_logged(request, profile)
     elif outcome in ("sms_sent", "whatsapp_sent"):
         CallAttempt.objects.create(
             result=outcome,

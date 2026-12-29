@@ -7,6 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils import timezone
@@ -19,6 +20,7 @@ from crush_lu.connect_phase import (
 )
 from crush_lu.decorators import coach_required, crush_login_required
 from crush_lu.email_helpers import send_crush_connect_catalogue_welcome
+from crush_lu.ios_app_utils import premium_active_here, premium_hidden
 from crush_lu.models import CrushConnectMembership, CrushProfile, EventRegistration
 from crush_lu.services import funnel_events
 from crush_lu.services.premium_billing import entitled_q
@@ -626,17 +628,13 @@ def crush_connect_onboarding(request):
     )
 
 
-def _emit_onboarding_complete(request, done_url):
-    """Show the appropriate Connect Week/Mix welcome and send the welcome mail."""
-    user = request.user
-    messages.success(
-        request,
-        _(
-            "You are now visible in Crush Connect. Open Today to see your next step, or check Requests for invitations."
-        ),
+def _emit_onboarding_complete(request):
+    """The appropriate Connect Week/Mix welcome; also sends the welcome mail."""
+    if not cycle_access_open(request.user):
+        send_crush_connect_catalogue_welcome(request.user, request)
+    return _(
+        "You are now visible in Crush Connect. Open Today to see your next step, or check Requests for invitations."
     )
-    if not cycle_access_open(user):
-        send_crush_connect_catalogue_welcome(user, request)
 
 
 def _recompute_member_match_scores(user):
@@ -698,11 +696,136 @@ def _connect_trait_context(cfg_key, form):
     return {}
 
 
+def onboarding_form(membership, profile, step, data=None):
+    """The form of a wizard step, with what was sent or else with what is known
+    about the member so far."""
+    form_class = form_for_step(step)
+    if data is not None:
+        return form_class(data, instance=membership)
+    cfg = step_for(step)
+    initial = {}
+    # FIRST-time-only prefill (membership field still empty), so a deliberate
+    # clear on a back-edit isn't re-populated. The trait prefill is the lazy
+    # migration of the legacy "Ideal Crush" data off CrushProfile: the member
+    # confirms (and consents to) it through the wizard before it persists.
+    if cfg.key == "languages" and not membership.languages and profile:
+        initial["languages"] = list(profile.event_languages or [])
+    elif cfg.key == "lifestyle" and profile:
+        if not membership.qualities.exists() and profile.qualities.exists():
+            initial["qualities"] = list(profile.qualities.all())
+        if not membership.defects.exists() and profile.defects.exists():
+            initial["defects"] = list(profile.defects.all())
+    elif cfg.key == "ideal_match" and profile:
+        if not membership.sought_qualities.exists():
+            if profile.sought_qualities.exists():
+                initial["sought_qualities"] = list(profile.sought_qualities.all())
+            if profile.first_step_preference:
+                initial["first_step_preference"] = profile.first_step_preference
+            initial["astro_enabled"] = profile.astro_enabled
+            # Age/gender prefs migrate from the legacy Ideal Crush too, so a
+            # first-time opt-in with existing profile preferences doesn't
+            # overwrite them with the wizard's open defaults.
+            if profile.preferred_genders:
+                initial["preferred_genders"] = list(profile.preferred_genders)
+            initial["preferred_age_min"] = profile.preferred_age_min
+            initial["preferred_age_max"] = profile.preferred_age_max
+    return form_class(instance=membership, initial=initial)
+
+
+def save_onboarding_step(request, membership, step, form):
+    """Store a valid step. Returns where the member goes on, and what to say to
+    one who has just finished (else None)."""
+    done_url = _connect_done_url(request.user)
+    # Stamp the start time exactly once, on first successful POST.
+    if membership.onboarding_started_at is None:
+        membership.onboarding_started_at = timezone.now()
+    obj = form.save()  # commit=True → fields AND M2M (interests) persist
+    new_pointer = max(clamp_step(membership.onboarding_step), step + 1)
+
+    if step == TOTAL_STEPS:
+        obj.onboarded_at = timezone.now()
+        obj.onboarding_step = TOTAL_STEPS
+        obj.save(
+            update_fields=[
+                "onboarded_at",
+                "onboarding_step",
+                "onboarding_started_at",
+            ]
+        )
+        funnel_events.record(
+            request.user.id,
+            "connect_activated",
+            dedupe_key=f"connect_activated:{request.user.id}",
+        )
+        text = _emit_onboarding_complete(request)
+        # Member is now in the pool — refresh compatibility highlights.
+        _recompute_member_match_scores(request.user)
+        # Crush Connect Event Lobby: a checked-in guest who completes
+        # onboarding while a lobby or recap is open joins immediately
+        # (spec §5.3/§10.2). Best-effort — never let the lobby break
+        # onboarding completion.
+        originating_event_id = request.session.pop(ONBOARDING_EVENT_SESSION_KEY, None)
+        joined_participations = []
+        try:
+            from crush_lu.services.event_lobby import (
+                handle_onboarding_completed,
+            )
+
+            joined_participations = handle_onboarding_completed(request.user)
+        except Exception:
+            logger.exception(
+                "Event lobby onboarding-join failed for user %s",
+                request.user.pk,
+            )
+        for participation in joined_participations:
+            try:
+                from crush_lu.views_event_lobby import (
+                    broadcast_participant_joined,
+                )
+
+                broadcast_participant_joined(participation.event_id, onboarded=True)
+            except Exception:
+                logger.exception(
+                    "Event lobby onboarding broadcast failed for user %s "
+                    "and event %s",
+                    request.user.pk,
+                    participation.event_id,
+                )
+        if joined_participations:
+            selected_participation = joined_participations[0]
+            if originating_event_id is not None:
+                selected_participation = next(
+                    (
+                        participation
+                        for participation in joined_participations
+                        if participation.event_id == originating_event_id
+                    ),
+                    None,
+                )
+                # The origin may have closed while a member completed
+                # the wizard. Do not surprise them by landing in an
+                # unrelated overlapping recap.
+                if selected_participation is None:
+                    return redirect(done_url), text
+            return (
+                redirect(
+                    "crush_lu:event_lobby",
+                    event_id=selected_participation.event_id,
+                ),
+                text,
+            )
+        return redirect(done_url), text
+
+    obj.onboarding_step = new_pointer
+    obj.save(update_fields=["onboarding_step", "onboarding_started_at"])
+    return redirect("crush_lu:crush_connect_onboarding_step", step=step + 1), None
+
+
 @crush_login_required
 def crush_connect_onboarding_step(request, step: int):
     """One server-side wizard step. Saves immediately, resumable, no skipping
     ahead (but completed steps stay editable)."""
-    response, membership, done_url = _onboarding_gate(request)
+    response, membership, _done = _onboarding_gate(request)
     if response is not None:
         return response
 
@@ -715,124 +838,13 @@ def crush_connect_onboarding_step(request, step: int):
 
     profile = getattr(request.user, "crushprofile", None)
     cfg = step_for(step)
-    form_class = form_for_step(step)
-
-    if request.method == "POST":
-        form = form_class(request.POST, instance=membership)
-        if form.is_valid():
-            # Stamp the start time exactly once, on first successful POST.
-            if membership.onboarding_started_at is None:
-                membership.onboarding_started_at = timezone.now()
-            obj = form.save()  # commit=True → fields AND M2M (interests) persist
-            new_pointer = max(pointer, step + 1)
-
-            if step == TOTAL_STEPS:
-                obj.onboarded_at = timezone.now()
-                obj.onboarding_step = TOTAL_STEPS
-                obj.save(
-                    update_fields=[
-                        "onboarded_at",
-                        "onboarding_step",
-                        "onboarding_started_at",
-                    ]
-                )
-                funnel_events.record(
-                    request.user.id,
-                    "connect_activated",
-                    dedupe_key=f"connect_activated:{request.user.id}",
-                )
-                _emit_onboarding_complete(request, done_url)
-                # Member is now in the pool — refresh compatibility highlights.
-                _recompute_member_match_scores(request.user)
-                # Crush Connect Event Lobby: a checked-in guest who completes
-                # onboarding while a lobby or recap is open joins immediately
-                # (spec §5.3/§10.2). Best-effort — never let the lobby break
-                # onboarding completion.
-                originating_event_id = request.session.pop(
-                    ONBOARDING_EVENT_SESSION_KEY, None
-                )
-                joined_participations = []
-                try:
-                    from crush_lu.services.event_lobby import (
-                        handle_onboarding_completed,
-                    )
-
-                    joined_participations = handle_onboarding_completed(request.user)
-                except Exception:
-                    logger.exception(
-                        "Event lobby onboarding-join failed for user %s",
-                        request.user.pk,
-                    )
-                for participation in joined_participations:
-                    try:
-                        from crush_lu.views_event_lobby import (
-                            broadcast_participant_joined,
-                        )
-
-                        broadcast_participant_joined(
-                            participation.event_id, onboarded=True
-                        )
-                    except Exception:
-                        logger.exception(
-                            "Event lobby onboarding broadcast failed for user %s "
-                            "and event %s",
-                            request.user.pk,
-                            participation.event_id,
-                        )
-                if joined_participations:
-                    selected_participation = joined_participations[0]
-                    if originating_event_id is not None:
-                        selected_participation = next(
-                            (
-                                participation
-                                for participation in joined_participations
-                                if participation.event_id == originating_event_id
-                            ),
-                            None,
-                        )
-                        # The origin may have closed while a member completed
-                        # the wizard. Do not surprise them by landing in an
-                        # unrelated overlapping recap.
-                        if selected_participation is None:
-                            return redirect(done_url)
-                    return redirect(
-                        "crush_lu:event_lobby",
-                        event_id=selected_participation.event_id,
-                    )
-                return redirect(done_url)
-
-            obj.onboarding_step = new_pointer
-            obj.save(update_fields=["onboarding_step", "onboarding_started_at"])
-            return redirect("crush_lu:crush_connect_onboarding_step", step=step + 1)
-        # invalid → fall through and re-render with errors
-    else:
-        initial = {}
-        # FIRST-time-only prefill (membership field still empty), so a deliberate
-        # clear on a back-edit isn't re-populated. The trait prefill is the lazy
-        # migration of the legacy "Ideal Crush" data off CrushProfile: the member
-        # confirms (and consents to) it through the wizard before it persists.
-        if cfg.key == "languages" and not membership.languages and profile:
-            initial["languages"] = list(profile.event_languages or [])
-        elif cfg.key == "lifestyle" and profile:
-            if not membership.qualities.exists() and profile.qualities.exists():
-                initial["qualities"] = list(profile.qualities.all())
-            if not membership.defects.exists() and profile.defects.exists():
-                initial["defects"] = list(profile.defects.all())
-        elif cfg.key == "ideal_match" and profile:
-            if not membership.sought_qualities.exists():
-                if profile.sought_qualities.exists():
-                    initial["sought_qualities"] = list(profile.sought_qualities.all())
-                if profile.first_step_preference:
-                    initial["first_step_preference"] = profile.first_step_preference
-                initial["astro_enabled"] = profile.astro_enabled
-                # Age/gender prefs migrate from the legacy Ideal Crush too, so a
-                # first-time opt-in with existing profile preferences doesn't
-                # overwrite them with the wizard's open defaults.
-                if profile.preferred_genders:
-                    initial["preferred_genders"] = list(profile.preferred_genders)
-                initial["preferred_age_min"] = profile.preferred_age_min
-                initial["preferred_age_max"] = profile.preferred_age_max
-        form = form_class(instance=membership, initial=initial)
+    data = request.POST if request.method == "POST" else None
+    form = onboarding_form(membership, profile, step, data)
+    if data is not None and form.is_valid():
+        response, text = save_onboarding_step(request, membership, step, form)
+        if text:
+            messages.success(request, text)
+        return response
 
     context = {
         "form": form,
@@ -900,6 +912,32 @@ def _profile_summary_rows(membership):
     }
 
 
+def section_form(membership, cfg, data=None):
+    """The form of one section of the Connect profile."""
+    # The questions form drops its consent gate in edit mode.
+    form_kwargs = {"for_edit": True} if cfg.key == "questions" else {}
+    return form_for_step(cfg.n)(data, instance=membership, **form_kwargs)
+
+
+def save_section(user, cfg, form):
+    form.save()  # commit=True → interests/trait M2Ms included
+    # Trait/preference edits change compatibility — refresh the scores.
+    if cfg.key in ("lifestyle", "ideal_match"):
+        _recompute_member_match_scores(user)
+    return _("Your changes have been saved.")
+
+
+def _profile_edit_blocker(user):
+    """Where a member without a Connect profile goes instead, or None."""
+    if not user.is_staff and not candidate_access_open():
+        return redirect("crush_lu:crush_connect_teaser")
+    membership = getattr(user, "crush_connect_membership", None)
+    if membership is None or not membership.is_onboarded:
+        # Not finished yet → into the wizard, not the editor.
+        return redirect("crush_lu:crush_connect_onboarding")
+    return None
+
+
 @crush_login_required
 def crush_connect_profile_edit(request):
     """
@@ -909,33 +947,21 @@ def crush_connect_profile_edit(request):
     ``onboarded_at`` / ``onboarding_step``.
     """
     user = request.user
-    if not user.is_staff and not candidate_access_open():
-        return redirect("crush_lu:crush_connect_teaser")
+    blocker = _profile_edit_blocker(user)
+    if blocker is not None:
+        return blocker
 
-    membership = getattr(user, "crush_connect_membership", None)
-    if membership is None or not membership.is_onboarded:
-        # Not finished yet → into the wizard, not the editor.
-        return redirect("crush_lu:crush_connect_onboarding")
-
+    membership = user.crush_connect_membership
     profile = getattr(user, "crushprofile", None)
     section_key = request.POST.get("section") or request.GET.get("section")
     active = step_for_key(section_key)
 
-    def _build_form(cfg, data=None):
-        # The questions form drops its consent gate in edit mode.
-        form_kwargs = {"for_edit": True} if cfg.key == "questions" else {}
-        return form_for_step(cfg.n)(data, instance=membership, **form_kwargs)
-
     # POST a known section → validate + save, then drop back to the index so
     # the member sees the updated summary. Invalid → re-render that section.
     if request.method == "POST" and active is not None:
-        form = _build_form(active, request.POST)
+        form = section_form(membership, active, request.POST)
         if form.is_valid():
-            form.save()  # commit=True → interests/trait M2Ms included
-            # Trait/preference edits change compatibility — refresh the scores.
-            if active.key in ("lifestyle", "ideal_match"):
-                _recompute_member_match_scores(user)
-            messages.success(request, _("Your changes have been saved."))
+            messages.success(request, save_section(user, active, form))
             return redirect("crush_lu:crush_connect_profile_edit")
     else:
         form = None
@@ -943,7 +969,7 @@ def crush_connect_profile_edit(request):
     # Detail mode: a known section is targeted (GET or invalid POST).
     if active is not None:
         if form is None:
-            form = _build_form(active)
+            form = section_form(membership, active)
         context = {
             "mode": "detail",
             "membership": membership,
@@ -973,12 +999,8 @@ def crush_connect_profile_edit(request):
     return render(request, "crush_lu/crush_connect/profile_edit.html", context)
 
 
-@crush_login_required
-def crush_connect_catalogue_status(request):
-    """
-    Status page for onboarded members: confirms they are in the catalogue,
-    previews their profile, and shows anonymous Read-the-Photo totals.
-    """
+def _mix_blocker(request):
+    """Where a member who has no Mix status goes instead, or None."""
     user = request.user
 
     if not user.is_staff and not candidate_access_open():
@@ -995,7 +1017,13 @@ def crush_connect_catalogue_status(request):
         return redirect("crush_lu:crush_connect_hub")
     if membership is None or not membership.is_onboarded:
         return redirect("crush_lu:crush_connect_onboarding")
+    return None
 
+
+def mix_state(request):
+    """What the status page of the Mix shows."""
+    user = request.user
+    membership = getattr(user, "crush_connect_membership", None)
     from crush_lu.models import CrushConnectWaitlist
 
     # Before the public launch, selected waitlist testers receive beta access.
@@ -1037,20 +1065,30 @@ def crush_connect_catalogue_status(request):
         ),
         None,
     )
+    return {
+        "membership": membership,
+        "profile": profile,
+        "gate_stat_rows": _gate_stat_rows(user, membership),
+        "connect_launched": connect_launched,
+        "is_visible": is_visible,
+        "blocking_step": None if is_visible else blocking_step,
+        "has_premium": premium_active_here(request, profile),
+        "premium_coach": _active_assigned_coach(profile),
+        **waitlist_context,
+    }
+
+
+@crush_login_required
+def crush_connect_catalogue_status(request):
+    """
+    Status page for onboarded members: confirms they are in the catalogue,
+    previews their profile, and shows anonymous Read-the-Photo totals.
+    """
+    blocker = _mix_blocker(request)
+    if blocker is not None:
+        return blocker
     return render(
-        request,
-        "crush_lu/crush_connect/catalogue_status.html",
-        {
-            "membership": membership,
-            "profile": profile,
-            "gate_stat_rows": _gate_stat_rows(user, membership),
-            "connect_launched": connect_launched,
-            "is_visible": is_visible,
-            "blocking_step": None if is_visible else blocking_step,
-            "has_premium": bool(profile and profile.has_active_premium),
-            "premium_coach": _active_assigned_coach(profile),
-            **waitlist_context,
-        },
+        request, "crush_lu/crush_connect/catalogue_status.html", mix_state(request)
     )
 
 
@@ -1079,13 +1117,9 @@ def _gate_stat_rows(user, membership):
     return rows
 
 
-@crush_login_required
-def crush_connect_hub(request):
-    """Crush Connect home — the member's hub that aggregates every Connect
-    surface (Connect Week, catalogue, Coach's Pick, and profile) with quick
-    links and status badges, and explains preparation before opt-in.
-    The dedicated nav menu and the mobile bottom-nav 'Connect' tab point here.
-    """
+def connect_hub_state(request):
+    """What the Connect home shows a member who may open it. Shared with the
+    member app (``api_member_app_connect``)."""
     from crush_lu.services.connect_chat import user_has_non_closed_chat
     from crush_lu.services.crush_connect import (
         get_active_coach_pick,
@@ -1095,10 +1129,6 @@ def crush_connect_hub(request):
 
     user = request.user
     profile = getattr(user, "crushprofile", None)
-    blocker = _hub_access_blocker(user)
-    if blocker is not None:
-        return blocker
-
     membership = getattr(user, "crush_connect_membership", None)
     coach = getattr(user, "crushcoach", None)
 
@@ -1111,7 +1141,11 @@ def crush_connect_hub(request):
     # The week access blocker fully bypasses onboarding for staff, so keep an
     # explicit preview link for an unonboarded staff account.
     cycle_staff_preview = bool(user.is_staff and not cycle_access)
-    coach_pick = get_active_coach_pick(user, include_accepted=True)
+    coach_pick = (
+        None
+        if premium_hidden(request)
+        else get_active_coach_pick(user, include_accepted=True)
+    )
 
     # Event Lobby hub card (spec §2 Navigation): shown only while the member
     # is an eligible participant of a currently-live event lobby. People I've
@@ -1157,7 +1191,7 @@ def crush_connect_hub(request):
         else None
     )
 
-    context = {
+    return {
         "membership": membership,
         "is_visible": is_catalogue_eligible(user),
         "cycle_access": cycle_access,
@@ -1167,14 +1201,16 @@ def crush_connect_hub(request):
         "active_lobby": get_active_live_lobby(user) if event_lobby_enabled else None,
         "event_lobby_enabled": event_lobby_enabled,
         "people_ive_met_count": people_ive_met_count,
-        "has_premium": bool(profile and profile.has_active_premium),
+        "has_premium": premium_active_here(request, profile),
         # Naming the coach is most of the point: it is the thing being sold, and
         # the hub never told the member who theirs is. Only link the name when
         # Coach's Pick will actually admit them — otherwise it redirects
         # straight back here, a dead loop (UX Wave 3 review).
         "premium_coach": _active_assigned_coach(profile),
         "premium_coach_pick_ready": is_premium_connect_eligible(user),
-        "coach_whatsapp": premium_coach_whatsapp(user),
+        "coach_whatsapp": (
+            None if premium_hidden(request) else premium_coach_whatsapp(user)
+        ),
         "connect_readiness": readiness,
         "connect_unlock": connect_unlock_card(user, profile),
         "blocking_step": blocking_step,
@@ -1184,7 +1220,41 @@ def crush_connect_hub(request):
             None if real_person_call else _real_person_check_note(user, profile)
         ),
     }
-    return render(request, "crush_lu/crush_connect/hub.html", context)
+
+
+@crush_login_required
+def crush_connect_hub(request):
+    """Crush Connect home — the member's hub that aggregates every Connect
+    surface (Connect Week, catalogue, Coach's Pick, and profile) with quick
+    links and status badges, and explains preparation before opt-in.
+    The dedicated nav menu and the mobile bottom-nav 'Connect' tab point here.
+    """
+    blocker = _hub_access_blocker(request.user)
+    if blocker is not None:
+        return blocker
+    return render(
+        request, "crush_lu/crush_connect/hub.html", connect_hub_state(request)
+    )
+
+
+def _pause_blocker(user):
+    """Where a member who has nothing to pause goes instead, or None."""
+    membership = getattr(user, "crush_connect_membership", None)
+    if membership is None or membership.onboarded_at is None:
+        return redirect("crush_lu:crush_connect_hub")
+    if membership.excluded_by_coach:
+        return redirect("crush_lu:crush_connect_teaser")
+    return None
+
+
+def pause_connect(membership):
+    membership.pause()
+    return _("Crush Connect is paused. Your profile is hidden from new connections.")
+
+
+def reactivate_connect(membership):
+    membership.reactivate()
+    return _("Crush Connect is active again.")
 
 
 @crush_login_required
@@ -1195,18 +1265,13 @@ def crush_connect_pause(request):
     their main Crush.lu account, Connect onboarding data, and existing temporary
     chats. Staff moderation remains the separate ``excluded_by_coach`` state.
     """
-    membership = getattr(request.user, "crush_connect_membership", None)
-    if membership is None or membership.onboarded_at is None:
-        return redirect("crush_lu:crush_connect_hub")
-    if membership.excluded_by_coach:
-        return redirect("crush_lu:crush_connect_teaser")
+    blocker = _pause_blocker(request.user)
+    if blocker is not None:
+        return blocker
+    membership = request.user.crush_connect_membership
 
     if request.method == "POST":
-        membership.pause()
-        messages.success(
-            request,
-            _("Crush Connect is paused. Your profile is hidden from new connections."),
-        )
+        messages.success(request, pause_connect(membership))
         return redirect("crush_lu:crush_connect_hub")
 
     if membership.is_paused:
@@ -1225,14 +1290,10 @@ def crush_connect_pause(request):
 @require_POST
 def crush_connect_reactivate(request):
     """Resume a voluntarily paused Connect membership without re-onboarding."""
-    membership = getattr(request.user, "crush_connect_membership", None)
-    if membership is None or membership.onboarded_at is None:
-        return redirect("crush_lu:crush_connect_hub")
-    if membership.excluded_by_coach:
-        return redirect("crush_lu:crush_connect_teaser")
-
-    membership.reactivate()
-    messages.success(request, _("Crush Connect is active again."))
+    blocker = _pause_blocker(request.user)
+    if blocker is not None:
+        return blocker
+    messages.success(request, reactivate_connect(request.user.crush_connect_membership))
     return redirect("crush_lu:crush_connect_hub")
 
 
@@ -1248,19 +1309,17 @@ def crush_connect_legacy_spark_redirect(request, **_kwargs):
     return redirect("crush_lu:crush_connect_hub")
 
 
-@crush_login_required
-def crush_connect_coach_pick(request):
-    """Show the active human-curated Premium pick, if one is available."""
+def _coach_pick_blocker(request):
+    """Where a member who cannot see a Coach's Pick goes instead, or None."""
+    if premium_hidden(request):
+        return redirect("crush_lu:crush_connect_hub")
     blocker = _hub_access_blocker(request.user)
     if blocker is not None:
         return blocker
     if not _user_has_connect_premium(request.user):
         return redirect("crush_lu:crush_connect_catalogue_status")
 
-    from crush_lu.services.crush_connect import (
-        get_active_coach_pick,
-        is_premium_connect_eligible,
-    )
+    from crush_lu.services.crush_connect import is_premium_connect_eligible
 
     if not is_premium_connect_eligible(request.user):
         profile = getattr(request.user, "crushprofile", None)
@@ -1280,7 +1339,17 @@ def crush_connect_coach_pick(request):
             )
             return redirect(f"{reverse('crush_lu:edit_profile')}?{query}")
         return redirect("crush_lu:crush_connect_hub")
+    return None
 
+
+@crush_login_required
+def crush_connect_coach_pick(request):
+    """Show the active human-curated Premium pick, if one is available."""
+    from crush_lu.services.crush_connect import get_active_coach_pick
+
+    blocker = _coach_pick_blocker(request)
+    if blocker is not None:
+        return blocker
     return render(
         request,
         "crush_lu/crush_connect/coach_pick.html",
@@ -1343,7 +1412,7 @@ def coach_connect_members(request):
                 "pick": pick,
             }
         )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/crush_connect/coach_members.html",
         {"rows": rows},
@@ -1414,7 +1483,7 @@ def coach_connect_member(request, user_id: int):
         .select_related("candidate")
         .order_by("-created_at")[:10]
     )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/crush_connect/coach_member_detail.html",
         {
@@ -1426,13 +1495,30 @@ def coach_connect_member(request, user_id: int):
     )
 
 
+def answer_coach_pick(pick, accept):
+    """Store the member's answer. Returns the message level and what to say."""
+    from crush_lu.services.crush_connect import respond_to_coach_pick
+
+    pick = respond_to_coach_pick(pick, accept=accept)
+    if accept and pick.status != "accepted":
+        # Stale pick (eligibility lost / coach reassigned) — the accept was
+        # a no-op, so don't promise a date that isn't being arranged.
+        return messages.INFO, _(
+            "This pick is no longer available — your coach will propose someone new."
+        )
+    if accept:
+        return messages.SUCCESS, _(
+            "Wonderful — your Crush Coach will contact them and arrange your date."
+        )
+    return messages.INFO, _("No problem — your coach will pick someone else for you.")
+
+
 @crush_login_required
 def crush_connect_pick_respond(request, pick_id: int):
     """Member accepts/declines their coach's pick (POST only)."""
     from crush_lu.models import ConnectCoachPick
-    from crush_lu.services.crush_connect import respond_to_coach_pick
 
-    if request.method != "POST":
+    if request.method != "POST" or premium_hidden(request):
         return redirect("crush_lu:crush_connect_coach_pick")
 
     pick = get_object_or_404(
@@ -1440,27 +1526,8 @@ def crush_connect_pick_respond(request, pick_id: int):
         pk=pick_id,
         member=request.user,
     )
-    accept = request.POST.get("action") == "accept"
-    pick = respond_to_coach_pick(pick, accept=accept)
-    if accept and pick.status != "accepted":
-        # Stale pick (eligibility lost / coach reassigned) — the accept was
-        # a no-op, so don't promise a date that isn't being arranged.
-        messages.info(
-            request,
-            _(
-                "This pick is no longer available — your coach will propose someone new."
-            ),
-        )
-    elif accept:
-        messages.success(
-            request,
-            _("Wonderful — your Crush Coach will contact them and arrange your date."),
-        )
-    else:
-        messages.info(
-            request,
-            _("No problem — your coach will pick someone else for you."),
-        )
+    level, text = answer_coach_pick(pick, request.POST.get("action") == "accept")
+    messages.add_message(request, level, text)
     return redirect("crush_lu:crush_connect_coach_pick")
 
 
@@ -1486,22 +1553,37 @@ CONNECT_EXPERIENCES = {
 }
 
 
+def experience_state(request, slug):
+    """What an explainer page shows; None when it is not open to the member."""
+    if slug not in CONNECT_EXPERIENCES:
+        raise Http404
+    # Your Coach's Pick is a Premium feature, so the iOS app doesn't have it.
+    experiences = {
+        s: exp
+        for s, exp in CONNECT_EXPERIENCES.items()
+        if s != "coach-pick" or not premium_hidden(request)
+    }
+    if slug not in experiences or not (
+        request.user.is_staff or candidate_access_open()
+    ):
+        return None
+
+    membership = getattr(request.user, "crush_connect_membership", None)
+    return {
+        "experience": CONNECT_EXPERIENCES[slug],
+        "has_premium": not premium_hidden(request)
+        and _user_has_connect_premium(request.user),
+        "is_onboarded": membership is not None and membership.onboarded_at is not None,
+        "other_experiences": [
+            {"slug": s, **exp} for s, exp in experiences.items() if s != slug
+        ],
+    }
+
+
 @crush_login_required
 def crush_connect_experience(request, slug):
     """One experience explainer page (name, description, how it works, CTA)."""
-    if slug not in CONNECT_EXPERIENCES:
-        raise Http404
-
-    if not request.user.is_staff and not candidate_access_open():
+    context = experience_state(request, slug)
+    if context is None:
         return redirect("crush_lu:crush_connect_teaser")
-
-    membership = getattr(request.user, "crush_connect_membership", None)
-    context = {
-        "experience": CONNECT_EXPERIENCES[slug],
-        "has_premium": _user_has_connect_premium(request.user),
-        "is_onboarded": membership is not None and membership.onboarded_at is not None,
-        "other_experiences": [
-            {"slug": s, **exp} for s, exp in CONNECT_EXPERIENCES.items() if s != slug
-        ],
-    }
     return render(request, f"crush_lu/crush_connect/experiences/{slug}.html", context)

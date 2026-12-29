@@ -8,25 +8,29 @@
 {% with vs=profile.verification_status|default:"incomplete" %}
 
 {% if vs == 'verified' %}
-{# Verified — slim confirmation bar #}
-<div class="mobile-flat flex flex-wrap items-center gap-2 sm:gap-3 mb-5 px-4 py-3 rounded-xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20">
-  <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-green-600 sm:bg-green-500 flex items-center justify-center flex-shrink-0">
+{# Verified — one card: the confirmation, the checks, and the badge still to earn #}
+<div class="app-card py-3 mb-5">
+<div class="flex flex-wrap items-center gap-2 sm:gap-3">
+  <div class="w-6 h-6 rounded-full bg-green-700 flex items-center justify-center flex-shrink-0">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
   </div>
   <div class="sm:flex-1 min-w-0">
-    <p class="font-semibold text-sm text-green-800 dark:text-green-200 mb-0">{% trans "Profile approved" %}</p>
-    <p class="hidden sm:block text-xs text-green-700 dark:text-green-400 mb-0">{% trans "Your profile is approved — you can browse and book events." %}</p>
+    <p class="font-semibold text-base mb-0">{% trans "Profile approved" %}</p>
+    <p class="hidden sm:block text-sm text-muted-fg mb-0">{% trans "Your profile is approved — you can browse and book events." %}</p>
   </div>
-  {% include "crush_lu/components/verification_badges.html" with profile=profile css_class="w-full max-sm:order-last" %}
-  <a href="{% url 'crush_lu:crush_id' %}#crush-id-checks" class="inline-flex items-center max-sm:min-h-11 max-sm:ml-auto text-xs font-semibold text-green-800 underline underline-offset-2 hover:no-underline dark:text-green-200" data-crush-id-link>{% trans "My verification details" %}</a>
+  {% include "crush_lu/components/verification_badges.html" with profile=profile css_class="max-sm:ml-auto sm:w-full sm:order-last" %}
+  <a href="{% url 'crush_lu:crush_id' %}#crush-id-checks" class="app-link -ml-3 -my-1 max-sm:order-last sm:ml-auto sm:-mr-3" data-crush-id-link>{% trans "My verification details" %}</a>
 </div>
 {% if profile.public_verification.kind != 'met' %}
-<div class="flex flex-wrap items-center gap-2 -mt-3 mb-5 px-4 py-2 rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20" data-gold-badge-nudge>
-  {% include "shared/icons/trophy.html" with class="w-4 h-4 text-amber-700 dark:text-amber-300 flex-shrink-0" %}
-  <p class="text-xs text-amber-900 dark:text-amber-100 flex-1 mb-0">{% trans "Check in with a coach at a Crush.lu event to earn the gold “Met in person” badge." %}</p>
-  <a href="{% url 'crush_lu:event_list' %}" class="flex-shrink-0 text-xs font-semibold text-amber-900 underline underline-offset-2 hover:no-underline dark:text-amber-100">{% trans "Upcoming events" %}</a>
+<div class="flex items-start gap-2 sm:gap-3 mt-2 pt-3 border-t border-(--border-color)" data-gold-badge-nudge>
+  {% include "shared/icons/trophy.html" with class="w-6 h-6 text-amber-700 dark:text-amber-300 flex-shrink-0" %}
+  <div class="flex-1 min-w-0 sm:flex sm:items-center sm:gap-3">
+  <p class="text-sm text-muted-fg flex-1 mb-0">{% trans "Check in with a coach at a Crush.lu event to earn the gold “Met in person” badge." %}</p>
+  <a href="{% url 'crush_lu:event_list' %}" class="app-link -ml-3 -mb-2 sm:-my-3 sm:-mr-3">{% trans "Upcoming events" %}</a>
+  </div>
 </div>
 {% endif %}
+</div>
 
 {% if profile.verification_method != 'luxid' and not profile.has_luxid_connected and not is_identity_verified and not profile.is_connect_identity_verified and not connect_excluded %}
 {% comment %}
@@ -34,14 +38,14 @@
   into the Crush Connect catalogue. Suppressed for coach-excluded members (connect_excluded) and
   members who already verified via event attendance.
 {% endcomment %}
-<div class="flex items-center gap-2 -mt-3 mb-5 px-4 py-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-900/20">
-  {% include "shared/icons/shield-check.html" with class="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0" %}
-  <p class="text-xs text-indigo-700 dark:text-indigo-300 flex-1 mb-0">
-    {% trans "Connect LuxID to join Crush Connect and become discoverable to Premium members." %}
+<div class="app-card flex items-center gap-3 mb-5">
+  <span class="app-icon">{% include "shared/icons/shield-check.html" with class="w-5 h-5" %}</span>
+  <p class="text-sm text-muted-fg flex-1 mb-0">
+    {% if premium_hidden %}{% trans "Connect LuxID to join Crush Connect" %}{% else %}{% trans "Connect LuxID to join Crush Connect and become discoverable to Premium members." %}{% endif %}
   </p>
   {% if luxid_connect_url %}
   {% trans "Connect" as luxid_label %}
-  {% include "crush_lu/includes/luxid_connect_button.html" with url=luxid_connect_url label=luxid_label form_class="flex-shrink-0" btn_class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400" %}
+  {% include "crush_lu/includes/luxid_connect_button.html" with url=luxid_connect_url label=luxid_label form_class="flex-shrink-0" btn_class="btn-crush-solid btn-sm min-h-11" %}
   {% endif %}
 </div>
 {% endif %}
@@ -61,13 +65,13 @@
 
 {% else %}
 {# Incomplete / Pending — verification hero #}
-<div class="relative overflow-hidden rounded-2xl mb-5 bg-gradient-to-br from-crush-purple via-purple-700 to-crush-pink shadow-[0_6px_30px_rgba(155,89,182,0.30)]">
+<div class="relative overflow-hidden rounded-xl mb-5 bg-gradient-to-br from-crush-purple via-purple-700 to-crush-pink">
   <div class="absolute inset-0 opacity-10 pointer-events-none" aria-hidden="true"
        style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 22px 22px;"></div>
 
   {# Step strip: Profile → Verify #}
   <div class="relative px-5 pt-5 pb-3 border-b border-white/15">
-    <h2 class="text-lg font-bold text-white mb-3">{% trans "Get verified to join" %}</h2>
+    <h2 class="app-title text-white mb-3">{% trans "Get verified to join" %}</h2>
     <div class="flex items-center gap-2">
       <div class="flex items-center gap-1.5">
         <div class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold
@@ -116,7 +120,7 @@
             <div class="bg-white rounded-full h-2.5 transition-all duration-500 ease-out"
                  style="width: {% if cs == 'not_started' %}0{% elif cs == 'step1' %}25{% elif cs == 'step2' %}50{% elif cs == 'step3' or cs == 'step4' %}75{% else %}100{% endif %}%"></div>
           </div>
-          <a href="{% url 'crush_lu:create_profile' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-crush-purple font-bold text-sm hover:bg-purple-50 transition-colors shadow-sm">
+          <a href="{% url 'crush_lu:create_profile' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full min-h-11 bg-white text-crush-purple font-semibold text-sm hover:bg-purple-50 transition-colors">
             {% trans "Continue" %}
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
           </a>
@@ -128,28 +132,28 @@
         {% elif chosen_path == 'premium' %}
           <h3 class="font-bold text-white text-base mb-1">{% trans "Premium — payment pending" %}</h3>
           <p class="text-white/80 text-sm leading-relaxed mb-4">{% if premium_pending.coach %}{% blocktrans with coach=premium_pending.coach.user.first_name %}We've reserved {{ coach }} for you — we'll be in touch to complete your premium membership.{% endblocktrans %}{% else %}{% trans "We've reserved your coach — we'll be in touch to complete your premium membership." %}{% endif %}</p>
-          <a href="{% url 'crush_lu:premium_choose_coach' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-crush-purple font-bold text-sm hover:bg-purple-50 transition-colors shadow-sm">
+          <a href="{% url 'crush_lu:premium_choose_coach' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full min-h-11 bg-white text-crush-purple font-semibold text-sm hover:bg-purple-50 transition-colors">
             {% trans "Manage your choice" %}
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
           </a>
         {% elif chosen_path == 'event' %}
           <h3 class="font-bold text-white text-base mb-1">{% trans "You'll be verified at your next event" %}</h3>
           <p class="text-white/80 text-sm leading-relaxed mb-4">{% trans "A coach will verify you in person when you attend — no further action needed before then. See you there!" %}</p>
-          <a href="{% url 'crush_lu:event_list' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-crush-purple font-bold text-sm hover:bg-purple-50 transition-colors shadow-sm">
+          <a href="{% url 'crush_lu:event_list' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full min-h-11 bg-white text-crush-purple font-semibold text-sm hover:bg-purple-50 transition-colors">
             {% trans "View events" %}
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
           </a>
         {% elif coach_call_expected %}
           <h3 class="font-bold text-white text-base mb-1" data-coach-call-expected>{% trans "A coach will call you" %}</h3>
           <p class="text-white/80 text-sm leading-relaxed mb-4">{% trans "One of our coaches calls you to verify your profile. Don't want to wait? Use LuxID or come to an event." %}</p>
-          <a href="{% url 'crush_lu:profile_submitted' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-crush-purple font-bold text-sm hover:bg-purple-50 transition-colors shadow-sm">
+          <a href="{% url 'crush_lu:profile_submitted' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full min-h-11 bg-white text-crush-purple font-semibold text-sm hover:bg-purple-50 transition-colors">
             {% trans "See your options" %}
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
           </a>
         {% else %}
           <h3 class="font-bold text-white text-base mb-1">{% trans "Verify your identity" %}</h3>
           <p class="text-white/80 text-sm leading-relaxed mb-4">{% trans "Confirm it's really you — come to an event and a coach verifies you in person, or connect your LuxID." %}</p>
-          <a href="{% url 'crush_lu:profile_submitted' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-crush-purple font-bold text-sm hover:bg-purple-50 transition-colors shadow-sm">
+          <a href="{% url 'crush_lu:profile_submitted' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full min-h-11 bg-white text-crush-purple font-semibold text-sm hover:bg-purple-50 transition-colors">
             {% trans "Verify now" %}
             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
           </a>

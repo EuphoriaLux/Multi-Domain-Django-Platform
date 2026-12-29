@@ -747,10 +747,14 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
-    // Slim mobile top bar - logo or back arrow + title
+    // Slim mobile top bar - logo, title, or back arrow + title
     Alpine.data("topBarMobile", function () {
         return {
             pageTitle: "",
+            // A page a bottom tab opens: title, but nothing to go back to.
+            tabRoot: false,
+            // Someone's photo beside the title, on a page about one person.
+            pagePhoto: "",
             // Unread in-app notifications (not connection requests — those
             // badge the bottom nav's Connections tab).
             notificationCount: 0,
@@ -761,6 +765,8 @@ document.addEventListener("alpine:init", function () {
                 // Read page title from meta tag set by {% block mobile_page_title %}
                 var meta = document.querySelector('meta[name="mobile-page-title"]');
                 this.pageTitle = meta ? meta.getAttribute("content") : "";
+                this.tabRoot = !!(meta && meta.dataset.tabRoot);
+                this.pagePhoto = (meta && meta.dataset.photo) || "";
                 this.notificationCount = parseInt(
                     this.$el.dataset.notificationCount || "0",
                     10,
@@ -774,8 +780,14 @@ document.addEventListener("alpine:init", function () {
                 }
             },
 
-            get showBackButton() {
+            get showTitle() {
                 return this.pageTitle !== "";
+            },
+            get showBackButton() {
+                return this.showTitle && !this.tabRoot;
+            },
+            get hasPhoto() {
+                return this.pagePhoto !== "";
             },
             get drawerOpen() {
                 return this.$store.drawer.open;
@@ -801,13 +813,22 @@ document.addEventListener("alpine:init", function () {
             },
 
             // Bound via x-on:notif-unread-count.window — the desktop
-            // notificationBell re-fetches /api/notifications/ on load and on
-            // mark-read, and broadcasts each new unread count.
+            // notificationBell broadcasts each new unread count (when it is
+            // opened and on mark-read).
             syncNotificationCount: function (event) {
                 var count = parseInt(event.detail, 10);
                 if (!isNaN(count) && count >= 0) {
                     this.notificationCount = count;
                 }
+            },
+
+            // The page's own photo button is hidden on phones, but it knows the
+            // whole gallery (connect-photo-viewer.js).
+            openPhoto: function () {
+                var photo = document.querySelector(
+                    "#main-content [data-photo-viewer-open]",
+                );
+                if (photo) photo.click();
             },
 
             goBack: function () {
@@ -1495,13 +1516,9 @@ document.addEventListener("alpine:init", function () {
     });
 
     Alpine.data("eventTabs", function () {
-        // Composes makeTabs (state + setTab/isTabActive) with the page-specific
-        // gradient class getters and showUpcoming/showPast aliases the template
-        // already references. Keep the template-facing API stable.
-        var activeClass =
-            "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md";
-        var inactiveClass =
-            "text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-700/50 hover:bg-white/80 dark:hover:bg-gray-700/80";
+        // Composes makeTabs (state + setTab/isTabActive) with the
+        // showUpcoming/showPast aliases the template references. The open tab
+        // is styled from its aria-selected (.app-tab in tailwind-input.css).
         return mixin(makeTabs("upcoming", ["upcoming", "past"]), {
             init() {
                 if (new URLSearchParams(window.location.search).get("tab") === "past") {
@@ -1513,12 +1530,6 @@ document.addEventListener("alpine:init", function () {
             },
             get isPast() {
                 return this.isTabActive("past");
-            },
-            get upcomingTabClass() {
-                return this.isUpcoming ? activeClass : inactiveClass;
-            },
-            get pastTabClass() {
-                return this.isPast ? activeClass : inactiveClass;
             },
             showUpcoming() {
                 this.setTab("upcoming");
@@ -1590,8 +1601,8 @@ document.addEventListener("alpine:init", function () {
             },
             get chipClass() {
                 return this.isActive
-                    ? "bg-crush-purple text-white border-crush-purple"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700";
+                    ? "bg-purple-200 text-purple-900 border-purple-200 dark:bg-purple-300/25 dark:text-purple-100 dark:border-transparent"
+                    : "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700";
             },
             // Round-2 finding: the chip's selected state was only visible as
             // color, which a screen-reader user activating it can't see.
@@ -9278,9 +9289,10 @@ document.addEventListener("alpine:init", function () {
         return {
             isOpen: false,
             unreadCount: 0,
-            unreadBroadcastWired: false,
             items: [],
             loaded: false,
+            isLoading: false,
+            loadFailed: false,
 
             get hasUnread() {
                 return this.unreadCount > 0;
@@ -9289,7 +9301,9 @@ document.addEventListener("alpine:init", function () {
                 return this.items.length > 0;
             },
             get hasNoItems() {
-                return this.items.length === 0;
+                // Only once the list has been read: "none yet" is not true
+                // while the first answer is still on its way.
+                return this.loaded && this.items.length === 0;
             },
             get badgeText() {
                 if (this.unreadCount > 9) return "9+";
@@ -9305,25 +9319,21 @@ document.addEventListener("alpine:init", function () {
                 });
                 // Seed from the server-rendered count (the same helper the API
                 // uses) so this bell and the mobile top bar start equal, then
-                // broadcast every change so the mobile badge follows. init runs
-                // twice here (x-data auto-init + x-init="init"): wire the
-                // broadcast once.
+                // broadcast every change so the mobile badge follows. Nothing
+                // is fetched here: the page already carries the count, and the
+                // list is read when the bell is first opened. Alpine calls
+                // init() itself, so the markup must not add x-init="init".
                 this.unreadCount = parseInt(
                     this.$el.getAttribute("data-unread-count") || "0",
                     10,
                 ) || 0;
-                if (!this.unreadBroadcastWired) {
-                    this.unreadBroadcastWired = true;
-                    this.$watch("unreadCount", function (count) {
-                        window.dispatchEvent(
-                            new CustomEvent("notif-unread-count", {
-                                detail: count,
-                            }),
-                        );
-                    });
-                }
-                // Fetch unread count on mount so the badge appears immediately
-                this.refresh();
+                this.$watch("unreadCount", function (count) {
+                    window.dispatchEvent(
+                        new CustomEvent("notif-unread-count", {
+                            detail: count,
+                        }),
+                    );
+                });
             },
 
             renderItems: function () {
@@ -9392,7 +9402,7 @@ document.addEventListener("alpine:init", function () {
 
             toggle: function () {
                 this.isOpen = !this.isOpen;
-                if (this.isOpen && !this.loaded) {
+                if (this.isOpen && !this.loaded && !this.isLoading) {
                     this.refresh();
                 }
             },
@@ -9403,6 +9413,8 @@ document.addEventListener("alpine:init", function () {
 
             refresh: function () {
                 var self = this;
+                self.isLoading = !self.loaded;
+                self.loadFailed = false;
                 fetch("/api/notifications/", {
                     credentials: "same-origin",
                     headers: { Accept: "application/json" },
@@ -9421,7 +9433,11 @@ document.addEventListener("alpine:init", function () {
                         self.loaded = true;
                     })
                     .catch(function (err) {
+                        self.loadFailed = !self.loaded;
                         console.warn("notificationBell.refresh:", err);
+                    })
+                    .finally(function () {
+                        self.isLoading = false;
                     });
             },
 
@@ -9940,31 +9956,12 @@ document.addEventListener("alpine:init", function () {
                     var on = btn.getAttribute("data-amount") === active;
 
                     btn.classList.toggle("border-2", on);
-                    btn.classList.toggle("border-pink-500", on);
-                    // pink-700: white / pink-100 on pink-500 was 2.7 / 2.2:1
-                    btn.classList.toggle("bg-pink-700", on);
-                    btn.classList.toggle("shadow-md", on);
+                    btn.classList.toggle("border-crush-purple", on);
+                    btn.classList.toggle("bg-crush-purple/10", on);
                     btn.classList.toggle("border", !on);
                     btn.classList.toggle("border-gray-200", !on);
                     btn.classList.toggle("dark:border-white/20", !on);
-                    btn.classList.toggle("bg-gray-50", !on);
-                    btn.classList.toggle("dark:bg-white/10", !on);
-                    btn.classList.toggle("hover:bg-pink-50", !on);
-                    btn.classList.toggle("dark:hover:bg-pink-600/30", !on);
-
-                    var amountSpan = btn.querySelector(".tier-amount");
-                    if (amountSpan) {
-                        amountSpan.classList.toggle("text-white", on);
-                        amountSpan.classList.toggle("text-gray-900", !on);
-                        amountSpan.classList.toggle("dark:text-white", !on);
-                    }
-
-                    var labelSpan = btn.querySelector(".tier-label");
-                    if (labelSpan) {
-                        labelSpan.classList.toggle("text-pink-100", on);
-                        labelSpan.classList.toggle("text-gray-600", !on);
-                        labelSpan.classList.toggle("dark:text-purple-200", !on);
-                    }
+                    btn.classList.toggle("hover:bg-crush-purple/5", !on);
                 });
             },
         };

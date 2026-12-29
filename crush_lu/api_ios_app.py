@@ -11,7 +11,12 @@ from django.views.decorators.http import require_http_methods
 
 from . import ios_push, native_staging
 from .decorators import ratelimit
-from .mobile_auth import clear_mobile_handoff, stash_mobile_handoff
+from .mobile_auth import (
+    clear_mobile_handoff,
+    handoff_url,
+    is_code_challenge,
+    stash_mobile_handoff,
+)
 from .native_auth import IOS_DEVICE_SESSION_KEY, complete_native_auth
 from .models import IOSAppDevice, IOSNativeAuthCode
 
@@ -114,24 +119,37 @@ def ios_auth_handoff(request):
             {"success": False, "error": "Unsupported redirect_uri"},
             status=400,
         )
+    # Only the member app sends a challenge (crush_lu/api_member_app.py).
+    code_challenge = request.GET.get("code_challenge", "")
+    if "code_challenge" in request.GET and not is_code_challenge(code_challenge):
+        return JsonResponse(
+            {"success": False, "error": "Invalid code_challenge"}, status=400
+        )
 
     if not request.user.is_authenticated:
         # Stash a session flag so any login completed inside the auth sheet
         # routes back here even if the ?next= chain gets lost on the way
         # (signup page, language switch, in-sheet browsing).
-        stash_mobile_handoff(request, "ios", redirect_uri)
+        stash_mobile_handoff(request, "ios", redirect_uri, code_challenge)
         if native_staging.enabled():
             return redirect_to_login(
-                native_staging.IOS.handoff, login_url="crush_lu:login"
+                handoff_url("ios", native_staging.IOS.callback, code_challenge),
+                login_url="crush_lu:login",
             )
         return redirect_to_login(request.get_full_path())
 
     clear_mobile_handoff(request)
     if native_staging.enabled() and not native_staging.IOS.is_tester(request.user):
         return native_staging.IOS.denied(request)
-    code = IOSNativeAuthCode.issue(request.user, redirect_uri, request=request)
+    code = IOSNativeAuthCode.issue(
+        request.user, redirect_uri, request=request, code_challenge=code_challenge
+    )
     if native_staging.enabled():
         native_staging.IOS.remember_coach_sign_in(request, code)
+    if code_challenge:
+        # Redeemed at /api/app/v1/auth/exchange/ with the verifier; the
+        # complete URL below would refuse it.
+        return IOSAppRedirect(_append_query(redirect_uri, {"code": code}))
     # Keep the correct callback for a retry even if the code has expired.
     complete_url = _append_query(
         request.build_absolute_uri(f"/api/mobile/ios/auth/complete/{code}/"),

@@ -161,6 +161,19 @@
         </div>
         {% endif %}
 
+        <!-- Gender (places per gender, and none on the member's profile) -->
+        {% if requires_gender_selection %}
+        <div class="form-group">
+            <label for="{{ form.gender.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
+                {{ form.gender.label }}
+            </label>
+            {{ form.gender }}
+            {% if form.gender.errors %}
+                <p class="mt-1 text-sm text-red-600 dark:text-red-300">{{ form.gender.errors.0 }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
         <!-- Speed-dating preferences (speed_dating events only) -->
         {% include "crush_lu/components/event_preference_fields.html" %}
 

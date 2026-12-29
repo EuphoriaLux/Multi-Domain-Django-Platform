@@ -1,0 +1,59 @@
+{
+  "id": 3,
+  "title": "Quiz Night",
+  "type": "quiz_night",
+  "typeLabel": "Quiz Night",
+  "startsAt": "2027-01-03T10:21:29.203760+01:00",
+  "endsAt": "2027-01-03T12:21:29.203760+01:00",
+  "imageUrl": null,
+  "place": {
+    "name": "Café Saga",
+    "address": "7, rue du Nord, L-2229 Luxembourg",
+    "canton": "Luxembourg"
+  },
+  "price": "€15",
+  "isCancelled": false,
+  "availability": "open",
+  "spotsLeft": null,
+  "booking": {
+    "code": "pending",
+    "tone": "warning",
+    "label": "Payment due"
+  },
+  "webPath": "/en/events/3/",
+  "description": "Bring friends.",
+  "minAge": 18,
+  "maxAge": 99,
+  "languages": [],
+  "bookingClosesAt": "2027-01-01T10:21:29.203764+01:00",
+  "bookPath": "/en/events/3/register/",
+  "shareUrl": "http://testserver/en/events/3/",
+  "hasTicket": true,
+  "evening": [],
+  "paymentStatus": {
+    "title": "No payment confirmation yet",
+    "text": "If you have just paid, it can take a few minutes to arrive. Bank payments can take longer. Please do not pay twice.\nIf you have not paid, we hold your place until about 10:51.",
+    "tone": "info",
+    "check": "Check again"
+  },
+  "seat": {
+    "card": {
+      "title": "Payment due — €15.00",
+      "text": "Your spot is reserved. Complete payment below to confirm it.",
+      "tone": "warning"
+    },
+    "payment": {
+      "credit": "Pay with Crush Credit",
+      "card": "Pay with Card (15.00 EUR)",
+      "atDoor": null
+    },
+    "attendance": {
+      "title": "Are you still coming?",
+      "text": "If you can't make it, releasing your seat lets someone on the waitlist take your place. Thank you!",
+      "yes": "Yes, I'm coming",
+      "no": "I can't come — release my seat"
+    },
+    "cancel": "Cancel Registration"
+  },
+  "blocked": null
+}

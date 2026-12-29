@@ -1,49 +1,39 @@
 {% extends "crush_lu/emails/base_email.html" %}
 {% load i18n %}
+{% comment %}
+  Day 7 and last reminder for an unfinished signup. ``stage``: see
+  profile_incomplete_24h.html. It names real events or none at all.
+{% endcomment %}
 
-{% block title %}{% trans "Last Chance to Complete Your Profile" %} - Crush.lu{% endblock %}
+{% block title %}{% trans "Our last reminder" %} - Crush.lu{% endblock %}
 
-{% block header_title %}{% trans "We miss you!" %}{% endblock %}
+{% block header_title %}{% trans "Our last reminder" %}{% endblock %}
 
 {% block content %}
-<h2>{% trans "One week later - your profile is still incomplete" %}</h2>
-
 <p>{% trans "Hey" %}{% if greeting_name %} {{ greeting_name }}{% endif %},</p>
 
-<p>{% trans "This is our final reminder - your Crush.lu profile is still waiting for you!" %}</p>
+<p>{% trans "This is the last time we remind you about your profile. If now isn't the right moment, that's fine: your account stays, and you can continue whenever you like." %}</p>
 
-{% if completion_status == 'not_started' %}
-<p>{% trans "We know starting something new can feel like a big step. But here's the thing: you already took the first step by signing up. Now let's finish what you started!" %}</p>
-
-{% elif completion_status == 'step1' %}
-<p>{% trans "You've already started your profile - you're more than halfway there! Just a few more details and you'll be ready to meet amazing people." %}</p>
-
-{% elif completion_status == 'step2' %}
-<p>{% trans "You're literally one step away! Just add a photo or two and you're ready to get verified." %}</p>
-
-{% elif completion_status == 'step3' %}
-<p>{% trans "You've done the hard part! Add your preferences and submit, then get verified by a coach or with LuxID." %}</p>
-
-{% elif completion_status == 'step4' %}
-<p>{% trans "All you need to do is hit submit! Your profile is ready for review." %}</p>
-
+{% if stage == "phone" %}
+<p>{% trans "If you'd like to continue, the next step is your phone number. It takes about a minute, with a code or with LuxID." %}</p>
+{% elif stage == "submit" %}
+<p>{% trans "If you'd like to continue, there is one thing left to do: submit your profile." %}</p>
+{% else %}
+<p>{% trans "If you'd like to continue, the next step is your profile. What you've filled in so far is saved." %}</p>
 {% endif %}
 
-<div class="info-box">
-    <strong>{% trans "What's happening on Crush.lu?" %}</strong>
-    <p style="margin: 0;">{% trans "People are signing up, profiles are being approved, and events are being organized. Don't miss out on the fun!" %}</p>
-</div>
-
 <p style="text-align: center;">
-    <a href="{{ profile_url }}" class="button">{% trans "Complete My Profile" %}</a>
+    <a href="{{ profile_url }}" class="button">{% if stage == "phone" %}{% trans "Verify my number" %}{% elif stage == "submit" %}{% trans "Submit my profile" %}{% else %}{% trans "Continue my profile" %}{% endif %}</a>
 </p>
 
-<p style="font-size: 14px; color: #777;">
-    {% trans "If dating isn't on your mind right now, no worries - we won't send any more reminders about your profile. But your account will be here whenever you're ready!" %}
-</p>
+{% if entry_events %}
+<h2>{% trans "Coming up" %}</h2>
+<p>{% trans "You can join these events as soon as you've submitted your profile. A coach verifies you there." %}</p>
+{% include "crush_lu/emails/_entry_events.html" %}
+{% endif %}
 
 <p style="font-size: 14px; color: #777;">
-    {% trans "Have questions or need help? Email us at" %} support@crush.lu
+    {% trans "Stuck, or a question? Write to us:" %} <a href="mailto:support@crush.lu">support@crush.lu</a>
 </p>
 {% endblock %}
 

@@ -356,7 +356,6 @@ INSTALLED_APPS = [
     "core",  # Shared templates (cookie_banner, etc.) across all domains
     "crush_lu",
     "power_up",  # Corporate/investor site for power-up.lu
-    "power_up.finops",  # FinOps Hub - Azure cost analytics (submodule)
     "power_up.crm",  # CRM - Customer relationship management (submodule)
     "power_up.onboarding",  # Onboarding - Customer onboarding email builder (submodule)
     "power_up.atmos",  # Atmos - QR bar ordering prototype (submodule)
@@ -398,6 +397,8 @@ MIDDLEWARE = [
     # short-circuits /healthz/ and /readyz/, so the canary fires on a real
     # request rather than on an Azure liveness ping.
     "azureproject.middleware.RuntimeLoggingCanaryMiddleware",
+    # Before everything that looks at the path of the page.
+    "crush_lu.middleware.BrowserAddressMiddleware",
     # Response phase only: deletes the funnel events a page claimed once the
     # response is built, or releases them on a 500. Outermost after the probes,
     # so a failure in any middleware below still counts as a failed page.
@@ -406,6 +407,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",  # Django 6.0 native CSP
     "azureproject.csp_middleware.PermissionsPolicyMiddleware",  # Browser feature restrictions
+    "azureproject.private_urls.PrivateUrlReferrerMiddleware",  # Origin-only referrer from pages with a code in the URL
     "django.middleware.gzip.GZipMiddleware",  # Compress dynamic responses (static files served at ASGI level)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "azureproject.middleware.DomainURLRoutingMiddleware",  # Multi-domain routing - MUST be before LocaleMiddleware
@@ -438,6 +440,9 @@ MIDDLEWARE = [
     "django_htmx.middleware.HtmxMiddleware",  # HTMX request detection
     "crush_lu.middleware.PracticeModeGuardMiddleware",  # Coach playground: no-op off staging
     "crush_lu.middleware.PlaygroundSSOFreshnessMiddleware",  # Coach playground: no-op unless staging SSO is configured
+    # Innermost of ours, so it covers the view and its templates: member checks
+    # repeated by several parts of one page ask the database once.
+    "crush_lu.request_memo.RequestMemoMiddleware",
 ]
 
 MIDDLEWARE.append("arborist.middleware.LeadAttributionMiddleware")
@@ -764,6 +769,22 @@ ANDROID_APP_SHA256_CERT_FINGERPRINTS = [
     for fingerprint in os.getenv("ANDROID_APP_SHA256_CERT_FINGERPRINTS", "").split(",")
     if fingerprint.strip()
 ]
+
+# Member app (Flutter, mobile/app): JSON API under /api/app/v1/. Off, every
+# route answers 404. On by default only outside Azure and on the staging slot,
+# so production needs an explicit setting.
+MEMBER_APP_API_ENABLED = _env_bool(
+    "MEMBER_APP_API_ENABLED",
+    default=not os.getenv("WEBSITE_HOSTNAME") or os.getenv("DJANGO_ENV") == "staging",
+)
+MEMBER_APP_MIN_SUPPORTED_VERSION = os.getenv(
+    "MEMBER_APP_MIN_SUPPORTED_VERSION", "0.0.0"
+)
+# Sliding, like the website's session, but longer: a ticket has to open at the
+# door after weeks without a visit.
+MEMBER_APP_SESSION_AGE = int(
+    os.getenv("MEMBER_APP_SESSION_AGE", str(90 * 24 * 60 * 60))
+)
 
 # Wallet settings (Apple PassKit / Google Wallet)
 WALLET_APPLE_PASS_TYPE_IDENTIFIER = os.getenv("WALLET_APPLE_PASS_TYPE_IDENTIFIER", "")
@@ -1562,6 +1583,21 @@ if DEBUG:
         ("http", "127.0.0.1:3000", "/auth/callback"),
     }
 
+# Independent pilot issuer. Never enable from a staging slot or a debug process.
+HUB_PILOT_EXCHANGE_KEY = os.getenv("HUB_PILOT_EXCHANGE_KEY", "")
+HUB_PILOT_STAFF_IDS = frozenset(
+    value.strip() for value in os.getenv("HUB_PILOT_STAFF_IDS", "").split(",")
+    if value.strip().isdigit()
+)
+HUB_PILOT_ISSUER = (
+    os.getenv("DJANGO_ENV") == "production"
+    and not DEBUG
+    and os.getenv("HUB_PILOT_ISSUER") == "1"
+    and bool(HUB_PILOT_STAFF_IDS)
+    and len(HUB_PILOT_EXCHANGE_KEY) >= 43
+    and HUB_PILOT_EXCHANGE_KEY not in (SECRET_KEY, os.getenv("COACH_PLAYGROUND_SSO_SECRET"))
+)
+
 # Coach playground: "Sign in with crush.lu" on test.crush.lu
 # (crush_lu/services/playground_sso.py). The secret is shared by the two slots
 # only for this exchange: never SECRET_KEY. Slot-sticky, same value on both
@@ -1745,9 +1781,6 @@ if AZURITE_MODE:
         "powerup_media": {
             "BACKEND": "power_up.storage.PowerUpMediaStorage",
         },
-        "powerup_finops": {
-            "BACKEND": "power_up.storage.FinOpsStorage",
-        },
         "shared_media": {
             "BACKEND": "azureproject.storage_shared.SharedMediaStorage",
         },
@@ -1841,9 +1874,6 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "powerup_media": {
-            "BACKEND": "django.core.files.storage.FileSystemStorage",
-        },
-        "powerup_finops": {
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "shared_media": {

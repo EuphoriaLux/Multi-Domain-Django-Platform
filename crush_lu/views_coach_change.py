@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from crush_lu.decorators import crush_login_required
+from crush_lu.ios_app_utils import premium_active_here
 from crush_lu.models import CoachChangeRequest, CrushProfile, ProfileSubmission
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,31 @@ def member_coach(profile):
     return latest.coach if latest else None
 
 
+def open_coach_change(user):
+    """The request the team has not answered yet, or None."""
+    return CoachChangeRequest.objects.filter(
+        user=user, resolved_at__isnull=True
+    ).first()
+
+
+def ask_for_another_coach(user, coach, reason, note):
+    """Store the request and tell support: ``(thanks, error)``, one of them
+    None."""
+    if reason not in dict(CoachChangeRequest.REASON_CHOICES):
+        return None, _("Choose a reason.")
+    change = CoachChangeRequest.objects.create(
+        user=user, current_coach=coach, reason=reason, note=note.strip()[:1000]
+    )
+    _notify_support(change)
+    return (
+        _(
+            "Thanks, we got your request. The Crush.lu team will pick "
+            "another coach for you and let you know."
+        ),
+        None,
+    )
+
+
 @crush_login_required
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -42,28 +68,17 @@ def coach_change_request(request):
         messages.info(request, _("You don't have a coach yet."))
         return redirect("crush_lu:dashboard")
 
-    open_request = CoachChangeRequest.objects.filter(
-        user=request.user, resolved_at__isnull=True
-    ).first()
-    reasons = CoachChangeRequest.REASON_CHOICES
+    open_request = open_coach_change(request.user)
     error = ""
     if request.method == "POST" and open_request is None:
-        reason = request.POST.get("reason", "")
-        note = (request.POST.get("note") or "").strip()[:1000]
-        if reason not in dict(reasons):
-            error = _("Choose a reason.")
-        else:
-            change = CoachChangeRequest.objects.create(
-                user=request.user, current_coach=coach, reason=reason, note=note
-            )
-            _notify_support(change)
-            messages.success(
-                request,
-                _(
-                    "Thanks, we got your request. The Crush.lu team will pick "
-                    "another coach for you and let you know."
-                ),
-            )
+        thanks, error = ask_for_another_coach(
+            request.user,
+            coach,
+            request.POST.get("reason", ""),
+            request.POST.get("note") or "",
+        )
+        if thanks:
+            messages.success(request, thanks)
             return redirect("crush_lu:dashboard")
 
     return render(
@@ -72,9 +87,9 @@ def coach_change_request(request):
         {
             "coach": coach,
             "open_request": open_request,
-            "reasons": reasons,
+            "reasons": CoachChangeRequest.REASON_CHOICES,
             "error": error,
-            "is_premium": bool(profile and profile.has_active_premium),
+            "is_premium": premium_active_here(request, profile),
         },
     )
 

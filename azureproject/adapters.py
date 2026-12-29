@@ -847,6 +847,15 @@ class MultiDomainAccountAdapter(DefaultAccountAdapter):
         session fixation attacks where an attacker sets a known
         session ID before authentication.
         """
+        # Allauth has completed its login stages. The member dashboard must
+        # never issue shared Django credentials for a privileged account.
+        if getattr(request, "identity_portal", None) and (
+            user.is_staff or user.is_superuser
+        ):
+            from powerup_identity.access import start_view
+
+            raise ImmediateHttpResponse(start_view(request, user))
+
         # Rotate session key BEFORE login to prevent session fixation
         # This creates a new session ID while preserving session data
         if hasattr(request, "session") and request.session.session_key:

@@ -3,21 +3,26 @@
 The member's coach-reviewed secondary photos (photo_2 / photo_3).
 
 Each thumbnail carries a small check icon in its corner, not a text caption:
-on a half-width review card a caption wrapped to four lines and covered the
-face (DE "Vom Coach geprüftes Foto"). The label stays for screen readers in
-the figcaption, and the main photo's pill (or the review page's legend) says
-what the icon means.
+on a narrow card a caption wrapped to four lines and covered the face (DE "Vom
+Coach geprüftes Foto"). The label stays for screen readers in the figcaption,
+and the main photo's pill says what the icon means.
 
 Tapping a thumbnail opens it full screen with the rest of the card's photos
 (crush_connect/_photo_viewer.html), except on the Showcase.
 
 public_view — load published photos for a guest or the member's own preview.
 allow_gallery — keep the preview zoomable, unlike the swipe-only Showcase.
-compact     — optional; tighter spacing for the half-width review card.
+gallery     — optional; only the photos, for the swipe strip of a Connect
+              Week card (_member_photos.html), which says "coach-reviewed"
+              once for all of them.
 {% endcomment %}
 {% with reviewed_fields=profile.get_coach_reviewed_secondary_photo_fields %}
-{% if reviewed_fields %}
-<div class="grid grid-cols-2 {% if compact %}gap-2 px-3 pt-2{% else %}gap-3 px-4 pb-4{% endif %}" aria-label="{% trans 'Coach-reviewed profile photos' %}">
+{% if gallery %}
+{% for photo_field in reviewed_fields %}
+<figure>{% profile_photo profile photo_field css_class="w-full h-full object-cover" alt_text=profile.display_name zoomable=True %}<figcaption class="sr-only">{% trans "Coach-reviewed photo" %}</figcaption></figure>
+{% endfor %}
+{% elif reviewed_fields %}
+<div class="grid grid-cols-2 gap-3 px-4 pb-4" aria-label="{% trans 'Coach-reviewed profile photos' %}">
     {% for photo_field in reviewed_fields %}
     <figure class="relative overflow-hidden rounded-xl bg-gray-100 dark:bg-slate-700 m-0">
         {% if public_view %}

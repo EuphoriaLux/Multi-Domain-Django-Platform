@@ -12,9 +12,16 @@ that dead end into a next step:
   (``v24h`` / ``v72h`` / ``v7d``) and the one-off catch-up for members who
   submitted before the reminders existed (``vlegacy``),
 - ``send_verification_reminder``, which sends one of them and records it as a
-  ``ProfileReminder`` row (unique per user and type, so nothing is sent twice).
+  ``ProfileReminder`` row (unique per user and type, so nothing is sent twice),
+- the two emails that answer an event instead of a timer:
+  ``send_profile_ready`` (``ready``, right after the member submits) and
+  ``send_missed_call`` (``missedcall``, when a coach logs that nobody picked
+  up). Both are recorded the same way, so a member gets each one once.
 
-Sending is driven by ``manage.py send_verification_reminders``.
+``ready`` says everything the day 1 reminder would, so whoever got it starts
+the reminders on day 3.
+
+The reminders are driven by ``manage.py send_verification_reminders``.
 """
 
 import logging
@@ -31,6 +38,11 @@ logger = logging.getLogger(__name__)
 SEQUENCE_TYPES = ("v24h", "v72h", "v7d")
 LEGACY_TYPE = "vlegacy"
 ALL_TYPES = SEQUENCE_TYPES + (LEGACY_TYPE,)
+READY_TYPE = "ready"
+MISSED_CALL_TYPE = "missedcall"
+
+#: No reminder this soon after "we tried to call you".
+MISSED_CALL_PAUSE = timezone.timedelta(hours=48)
 
 # Same shape as PROFILE_REMINDER_TIMING: hours after submitted_for_verification_at.
 # Windows are wider than a day so a missed daily run is retried, not dropped.
@@ -45,6 +57,8 @@ TEMPLATES = {
     "v72h": "crush_lu/emails/verification_reminder.html",
     "v7d": "crush_lu/emails/verification_reminder.html",
     "vlegacy": "crush_lu/emails/verification_reminder.html",
+    READY_TYPE: "crush_lu/emails/profile_submission_confirmation.html",
+    MISSED_CALL_TYPE: "crush_lu/emails/coach_call_missed.html",
 }
 
 
@@ -160,6 +174,8 @@ def get_users_needing_verification_reminder(reminder_type, now=None):
     """Users due the given sequence reminder (v24h / v72h / v7d)."""
     from django.contrib.auth.models import User
 
+    from crush_lu.models import ProfileReminder
+
     timing = reminder_timing()
     if reminder_type not in SEQUENCE_TYPES or reminder_type not in timing:
         logger.error("Unknown verification reminder type: %s", reminder_type)
@@ -177,16 +193,24 @@ def get_users_needing_verification_reminder(reminder_type, now=None):
         )
         .exclude(profile_reminders__reminder_type=reminder_type)
         .exclude(profile_reminders__reminder_type=LEGACY_TYPE)
+        .exclude(
+            pk__in=ProfileReminder.objects.filter(
+                reminder_type=MISSED_CALL_TYPE, sent_at__gt=now - MISSED_CALL_PAUSE
+            ).values("user_id")
+        )
     )
+    if reminder_type == "v24h":
+        # They read the same thing when they submitted.
+        users = users.exclude(profile_reminders__reminder_type=READY_TYPE)
 
     # Later stages need the previous one, sent at least the planned gap ago,
     # so a member caught up late still gets them spaced out, not on three
     # consecutive days.
-    prior = {"v72h": "v24h", "v7d": "v72h"}.get(reminder_type)
+    prior = {"v72h": ("v24h", READY_TYPE), "v7d": ("v72h",)}.get(reminder_type)
     if prior:
-        gap = window["min_hours"] - timing[prior]["min_hours"]
+        gap = window["min_hours"] - timing[prior[0]]["min_hours"]
         users = users.filter(
-            profile_reminders__reminder_type=prior,
+            profile_reminders__reminder_type__in=prior,
             profile_reminders__sent_at__lte=now - timezone.timedelta(hours=gap),
         )
 
@@ -213,13 +237,44 @@ def get_legacy_pending_users():
     )
 
 
-def _subject(reminder_type):
+def _subject(reminder_type, context):
+    call_expected = context["coach_call_expected"]
     return {
+        READY_TYPE: (
+            _("Your profile is ready. A coach will call you.")
+            if call_expected
+            else _("Your profile is ready. One step left.")
+        ),
+        MISSED_CALL_TYPE: _("We tried to call you"),
         "v24h": _("One last step: get verified on Crush.lu"),
         "v72h": _("Your Crush.lu profile is ready — it just needs verifying"),
         "v7d": _("Still not verified? Here's the quickest way"),
         "vlegacy": _("Your Crush.lu profile is waiting to be verified"),
     }[reminder_type]
+
+
+def _phone_hint(number):
+    """``+352 ••• 003``: enough to recognise the own number in an email."""
+    number = (number or "").strip()
+    return f"{number[:4]} ••• {number[-3:]}" if len(number) > 7 else ""
+
+
+def entry_events_context(lang):
+    """The next entry events as the emails list them, with links in ``lang``."""
+    from crush_lu.utils.i18n import build_absolute_url
+
+    with translation.override(lang):
+        return [
+            {
+                "title": event.title,
+                "date_time": event.date_time,
+                "location": getattr(event, "location", ""),
+                "url": build_absolute_url(
+                    "crush_lu:event_detail", lang=lang, kwargs={"event_id": event.id}
+                ),
+            }
+            for event in upcoming_entry_events()
+        ]
 
 
 def build_context(user, profile, lang):
@@ -231,23 +286,15 @@ def build_context(user, profile, lang):
 
     email_prefs = EmailPreference.get_or_create_for_user(user)
     call_expected = coach_call_expected(profile)
-    with translation.override(lang):
-        events = [
-            {
-                "title": event.title,
-                "date_time": event.date_time,
-                "location": getattr(event, "location", ""),
-                "url": build_absolute_url(
-                    "crush_lu:event_detail", lang=lang, kwargs={"event_id": event.id}
-                ),
-            }
-            for event in upcoming_entry_events()
-        ]
     return {
         "user": user,
         "greeting_name": normalize_greeting_name(user.first_name),
         "verify_url": build_absolute_url("crush_lu:profile_submitted", lang=lang),
-        "entry_events": events,
+        # Smart resume: opens the step the member is on.
+        "continue_url": build_absolute_url("crush_lu:onboarding_entry", lang=lang),
+        "profile_submitted": profile.verification_status == "pending",
+        "phone_hint": _phone_hint(profile.phone_number),
+        "entry_events": entry_events_context(lang),
         # A coach will call this member anyway: the email says so first.
         "coach_call_expected": call_expected,
         # The "talk to a Coach" path, only while coach-call requests are on,
@@ -271,14 +318,10 @@ def build_context(user, profile, lang):
 
 def send_verification_reminder(user, reminder_type):
     """Send one verification reminder email and record it. Returns True if sent."""
-    from azureproject.email_utils import html_to_plain_text, send_domain_email
-    from crush_lu.email_helpers import can_send_email
-    from crush_lu.models import CrushProfile, ProfileReminder
+    from crush_lu.models import CrushProfile
 
     if reminder_type not in ALL_TYPES:
         logger.error("Unknown verification reminder type: %s", reminder_type)
-        return False
-    if not can_send_email(user, "profile_updates"):
         return False
     try:
         profile = user.crushprofile
@@ -289,6 +332,61 @@ def send_verification_reminder(user, reminder_type):
         return False
     # A coach took this member from the call queue and is still on them.
     if _coach_is_on(profile):
+        return False
+    return _deliver(user, profile, reminder_type)
+
+
+def send_profile_ready(user):
+    """Tell a member who just submitted what happens next. True if sent.
+
+    Not for a member with LuxID (the next page verifies them and they get the
+    "you're verified" email) nor one whose profile goes back to a coach's
+    review. Never raises: submitting must not fail on an email.
+    """
+    try:
+        user = _base_pending_users().filter(pk=user.pk).first()
+        if user is None or _has_luxid(user):
+            return False
+        return _deliver(user, user.crushprofile, READY_TYPE)
+    except Exception:  # noqa: BLE001
+        logger.exception("Profile-ready email failed")
+        return False
+
+
+def send_missed_call(profile):
+    """Tell a member that a coach called and got no answer. True if sent.
+
+    Coaches call from numbers the member does not know, so without this email
+    a missed call looks like any other unknown number. Sent once; the caller
+    has logged the attempt. Never raises: logging a call must not fail on it.
+    """
+    from crush_lu.services.coach_call_expectation import callable_members
+    from crush_lu.services.profile_verification import (
+        coach_visible_unverified_profiles,
+    )
+
+    try:
+        profile = (
+            callable_members(coach_visible_unverified_profiles())
+            .select_related("user")
+            .filter(pk=profile.pk)
+            .first()
+        )
+        if profile is None or _has_luxid(profile.user):
+            return False
+        return _deliver(profile.user, profile, MISSED_CALL_TYPE)
+    except Exception:  # noqa: BLE001
+        logger.exception("Missed-call email failed")
+        return False
+
+
+def _deliver(user, profile, reminder_type):
+    """Send one email of this module at most once and record it."""
+    from azureproject.email_utils import html_to_plain_text, send_domain_email
+    from crush_lu.email_helpers import can_send_email
+    from crush_lu.models import ProfileReminder
+
+    if not can_send_email(user, "profile_updates"):
         return False
     if ProfileReminder.objects.filter(user=user, reminder_type=reminder_type).exists():
         return False
@@ -304,7 +402,7 @@ def send_verification_reminder(user, reminder_type):
         context = build_context(user, profile, lang)
         context["reminder_type"] = reminder_type
         with translation.override(lang):
-            subject = _subject(reminder_type)
+            subject = _subject(reminder_type, context)
             html_message = render_to_string(TEMPLATES[reminder_type], context)
             plain_message = html_to_plain_text(html_message)
         sent = send_domain_email(
@@ -318,7 +416,7 @@ def send_verification_reminder(user, reminder_type):
         )
     except Exception:  # noqa: BLE001 - one failure must not stop the sweep
         logger.exception(
-            "Failed to send %s verification reminder to user pk=%s",
+            "Failed to send %s verification email to user pk=%s",
             reminder_type,
             user.pk,
         )
@@ -327,7 +425,7 @@ def send_verification_reminder(user, reminder_type):
     if sent:
         ProfileReminder.objects.get_or_create(user=user, reminder_type=reminder_type)
         logger.info(
-            "Sent %s verification reminder to user pk=%s (lang=%s)",
+            "Sent %s verification email to user pk=%s (lang=%s)",
             reminder_type,
             user.pk,
             lang,

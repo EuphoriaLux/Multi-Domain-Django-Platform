@@ -5,6 +5,9 @@ from django.conf import settings
 from .mobile_auth import SESSION_KEY as MOBILE_HANDOFF_SESSION_KEY
 from .mobile_auth import peek_mobile_handoff_url
 
+# In every request of the Flutter app (``mobile/app``), and in no other app's.
+MEMBER_APP_TOKEN = "CrushMember/"
+
 
 def is_ios_native_request(request, *, include_source=True):
     """Return True when a request is coming from the native iOS shell."""
@@ -19,22 +22,27 @@ def is_ios_native_request(request, *, include_source=True):
     return False
 
 
+def is_ios_login_sheet(request):
+    """Return True while the iOS app's login sheet may be the one asking.
+
+    The sheet (ASWebAuthenticationSession) is a plain browser request until
+    login completes, marked only by the handoff's session flag. It shares
+    Safari's cookies, so after an abandoned sheet Safari carries the flag too,
+    for up to 10 minutes. That is why this stays out of is_ios_native_request.
+    """
+    if peek_mobile_handoff_url(request) is None:
+        return False
+    return request.session[MOBILE_HANDOFF_SESSION_KEY].get("platform") == "ios"
+
+
 def is_ios_tracking_suppressed(request):
     """Return True when no tracking tags or consent UI may be served to iOS.
 
     App Review (guideline 5.1.2) treats GA4, the Meta Pixel and App Insights as
     tracking that needs App Tracking Transparency; the app does not track.
-    Beyond the native shell this covers the login sheet
-    (ASWebAuthenticationSession): a plain browser request until login
-    completes, marked only by the handoff's session flag. Kept out of
-    is_ios_native_request so commerce stays visible in Safari after an
-    abandoned sheet; the flag expires after 10 minutes.
+    Covers the native shell and its login sheet.
     """
-    if is_ios_native_request(request):
-        return True
-    if peek_mobile_handoff_url(request) is None:
-        return False
-    return request.session[MOBILE_HANDOFF_SESSION_KEY].get("platform") == "ios"
+    return is_ios_native_request(request) or is_ios_login_sheet(request)
 
 
 def is_android_native_request(request, *, include_source=True):
@@ -52,6 +60,15 @@ def is_android_native_request(request, *, include_source=True):
 
 def is_native_app_request(request):
     return is_ios_native_request(request) or is_android_native_request(request)
+
+
+def is_member_app_request(request):
+    """A page shown inside the Flutter app, which draws its own bars and tabs.
+
+    Its WebView also sends the ``CrushLUApp/`` or ``CrushLUAndroid/`` token, so
+    everything that holds for the native shells holds for it too.
+    """
+    return MEMBER_APP_TOKEN in request.META.get("HTTP_USER_AGENT", "")
 
 
 def is_ios_device(request):
@@ -74,6 +91,35 @@ def ios_commerce_suppressed(request):
     return is_ios_native_request(request) and not getattr(
         settings, "IOS_NATIVE_COMMERCE_ENABLED", False
     )
+
+
+def premium_hidden(request):
+    """True where Premium must not exist at all: the iOS app while it sells nothing.
+
+    App Review rejected 1.0 (8) on 2026-12-23 (guideline 3.1.1): an app may only
+    give access to a paid package bought elsewhere when the same package can be
+    bought inside the app (3.1.3(b)). Hiding the buy button is not enough, so
+    until the app sells Premium through Apple it neither mentions Premium nor
+    unlocks anything Premium pays for. Android keeps its own, looser rule
+    (``android_commerce_suppressed``): Google allows apps that only use what was
+    bought elsewhere.
+
+    The login sheet counts as the app: its footer links to pages that name
+    Premium, so a reviewer could reach the plans from there.
+    """
+    return not getattr(settings, "IOS_NATIVE_COMMERCE_ENABLED", False) and (
+        is_ios_native_request(request) or is_ios_login_sheet(request)
+    )
+
+
+def premium_active_here(request, profile):
+    """Is ``profile`` Premium *in this client*? Use it wherever a page decides.
+
+    ``CrushProfile.has_active_premium`` stays the entitlement itself; this adds
+    ``premium_hidden``. Real-world perks (a reserved seat at an event) are not
+    digital goods and keep reading the entitlement directly.
+    """
+    return bool(profile and not premium_hidden(request) and profile.has_active_premium)
 
 
 def android_commerce_suppressed(request):

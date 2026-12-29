@@ -38,7 +38,7 @@ class StagingDistributionTests(unittest.TestCase):
         workflows = SCRIPT.parents[3] / ".github/workflows"
         signed = (workflows / "android-staging.yml").read_text(encoding="utf-8")
         for required in (
-            "branches: [main]",
+            "workflow_dispatch:",
             "github.ref == 'refs/heads/main'",
             "environment: android-staging",
             "-PCRUSH_ENV=staging",
@@ -55,6 +55,8 @@ class StagingDistributionTests(unittest.TestCase):
             signed.index("python3 distribute_staging.py"),
         )
         for forbidden in (
+            # A merge must not replace the app the testers have.
+            "push:",
             "pull_request",
             "upload-artifact",
             "ANDROID_KEYSTORE",

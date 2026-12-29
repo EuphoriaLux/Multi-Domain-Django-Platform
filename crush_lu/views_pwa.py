@@ -10,6 +10,7 @@ This module contains:
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.http import HttpResponse
 from django.utils.translation import gettext_lazy as _
 import logging
 
@@ -31,6 +32,14 @@ def special_welcome(request):
 
     If a journey is configured for this user, redirect to journey_map instead.
     """
+    state = special_welcome_state(request)
+    if isinstance(state, HttpResponse):
+        return state
+    return render(request, "crush_lu/special_welcome.html", state)
+
+
+def special_welcome_state(request):
+    """The context of the page, or the redirect of a member it is not for."""
     # Check if special experience is active in session
     if not request.session.get("special_experience_active"):
         messages.warning(request, _("This page is not available."))
@@ -90,7 +99,7 @@ def special_welcome(request):
     # Mark session as viewed (only show once per login)
     request.session["special_experience_viewed"] = True
 
-    return render(request, "crush_lu/special_welcome.html", context)
+    return context
 
 
 # ============================================================================
@@ -364,7 +373,8 @@ def apple_app_site_association_view(request):
         browser_only_globs += ["/cache/*", "/events/*/cache/*"]
     language_codes = [code for code, _name in getattr(settings, "LANGUAGES", [])]
 
-    excluded = ["/admin/*", "/crush-admin/*", "/api/*"]
+    # Coaches sign in to staging through crush.lu and come back there.
+    excluded = ["/admin/*", "/crush-admin/*", "/api/*", "/coach-playground/*"]
     for glob in auth_globs + browser_only_globs:
         excluded.append(glob)
         excluded.extend(f"/{code}{glob}" for code in language_codes)

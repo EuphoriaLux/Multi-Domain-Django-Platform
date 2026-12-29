@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
+from crush_lu.request_memo import remember
+
 # Languages spoken, shared in the Crush Connect catalogue. Uses ``"lu"`` (not
 # ISO "lb") so prefilling from ``CrushProfile.event_languages`` is a straight
 # copy. Overlap math is done in Python (SQLite JSON containment is unreliable).
@@ -599,7 +601,7 @@ class CrushConnectMembership(models.Model):
     @property
     def has_gate_questions(self) -> bool:
         """Whether the member has picked their 3 gate questions."""
-        return self.gate_questions.count() >= 3
+        return remember(("gate_questions", self.pk), self.gate_questions.count) >= 3
 
     @property
     def languages_display(self):

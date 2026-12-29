@@ -38,20 +38,15 @@ def _registration(request, event_id):
     )
 
 
-@crush_login_required
-@require_POST
-def event_payment_check(request, event_id):
+def check_payment(registration):
+    """Ask Mollie about this booking now: ``(level, message)``, or None when
+    the event page explains the result by itself."""
     from .views_mollie import sync_mollie_payment
 
-    registration = _registration(request, event_id)
-    back = redirect("crush_lu:event_detail", event_id=event_id)
     if not cache.add(
         f"booking-payment-check:{registration.pk}", 1, CHECK_EVERY_SECONDS
     ):
-        messages.info(
-            request, _("We just checked. Please wait a moment and try again.")
-        )
-        return back
+        return messages.INFO, _("We just checked. Please wait a moment and try again.")
 
     failed = False
     for payment in booking_status.open_payments(registration).order_by("-pk")[
@@ -72,23 +67,29 @@ def event_payment_check(request, event_id):
         "confirmed",
         "attended",
     ):
-        messages.success(request, _("Payment completed successfully!"))
-    elif failed:
-        messages.warning(
-            request,
-            _(
-                "We could not reach our payment provider. Your booking has not "
-                "changed. Please try again in a few minutes."
-            ),
+        return messages.SUCCESS, _("Payment completed successfully!")
+    if failed:
+        return messages.WARNING, _(
+            "We could not reach our payment provider. Your booking has not "
+            "changed. Please try again in a few minutes."
         )
-    elif status is not None and status.state == booking_status.PROCESSING:
-        messages.info(request, _("There is no payment confirmation yet."))
-    elif status is None and registration.status == "pending":
-        messages.warning(
-            request, _("The payment was not completed. You have not been charged.")
+    if status is not None and status.state == booking_status.PROCESSING:
+        return messages.INFO, _("There is no payment confirmation yet.")
+    if status is None and registration.status == "pending":
+        return messages.WARNING, _(
+            "The payment was not completed. You have not been charged."
         )
     # A case under review explains itself on the page.
-    return back
+    return None
+
+
+@crush_login_required
+@require_POST
+def event_payment_check(request, event_id):
+    result = check_payment(_registration(request, event_id))
+    if result:
+        messages.add_message(request, *result)
+    return redirect("crush_lu:event_detail", event_id=event_id)
 
 
 @crush_login_required

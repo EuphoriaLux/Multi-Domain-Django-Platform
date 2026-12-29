@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.response import TemplateResponse
 from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.contrib import messages
@@ -357,4 +358,6 @@ def coach_manage_invitations(request, event_id):
         "pending_invitations": pending_invitations,
         "coach": coach,
     }
-    return render(request, "crush_lu/coach_invitation_dashboard.html", context)
+    return TemplateResponse(
+        request, "crush_lu/coach_invitation_dashboard.html", context
+    )

@@ -168,11 +168,14 @@
    that says what it is for; bg-surface-card is its utility.
    --bottom-nav-height is the mobile tab bar's height, consumed by the bar
    itself and by anything that must clear it (toasts, .prompt-above-nav).
-   61.65px is the rendered bar: a 60.65px tab (6px + 34px icon + 2px + 12.65px
-   label + 6px) plus its 1px border.
+   60.65px is the rendered bar: one tab (6px + 34px icon + 2px + 12.65px
+   label + 6px); the bar has no border.
    --text-muted is secondary copy on the lavender canvas: gray-500 only
    reaches ~4.0:1 on #ede8f4, gray-600 reaches 6.3:1 (gray-400 on dark).
-   Use it through the text-muted-fg utility (.text-muted maps to it too). */
+   Use it through the text-muted-fg utility (.text-muted maps to it too).
+   --app-accent and --app-tint are the member pages' one accent colour and its
+   soft fill (active tab, icons, pills), the same values as the Flutter app
+   (mobile/app/lib/src/theme.dart). */
 :root {
     /* The three motion steps, for hand-written CSS: fast for press feedback
        and small state changes, base for hover and reveal, slow for panels and
@@ -180,12 +183,15 @@
     --duration-fast: 120ms;
     --duration-base: 200ms;
     --duration-slow: 320ms;
-    --bottom-nav-height: 61.65px;
+    --bottom-nav-height: 60.65px;
     --text-muted: #4b5563;
+    --app-accent: #8e44ad;
+    --app-tint: color-mix(in srgb, var(--app-accent) 14%, transparent);
 }
 
 html.dark {
     --text-muted: #9ca3af;
+    --app-accent: #c4b5fd;
 }
 
 @theme inline {
@@ -479,7 +485,7 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
        Sits on crush-purple-dark: white text only reaches about 4.3:1 on
        crush-purple, and clears AA here for the text-xs buttons. */
     .btn-crush-solid {
-        @apply bg-crush-purple-dark hover:bg-purple-700 focus:ring-crush-purple px-8 py-3 text-white hover:-translate-y-0.5 active:scale-[0.97] dark:bg-purple-600 dark:hover:bg-purple-500 dark:focus:ring-purple-400;
+        @apply bg-crush-purple-dark font-semibold hover:bg-purple-700 focus:ring-crush-purple px-8 py-3 text-white hover:-translate-y-0.5 active:scale-[0.97] dark:bg-purple-600 dark:hover:bg-purple-500 dark:focus:ring-purple-400;
     }
 
     /* Soft tinted pill badge — replaces gradient badges so the gradient stays
@@ -1742,12 +1748,13 @@ footer hr {
     border-radius: var(--radius-pill);
 }
 
-/* Navigation progress bar (page-loading.js adds .show after 300ms).
+/* Navigation progress bar (page-loading.js adds .show right after the tap).
    A slim bar pinned to the top edge: it tells the member a page change is on
-   its way and never covers the page. The id is historical. */
+   its way and never covers the page. The inset keeps it below the iPhone's
+   clock in the Home Screen app. The id is historical. */
 #page-loading-overlay {
     position: fixed;
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
     left: 0;
     right: 0;
     height: 3px;
@@ -1918,6 +1925,7 @@ footer hr {
     transition: var(--transition-base);
     transition-property: color, background-color, border-color, box-shadow, transform, opacity;
     text-decoration: none;
+    text-align: center;
     display: inline-block;
 }
 
@@ -2303,6 +2311,16 @@ html.dark .btn-crush-outline:hover {
     background: var(--crush-success);
 }
 
+/* The round frame clips its corners, so the badge sits at the bottom centre. */
+.photo-preview-container--circular .photo-badge {
+    top: auto;
+    right: auto;
+    bottom: var(--space-3);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
 .photo-upload-card input[type="file"] {
     font-size: var(--text-xs);
     padding: var(--space-1) var(--space-2);
@@ -2323,6 +2341,12 @@ html.dark .btn-crush-outline:hover {
     outline: none;
     border-color: var(--crush-purple);
     box-shadow: 0 0 0 2px rgba(155, 89, 182, 0.15);
+}
+
+/* The text is white in dark mode and vanished on the white box. */
+.dark .photo-upload-card input[type="file"] {
+    background: var(--color-gray-700);
+    border-color: rgba(155, 89, 182, 0.5);
 }
 
 .photo-upload-card .photo-help {
@@ -5451,7 +5475,6 @@ html.dark .poll-results-bar {
         justify-content: space-around;
         align-items: center;
         background: var(--bg-secondary, #f0ecf5);
-        border-top: 1px solid var(--border-color, #ddd8e6);
         padding-bottom: env(safe-area-inset-bottom, 0px);
         height: auto;
         min-height: var(--bottom-nav-height, 56px);
@@ -5464,10 +5487,6 @@ html.dark .poll-results-bar {
         }
     }
 
-    html.dark .bottom-nav {
-        background: #0f172a;
-        border-top-color: #1e293b;
-    }
 
     .bottom-nav-item {
         display: flex;
@@ -5481,7 +5500,7 @@ html.dark .poll-results-bar {
         color: var(--text-muted);
         text-decoration: none;
         font-size: 11px;
-        font-weight: 500;
+        font-weight: 600;
         letter-spacing: 0;
         transition: color 0.15s ease;
         position: relative;
@@ -5489,27 +5508,25 @@ html.dark .poll-results-bar {
 
     .bottom-nav-item-active {
         color: var(--color-crush-purple-dark);
-        font-weight: 600;
     }
 
     html.dark .bottom-nav-item-active {
-        color: #a78bfa;
+        color: var(--app-accent);
     }
 
-    /* Every icon sits in a fixed 34px tile so labels stay aligned; the active
-       tab's tile fills with the brand gradient (Crush Connect design pass). */
+    /* Every icon sits in the same 56x34px pill so labels stay aligned; the
+       active tab's pill gets the soft tint, as in the Flutter app. */
     .bottom-nav-item svg {
-        width: 34px;
+        width: 56px;
         height: 34px;
-        padding: 6px;
-        border-radius: 12px;
+        padding: 5px 16px;
+        border-radius: 17px;
         margin-bottom: 2px;
         transition: background 0.15s ease, color 0.15s ease;
     }
 
     .bottom-nav-item-active svg {
-        background: var(--gradient-crush-primary);
-        color: #fff;
+        background: var(--app-tint);
     }
 
     /* Keep each tab label on one line, clipped to its own column, so a long
@@ -5580,18 +5597,17 @@ html.dark .poll-results-bar {
         left: 0;
         right: 0;
         z-index: 40;
-        /* Center short titles, then give localized controls priority over text. */
-        display: grid;
-        grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
-        column-gap: 8px;
+        /* Logo or arrow + title on the left, controls on the right. The title
+           gives way (ellipsis), the controls never do. */
+        display: flex;
+        column-gap: 4px;
         align-items: center;
         /* border-box: the notch inset is padding, so the bar grows by it and
            keeps 48px for its content (an installed iOS PWA has ~47px). */
         height: calc(48px + env(safe-area-inset-top, 0px));
         padding: 0 16px;
         padding-top: env(safe-area-inset-top, 0px);
-        background: linear-gradient(135deg, #9b59b6, #c0399e, #ff6b9d);
-        border-bottom: 1px solid rgba(155, 89, 182, 0.3);
+        background: var(--gradient-crush-primary);
     }
 
     /* Hide top bar on desktop */
@@ -5602,8 +5618,7 @@ html.dark .poll-results-bar {
     }
 
     html.dark .top-bar-mobile {
-        background: #0f172a;
-        border-bottom-color: rgba(30, 41, 59, 0.8);
+        background: linear-gradient(135deg, #6d28d9, #be185d);
     }
 
     .top-bar-mobile-logo {
@@ -5613,17 +5628,15 @@ html.dark .poll-results-bar {
         text-decoration: none;
         color: white;
         font-weight: 700;
-        font-size: 16px;
+        font-size: 18px;
     }
 
+    /* Arrow only: the word "Back" is there for screen readers. */
     .top-bar-mobile-back {
-        justify-self: start;
         display: flex;
+        flex-shrink: 0;
         align-items: center;
-        gap: 4px;
         color: white;
-        font-size: 14px;
-        font-weight: 500;
         text-decoration: none;
         min-height: 44px;
         min-width: 44px;
@@ -5636,8 +5649,8 @@ html.dark .poll-results-bar {
     }
 
     .top-bar-mobile-title {
-        text-align: center;
-        font-size: 16px;
+        min-width: 0;
+        font-size: 18px;
         font-weight: 600;
         color: white;
         white-space: nowrap;
@@ -5645,9 +5658,29 @@ html.dark .poll-results-bar {
         text-overflow: ellipsis;
     }
 
+    /* The photo is 36px in a 44px button. */
+    .top-bar-mobile-photo {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        margin-right: 4px;
+        padding: 4px;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .top-bar-mobile-photo img {
+        width: 36px;
+        height: 36px;
+        border-radius: 9999px;
+        object-fit: cover;
+        object-position: 50% 20%;
+    }
+
     .top-bar-mobile-actions {
-        grid-column: 3;
-        justify-self: end;
+        margin-left: auto;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
     }
@@ -5663,7 +5696,7 @@ html.dark .poll-results-bar {
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.85);
+        color: white;
     }
 
     .top-bar-mobile-bell-badge {
@@ -6334,8 +6367,10 @@ body.connect-wizard main.has-bottom-nav {
     }
 
     /* Wizard/step card title (mockup: Fraunces 22px, tight tracking). One
-       class instead of repeating the arbitrary values in every step partial. */
-    .connect-card-title {
+       class instead of repeating the arbitrary values in every step partial.
+       .app-title is the same heading on the other member pages. */
+    .connect-card-title,
+    .app-title {
         @apply font-display text-[22px] font-semibold tracking-[-0.01em] text-gray-900 dark:text-white;
     }
 
@@ -6607,6 +6642,218 @@ body.connect-wizard main.has-bottom-nav {
         a[data-mobile-back]
     ) {
         display: none;
+    }
+}
+
+/* =============================================================================
+   MEMBER PAGES IN THE APP'S LOOK (STYLE.md section 2c)
+   The Flutter app (mobile/app/lib/src/theme.dart, widgets.dart) is the
+   reference: Fraunces headlines on the lavender canvas, flat white cards, one
+   purple accent, soft pills, lists as one card with hairlines. No shadow and no
+   gradient on these pieces: the top bar and the one hero moment carry it.
+   ============================================================================= */
+@layer components {
+    /* Page headline (greeting, event name). .app-title (beside
+       .connect-card-title) is the step below, for a card's own heading. */
+    .app-headline {
+        @apply font-display text-crush-dark text-3xl leading-[1.15] font-semibold tracking-[-0.01em] dark:text-white;
+    }
+
+    /* Heading above a group of cards. */
+    .app-section-title {
+        @apply text-crush-dark text-[17px] leading-6 font-semibold dark:text-white;
+    }
+
+    .app-card,
+    .app-list {
+        @apply bg-surface-card rounded-xl dark:bg-slate-800;
+    }
+
+    .app-card {
+        @apply p-4 sm:p-5;
+    }
+
+    /* A list is one card: rows without boxes of their own, a hairline between. */
+    .app-list {
+        @apply overflow-hidden;
+    }
+
+    .app-list > * + * {
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* A tappable row: icon, title over one line of text, chevron. */
+    .app-row {
+        @apply flex min-h-14 items-center gap-3 p-4 no-underline;
+    }
+
+    .app-row:hover {
+        background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+    }
+
+    /* Icon + text line (date, place, ages). The date line carries the accent. */
+    .app-line {
+        @apply text-muted-fg flex items-start gap-2 text-sm;
+    }
+
+    .app-line > svg {
+        width: 1.125rem;
+        height: 1.125rem;
+        flex-shrink: 0;
+        margin-top: 1px;
+        color: var(--app-accent);
+    }
+
+    .app-line-date {
+        color: var(--app-accent);
+        font-weight: 600;
+    }
+
+    /* Soft pill: the tone's own colour on a 12% tint of it. */
+    .app-pill {
+        --app-tone: var(--app-accent);
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+        color: var(--app-tone);
+        background: color-mix(in srgb, var(--app-tone) 12%, transparent);
+    }
+
+    .app-pill-success {
+        --app-tone: var(--color-green-800);
+    }
+
+    .app-pill-warning {
+        --app-tone: var(--color-amber-800);
+    }
+
+    .app-pill-danger {
+        --app-tone: var(--color-red-700);
+    }
+
+    .app-pill-muted {
+        --app-tone: var(--text-muted);
+    }
+
+    html.dark .app-pill-success {
+        --app-tone: var(--color-green-300);
+    }
+
+    html.dark .app-pill-warning {
+        --app-tone: var(--color-amber-300);
+    }
+
+    html.dark .app-pill-danger {
+        --app-tone: var(--color-red-300);
+    }
+
+    /* Round icon tile: always the one accent, never a colour per item. */
+    .app-icon {
+        @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full;
+        color: var(--app-accent);
+        background: var(--app-tint);
+    }
+
+    .app-icon-warning {
+        @apply bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300;
+    }
+
+    /* Quiet action beside or under a button: 44px to tap, no box. The danger
+       variant is how a member page offers Cancel or Leave. */
+    .app-link {
+        @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold no-underline hover:underline;
+        color: var(--app-accent);
+    }
+
+    .app-link-danger {
+        @apply text-red-700 dark:text-red-300;
+    }
+
+    /* Two or three choices in one pill: labels, each a sr-only radio and a span.
+       The chosen one is tinted. */
+    .app-segment {
+        @apply flex overflow-hidden rounded-full;
+        border: 1px solid var(--border-color);
+    }
+
+    .app-segment > label {
+        @apply flex min-h-11 flex-1 cursor-pointer;
+    }
+
+    .app-segment > label + label {
+        border-left: 1px solid var(--border-color);
+    }
+
+    .app-segment > label > span {
+        @apply flex flex-1 items-center justify-center px-3 py-2 text-center text-sm font-semibold;
+        color: var(--text-muted);
+    }
+
+    .app-segment > label > :checked + span {
+        color: var(--app-accent);
+        background: var(--app-tint);
+    }
+
+    /* Yes and no keep their own tones, as in the app's guess pills. */
+    .app-segment-guess > label > [value="yes"]:checked + span {
+        @apply bg-green-800/12 text-green-800 dark:bg-green-300/15 dark:text-green-300;
+    }
+
+    .app-segment-guess > label > [value="no"]:checked + span {
+        @apply bg-red-700/12 text-red-700 dark:bg-red-300/15 dark:text-red-300;
+    }
+
+    /* Underline tabs. Mark the open one with aria-selected or aria-current. */
+    .app-tabs {
+        @apply flex;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .app-tab {
+        @apply inline-flex min-h-12 flex-1 items-center justify-center px-3 text-sm font-semibold whitespace-nowrap no-underline;
+        color: var(--text-muted);
+        box-shadow: inset 0 0 0 transparent;
+        transition: color var(--duration-base) var(--ease-crush);
+    }
+
+    .app-tab[aria-selected="true"],
+    .app-tab[aria-current="page"] {
+        color: var(--app-accent);
+        box-shadow: inset 0 -3px 0 var(--app-accent);
+    }
+
+    /* Settings rows keep .section-edit-card; inside a list the row drops its
+       own box and its icon the coloured tile. */
+    .app-list > .section-edit-card {
+        min-height: 3.5rem;
+        padding: 0.875rem 1rem;
+        background: transparent;
+        border-width: 0;
+        border-radius: 0;
+    }
+
+    .app-list > .section-edit-card + .section-edit-card {
+        border-top-width: 1px;
+        border-color: var(--border-color);
+    }
+
+    .app-list > .section-edit-card:hover {
+        background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+    }
+
+    .app-list > .section-edit-card > svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .app-list .section-edit-card-icon {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0;
+        color: var(--app-accent);
+    }
+
+    .app-list .section-edit-card-icon svg {
+        width: 1.5rem;
+        height: 1.5rem;
     }
 }
 

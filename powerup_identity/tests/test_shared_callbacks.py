@@ -226,8 +226,9 @@ def test_shared_callback(
     assert not CrushProfile.objects.exists()
     if signup:
         user = SocialAccount.objects.get(provider=provider, uid=UID).user
-    # Verified staff can use an existing provider for MaxLooking moderation.
-    # Power-Up ID intentionally excludes staff.
+    # MaxLooking keeps its own moderation login. ID viewer sessions have no
+    # Django authentication, including after a successful provider callback.
+    view_only = scenario == "staff" and host == STAGING.host and provider != "apple"
     linked = scenario == "linked" or (
         scenario == "staff" and host == STAGING.maxlooking
     )
@@ -242,7 +243,15 @@ def test_shared_callback(
             assert token.token == "initial"
             assert account.extra_data == {"original": True}
             assert account.last_login == original_login
-    if linked or signup:
+    if view_only:
+        assert "_auth_user_id" not in browser.session
+        assert response.url == "/account/"
+        page = browser.get(response.url, secure=True)
+        assert page.status_code == 200 and EMAIL.encode() in page.content
+        assert page.wsgi_request.user.is_anonymous
+        assert b"/account/password/" not in page.content
+        assert not user.data_consent.crushlu_consent_given
+    elif linked or signup:
         assert int(browser.session["_auth_user_id"]) == user.pk
         assert not user.data_consent.crushlu_consent_given
         if host == STAGING.host:

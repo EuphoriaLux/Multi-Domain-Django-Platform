@@ -688,6 +688,8 @@ GUARD_REVIEWED_SAFE = {
     # Crush ID step 4: short addresses for sections of the profile editor.
     # The pages only show; their actions post to the guarded routes above.
     "crush_id_account": "account drill-down page, actions are guarded",
+    # In the URL list only if a test with DEBUG on was the first to load it.
+    "dev_simulate_luxid_connect": "404 without DEBUG, so never on a server",
     # Coach and staff routes: a practice member is neither.
     "api_coach_delete_push_subscription": "coach only",
     "coach_preview_email": "coach only",

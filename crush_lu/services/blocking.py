@@ -12,12 +12,18 @@ from __future__ import annotations
 
 from django.db.models import Exists, OuterRef, Q
 
+from crush_lu.request_memo import remember
+
 
 def blocked_user_ids(user) -> set[int]:
     """Set of user ids ``user`` can no longer see (symmetric — blocked + blockers)."""
     from crush_lu.models import UserBlock
 
-    return UserBlock.objects.blocked_ids_for(user)
+    ids = remember(
+        ("blocked_user_ids", getattr(user, "pk", user)),
+        lambda: frozenset(UserBlock.objects.blocked_ids_for(user)),
+    )
+    return set(ids)
 
 
 def is_blocked_pair(user_a, user_b) -> bool:

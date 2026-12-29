@@ -20,13 +20,13 @@
 </div>
 
 {% if cash_refund_available %}
-<p>{% trans "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. Reply to this email and we will arrange it. If you spend any of the credit, the cash option closes." %}</p>
+<p>{% trans "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:" %} {% include "crush_lu/emails/_payment_support_link.html" %}</p>
 {% elif cash_refund_option_closed %}
 <p>{% trans "The cash-refund option has closed because some or all of this credit has already been used." %}</p>
 {% elif credit_funded %}
 {# Credit-funded: the "valid until" lines above are the authoritative dates. The restored credit gets a fresh window when its original one had lapsed, so do not say it kept its original expiry. #}
 {% else %}
-<p>{% trans "The full value was returned as Crush Credit. Reply to this email if you need us to review the original payment method." %}</p>
+<p>{% trans "The full value was returned as Crush Credit. If you need us to review the original payment method, write to us:" %} {% include "crush_lu/emails/_payment_support_link.html" %}</p>
 {% endif %}
 {% endif %}
 

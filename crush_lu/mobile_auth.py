@@ -32,6 +32,9 @@ up, bouncing that user into the app. Two rules bound that blast radius:
   most one login.
 """
 
+import base64
+import hashlib
+import re
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -45,28 +48,54 @@ MAX_AGE_SECONDS = 10 * 60
 _HANDOFF_PREFIX = "/api/mobile/"
 _HANDOFF_SUFFIX_PATH = "/auth/handoff/"
 
+# PKCE (RFC 7636), S256 only. The member app sends the challenge into the
+# browser sheet and keeps the verifier; the code that comes back is useless to
+# another app listening on the same callback scheme. The older WebView shells
+# send no challenge and keep working as before.
+_CODE_CHALLENGE_RE = re.compile(r"[A-Za-z0-9_-]{43}")
+_CODE_VERIFIER_RE = re.compile(r"[A-Za-z0-9._~-]{43,128}")
 
-def stash_mobile_handoff(request, platform, redirect_uri):
+
+def is_code_challenge(value):
+    return isinstance(value, str) and bool(_CODE_CHALLENGE_RE.fullmatch(value))
+
+
+def challenge_for_verifier(verifier):
+    """The S256 challenge of a well-formed verifier, else None."""
+    if not isinstance(verifier, str) or not _CODE_VERIFIER_RE.fullmatch(verifier):
+        return None
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def stash_mobile_handoff(request, platform, redirect_uri, code_challenge=""):
     """Remember that this browser session is a native-app auth sheet."""
     request.session[SESSION_KEY] = {
         "platform": platform,
         "redirect_uri": redirect_uri,
+        "code_challenge": code_challenge,
         "expires": time.time() + MAX_AGE_SECONDS,
     }
 
 
-def handoff_url(platform, redirect_uri):
+def handoff_url(platform, redirect_uri, code_challenge=""):
     """The relative URL that restarts the handoff for `platform`.
 
     A literal path, not a reverse(): the middleware swaps urlconf per host, so
     reverse("crush_lu:…") builds /crush/… paths that 404 under crush.lu.
     """
-    query = urlencode({"redirect_uri": redirect_uri or ""})
-    return f"{_HANDOFF_PREFIX}{platform}{_HANDOFF_SUFFIX_PATH}?{query}"
+    params = {"redirect_uri": redirect_uri or ""}
+    if code_challenge:
+        params["code_challenge"] = code_challenge
+    return f"{_HANDOFF_PREFIX}{platform}{_HANDOFF_SUFFIX_PATH}?{urlencode(params)}"
 
 
 def _handoff_url(data):
-    return handoff_url(data.get("platform", "ios"), data.get("redirect_uri", ""))
+    return handoff_url(
+        data.get("platform", "ios"),
+        data.get("redirect_uri", ""),
+        data.get("code_challenge", ""),
+    )
 
 
 def peek_mobile_handoff_url(request):
@@ -129,8 +158,12 @@ def restore_mobile_handoff_from_state(request, state):
         return False
     parts = urlsplit(nxt)
     platform = parts.path[len(_HANDOFF_PREFIX) : -len(_HANDOFF_SUFFIX_PATH)]
-    redirect_uri = (parse_qs(parts.query).get("redirect_uri") or [""])[0]
-    stash_mobile_handoff(request, platform, redirect_uri)
+    query = parse_qs(parts.query)
+    redirect_uri = (query.get("redirect_uri") or [""])[0]
+    code_challenge = (query.get("code_challenge") or [""])[0]
+    # Dropping a malformed challenge would downgrade the sign-in to an unbound
+    # code. Keep it: the handoff view refuses it.
+    stash_mobile_handoff(request, platform, redirect_uri, code_challenge)
     return True
 
 

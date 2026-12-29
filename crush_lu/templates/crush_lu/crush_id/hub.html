@@ -3,36 +3,34 @@
 
 {% block title %}{% trans "Crush ID - Crush.lu" %}{% endblock %}
 {% block mobile_page_title %}{% trans "Crush ID" %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto sm:px-4 sm:py-6 space-y-6" data-crush-id-level="{{ level }}">
+<div class="max-w-3xl mx-auto sm:px-4 sm:py-6 space-y-4 sm:space-y-6" data-crush-id-level="{{ level }}">
 
     <div>
-        <h1 class="text-2xl font-bold dark:text-white">{% trans "Crush ID" %}</h1>
-        <p class="text-gray-500 dark:text-gray-400">{% trans "Your verification, your profile and your personal data, in one place." %}</p>
+        <h1 class="app-headline max-lg:sr-only">{% trans "Crush ID" %}</h1>
+        <p class="text-gray-600 dark:text-gray-300 mb-0">{% trans "Your verification, your profile and your personal data, in one place." %}</p>
     </div>
 
     {% if live_presentation %}
-    <a href="{% url 'crush_lu:member_live' %}" class="flex items-center gap-3 rounded-2xl border border-crush-purple/30 bg-crush-purple/5 p-4 no-underline hover:bg-crush-purple/10" data-crush-id-live>
+    <a href="{% url 'crush_lu:member_live' %}" class="flex items-center gap-3 app-card no-underline ring-1 ring-crush-purple/40" data-crush-id-live>
         <span class="h-2.5 w-2.5 rounded-full bg-green-500" aria-hidden="true"></span>
         <span class="flex-1 text-sm font-semibold text-crush-dark dark:text-white">{% trans "Your coach wants to show you who you could meet" %}</span>
-        <span class="text-sm font-semibold text-crush-purple">{% trans "Join" %} →</span>
+        <span class="text-sm font-semibold text-(--app-accent)">{% trans "Join" %} →</span>
     </a>
     {% endif %}
 
-    <section class="mobile-flat space-y-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-slate-800" aria-labelledby="crush-id-status">
+    <section class="app-card space-y-4" aria-labelledby="crush-id-status">
         <div class="flex items-center gap-3">
             <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white {% if level >= 2 %}bg-green-600{% else %}bg-amber-500{% endif %}">
                 {% if level >= 2 %}{% include "shared/icons/check.html" with class="w-6 h-6" %}
                 {% else %}{% include "shared/icons/exclamation-circle.html" with class="w-6 h-6" %}{% endif %}
             </span>
             <div>
-                <h2 id="crush-id-status" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">
-                    {% if level >= 2 %}{% trans "Verified and approved" %}
-                    {% elif crush_profile and crush_profile.verification_status == "rejected" %}{% trans "Not approved" %}
-                    {% elif crush_profile and crush_profile.verification_status != "incomplete" %}{% trans "Profile submitted, not verified yet" %}
-                    {% else %}{% trans "Profile not finished" %}{% endif %}
+                <h2 id="crush-id-status" class="app-title mb-0">
+                    {{ status_title }}
                 </h2>
                 {% if verification_method_label %}
                 <p class="text-sm text-gray-600 dark:text-gray-300">{% blocktrans with method=verification_method_label %}Verified by: {{ method }}{% endblocktrans %}{% if crush_profile.approved_at %} · {{ crush_profile.approved_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
@@ -57,8 +55,8 @@
 
     {# Founders' campaign: a paid contribution earns the founder badge. #}
     {% if is_founder %}
-    <section class="section-edit-card items-center gap-3" data-crush-id-founder>
-        <span class="w-10 h-10 rounded-full bg-crush-purple text-white flex items-center justify-center flex-shrink-0">{% include "shared/icons/check-badge.html" with class="w-6 h-6" %}</span>
+    <section class="app-card flex items-center gap-3" data-crush-id-founder>
+        <span class="app-icon">{% include "shared/icons/check-badge.html" with class="w-6 h-6" %}</span>
         <div>
             <p class="font-semibold text-gray-900 dark:text-white">{% trans "Crush.lu founder" %}</p>
             <p class="text-sm text-gray-500 dark:text-gray-400">{% trans "You helped found Crush.lu. Thank you!" %}</p>
@@ -68,9 +66,9 @@
 
     {# Premium: Crush ID is the member's status page, so it says so (thread 2026-12-02). #}
     {% if is_premium %}
-    <a href="{% url 'crush_lu:dashboard' %}" class="section-edit-card card-tappable" data-crush-id-premium>
+    <a href="{% url 'crush_lu:dashboard' %}" class="app-card flex items-center justify-between gap-3 no-underline" data-crush-id-premium>
         <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink text-white flex items-center justify-center flex-shrink-0">★</span>
+            <span class="app-icon">★</span>
             <div>
                 <p class="font-semibold text-gray-900 dark:text-white">{% trans "You are Premium" %}</p>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{% if premium_coach_name %}{% blocktrans with name=premium_coach_name %}Your personal coach: {{ name }}{% endblocktrans %} · {% endif %}{% trans "Your coach is on your dashboard." %}</p>
@@ -85,8 +83,8 @@
 
     {# Step 3: the public badge. Crush ID shows it; coaches grant it. #}
     {% if public_badge %}
-    <section class="section-edit-card flex-col items-stretch gap-3" aria-labelledby="crush-id-badge" data-crush-id-badge="{{ public_badge.state }}">
-        <p id="crush-id-badge" role="heading" aria-level="2" class="text-lg font-semibold leading-snug text-gray-900 dark:text-white">{% trans "What other members see" %}</p>
+    <section class="app-card flex flex-col items-stretch gap-3" aria-labelledby="crush-id-badge" data-crush-id-badge="{{ public_badge.state }}">
+        <p id="crush-id-badge" role="heading" aria-level="2" class="app-title mb-0">{% trans "What other members see" %}</p>
         {% if public_badge.state == "shown" %}
         <div class="flex flex-wrap gap-2" data-crush-id-badge-preview>
             {% include "crush_lu/components/coach_verified_badge.html" with profile=crush_profile variant="inline" verification=public_badge.verification css_class="text-xs" %}
@@ -97,36 +95,21 @@
             </span>
             {% endif %}
         </div>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
-            {% if public_badge.kind == "met" %}
-                {% trans "A Crush Coach met you at an event. Your gold badge stays when you change your main photo." %}
-                {% if crush_profile.is_photo_verified %}{% trans "Your current main photo was also checked in person." %}
-                {% else %}{% trans "A coach can check your current main photo at your next event." %}{% endif %}
-            {% elif public_badge.kind == "identity" %}{% trans "LuxID verified your identity online. Check in with a coach at a Crush.lu event to earn the gold badge." %}
-            {% elif public_badge.kind == "in_person" %}{% trans "A coach checked your photo at an event. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
-            {% elif public_badge.kind == "video" %}{% trans "A coach compared you with your photo on a video call. Other members see this badge on your Crush Connect card, in event recaps and on your matches. It stays as long as you keep the same main photo." %}
-            {% else %}{% trans "A coach spoke with you on a call. Other members see this badge on your Crush Connect card, in event recaps and on your matches." %}{% endif %}
-        </p>
-        {% elif public_badge.state == "hidden" %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "A coach confirmed you on a call. Badges from calls are not shown to other members yet. Check in with a coach at an event to earn the gold badge." %}</p>
-        {% elif public_badge.state == "photo_changed" %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "You changed your main photo after a coach checked it, so your badge is paused. Check in with a coach at your next event to get it back." %}</p>
-        {% else %}
-        <p class="text-sm text-gray-600 dark:text-gray-300">{% trans "No badge yet. Check in with a coach at a Crush.lu event to earn the gold badge." %}</p>
         {% endif %}
+        <p class="text-sm text-gray-600 dark:text-gray-300">{{ public_badge.text }}</p>
         <p class="text-xs text-gray-500 dark:text-gray-400" data-crush-id-badge-privacy>{% trans "Other members only see your badge. They never see your dates, events, calls or which coach verified you." %}</p>
         {% if public_badge.action %}
-        <a href="{{ public_badge.action.1 }}" class="self-start inline-flex items-center gap-1 text-sm font-semibold text-crush-purple dark:text-crush-pink" data-crush-id-badge-action>{{ public_badge.action.0 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
+        <a href="{{ public_badge.action.1 }}" class="app-link self-start -ml-3" data-crush-id-badge-action>{{ public_badge.action.0 }} {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}</a>
         {% endif %}
     </section>
     {% endif %}
 
     {# Personal data sections, all under /id/ since step 4. #}
-    <section class="sm:space-y-3" aria-label="{% trans 'Your data' %}">
+    <section class="app-list" aria-label="{% trans 'Your data' %}">
         <a href="{% url 'crush_lu:edit_profile' %}{% if crush_profile.verification_status == 'pending' %}?section=photos{% endif %}"
-           class="mobile-row section-edit-card card-tappable" data-crush-id-profile>
+           class="section-edit-card card-tappable" data-crush-id-profile>
             <div class="flex items-center gap-3">
-                <div class="section-edit-card-icon bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">{% include "shared/icons/user-circle.html" with class="w-5 h-5" %}</div>
+                <div class="section-edit-card-icon">{% include "shared/icons/user-circle.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "My profile" %}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">
@@ -139,9 +122,9 @@
         </a>
 
         {% if connect_onboarded %}
-        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}" class="mobile-row section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}" class="section-edit-card card-tappable">
             <div class="flex items-center gap-3">
-                <div class="section-edit-card-icon bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400">{% include "shared/icons/sparkles.html" with class="w-5 h-5" %}</div>
+                <div class="section-edit-card-icon">{% include "shared/icons/sparkles.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "Crush Connect Profile" %}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Story, lifestyle, ideal match — what your matches see" %}</div>
@@ -152,9 +135,9 @@
         {% endif %}
 
         {% if crush_profile.is_approved %}
-        <a href="{% url 'crush_lu:crush_id_privacy' %}" class="mobile-row section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_privacy' %}" class="section-edit-card card-tappable">
             <div class="flex items-center gap-3">
-                <div class="section-edit-card-icon bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">{% include "shared/icons/eye.html" with class="w-5 h-5" %}</div>
+                <div class="section-edit-card-icon">{% include "shared/icons/eye.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "Privacy and visibility" %}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Name visibility and age display" %}</div>
@@ -164,9 +147,9 @@
         </a>
         {% endif %}
 
-        <a href="{% url 'crush_lu:crush_id_data' %}" class="mobile-row section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_data' %}" class="section-edit-card card-tappable">
             <div class="flex items-center gap-3">
-                <div class="section-edit-card-icon bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">{% include "shared/icons/shield-check.html" with class="w-5 h-5" %}</div>
+                <div class="section-edit-card-icon">{% include "shared/icons/shield-check.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "My data" %}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Take a break, blocked members, download or delete your data" %}</div>
@@ -175,9 +158,9 @@
             {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-gray-400 flex-shrink-0" %}
         </a>
 
-        <a href="{% url 'crush_lu:crush_id_account' %}" class="mobile-row section-edit-card card-tappable">
+        <a href="{% url 'crush_lu:crush_id_account' %}" class="section-edit-card card-tappable">
             <div class="flex items-center gap-3">
-                <div class="section-edit-card-icon bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">{% include "shared/icons/cog.html" with class="w-5 h-5" %}</div>
+                <div class="section-edit-card-icon">{% include "shared/icons/cog.html" with class="w-5 h-5" %}</div>
                 <div>
                     <div class="font-medium text-gray-900 dark:text-white">{% trans "Account and login" %}</div>
                     <div class="text-sm text-gray-500 dark:text-gray-400">{% trans "Email, linked accounts, password, notifications" %}</div>

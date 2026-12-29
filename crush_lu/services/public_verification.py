@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Exists, F, OuterRef, Prefetch, Q
 
 from crush_lu.models import CrushProfile, EventRegistration
+from crush_lu.request_memo import remember
 
 
 @dataclass(frozen=True)
@@ -66,8 +67,11 @@ def public_verification(profile):
 
     evidence = getattr(profile, "_badge_evidence", None)
     if evidence is None:
-        evidence = annotate_badges(get_user_model().objects.only("pk")).get(
-            pk=profile.user_id
+        evidence = remember(
+            ("badge_evidence", profile.user_id),
+            lambda: annotate_badges(get_user_model().objects.only("pk")).get(
+                pk=profile.user_id
+            ),
         )
 
     if evidence._badge_met:

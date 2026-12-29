@@ -1478,6 +1478,11 @@ document.addEventListener("alpine:init", function () {
                                 String(data.current_station_id || "") !== String(self.stationId)
                             ) {
                                 self.stopAndReload();
+                                return;
+                            }
+                            // The coach can open a stop that GPS never confirmed.
+                            if (data.unlocked === true && !self.unlocked) {
+                                self.stopAndReload();
                             }
                         })
                         .catch(function () {});

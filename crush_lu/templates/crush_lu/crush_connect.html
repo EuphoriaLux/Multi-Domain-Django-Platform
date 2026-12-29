@@ -4,12 +4,12 @@
 
 {% block extra_css %}<link rel="stylesheet" href="{% static 'crush_lu/css/marketing.css' %}">{% endblock %}
 
-{% block title %}{% trans "Crush Connect — A Weekly Match, Picked by a Human | Crush.lu" %}{% endblock %}
+{% block title %}{% if premium_hidden %}Crush Connect | Crush.lu{% else %}{% trans "Crush Connect — A Weekly Match, Picked by a Human | Crush.lu" %}{% endif %}{% endblock %}
 
-{% block og_title %}{% trans "Crush Connect — A Weekly Match, Picked by a Human | Crush.lu" %}{% endblock %}
-{% block og_description %}{% trans "A deliberate Connect Week, anonymous Read-the-Photo results, and one introduction a week hand-picked by your Crush Coach." %}{% endblock %}
+{% block og_title %}{% if premium_hidden %}Crush Connect | Crush.lu{% else %}{% trans "Crush Connect — A Weekly Match, Picked by a Human | Crush.lu" %}{% endif %}{% endblock %}
+{% block og_description %}{% if premium_hidden %}{% trans "Meet a small set of verified people over five days, then choose one deliberate request." %}{% else %}{% trans "A deliberate Connect Week, anonymous Read-the-Photo results, and one introduction a week hand-picked by your Crush Coach." %}{% endif %}{% endblock %}
 
-{% block meta_description %}{% trans "Crush Connect on Crush.lu: deliberate weekly discovery, anonymous question results, and human coach-picked Premium introductions." %}{% endblock %}
+{% block meta_description %}{% if premium_hidden %}{% trans "Meet a small set of verified people over five days, then choose one deliberate request." %}{% else %}{% trans "Crush Connect on Crush.lu: deliberate weekly discovery, anonymous question results, and human coach-picked Premium introductions." %}{% endif %}{% endblock %}
 {% block meta_keywords %}{% trans "crush connect, coach-picked matches luxembourg, matchmaking luxembourg, crush.lu, curated matchmaking" %}{% endblock %}
 
 {% block structured_data %}
@@ -54,7 +54,7 @@
                     {% trans "Thoughtful connections, one step at a time." %}
                 </h1>
                 <p class="text-lg md:text-xl text-white/90 max-w-2xl mb-8">
-                    {% trans "Meet a small set of verified people during Connect Week, then make one deliberate request. Premium adds one introduction a week hand-picked by your coach. Curated, never swiped." %}
+                    {% if premium_hidden %}{% trans "Meet a small set of verified people over five days, then choose one deliberate request." %}{% else %}{% trans "Meet a small set of verified people during Connect Week, then make one deliberate request. Premium adds one introduction a week hand-picked by your coach. Curated, never swiped." %}{% endif %}
                 </p>
                 {% if user.is_authenticated %}
                 <a href="{% url 'crush_lu:crush_connect_hub' %}" class="crush-connect-cta-button">
@@ -81,14 +81,15 @@
 <section class="py-16 md:py-24 bg-gray-50 dark:bg-slate-900/50" aria-labelledby="connect-features-heading">
     <div class="max-w-6xl mx-auto px-4">
         <h2 id="connect-features-heading" class="text-3xl md:text-4xl font-bold text-center text-gray-900 dark:text-white mb-4 animate-on-scroll">
-            {% trans "The three experiences" %}
+            {% if premium_hidden %}{% trans "The two experiences" %}{% else %}{% trans "The three experiences" %}{% endif %}
         </h2>
         <p class="text-center text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-14 animate-on-scroll">
-            {% trans "Free Connect participation includes eligible daily discovery and one weekly request. Premium adds personal introductions chosen by your coach." %}
+            {% if not premium_hidden %}{% trans "Free Connect participation includes eligible daily discovery and one weekly request. Premium adds personal introductions chosen by your coach." %}{% endif %}
         </p>
 
         {# One-line subline per card: the approved taglines of the experience pages (CONNECT_EXPERIENCES, views_crush_connect.py; UX Wave 4 · 6-03). #}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 {% if premium_hidden %}md:grid-cols-2{% else %}md:grid-cols-3{% endif %} gap-8">
+            {% if not premium_hidden %}
             <!-- Experience 1: Your Coach's Pick -->
             <div class="crush-connect-feature-card animate-on-scroll">
                 <div class="crush-connect-feature-icon">
@@ -104,6 +105,7 @@
                 </a>
             </div>
 
+            {% endif %}
             <!-- Experience 2: Read the Photo -->
             <div class="crush-connect-feature-card animate-on-scroll">
                 <div class="crush-connect-feature-icon">
@@ -127,7 +129,7 @@
                 <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1">{% trans "In the Mix — open beta" %}</h3>
                 <p class="text-sm font-semibold text-crush-purple-dark dark:text-purple-300 mb-3">{% trans "Verified and discoverable during the open beta." %}</p>
                 <p class="text-gray-600 dark:text-gray-400 mb-4">
-                    {% if luxid_offered %}{% trans "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027." %}{% else %}{% trans "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027." %}{% endif %}
+                    {% if premium_hidden %}{% if luxid_offered %}{% trans "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue." %}{% else %}{% trans "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue." %}{% endif %}{% else %}{% if luxid_offered %}{% trans "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027." %}{% else %}{% trans "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. Free during the open beta, until Premium opens in early 2027." %}{% endif %}{% endif %}
                 </p>
                 <a href="{% url 'crush_lu:crush_connect_experience' 'in-the-mix' %}" class="inline-flex items-center gap-1 font-semibold text-crush-purple dark:text-crush-pink no-underline hover:underline">
                     {% trans "Explore" %} <span aria-hidden="true">→</span>
@@ -182,12 +184,13 @@
                     {% include "crush_lu/includes/ghost-story-discover.html" with class="w-20 h-20 ghost-glow" %}
                 </div>
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">{% trans "Say yes" %}</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400">{% trans "When it's mutual, a private chat opens so you can plan a coffee together. Premium members also get their coach's weekly pick." %}</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400">{% if premium_hidden %}{% trans "When it's mutual, a private chat opens so you can plan a coffee together." %}{% else %}{% trans "When it's mutual, a private chat opens so you can plan a coffee together. Premium members also get their coach's weekly pick." %}{% endif %}</p>
             </div>
         </div>
     </div>
 </section>
 
+{% if not premium_hidden %}
 <!-- Pricing -->
 <section class="py-16 md:py-24 bg-white dark:bg-slate-900" aria-labelledby="connect-pricing-heading">
     <div class="max-w-2xl mx-auto px-4">
@@ -212,6 +215,8 @@
         </div>
     </div>
 </section>
+
+{% endif %}
 
 {% if user.is_authenticated %}
 <!-- Your Crush Connect status -->
@@ -291,7 +296,7 @@
             {% trans "Ready to be introduced?" %}
         </h2>
         <p class="text-white/90 text-lg mb-8 animate-on-scroll">
-            {% trans "Crush Connect is live across Luxembourg. Join free with verified identity, or go Premium for your own coach." %}
+            {% if premium_hidden %}{% trans "Crush Connect is live across Luxembourg. Join free with verified identity." %}{% else %}{% trans "Crush Connect is live across Luxembourg. Join free with verified identity, or go Premium for your own coach." %}{% endif %}
         </p>
 
         {% if user.is_authenticated %}

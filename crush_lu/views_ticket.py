@@ -40,6 +40,24 @@ def _generate_checkin_token(registration):
     return token
 
 
+def build_checkin_url(request, registration):
+    """The signed URL a coach scans at the door (language-neutral)."""
+    token = _generate_checkin_token(registration)
+    return request.build_absolute_uri(f"/api/events/checkin/{registration.id}/{token}/")
+
+
+def quiz_table_number(event, user):
+    """The quiz table this attendee was seated at, or None."""
+    from crush_lu.models.quiz import QuizTableMembership
+
+    membership = (
+        QuizTableMembership.objects.filter(table__quiz__event=event, user=user)
+        .select_related("table")
+        .first()
+    )
+    return membership.table.table_number if membership else None
+
+
 @crush_login_required
 def event_ticket(request, event_id):
     """
@@ -70,13 +88,7 @@ def event_ticket(request, event_id):
     if not registration:
         raise Http404("No confirmed registration found for this event.")
 
-    # Generate signed check-in token
-    token = _generate_checkin_token(registration)
-
-    # Build the check-in URL (language-neutral API endpoint)
-    checkin_url = request.build_absolute_uri(
-        f"/api/events/checkin/{registration.id}/{token}/"
-    )
+    checkin_url = build_checkin_url(request, registration)
 
     # Check if already checked in
     already_checked_in = (
@@ -116,17 +128,7 @@ def event_ticket(request, event_id):
     table_number = None
     if already_checked_in:
         try:
-            from crush_lu.models.quiz import QuizTableMembership
-
-            membership = (
-                QuizTableMembership.objects.filter(
-                    table__quiz__event=event, user=request.user
-                )
-                .select_related("table")
-                .first()
-            )
-            if membership:
-                table_number = membership.table.table_number
+            table_number = quiz_table_number(event, request.user)
         except Exception:
             pass
 

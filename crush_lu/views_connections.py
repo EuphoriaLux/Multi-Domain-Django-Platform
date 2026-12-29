@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 # Max length for a single connection message. Single source of truth for the
 # server-side cap, the user-facing error, and the textarea maxlength/counter.
 CONNECTION_MESSAGE_MAX_LENGTH = 500
+# From the yes of both on, also while a coach still arranges the match.
+CAN_MESSAGE = ("accepted", "coach_reviewing", "coach_approved", "shared")
 
 
 def _is_verified(user):
@@ -67,6 +69,44 @@ def _approved_messages(connection):
 
 
 # Post-Event Connection Views
+def deck_blocker(registration):
+    """Why this attendee cannot open the event's deck, as ``(code, text)``, or
+    None. Shared with the member app (``api_member_app_matches``)."""
+    from .services import event_swipes
+
+    if not registration.can_make_connections:
+        return (
+            "not_verified",
+            _("You must attend this event before making connections."),
+        )
+    event = registration.event
+    # Live overlap gate (decision 2026-07-18): live-time socializing belongs
+    # to the anonymous Event Lobby; the deck opens when the event ends.
+    if timezone.now() < event.end_time:
+        return (
+            "not_ended",
+            _(
+                "Swiping opens once the event ends. During the event, the "
+                "Event Lobby is where Crush Connect members quietly signal "
+                "who they'd like to meet."
+            ),
+        )
+    mode, _campaign = event_swipes.swipe_mode(event)
+    if mode is None:
+        return (
+            "closed",
+            _(
+                "Swiping for this event has closed. "
+                "Your matches are always available here."
+            ),
+        )
+    if mode == event_swipes.MODE_CAMPAIGN and event_swipes.hidden_from_past_decks(
+        registration.user
+    ):
+        return "hidden", event_swipes.swipe_error_message("hidden")
+    return None
+
+
 @crush_login_required
 def event_attendees(request, event_id):
     """Post-event swipe deck (decision 2026-11-20, replaces "My Crush!").
@@ -84,40 +124,21 @@ def event_attendees(request, event_id):
         EventRegistration, event=event, user=request.user, status="attended"
     )
 
-    if not user_registration.can_make_connections:
-        messages.error(
-            request, _("You must attend this event before making connections.")
+    blocker = deck_blocker(user_registration)
+    if blocker is not None:
+        code, text = blocker
+        if code == "hidden":
+            return redirect("crush_lu:past_event_swipes")
+        messages.add_message(
+            request,
+            messages.ERROR if code == "not_verified" else messages.INFO,
+            text,
         )
+        if code == "closed":
+            return redirect("crush_lu:my_connections")
         return redirect("crush_lu:event_detail", event_id=event_id)
 
-    # Live overlap gate (decision 2026-07-18): live-time socializing belongs
-    # to the anonymous Event Lobby; the deck opens when the event ends.
-    if timezone.now() < event.end_time:
-        messages.info(
-            request,
-            _(
-                "Swiping opens once the event ends. During the event, the "
-                "Event Lobby is where Crush Connect members quietly signal "
-                "who they'd like to meet."
-            ),
-        )
-        return redirect("crush_lu:event_detail", event_id=event_id)
-
-    mode, campaign = event_swipes.swipe_mode(event)
-    if mode is None:
-        messages.info(
-            request,
-            _(
-                "Swiping for this event has closed. "
-                "Your matches are always available here."
-            ),
-        )
-        return redirect("crush_lu:my_connections")
-    if mode == event_swipes.MODE_CAMPAIGN and event_swipes.hidden_from_past_decks(
-        request.user
-    ):
-        return redirect("crush_lu:past_event_swipes")
-
+    _mode, campaign = event_swipes.swipe_mode(event)
     deck = event_swipes.swipe_deck(request.user, event)
     total = event_swipes.deck_size(request.user, event)
 
@@ -156,6 +177,26 @@ def event_attendees(request, event_id):
     return render(request, "crush_lu/event_attendees.html", context)
 
 
+def past_event_swipes_state(user):
+    """What the campaign hub shows."""
+    from .models import PastEventDeckOptOut
+    from .services import event_swipes
+
+    campaign = event_swipes.active_campaign()
+    hidden = PastEventDeckOptOut.objects.filter(user=user).exists()
+    on_break = bool(getattr(getattr(user, "crushprofile", None), "on_break_at", None))
+    rows = []
+    if campaign is not None and not hidden and not on_break:
+        rows = event_swipes.past_event_decks(user, campaign)
+    return {
+        "campaign": campaign,
+        "rows": rows,
+        "hidden": hidden,
+        "on_break": on_break,
+        "remaining_total": sum(row["remaining"] for row in rows),
+    }
+
+
 @crush_login_required
 def past_event_swipes(request):
     """December campaign hub: the member's past events, each with its deck.
@@ -163,28 +204,21 @@ def past_event_swipes(request):
     Also carries the "don't show me in past-event decks" switch, which the
     campaign messages link to.
     """
-    from .models import PastEventDeckOptOut
-    from .services import event_swipes
-
-    campaign = event_swipes.active_campaign()
-    hidden = PastEventDeckOptOut.objects.filter(user=request.user).exists()
-    on_break = bool(
-        getattr(getattr(request.user, "crushprofile", None), "on_break_at", None)
-    )
-    rows = []
-    if campaign is not None and not hidden and not on_break:
-        rows = event_swipes.past_event_decks(request.user, campaign)
     return render(
         request,
         "crush_lu/past_event_swipes.html",
-        {
-            "campaign": campaign,
-            "rows": rows,
-            "hidden": hidden,
-            "on_break": on_break,
-            "remaining_total": sum(row["remaining"] for row in rows),
-        },
+        past_event_swipes_state(request.user),
     )
+
+
+def show_in_past_decks(user, visible):
+    from .models import PastEventDeckOptOut
+
+    if visible:
+        PastEventDeckOptOut.objects.filter(user=user).delete()
+        return _("You appear in past-event decks again.")
+    PastEventDeckOptOut.objects.get_or_create(user=user)
+    return _("Done. Nobody will see you in past-event decks any more.")
 
 
 @crush_login_required
@@ -192,17 +226,8 @@ def past_event_swipes(request):
 @ratelimit(key="user", rate="30/h", method="POST")
 def past_event_swipes_visibility(request):
     """Show or hide the member in past-event (campaign) decks."""
-    from .models import PastEventDeckOptOut
-
-    if request.POST.get("visible") == "1":
-        PastEventDeckOptOut.objects.filter(user=request.user).delete()
-        messages.success(request, _("You appear in past-event decks again."))
-    else:
-        PastEventDeckOptOut.objects.get_or_create(user=request.user)
-        messages.success(
-            request,
-            _("Done. Nobody will see you in past-event decks any more."),
-        )
+    visible = request.POST.get("visible") == "1"
+    messages.success(request, show_in_past_decks(request.user, visible))
     return redirect("crush_lu:past_event_swipes")
 
 
@@ -210,6 +235,29 @@ def _wants_json(request):
     return request.headers.get(
         "x-requested-with"
     ) == "XMLHttpRequest" or "application/json" in request.headers.get("accept", "")
+
+
+def swipe_on(request, event, user_id, liked):
+    """Record what the member said about ``user_id``: ``(result, error)``, one
+    of them None. ``result["profile"]`` is the other member's."""
+    from .services.event_swipes import (
+        SwipeNotAllowed,
+        record_swipe,
+        swipe_error_message,
+    )
+
+    profile = (
+        CrushProfile.objects.filter(user_id=user_id).select_related("user").first()
+    )
+    if profile is None:
+        return None, swipe_error_message("unavailable")
+    try:
+        result = record_swipe(
+            request.user, event, profile.user, liked=liked, request=request
+        )
+    except SwipeNotAllowed as exc:
+        return None, swipe_error_message(exc.code)
+    return {**result, "profile": profile}, None
 
 
 @crush_login_required
@@ -220,42 +268,21 @@ def event_swipe(request, event_id, user_id):
     from django.http import JsonResponse
 
     from .services import event_swipes
-    from .services.event_swipes import (
-        SwipeNotAllowed,
-        record_swipe,
-        swipe_error_message,
-    )
 
     event = get_object_or_404(MeetupEvent, id=event_id)
-    target_profile = (
-        CrushProfile.objects.filter(user_id=user_id).select_related("user").first()
-    )
     decision = request.POST.get("decision", "")
 
-    error = None
-    result = None
-    if decision not in ("like", "pass"):
-        error = _("Choose like or pass.")
-    elif target_profile is None:
-        error = _("This person is not available.")
+    if decision in ("like", "pass"):
+        result, error = swipe_on(request, event, user_id, liked=decision == "like")
     else:
-        try:
-            result = record_swipe(
-                request.user,
-                event,
-                target_profile.user,
-                liked=decision == "like",
-                request=request,
-            )
-        except SwipeNotAllowed as exc:
-            error = swipe_error_message(exc.code)
+        result, error = None, _("Choose like or pass.")
 
     if _wants_json(request):
         if error:
             return JsonResponse({"ok": False, "error": str(error)}, status=400)
         payload = {"ok": True, "match": result["match"]}
         if result["match"]:
-            payload["match_name"] = target_profile.display_name
+            payload["match_name"] = result["profile"].display_name
             url_name, url_kwargs = event_swipes.match_chat_route(result["connection"])
             payload["chat_url"] = reverse(url_name, kwargs=url_kwargs)
         return JsonResponse(payload)
@@ -266,7 +293,7 @@ def event_swipe(request, event_id, user_id):
         messages.success(
             request,
             _("It's a match with %(name)s! Your chat is open.")
-            % {"name": target_profile.display_name},
+            % {"name": result["profile"].display_name},
         )
     return redirect("crush_lu:event_attendees", event_id=event_id)
 
@@ -328,6 +355,83 @@ def _refresh_if_from_dashboard(request, response, message=None, level=messages.S
     return response
 
 
+def _is_out_of_reach(user, connection):
+    """Whether the member who asked is hidden from ``user`` by now.
+
+    A block placed after the request arrived must stop the pending → accepted
+    transition (an old notification / known accept URL could otherwise turn a
+    blocked pair into a shared connection). A safety-removed encounter
+    (removal_pending / removed) is treated like a block: the pair stays mutually
+    invisible, so it can't be accepted here. So is a requester who is no longer
+    verified (see ``_is_verified``).
+    """
+    from .services.blocking import is_blocked_pair
+    from .services.event_lobby import hidden_encounter_user_ids
+
+    return (
+        is_blocked_pair(user, connection.requester)
+        or connection.requester_id in hidden_encounter_user_ids(user)
+        or not _is_verified(connection.requester)
+    )
+
+
+def request_refusal(user, connection):
+    """Why ``user`` cannot answer this request, or None. The rules of
+    ``respond_connection`` for the member app."""
+    if (
+        connection.flow == EventConnection.FLOW_CRUSH
+        or connection.status != "pending"
+        or _is_out_of_reach(user, connection)
+    ):
+        return _("This connection is no longer available.")
+    registration = EventRegistration.objects.filter(
+        event=connection.event, user=user
+    ).first()
+    if registration is None:
+        return _("You are not registered for this event.")
+    if not registration.can_make_connections:
+        return _("You must have attended this event to respond to connections.")
+    return None
+
+
+def accept_request(request, connection):
+    """Accept, tell the other member, and return what happens next."""
+    if connection.is_same_gender:
+        # Same-gender: skip coach review, auto-share. Email and phone
+        # stay opt-in, chosen on the shared connection page (#1146).
+        connection.status = "shared"
+        connection.requester_consents_to_share = True
+        connection.recipient_consents_to_share = True
+        connection.shared_at = timezone.now()
+        connection.save()
+        text = _("Connection accepted! You can now see each other's profile details.")
+    else:
+        connection.status = "accepted"
+        connection.save()
+
+        # Assign coach
+        connection.assign_coach()
+        text = _("Connection accepted! A coach will help facilitate your introduction.")
+
+    # Notify requester that their connection was accepted
+    try:
+        notify_connection_accepted(
+            recipient=connection.requester,
+            connection=connection,
+            accepter=request.user,
+            request=request,
+        )
+    except Exception as e:
+        logger.error(f"Failed to send connection accepted notification: {e}")
+    return text
+
+
+def decline_request(connection):
+    connection.status = "declined"
+    connection.save()
+    return _("Connection request declined.")
+
+
 @crush_login_required
 @ratelimit(key="user", rate="10/h", method="POST")
 @require_http_methods(["POST"])
@@ -352,20 +456,7 @@ def respond_connection(request, connection_id, action):
         messages.error(request, _("This connection is no longer available."))
         return redirect("crush_lu:my_connections")
 
-    # Block guard: a block placed after the request arrived must stop the
-    # pending → accepted transition (an old notification / known accept URL
-    # could otherwise turn a blocked pair into a shared connection).
-    from .services.blocking import is_blocked_pair
-    from .services.event_lobby import hidden_encounter_user_ids
-
-    # A safety-removed encounter (removal_pending / removed) is treated like a
-    # block: the pair stays mutually invisible, so it can't be accepted here.
-    # So is a requester who is no longer verified (see ``_is_verified``).
-    if (
-        is_blocked_pair(request.user, connection.requester)
-        or connection.requester_id in hidden_encounter_user_ids(request.user)
-        or not _is_verified(connection.requester)
-    ):
+    if _is_out_of_reach(request.user, connection):
         if request.headers.get("HX-Request"):
             # A block placed after the dashboard rendered leaves its header,
             # badge and stats stale: refresh it like the other outcomes.
@@ -451,31 +542,7 @@ def respond_connection(request, connection_id, action):
     is_attendees_page = "connection-actions-" in hx_target
 
     if action == "accept":
-        if connection.is_same_gender:
-            # Same-gender: skip coach review, auto-share. Email and phone
-            # stay opt-in, chosen on the shared connection page (#1146).
-            connection.status = "shared"
-            connection.requester_consents_to_share = True
-            connection.recipient_consents_to_share = True
-            connection.shared_at = timezone.now()
-            connection.save()
-        else:
-            connection.status = "accepted"
-            connection.save()
-
-            # Assign coach
-            connection.assign_coach()
-
-        # Notify requester that their connection was accepted
-        try:
-            notify_connection_accepted(
-                recipient=connection.requester,
-                connection=connection,
-                accepter=request.user,
-                request=request,
-            )
-        except Exception as e:
-            logger.error(f"Failed to send connection accepted notification: {e}")
+        accepted = accept_request(request, connection)
 
         # Return HTMX partial or redirect
         if request.headers.get("HX-Request"):
@@ -498,32 +565,11 @@ def respond_connection(request, connection_id, action):
                     "crush_lu/_connection_response.html",
                     {"connection": connection, "action": "accept"},
                 ),
-                (
-                    _(
-                        "Connection accepted! You can now see each other's profile details."
-                    )
-                    if connection.is_same_gender
-                    else _(
-                        "Connection accepted! A coach will help facilitate "
-                        "your introduction."
-                    )
-                ),
+                accepted,
             )
-        if connection.is_same_gender:
-            messages.success(
-                request,
-                _("Connection accepted! You can now see each other's profile details."),
-            )
-        else:
-            messages.success(
-                request,
-                _(
-                    "Connection accepted! A coach will help facilitate your introduction."
-                ),
-            )
+        messages.success(request, accepted)
     elif action == "decline":
-        connection.status = "declined"
-        connection.save()
+        declined = decline_request(connection)
 
         # Return HTMX partial or redirect
         if request.headers.get("HX-Request"):
@@ -543,9 +589,9 @@ def respond_connection(request, connection_id, action):
                     "crush_lu/_connection_response.html",
                     {"connection": connection, "action": "decline"},
                 ),
-                _("Connection request declined."),
+                declined,
             )
-        messages.info(request, _("Connection request declined."))
+        messages.info(request, declined)
     else:
         if request.headers.get("HX-Request"):
             return render(
@@ -556,9 +602,8 @@ def respond_connection(request, connection_id, action):
     return redirect("crush_lu:my_connections")
 
 
-@crush_login_required
-def my_connections(request):
-    """View all connections (sent, received, active)"""
+def connections_of(user):
+    """``(sent, received, active)`` as "My Matches" lists them."""
     # Hide connections whose counterpart is in a block pair with the viewer,
     # or behind a pending/approved encounter removal — those pairs stay
     # mutually invisible, as on the attendee list (and the photo gate
@@ -567,13 +612,11 @@ def my_connections(request):
     from .services.event_lobby import hidden_encounter_user_ids
     from .services.public_verification import badge_prefetch
 
-    blocked_ids = blocked_user_ids(request.user) | hidden_encounter_user_ids(
-        request.user
-    )
+    blocked_ids = blocked_user_ids(user) | hidden_encounter_user_ids(user)
 
     # Sent requests
     sent = (
-        EventConnection.objects.filter(requester=request.user)
+        EventConnection.objects.filter(requester=user)
         .exclude(recipient_id__in=blocked_ids)
         # A closed "My Crush!" lead promises nothing any more ("your coach
         # will call you"), so it leaves the list.
@@ -595,7 +638,7 @@ def my_connections(request):
     # Received requests (pending only). Crush leads are private — they never
     # appear in the recipient's inbox with an Accept/Decline card.
     received_pending = (
-        EventConnection.objects.filter(recipient=request.user, status="pending")
+        EventConnection.objects.filter(recipient=user, status="pending")
         .exclude(flow=EventConnection.FLOW_CRUSH)
         .exclude(requester_id__in=blocked_ids)
         .select_related("requester__crushprofile", "event")
@@ -612,7 +655,7 @@ def my_connections(request):
     # see nothing, and the crusher's lead renders in Sent Requests below in
     # its neutral "with your coach" state instead.
     active = (
-        EventConnection.objects.active_for_user(request.user)
+        EventConnection.objects.active_for_user(user)
         .excluding_unshared_crushes()
         .exclude(requester_id__in=blocked_ids)
         .exclude(recipient_id__in=blocked_ids)
@@ -641,7 +684,7 @@ def my_connections(request):
     # exchanged on it, and hiding it would tell the crusher about them.
     verified_requester = Q(requester__crushprofile__verification_status="verified")
     verified_recipient = Q(recipient__crushprofile__verification_status="verified")
-    if _is_verified(request.user):
+    if _is_verified(user):
         sent = sent.filter(
             verified_recipient
             | (Q(flow=EventConnection.FLOW_CRUSH) & ~Q(status="shared"))
@@ -652,6 +695,14 @@ def my_connections(request):
         sent = sent.none()
         received_pending = received_pending.none()
         active = active.none()
+
+    return sent, received_pending, active
+
+
+@crush_login_required
+def my_connections(request):
+    """View all connections (sent, received, active)"""
+    sent, received_pending, active = connections_of(request.user)
 
     # People I've Met cross-link — only when the member actually has confirmed
     # encounters (an empty collection link is noise for everyone else).
@@ -726,25 +777,20 @@ def _predates_choice(connection, migration_name):
     return since is not None and shared_at is not None and shared_at < since
 
 
-def _save_contact_choices(request, connection, is_requester):
-    """Write the member's own email/phone opt-ins on a shared connection."""
-    side = "requester" if is_requester else "recipient"
-    profile = getattr(request.user, "crushprofile", None)
+def save_contact_choices(connection, user, *, share_email, share_phone):
+    """Write the member's own email/phone opt-ins on a shared connection.
+    False when it is not shared any more."""
+    side = "requester" if connection.requester_id == user.pk else "recipient"
+    profile = getattr(user, "crushprofile", None)
     with transaction.atomic():
         locked = EventConnection.objects.select_for_update().get(pk=connection.pk)
         if locked.status != "shared":
-            messages.info(
-                request,
-                _(
-                    "This connection has already moved on — refresh the page to see its current status."
-                ),
-            )
-            return
-        setattr(locked, f"{side}_shares_email", "share_email" in request.POST)
+            return False
+        setattr(locked, f"{side}_shares_email", share_email)
         setattr(
             locked,
             f"{side}_shares_phone",
-            "share_phone" in request.POST and bool(profile and profile.phone_number),
+            share_phone and bool(profile and profile.phone_number),
         )
         locked.log_system_action("contact_choices", actor="member", side=side)
         locked.save(
@@ -754,28 +800,71 @@ def _save_contact_choices(request, connection, is_requester):
                 "system_actions",
             ]
         )
-    messages.success(request, _("Saved"))
+    return True
 
 
-@crush_login_required
-@ratelimit(key="user", rate="20/h", method="POST")
-def connection_detail(request, connection_id):
-    """View connection details and provide consent"""
+def shared_contacts(connection, user):
+    """What each side of a connection lets the other see of their contact data."""
+    is_requester = connection.requester_id == user.pk
+    other_user = connection.recipient if is_requester else connection.requester
+    other_profile = getattr(other_user, "crushprofile", None)
+    own_side = "requester" if is_requester else "recipient"
+    other_side = "recipient" if is_requester else "requester"
+    is_shared = connection.status == "shared"
+    # Opt-in, default off (UX Wave 5 WP4): phone, tel: link and WhatsApp all
+    # hang off this.
+    other_shares_phone = bool(
+        getattr(connection, f"{other_side}_shares_phone")
+        and other_profile
+        and other_profile.phone_number
+    )
+    # Email is opt-in at consent time, so it must not be assumed shared
+    # (finding 5-10).
+    other_shares_email = getattr(connection, f"{other_side}_shares_email")
+    # "Chose not to share" only once the other side made a choice; until
+    # then the page says the detail is not shared yet (#1146, decision D).
+    other_has_chosen = is_shared and _made_contact_choice(connection, other_side)
+    return {
+        # Clean number for a wa.me link, only when shared AND opted in.
+        "whatsapp_number": (
+            re.sub(r"[^\d+]", "", other_profile.phone_number)
+            if is_shared and other_shares_phone
+            else ""
+        ),
+        "other_shares_email": other_shares_email,
+        "other_shares_phone": other_shares_phone,
+        "own_shares_email": getattr(connection, f"{own_side}_shares_email"),
+        "own_shares_phone": getattr(connection, f"{own_side}_shares_phone"),
+        "other_has_chosen": other_has_chosen,
+        "other_email_predates_choice": (
+            is_shared
+            and not other_has_chosen
+            and not other_shares_email
+            and _predates_choice(connection, EMAIL_OPT_IN_MIGRATION)
+        ),
+        "other_phone_predates_choice": (
+            is_shared
+            and not other_has_chosen
+            and not other_shares_phone
+            and _predates_choice(connection, PHONE_OPT_IN_MIGRATION)
+        ),
+    }
+
+
+def connection_partner(user, connection_id):
+    """``(connection, other_user)``; ``other_user`` is None when the connection
+    exists but is no longer available to this member. 404 for anyone else's."""
     connection = get_object_or_404(
         EventConnection,
-        Q(requester=request.user) | Q(recipient=request.user),
+        Q(requester=user) | Q(recipient=user),
         id=connection_id,
     )
-
-    # Determine if current user is requester or recipient
-    is_requester = connection.requester == request.user
 
     # A crush lead is private until the introduction completes (`shared`):
     # the recipient must not discover the row from any page, including a
     # bookmarked or guessed detail URL — same 404 as a non-existent id.
-    crush_lead_neutral = (
-        connection.flow == EventConnection.FLOW_CRUSH and connection.status != "shared"
-    )
+    is_requester = connection.requester == user
+    crush_lead_neutral = is_private_lead(connection)
     if crush_lead_neutral and not is_requester:
         raise Http404
 
@@ -785,20 +874,152 @@ def connection_detail(request, connection_id):
     from .services.event_lobby import hidden_encounter_user_ids
 
     other_user = connection.recipient if is_requester else connection.requester
-    if is_blocked_pair(
-        request.user, other_user
-    ) or other_user.pk in hidden_encounter_user_ids(request.user):
-        messages.error(request, _("This connection is no longer available."))
-        return redirect("crush_lu:my_connections")
+    if is_blocked_pair(user, other_user) or other_user.pk in hidden_encounter_user_ids(
+        user
+    ):
+        return connection, None
 
     # Both members verified (see ``_is_verified``). The other member is not
     # checked on the crusher's private lead: that page exchanges nothing,
     # and closing it would tell the crusher what became of them.
-    if not _is_verified(request.user) or not (
-        crush_lead_neutral or _is_verified(other_user)
-    ):
+    if not _is_verified(user) or not (crush_lead_neutral or _is_verified(other_user)):
+        return connection, None
+    return connection, other_user
+
+
+def is_private_lead(connection):
+    """A "My Crush!" lead before the introduction: only the coach and the
+    member who declared it know."""
+    return (
+        connection.flow == EventConnection.FLOW_CRUSH and connection.status != "shared"
+    )
+
+
+def send_connection_message(connection, sender, text, request):
+    """Store the message and tell the other member."""
+    message = ConnectionMessage.objects.create(
+        connection=connection, sender=sender, message=text
+    )
+    notify_connection_message(message, request)
+    return message
+
+
+def notify_connection_message(message, request):
+    """Push first, email fallback; nothing while the other member reads along
+    in the member app."""
+    from .member_app_push import is_reading
+
+    connection = message.connection
+    recipient = (
+        connection.recipient
+        if connection.requester_id == message.sender_id
+        else connection.requester
+    )
+    if is_reading(connection, recipient):
+        return
+    try:
+        notify_new_message(recipient=recipient, message=message, request=request)
+    except Exception as e:
+        logger.error(f"Failed to send new message notification: {e}")
+
+
+def needs_consent(connection, user):
+    """Whether ``user`` is asked to let the coach share their profile."""
+    if is_private_lead(connection) or connection.status != "coach_approved":
+        return False
+    if connection.requester_id == user.pk:
+        return not connection.requester_consents_to_share
+    return not connection.recipient_consents_to_share
+
+
+def _moved_on():
+    return _(
+        "This connection has already moved on — refresh the page to see its current status."
+    )
+
+
+def close_quietly(connection):
+    """The answer "not now" at the consent step. Returns the message level and
+    the text."""
+    # Finding 5-10: a graceful exit from the consent step.
+    # It quietly closes the lead — the other side is never notified
+    # (mirrors the plain decline path, which also sends no
+    # notification). There is currently no coach-facing view of a
+    # quiet decline: coach_connections' "all" filter excludes
+    # status="declined" outright, so this state is invisible to
+    # coaches under every filter option today. Whether coaches
+    # should see it — and how to tell it apart from a mutual
+    # decline — is an open product question (see
+    # findings_deferred), not something this fix invents.
+    # Conditional update, not a blind save: a concurrent request
+    # (another tab, or the coach/other party moving the
+    # connection to `shared` between the status check above and
+    # this write) must never be clobbered by a stale-tab
+    # "not_now". The WHERE clause re-reads status atomically at
+    # write time — if it no longer matches coach_approved, this
+    # updates zero rows and the introduction stands.
+    updated_rows = EventConnection.objects.filter(
+        pk=connection.pk, status="coach_approved"
+    ).update(status="declined")
+    if not updated_rows:
+        return messages.INFO, _moved_on()
+    return messages.INFO, _(
+        "No problem — nothing was shared, and this connection is now closed."
+    )
+
+
+def give_consent(connection, user, *, consents, share_email, share_phone):
+    """The answer at the consent step. Returns the message level and the text."""
+    # Locked re-read, like "not_now" above: a stale save must never
+    # restore coach_approved over a concurrent decline, and the switch
+    # to `shared` re-checks both consents at write time. The choice
+    # is logged so the shared page can say "chose not to" (#1146).
+    side = "requester" if connection.requester_id == user.pk else "recipient"
+    with transaction.atomic():
+        locked = (
+            EventConnection.objects.filter(pk=connection.pk, status="coach_approved")
+            .select_for_update()
+            .first()
+        )
+        if locked is not None:
+            setattr(locked, f"{side}_consents_to_share", consents)
+            setattr(locked, f"{side}_shares_email", share_email)
+            setattr(locked, f"{side}_shares_phone", share_phone)
+            locked.log_system_action("contact_choices", actor="member", side=side)
+            fields = [
+                f"{side}_consents_to_share",
+                f"{side}_shares_email",
+                f"{side}_shares_phone",
+                "system_actions",
+            ]
+            shared = (
+                locked.requester_consents_to_share
+                and locked.recipient_consents_to_share
+            )
+            if shared:
+                locked.status = "shared"
+                locked.shared_at = timezone.now()
+                fields += ["status", "shared_at"]
+            locked.save(update_fields=fields)
+    if locked is None:
+        return messages.INFO, _moved_on()
+    if shared:
+        return messages.SUCCESS, _(
+            "The details you each chose to share are now visible!"
+        )
+    return messages.SUCCESS, _("Your consent has been recorded.")
+
+
+@crush_login_required
+@ratelimit(key="user", rate="20/h", method="POST")
+def connection_detail(request, connection_id):
+    """View connection details and provide consent"""
+    connection, other_user = connection_partner(request.user, connection_id)
+    if other_user is None:
         messages.error(request, _("This connection is no longer available."))
         return redirect("crush_lu:my_connections")
+    is_requester = connection.requester == request.user
+    crush_lead_neutral = is_private_lead(connection)
 
     # A swipe match between two Crush Connect members chats in Connect
     # (decision 2026-11-20). While that chat is open it is the only one, so
@@ -828,7 +1049,20 @@ def connection_detail(request, connection_id):
         # form, so each member opts in to email and phone here, with the
         # same fields the consent form writes.
         if "contact_choices" in request.POST:
-            _save_contact_choices(request, connection, is_requester)
+            if save_contact_choices(
+                connection,
+                request.user,
+                share_email="share_email" in request.POST,
+                share_phone="share_phone" in request.POST,
+            ):
+                messages.success(request, _("Saved"))
+            else:
+                messages.info(
+                    request,
+                    _(
+                        "This connection has already moved on — refresh the page to see its current status."
+                    ),
+                )
             return redirect("crush_lu:connection_detail", connection_id=connection_id)
 
         # Handle consent
@@ -844,115 +1078,24 @@ def connection_detail(request, connection_id):
             # contact info was already exchanged. No-op with a stale-page
             # notice instead.
             if connection.status != "coach_approved":
-                messages.info(
-                    request,
-                    _(
-                        "This connection has already moved on — refresh the page to see its current status."
-                    ),
-                )
+                messages.info(request, _moved_on())
                 return redirect(
                     "crush_lu:connection_detail", connection_id=connection_id
                 )
 
             consent_choice = request.POST.get("consent")
 
-            # "Not now" (finding 5-10): a graceful exit from the consent step.
-            # It quietly closes the lead — the other side is never notified
-            # (mirrors the plain decline path, which also sends no
-            # notification). There is currently no coach-facing view of a
-            # quiet decline: coach_connections' "all" filter excludes
-            # status="declined" outright, so this state is invisible to
-            # coaches under every filter option today. Whether coaches
-            # should see it — and how to tell it apart from a mutual
-            # decline — is an open product question (see
-            # findings_deferred), not something this fix invents.
             if consent_choice == "not_now":
-                # Conditional update, not a blind save: a concurrent request
-                # (another tab, or the coach/other party moving the
-                # connection to `shared` between the status check above and
-                # this write) must never be clobbered by a stale-tab
-                # "not_now". The WHERE clause re-reads status atomically at
-                # write time — if it no longer matches coach_approved, this
-                # updates zero rows and the introduction stands.
-                updated_rows = EventConnection.objects.filter(
-                    pk=connection.pk, status="coach_approved"
-                ).update(status="declined")
-                if not updated_rows:
-                    messages.info(
-                        request,
-                        _(
-                            "This connection has already moved on — refresh the page to see its current status."
-                        ),
-                    )
-                    return redirect(
-                        "crush_lu:connection_detail", connection_id=connection_id
-                    )
-                messages.info(
-                    request,
-                    _(
-                        "No problem — nothing was shared, and this connection is now closed."
-                    ),
-                )
-                return redirect(
-                    "crush_lu:connection_detail", connection_id=connection_id
-                )
-
-            consent_value = consent_choice == "yes"
-            share_email = "share_email" in request.POST
-            share_phone = "share_phone" in request.POST
-
-            # Locked re-read, like "not_now" above: a stale save must never
-            # restore coach_approved over a concurrent decline, and the switch
-            # to `shared` re-checks both consents at write time. The choice
-            # is logged so the shared page can say "chose not to" (#1146).
-            side = "requester" if is_requester else "recipient"
-            with transaction.atomic():
-                locked = (
-                    EventConnection.objects.filter(
-                        pk=connection.pk, status="coach_approved"
-                    )
-                    .select_for_update()
-                    .first()
-                )
-                if locked is not None:
-                    setattr(locked, f"{side}_consents_to_share", consent_value)
-                    setattr(locked, f"{side}_shares_email", share_email)
-                    setattr(locked, f"{side}_shares_phone", share_phone)
-                    locked.log_system_action(
-                        "contact_choices", actor="member", side=side
-                    )
-                    fields = [
-                        f"{side}_consents_to_share",
-                        f"{side}_shares_email",
-                        f"{side}_shares_phone",
-                        "system_actions",
-                    ]
-                    shared = (
-                        locked.requester_consents_to_share
-                        and locked.recipient_consents_to_share
-                    )
-                    if shared:
-                        locked.status = "shared"
-                        locked.shared_at = timezone.now()
-                        fields += ["status", "shared_at"]
-                    locked.save(update_fields=fields)
-            if locked is None:
-                messages.info(
-                    request,
-                    _(
-                        "This connection has already moved on — refresh the page to see its current status."
-                    ),
-                )
-                return redirect(
-                    "crush_lu:connection_detail", connection_id=connection_id
-                )
-            if shared:
-                messages.success(
-                    request, _("The details you each chose to share are now visible!")
-                )
+                level, text = close_quietly(connection)
             else:
-                messages.success(request, _("Your consent has been recorded."))
-
+                level, text = give_consent(
+                    connection,
+                    request.user,
+                    consents=consent_choice == "yes",
+                    share_email="share_email" in request.POST,
+                    share_phone="share_phone" in request.POST,
+                )
+            messages.add_message(request, level, text)
             return redirect("crush_lu:connection_detail", connection_id=connection_id)
 
         # Handle message sending
@@ -978,33 +1121,14 @@ def connection_detail(request, connection_id):
             message_text = request.POST.get("message", "").strip()
             if message_text and len(message_text) <= CONNECTION_MESSAGE_MAX_LENGTH:
                 # Only allow messaging for accepted/shared connections
-                if connection.status in [
-                    "accepted",
-                    "coach_reviewing",
-                    "coach_approved",
-                    "shared",
-                ]:
-                    # Determine the recipient
-                    recipient = (
-                        connection.recipient if is_requester else connection.requester
-                    )
-
+                if connection.status in CAN_MESSAGE:
                     # First message in the thread? The response then also
                     # removes the "No messages yet" placeholder (finding 5-15).
                     is_first_message = not _approved_messages(connection).exists()
 
-                    # Create the message
-                    new_message = ConnectionMessage.objects.create(
-                        connection=connection, sender=request.user, message=message_text
+                    new_message = send_connection_message(
+                        connection, request.user, message_text, request
                     )
-
-                    # Send notification to recipient (push first, email fallback)
-                    try:
-                        notify_new_message(
-                            recipient=recipient, message=new_message, request=request
-                        )
-                    except Exception as e:
-                        logger.error(f"Failed to send new message notification: {e}")
 
                     # For HTMX requests, return just the message partial
                     if is_hx:
@@ -1041,28 +1165,15 @@ def connection_detail(request, connection_id):
 
             return redirect("crush_lu:connection_detail", connection_id=connection_id)
 
-    # Get the other person in the connection
-    other_user = connection.recipient if is_requester else connection.requester
     other_profile = getattr(other_user, "crushprofile", None)
 
     # Get messages for this connection (exclude coach-hidden messages)
     thread_messages = _approved_messages(connection)
 
     # Can the current user send messages? (Never on a pre-`shared` crush lead.)
-    can_message = not crush_lead_neutral and connection.status in [
-        "accepted",
-        "coach_reviewing",
-        "coach_approved",
-        "shared",
-    ]
+    can_message = not crush_lead_neutral and connection.status in CAN_MESSAGE
 
-    # Does the current user need to give consent?
-    user_needs_consent = False
-    if not crush_lead_neutral and connection.status == "coach_approved":
-        if is_requester and not connection.requester_consents_to_share:
-            user_needs_consent = True
-        elif not is_requester and not connection.recipient_consents_to_share:
-            user_needs_consent = True
+    user_needs_consent = needs_consent(connection, request.user)
 
     # Has the current user already consented (waiting for the other)?
     user_already_consented = False
@@ -1072,37 +1183,6 @@ def connection_detail(request, connection_id):
         and not user_needs_consent
     ):
         user_already_consented = True
-
-    # Did the OTHER side opt in to sharing their phone number? Opt-in, default
-    # off (UX Wave 5 WP4): phone, tel: link and WhatsApp all hang off this.
-    other_shares_phone = bool(
-        (
-            connection.recipient_shares_phone
-            if is_requester
-            else connection.requester_shares_phone
-        )
-        and other_profile
-        and other_profile.phone_number
-    )
-
-    # WhatsApp number (clean phone for wa.me link, only when shared AND opted in)
-    whatsapp_number = ""
-    if connection.status == "shared" and other_shares_phone:
-        whatsapp_number = re.sub(r"[^\d+]", "", other_profile.phone_number)
-
-    # Did the OTHER side choose to share their email? (finding 5-10: email is
-    # opt-in at consent time, so it must not be assumed shared.)
-    other_shares_email = (
-        connection.recipient_shares_email
-        if is_requester
-        else connection.requester_shares_email
-    )
-    own_side = "requester" if is_requester else "recipient"
-    other_side = "recipient" if is_requester else "requester"
-    # "Chose not to share" only once the other side made a choice; until
-    # then the page says the detail is not shared yet (#1146, decision D).
-    is_shared = connection.status == "shared"
-    other_has_chosen = is_shared and _made_contact_choice(connection, other_side)
 
     context = {
         "connection": connection,
@@ -1115,24 +1195,7 @@ def connection_detail(request, connection_id):
         "message_max_length": CONNECTION_MESSAGE_MAX_LENGTH,
         "user_needs_consent": user_needs_consent,
         "user_already_consented": user_already_consented,
-        "whatsapp_number": whatsapp_number,
-        "other_shares_email": other_shares_email,
-        "other_shares_phone": other_shares_phone,
-        "own_shares_email": getattr(connection, f"{own_side}_shares_email"),
-        "own_shares_phone": getattr(connection, f"{own_side}_shares_phone"),
-        "other_has_chosen": other_has_chosen,
-        "other_email_predates_choice": (
-            is_shared
-            and not other_has_chosen
-            and not other_shares_email
-            and _predates_choice(connection, EMAIL_OPT_IN_MIGRATION)
-        ),
-        "other_phone_predates_choice": (
-            is_shared
-            and not other_has_chosen
-            and not other_shares_phone
-            and _predates_choice(connection, PHONE_OPT_IN_MIGRATION)
-        ),
+        **shared_contacts(connection, request.user),
         # Pre-`shared` crush lead: the requester sees only this neutral
         # "with your coach" state — identical whether the lead is pending,
         # mid-coach-workflow, or silently declined.

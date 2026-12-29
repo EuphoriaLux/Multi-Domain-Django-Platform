@@ -2,84 +2,65 @@
 {% load i18n crush_media %}
 
 {% block title %}{% trans "Your Connect Week" %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 
 {% block connect_content %}
-<div class="max-w-3xl mx-auto px-4 py-8 pb-24 lg:pb-10">
+<div class="max-w-2xl mx-auto pb-24 lg:pt-8 lg:pb-10">
 
-    {% comment %}
-       Ask about the week that just ENDED, above this week's cards. A completed
-       cycle has no page of its own — the review window closes with it and a new
-       session starts here — so this is the only surface that can still ask.
-    {% endcomment %}
-    {% if feedback_session %}
-        {% include "crush_lu/crush_connect/_cycle_feedback_prompt.html" %}
-    {% endif %}
-
-    <header class="mb-7">
-        <div class="flex items-start justify-between gap-3">
-            <p class="text-xs font-bold uppercase tracking-[0.12em] text-crush-purple dark:text-crush-pink mb-1.5">
-                {% blocktrans with day=day_number total=cycle_length %}Day {{ day }} of {{ total }}{% endblocktrans %}
-            </p>
-            {% if has_non_closed_chat %}
-            <a href="{% url 'crush_lu:connect_week_chats' %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-crush-purple dark:text-crush-pink hover:underline shrink-0 no-underline">
-                {% include "shared/icons/chat-bubble-left-right.html" with class="w-3.5 h-3.5" %}
-                {% trans "Your chats" %}
-            </a>
-            {% endif %}
-        </div>
-        <h1 class="font-display text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
-            {% trans "Your Connect Week" %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300 max-w-sm">
-            {% trans "Discover today's available cards. Your guesses stay private." %}
+    <header class="mb-5">
+        <h1 class="mb-1 text-sm font-semibold text-(--app-accent)">{% trans "Your Connect Week" %}</h1>
+        <p class="app-headline mb-1.5">{% blocktrans with day=day_number total=cycle_length %}Day {{ day }} of {{ total }}{% endblocktrans %}</p>
+        <p class="text-muted-fg mb-0">
+            {% if cards %}<span role="status">{% blocktrans with completed=completed_count total=cards|length %}{{ completed }} of {{ total }} completed{% endblocktrans %}</span>.{% endif %}
+            {% if cards and not next_card_id %}{% trans "All available cards are complete. Come back tomorrow." %}{% else %}{% trans "Discover today's available cards. Your guesses stay private." %}{% endif %}
         </p>
         {% include "crush_lu/crush_connect/_week_timeline.html" %}
-        <p class="font-semibold mt-3" role="status">{% blocktrans with completed=completed_count total=cards|length %}{{ completed }} of {{ total }} completed{% endblocktrans %}</p>
-        {% if cards and not next_card_id %}<p class="font-semibold">{% trans "All available cards are complete. Come back tomorrow." %}</p>{% endif %}
-        {# cycle progress dots #}
-        <div class="flex items-center gap-1.5 mt-4" aria-hidden="true">
-            {% for d in cycle_days %}
-            <span class="h-1.5 flex-1 rounded-full {% if forloop.counter < day_number %}bg-crush-purple{% elif forloop.counter == day_number %}bg-gradient-to-r from-crush-purple to-crush-pink{% else %}bg-gray-200 dark:bg-slate-700{% endif %}"></span>
-            {% endfor %}
-        </div>
     </header>
 
     {% if cards %}
-        <div class="grid grid-cols-1 gap-6">
+        <div class="grid grid-cols-1 gap-4">
             {% for card in cards %}
-                <details name="daily-cards" class="rounded-2xl bg-white dark:bg-slate-800" {% if card.pk == next_card_id %}open{% endif %}>
-                <summary class="flex items-center gap-3 px-4 py-3 font-semibold">
-                    <span class="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-crush-purple to-crush-pink">
-                        {% profile_photo card.target_user.crushprofile 'photo_1' css_class='w-full h-full object-cover' alt_text='' %}
+                {% with target=card.target_user %}
+                {# The app's Today card: a photo with the name on it. Opened, the summary stays on top of the card's own photos, and only the name row takes taps. #}
+                <details name="daily-cards" class="connect-day-card" {% if card.pk == next_card_id %}open{% endif %}>
+                <summary>
+                    <span class="connect-day-photo">{% profile_photo target.crushprofile 'photo_1' css_class='w-full h-full object-cover' alt_text='' %}</span>
+                    <span class="connect-day-name">
+                        <span class="flex-1 min-w-0 font-display text-[26px] leading-[1.15] font-semibold">{{ target.first_name|default:_("A member") }}{% if target.crushprofile.age %}, <span class="whitespace-nowrap">{{ target.crushprofile.age_range }}</span>{% endif %}</span>
+                        {% if card.is_completed %}
+                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-800 px-2.5 py-1 text-xs font-semibold">{% include "shared/icons/check.html" with class="w-3.5 h-3.5" %}{% trans "Done" %}</span>
+                        {% else %}
+                        <span class="shrink-0 rounded-full bg-crush-purple-dark px-2.5 py-1 text-xs font-semibold">{% trans "To do" %}</span>
+                        {% endif %}
                     </span>
-                    <span class="flex-1">{{ card.target_user.first_name|default:_("A member") }}</span>
-                    {% if card.is_completed %}
-                    <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0">{% include "shared/icons/check-circle.html" with class="w-4 h-4" %}{% trans "Done" %}</span>
-                    {% else %}
-                    <span class="text-xs font-medium text-gray-400 dark:text-gray-500 shrink-0">{% trans "To do" %}</span>
-                    {% endif %}
                 </summary>
-                {% include "crush_lu/crush_connect/_cycle_card.html" with card=card target=card.target_user target_profile=card.target_user.crushprofile target_membership=card.target_user.crush_connect_membership answered_ids=answered_ids %}
+                {% include "crush_lu/crush_connect/_cycle_card.html" with card=card target=target target_profile=target.crushprofile target_membership=target.crush_connect_membership answered_ids=answered_ids %}
                 </details>
+                {% endwith %}
             {% endfor %}
         </div>
-        <p class="mt-6 flex items-start gap-2.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            {% include "shared/icons/shield-check.html" with class="w-4 h-4 text-crush-purple shrink-0 mt-0.5" %}
-            <span>{% trans "Unanswered cards expire at the end of each day. Your answers remain private." %}</span>
+        <p class="mt-4 mb-0 text-center text-[13px] text-muted-fg">
+            {% trans "Unanswered cards expire at the end of each day. Your answers remain private." %}
         </p>
     {% else %}
-        <div class="text-center py-16 px-6 rounded-2xl bg-gradient-to-br from-crush-purple/5 to-crush-pink/5 ring-1 ring-gray-200 dark:ring-slate-700">
-            <div class="mx-auto w-20 h-20 mb-5 ghost-glow">
-                {% include "crush_lu/includes/ghost-story-discover.html" with class="w-full h-full" %}
-            </div>
-            <h2 class="font-display text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                {% trans "No cards for today." %}
-            </h2>
-            <p class="text-sm text-gray-700 dark:text-gray-200 max-w-md mx-auto mb-0">
+        <div class="text-center px-4 py-8">
+            {% include "crush_lu/includes/ghost-story-discover.html" with class="w-28 h-28 mx-auto mb-3" %}
+            <h2 class="app-title mb-1">{% trans "No cards for today." %}</h2>
+            <p class="text-sm text-muted-fg max-w-md mx-auto mb-0">
                 {% trans "We didn't find anyone new to introduce you to today. Come back tomorrow — your cycle keeps counting down." %}
             </p>
             {% include 'crush_lu/crush_connect/_empty_actions.html' with empty_context='today' %}
         </div>
+    {% endif %}
+
+    {% comment %}
+       Ask about the week that just ENDED. A completed cycle has no page of its
+       own — the review window closes with it and a new session starts here — so
+       this is the only surface that can still ask. Below today's cards, as in
+       the app: the members come first.
+    {% endcomment %}
+    {% if feedback_session %}
+        {% include "crush_lu/crush_connect/_cycle_feedback_prompt.html" %}
     {% endif %}
 
 </div>

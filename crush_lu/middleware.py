@@ -4,6 +4,8 @@ Handles user activity tracking and PWA detection.
 """
 
 import logging
+
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 from django.db.models import F
@@ -21,8 +23,12 @@ SKIP_PATHS = (
     "/sitemap.xml",
     "/manifest.json",
     "/service-worker.js",
+    # Same file for everyone. Reading the session would add "Vary: Cookie" and
+    # browsers would stop keeping it.
+    "/jsi18n/",
     "/api/",  # API calls shouldn't count as page visits
 )
+MEMBER_APP_API_PREFIX = "/api/app/"
 
 # Minimum seconds between activity updates (to avoid DB write on every request)
 ACTIVITY_UPDATE_INTERVAL = 300  # 5 minutes
@@ -48,6 +54,31 @@ def _cache_set_safe(key, value, ttl):
         cache.set(key, value, ttl)
     except Exception as e:  # noqa: BLE001
         logger.debug("activity cache write failed (%s); ignoring", e)
+
+
+class BrowserAddressMiddleware:
+    """``/browser/en/…`` is another address of the page ``/en/…``.
+
+    The Flutter app opens some pages in the phone's browser: a call, a download, a
+    page to print. Android hands every address that the app claims back to the app,
+    also after a redirect, and the member would never see the page. No app claims
+    an address that begins with ``/browser/``.
+    """
+
+    PREFIX = "/browser"
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if settings.MEMBER_APP_API_ENABLED and self.is_one(request.path_info):
+            path = request.path_info.removeprefix(self.PREFIX)
+            request.path = request.path_info = path
+        return self.get_response(request)
+
+    @classmethod
+    def is_one(cls, path):
+        return path.startswith(f"{cls.PREFIX}/")
 
 
 class FunnelDeliveryMiddleware:
@@ -102,7 +133,10 @@ class UserActivityMiddleware:
 
         # Skip certain paths BEFORE checking auth - avoids unnecessary DB connections
         path = request.path
-        if any(path.startswith(skip) for skip in SKIP_PATHS):
+        # The member app's own screens are visits, although they are /api/ calls.
+        if any(path.startswith(skip) for skip in SKIP_PATHS) and not path.startswith(
+            MEMBER_APP_API_PREFIX
+        ):
             return response
 
         # Only track authenticated users on Crush.lu domain
@@ -332,20 +366,23 @@ class PracticeModeGuardMiddleware:
         return process == "connect"
 
     def process_view(self, request, view_func, view_args, view_kwargs):
+        return self.refusal(request, getattr(request, "resolver_match", None))
+
+    @classmethod
+    def refusal(cls, request, match):
+        """The answer when the page at ``match`` is switched off, else None. The
+        member app asks for the page that a screen stands for."""
         from crush_lu.services.staging_playground import playground_enabled
 
-        if not playground_enabled():
-            return None
-        match = getattr(request, "resolver_match", None)
-        if match is None:
+        if match is None or not playground_enabled():
             return None
         blocked = (
-            match.url_name in self.BLOCKED_URL_NAMES
+            match.url_name in cls.BLOCKED_URL_NAMES
             or (
                 request.method == "POST"
-                and match.url_name in self.BLOCKED_POST_URL_NAMES
+                and match.url_name in cls.BLOCKED_POST_URL_NAMES
             )
-            or self._social_connect(request, match.url_name)
+            or cls._social_connect(request, match.url_name)
         )
         if not blocked:
             return None
@@ -368,7 +405,7 @@ class PracticeModeGuardMiddleware:
         # member's language instead, as the page they came from did.
         language = translation.get_language_from_path(
             request.path_info
-        ) or self._member_language(user)
+        ) or cls._member_language(user)
         with translation.override(language or translation.get_language()):
             messages.info(
                 request,
@@ -471,6 +508,9 @@ class PlaygroundSSOFreshnessMiddleware:
                 # the handoff view had a chance to remember the return path.
                 from .mobile_auth import stash_mobile_handoff
 
-                stash_mobile_handoff(request, app.platform, app.callback)
+                _base, challenge = native_staging.split_challenge(
+                    request.get_full_path()
+                )
+                stash_mobile_handoff(request, app.platform, app.callback, challenge)
             return redirect(sso.sign_in_again_url(request, start))
         return redirect(start)

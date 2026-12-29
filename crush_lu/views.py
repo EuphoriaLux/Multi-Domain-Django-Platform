@@ -54,9 +54,11 @@ from .coach_notifications import (
     broadcast_new_submission_to_channel,
 )
 from .utils.i18n import is_valid_language
+from .ios_app_utils import premium_active_here, premium_hidden
 from .services.premium_coach_contact import premium_coach_whatsapp
 from .services.call_invites import member_invite
 from .services.coach_call_expectation import coach_call_expected
+from .services.verification_nudges import send_profile_ready
 
 # =============================================================================
 # Re-export all views from split modules so urls.py continues to work
@@ -326,7 +328,7 @@ def _build_dashboard_verifier(profile, review_coach, is_premium, met_coach=None)
     return None
 
 
-def _verification_path_context(profile, user):
+def _verification_path_context(profile, user, *, hide_premium=False):
     """Detect which verification path a *pending* user has chosen.
 
     Lets the pending-state UI speak to the user's actual choice instead of a
@@ -340,6 +342,9 @@ def _verification_path_context(profile, user):
     ``chosen_path``, ``premium_path_recovery_case`` and ``path_locked`` (premium
     can only be one coach at a
     time, so it locks the options grid against accidental re-selection).
+
+    ``hide_premium`` (the iOS app, ``ios_app_utils.premium_hidden``) skips the
+    Premium path, so the member sees the event/LuxID options there.
     """
     from .models import PremiumMembership
 
@@ -349,7 +354,9 @@ def _verification_path_context(profile, user):
         return {"chosen_path": "", "premium_pending": None, "path_locked": False}
 
     premium_pending = (
-        PremiumMembership.objects.filter(user=user, status="pending")
+        None
+        if hide_premium
+        else PremiumMembership.objects.filter(user=user, status="pending")
         .select_related("coach__user")
         .first()
     )
@@ -450,6 +457,38 @@ def _swipe_campaign_banner(user):
     return campaign if attended else None
 
 
+def contact_coach(profile, submission):
+    """The coach a member can write to, or None.
+
+    The assigned one first (the coach who verified them at a door, on a call or
+    from the coach panel, or the one they chose for Premium, who stays their
+    contact after Premium ends), else the coach on their latest review. Only the
+    review used to count, so members verified at a door saw no coach and no way
+    to ask for another one. Same rule as the "different coach" page.
+    """
+    coach = (
+        profile.assigned_coach
+        if profile.assigned_coach_id
+        else (submission.coach if submission else None)
+    )
+    # A coach who left the team is nobody's contact.
+    return coach if coach is not None and coach.is_active else None
+
+
+def approval_welcome_due(request, profile):
+    """Verified in the last week, and the welcome not put away yet."""
+    return bool(
+        profile.verification_status == "verified"
+        and profile.approved_at
+        and profile.approved_at >= timezone.now() - timedelta(days=7)
+        and not request.session.get(f"dismissed_welcome_{profile.pk}")
+    )
+
+
+def put_away_approval_welcome(request, profile):
+    request.session[f"dismissed_welcome_{profile.pk}"] = True
+
+
 @crush_login_required
 def dashboard(request):
     """User dashboard - always shows the dating profile dashboard.
@@ -518,20 +557,7 @@ def dashboard(request):
         referral_code = ReferralCode.get_or_create_for_profile(profile)
         referral_url = build_referral_url(referral_code.code, request=request)
 
-        # The member's coach: the assigned one first (the coach who verified
-        # them at a door, on a call or from the coach panel, or the one they
-        # chose for Premium, who stays their contact after Premium ends),
-        # else the coach on their latest review. Only the review used to
-        # count, so members verified at a door saw no coach and no way to ask
-        # for another one. Same rule as the "different coach" page.
-        coach = (
-            profile.assigned_coach
-            if profile.assigned_coach_id
-            else (latest_submission.coach if latest_submission else None)
-        )
-        if coach is not None and not coach.is_active:
-            # A coach who left the team is nobody's contact.
-            coach = None
+        coach = contact_coach(profile, latest_submission)
 
         def _event_is_visible(event):
             """Whether the member is still shown this event anywhere.
@@ -587,7 +613,8 @@ def dashboard(request):
         # RECEIVING Crush Connect Drops; LuxID unlocks APPEARING in the
         # catalogue. A coach assigned without a membership (backfill,
         # attendance auto-assign) is a service relationship, not Premium.
-        is_premium = profile.has_active_premium
+        # premium_active_here: never Premium inside the iOS app (App Review 3.1.1).
+        is_premium = premium_active_here(request, profile)
 
         # LuxID upgrade prompt: verified members without LuxID can link it
         # to enter the Crush Connect catalogue (asymmetric model).
@@ -728,17 +755,11 @@ def dashboard(request):
 
         from .views_wallet import _is_apple_wallet_configured
 
-        recently_approved = bool(
-            profile.verification_status == "verified"
-            and profile.approved_at
-            and profile.approved_at >= timezone.now() - timedelta(days=7)
-        )
-        welcome_dismissed = bool(request.session.get(f"dismissed_welcome_{profile.pk}"))
         show_approval_celebration = bool(
             profile.verification_status == "verified"
             and (
                 request.GET.get("welcome") == "verified"
-                or (recently_approved and not welcome_dismissed)
+                or approval_welcome_due(request, profile)
             )
         )
         celebration_qualities = (
@@ -823,7 +844,9 @@ def dashboard(request):
                 profile.verification_status == "pending"
                 and coach_call_expected(profile)
             ),
-            **_verification_path_context(profile, request.user),
+            **_verification_path_context(
+                profile, request.user, hide_premium=premium_hidden(request)
+            ),
         }
     except CrushProfile.DoesNotExist:
         # #925: a capture can fail exactly because the profile is missing;
@@ -845,7 +868,7 @@ def dismiss_approval_welcome(request):
     """Dismiss the post-approval celebration hero for the current session."""
     profile = CrushProfile.objects.filter(user=request.user).first()
     if profile is not None:
-        request.session[f"dismissed_welcome_{profile.pk}"] = True
+        put_away_approval_welcome(request, profile)
     return redirect("crush_lu:dashboard")
 
 
@@ -926,16 +949,6 @@ def create_profile(request):
         and request.user.data_consent.crushlu_banned
     ):
         return redirect("crush_lu:account_banned")
-
-    # Journey guard on GET: a user arriving at /create-profile/ without
-    # having finished steps 1–3 (direct URL, stale bookmark, old email link)
-    # gets bounced into the smart-resume entry so they land on their actual
-    # current step. POSTs are left alone — the form-submit path already
-    # short-circuits on phone_verified / coach_intro_seen_at further down.
-    if request.method == "GET":
-        _existing = CrushProfile.objects.filter(user=request.user).first()
-        if _existing and onboarding.get_current_step(_existing) < 4:
-            return redirect("crush_lu:onboarding_entry")
 
     # If it's a POST request, process the form submission first
     if request.method == "POST":
@@ -1199,6 +1212,10 @@ def create_profile(request):
                 except Exception as e:
                     logger.warning(f"Failed to broadcast channel notification: {e}")
 
+            # Says what happens next. A LuxID member gets none: the page they
+            # land on verifies them.
+            send_profile_ready(request.user)
+
             # No "Profile submitted" toast: the profile_submitted page already
             # explains the verification next step, and on the LuxID path this
             # message double-stacked with the "identity verified" banner.
@@ -1243,9 +1260,25 @@ def create_profile(request):
             }
             return _render_create_profile(request, context)
 
-    # GET request - check if profile already exists and redirect accordingly
+    context = create_profile_context(request)
+    if isinstance(context, dict):
+        return _render_create_profile(request, context)
+    return context
+
+
+def create_profile_context(request):
+    """The profile with the step to go on at, for the page and the member app, or
+    the redirect to where this member belongs."""
     try:
         profile = CrushProfile.objects.get(user=request.user)
+
+        # Journey guard: a user arriving at /create-profile/ without having
+        # finished steps 1–3 (direct URL, stale bookmark, old email link) gets
+        # bounced into the smart-resume entry so they land on their actual
+        # current step. The form-submit path short-circuits on phone_verified /
+        # coach_intro_seen_at itself.
+        if onboarding.get_current_step(profile) < 4:
+            return redirect("crush_lu:onboarding_entry")
 
         if profile.verification_status in ("pending", "verified"):
             latest_submission = (
@@ -1264,7 +1297,7 @@ def create_profile(request):
                 from .social_photos import get_all_social_photos
 
                 form = CrushProfileForm(instance=profile)
-                context = {
+                return {
                     "form": form,
                     "profile": profile,
                     "current_step": "step1",
@@ -1272,7 +1305,6 @@ def create_profile(request):
                     "submission": latest_submission,
                     "is_revision": True,
                 }
-                return _render_create_profile(request, context)
 
             if (
                 profile.verification_status == "pending"
@@ -1282,20 +1314,17 @@ def create_profile(request):
 
                 form = CrushProfileForm(instance=profile)
                 step = profile.wizard_step or 4
-                return _render_create_profile(
-                    request,
-                    {
-                        "form": form,
-                        "profile": profile,
-                        "current_step": step,
-                        "social_photos": get_all_social_photos(request.user),
-                        # create_profile.html reads ``is_editing`` (not
-                        # ``is_editing_pending``) to switch the wizard into
-                        # edit mode — suppress the journey rail, show the edit
-                        # heading, populate data-is-editing.
-                        "is_editing": True,
-                    },
-                )
+                return {
+                    "form": form,
+                    "profile": profile,
+                    "current_step": step,
+                    "social_photos": get_all_social_photos(request.user),
+                    # create_profile.html reads ``is_editing`` (not
+                    # ``is_editing_pending``) to switch the wizard into
+                    # edit mode — suppress the journey rail, show the edit
+                    # heading, populate data-is-editing.
+                    "is_editing": True,
+                }
 
             messages.info(
                 request, _("Your profile has been submitted. Check the status below.")
@@ -1309,29 +1338,23 @@ def create_profile(request):
             # when every required field is filled — resume those users on
             # the Review step (4), not back at Basic Info.
             step = profile.wizard_step or 4
-            return _render_create_profile(
-                request,
-                {
-                    "form": form,
-                    "profile": profile,
-                    "current_step": step,
-                    "social_photos": get_all_social_photos(request.user),
-                },
-            )
+            return {
+                "form": form,
+                "profile": profile,
+                "current_step": step,
+                "social_photos": get_all_social_photos(request.user),
+            }
         else:
             return redirect("crush_lu:edit_profile")
     except CrushProfile.DoesNotExist:
         from .social_photos import get_all_social_photos
 
         form = CrushProfileForm()
-        return _render_create_profile(
-            request,
-            {
-                "form": form,
-                "profile": None,
-                "social_photos": get_all_social_photos(request.user),
-            },
-        )
+        return {
+            "form": form,
+            "profile": None,
+            "social_photos": get_all_social_photos(request.user),
+        }
 
 
 def _render_edit_profile_form(request):
@@ -1695,6 +1718,22 @@ def _edit_section_about_crushlu(request, profile):
 
 def _edit_sub_account_settings(request, profile):
     """Handle account settings sub-section (account info, linked accounts, password)."""
+    context = {
+        "profile": profile,
+        "section": "account",
+        **account_settings_state(request),
+    }
+    template = "crush_lu/partials/edit_account_settings.html"
+    if request.htmx:
+        return render(request, template, context)
+    return render(
+        request, "crush_lu/edit_profile.html", {**context, "section_template": template}
+    )
+
+
+def account_settings_state(request):
+    """The accounts a member signs in with, and those they could add. For the
+    settings page and the member app."""
     from allauth.socialaccount.models import SocialApp
     from django.contrib.sites.models import Site
     from .social_photos import get_all_social_photos
@@ -1782,9 +1821,7 @@ def _edit_sub_account_settings(request, profile):
             account.provider == "luxid" or account.pk in _luxid_oidc_acct_ids
         )
 
-    context = {
-        "profile": profile,
-        "section": "account",
+    return {
         "google_connected": "google" in connected_providers,
         "facebook_connected": "facebook" in connected_providers,
         "microsoft_connected": "microsoft" in connected_providers,
@@ -1804,11 +1841,20 @@ def _edit_sub_account_settings(request, profile):
         ),
         "show_apple_link_banner": request.GET.get("apple_link") == "1",
     }
-    template = "crush_lu/partials/edit_account_settings.html"
-    if request.htmx:
-        return render(request, template, context)
-    return render(
-        request, "crush_lu/edit_profile.html", {**context, "section_template": template}
+
+
+def android_push_devices(user):
+    """The phones that get alerts through the Android app, with their switches."""
+    from .models import AndroidAppDevice
+
+    return AndroidAppDevice.objects.filter(user=user, enabled=True).values(
+        "id",
+        "device_name",
+        "last_seen_at",
+        "notify_new_messages",
+        "notify_event_reminders",
+        "notify_new_connections",
+        "notify_profile_updates",
     )
 
 
@@ -1817,7 +1863,7 @@ def _edit_sub_account_notifications(request, profile):
     Email preferences are saved via the JSON API endpoint (api_update_email_preference).
     """
     import json
-    from .models import AndroidAppDevice, EmailPreference, PushSubscription
+    from .models import EmailPreference, PushSubscription
     from .services.coach_whatsapp import welcome_enabled
 
     def get_device_type(device_name):
@@ -1893,17 +1939,7 @@ def _edit_sub_account_notifications(request, profile):
         "whatsapp_welcome_available": welcome_enabled(),
         # A browser opened from a notification can belong to a member who
         # receives pushes through the Play app. Keep the two channels separate.
-        "android_push_devices": AndroidAppDevice.objects.filter(
-            user=request.user, enabled=True
-        ).values(
-            "id",
-            "device_name",
-            "last_seen_at",
-            "notify_new_messages",
-            "notify_event_reminders",
-            "notify_new_connections",
-            "notify_profile_updates",
-        ),
+        "android_push_devices": android_push_devices(request.user),
         "push_subscriptions": push_subscriptions,
         "push_subscriptions_json": push_subscriptions_json,
         "is_coach": is_coach,
@@ -1920,20 +1956,14 @@ def _edit_sub_account_notifications(request, profile):
 
 def _edit_sub_account_danger(request, profile):
     """Handle danger zone sub-section (privacy, delete, logout)."""
-    from crush_lu.models.profiles import UserDataConsent
+    from crush_lu.views_account import deletion_is_unfinished
 
     context = {
         "profile": profile,
         "section": "account",
-        # A deletion that stopped after erasing the CrushProfile leaves the
-        # account banned as "deletion_in_progress": keep its Delete action so
-        # the member can finish it (delete_crushlu_profile_view resumes it).
+        # Keeps the Delete action so the member can finish the deletion.
         "deletion_retry_in_progress": profile is None
-        and UserDataConsent.objects.filter(
-            user=request.user,
-            crushlu_banned=True,
-            crushlu_ban_reason="deletion_in_progress",
-        ).exists(),
+        and deletion_is_unfinished(request.user),
     }
     template = "crush_lu/partials/edit_account_danger.html"
     if request.htmx:
@@ -1957,6 +1987,51 @@ def _profile_autosave_values(profile):
         "ask_me_about": list(profile.ask_me_about or []),
         "event_vibe": profile.event_vibe or "",
     }
+
+
+def save_profile_section(profile, section, payload):
+    """Save one section of an approved member's profile.
+
+    Returns ``(saved_fields, form)``, with ``form.errors`` when nothing was
+    saved, or ``None`` for an unknown section. The "about" (bio/interests),
+    "traits" and "event_languages" sections were merged into "event_identity"
+    by the 2026 redesign (spec §6.2/§8.3), so they are unknown now.
+    """
+    if section == "event_identity":
+        form_class = CrushProfileEventIdentityForm
+        allowed_fields = {
+            "interests_new",
+            "ask_me_about",
+            "event_vibe",
+            "qualities_ids",
+            "defects_ids",
+            "event_languages",
+        }
+    elif section == "contact":
+        form_class = CrushProfileContactForm
+        allowed_fields = {"phone_number", "date_of_birth", "gender", "location"}
+    elif section == "privacy":
+        form_class = CrushProfileForm
+        allowed_fields = AUTOSAVE_PRIVACY_FIELDS
+    else:
+        return None
+
+    data = _merge_autosave_payload(
+        _get_profile_form_initial_data(profile), payload, allowed_fields
+    )
+    form = form_class(data, instance=profile)
+    if section == "event_identity":
+        # Only approved members get here. One of them must not save an empty
+        # language list and lock themselves out of every language-specific
+        # event.
+        form.require_event_languages = True
+    if form.is_valid():
+        form.save()
+        if section != "privacy":
+            from .matching import update_match_scores_for_user
+
+            transaction.on_commit(lambda: update_match_scores_for_user(profile.user))
+    return sorted(allowed_fields & set(payload)), form
 
 
 @crush_login_required
@@ -1985,56 +2060,11 @@ def api_profile_settings_autosave(request):
         return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
 
     section = payload.get("section", "")
-
-    # --- Map each section to its specialised form + allowed fields ---
-    # The "about" (bio/interests), "traits", and "event_languages" sections were
-    # merged into "event_identity" by the 2026 redesign (spec §6.2/§8.3). A
-    # direct {"section": "about", ...} POST now falls through to "Invalid
-    # section." below and writes nothing.
-    _section_config = {
-        "event_identity": (
-            CrushProfileEventIdentityForm,
-            {
-                "interests_new",
-                "ask_me_about",
-                "event_vibe",
-                "qualities_ids",
-                "defects_ids",
-                "event_languages",
-            },
-        ),
-        "contact": (
-            CrushProfileContactForm,
-            {"phone_number", "date_of_birth", "gender", "location"},
-        ),
-    }
-
-    if section in _section_config:
-        form_class, allowed_fields = _section_config[section]
-        data = _merge_autosave_payload(
-            _get_profile_form_initial_data(profile),
-            payload,
-            allowed_fields,
-        )
-        form = form_class(data, instance=profile)
-        if section == "event_identity":
-            # This endpoint is approved-only (checked above), so an approved
-            # member must not autosave an empty language list and lock
-            # themselves out of every language-specific event.
-            form.require_event_languages = True
-        if form.is_valid():
-            updated_profile = form.save()
-            from .matching import update_match_scores_for_user
-
-            transaction.on_commit(lambda: update_match_scores_for_user(request.user))
-            return JsonResponse(
-                {
-                    "success": True,
-                    "saved_fields": sorted(allowed_fields & set(payload.keys())),
-                    "values": _profile_autosave_values(updated_profile),
-                }
-            )
-
+    saved = save_profile_section(profile, section, payload)
+    if saved is None:
+        return JsonResponse({"success": False, "error": "Invalid section."}, status=400)
+    saved_fields, form = saved
+    if form.errors:
         return JsonResponse(
             {
                 "success": False,
@@ -2043,39 +2073,61 @@ def api_profile_settings_autosave(request):
             },
             status=400,
         )
-
-    if section == "privacy":
-        data = _merge_autosave_payload(
-            _get_profile_form_initial_data(profile),
-            payload,
-            AUTOSAVE_PRIVACY_FIELDS,
-        )
-        form = CrushProfileForm(data, instance=profile)
-        if form.is_valid():
-            updated_profile = form.save()
-            return JsonResponse(
+    return JsonResponse(
+        {
+            "success": True,
+            "saved_fields": saved_fields,
+            "values": (
                 {
-                    "success": True,
-                    "saved_fields": sorted(
-                        AUTOSAVE_PRIVACY_FIELDS & set(payload.keys())
-                    ),
-                    "values": {
-                        "show_full_name": bool(updated_profile.show_full_name),
-                        "show_exact_age": bool(updated_profile.show_exact_age),
-                    },
+                    "show_full_name": bool(profile.show_full_name),
+                    "show_exact_age": bool(profile.show_exact_age),
                 }
-            )
+                if section == "privacy"
+                else _profile_autosave_values(profile)
+            ),
+        }
+    )
 
-        return JsonResponse(
-            {
-                "success": False,
-                "errors": _normalize_form_errors(form.errors),
-                "non_field_errors": [str(error) for error in form.non_field_errors()],
-            },
-            status=400,
+
+def profile_edit_blocker(profile, section=""):
+    """Why a member may not edit this section of their profile yet.
+
+    ``None`` when they may, else ``(url_name, message)``: the page that comes
+    first, and what to tell them there. A verified member edits everything, a
+    pending one only their photos.
+    """
+    if profile is None:
+        return "crush_lu:create_profile", _("You need to create a profile first.")
+    if profile.verification_status == "pending":
+        # New users have no ProfileSubmission; only legacy in-flight
+        # submissions still carry revision/rejected/recontact states.
+        submission = (
+            ProfileSubmission.objects.filter(profile=profile)
+            .order_by("-submitted_at")
+            .first()
         )
-
-    return JsonResponse({"success": False, "error": "Invalid section."}, status=400)
+        if submission and submission.status == "rejected":
+            return "crush_lu:profile_rejected", ""
+        # Photos stay editable before verification. Coaches review a pending
+        # member's photos like anyone's, and the replace-your-photo email, the
+        # in-app notice and the Connect/lobby photo gates all link here.
+        # Without this the member landed on the status page with no editor.
+        if section == "photos":
+            return None
+        if submission and submission.status == "revision":
+            return "crush_lu:create_profile", _(
+                "Your profile needs updates. Please review the coach feedback below."
+            )
+        # Generic pending (new flow) or legacy pending/recontact → status page.
+        return "crush_lu:profile_submitted", ""
+    if profile.verification_status == "incomplete":
+        return "crush_lu:create_profile", _("Please complete your profile to continue.")
+    if profile.verification_status == "rejected":
+        # Terminal. The fallback form in edit_profile must not flip it back to
+        # "pending" (which would also re-open the pending-only LuxID
+        # self-verify path).
+        return "crush_lu:profile_rejected", ""
+    return None
 
 
 @crush_login_required
@@ -2090,56 +2142,23 @@ def edit_profile(request):
             request, CrushProfile.objects.filter(user=request.user).first()
         )
 
-    try:
-        profile = CrushProfile.objects.get(user=request.user)
-    except CrushProfile.DoesNotExist:
-        messages.info(request, _("You need to create a profile first."))
-        return redirect("crush_lu:create_profile")
-
-    # 1. If profile is verified → use simple single-page edit
+    profile = CrushProfile.objects.filter(user=request.user).first()
+    blocker = profile_edit_blocker(profile, request.GET.get("section"))
+    if blocker:
+        url_name, message = blocker
+        if message:
+            # A pending member is only told something when a coach asked for
+            # changes.
+            pending = profile is not None and profile.verification_status == "pending"
+            level = messages.WARNING if pending else messages.INFO
+            messages.add_message(request, level, message)
+        return redirect(url_name)
     if profile.verification_status == "verified":
         return _render_edit_profile_form(request)
-
-    # 2. If profile is pending (submitted, awaiting verification) → send to the
-    #    get-verified page. New users have no ProfileSubmission; only legacy
-    #    in-flight submissions still carry revision/rejected/recontact states.
     if profile.verification_status == "pending":
-        submission = (
-            ProfileSubmission.objects.filter(profile=profile)
-            .order_by("-submitted_at")
-            .first()
-        )
-        if submission and submission.status == "rejected":
-            return redirect("crush_lu:profile_rejected")
-        # Photos stay editable before verification. Coaches review a pending
-        # member's photos like anyone's, and the replace-your-photo email, the
-        # in-app notice and the Connect/lobby photo gates all link here.
-        # Without this the member landed on the status page with no editor.
-        if request.GET.get("section") == "photos":
-            return _edit_section_photos(request, profile)
-        if submission and submission.status == "revision":
-            messages.warning(
-                request,
-                _(
-                    "Your profile needs updates. Please review the coach feedback below."
-                ),
-            )
-            return redirect("crush_lu:create_profile")
-        # Generic pending (new flow) or legacy pending/recontact → status page.
-        return redirect("crush_lu:profile_submitted")
+        return _edit_section_photos(request, profile)
 
-    # 3. Profile is incomplete → redirect to create_profile
-    if profile.verification_status == "incomplete":
-        messages.info(request, _("Please complete your profile to continue."))
-        return redirect("crush_lu:create_profile")
-
-    # 4. Profile is rejected → terminal. Do not let the fallback form below
-    #    flip it back to "pending" (which would also re-open the pending-only
-    #    LuxID self-verify path). Send the user to the rejection page.
-    if profile.verification_status == "rejected":
-        return redirect("crush_lu:profile_rejected")
-
-    # 5. Default: Use multi-step form for any other edge cases
+    # Default: the multi-step form for any other edge case.
     if request.method == "POST":
         # Mirror the email-verification gate from create_profile and
         # complete_profile_submission so this edge-case resubmission path
@@ -2355,6 +2374,18 @@ def api_match_score(request, user_id):
 @crush_login_required
 def profile_submitted(request):
     """Confirmation page after profile submission with real-time stats."""
+    context = profile_submitted_context(request)
+    if not isinstance(context, dict):
+        return context
+    # Final journey step: "Get verified". Verified users are redirected to the
+    # dashboard, so this page always renders at the get-verified step.
+    context.update(onboarding.stepper_context(current=5))
+    return render(request, "crush_lu/profile_submitted.html", context)
+
+
+def profile_submitted_context(request):
+    """How this member gets verified, for the page and the member app, or the
+    redirect to where they belong."""
     from django.db.models import Avg, ExpressionWrapper, F, DurationField
     from django.db.models.functions import Extract
     from .utils.formatting import format_review_estimate
@@ -2591,7 +2622,7 @@ def profile_submitted(request):
     next_event = next_visible_event(request.user, now)
     from .services.verification_nudges import upcoming_entry_events
 
-    context = {
+    return {
         "profile": profile,
         "submission": submission,
         "call_claim_coach": call_claim_coach,
@@ -2633,16 +2664,13 @@ def profile_submitted(request):
         "call_invite": (
             member_invite(request.user, submission=submission) if submission else None
         ),
-        **_verification_path_context(profile, request.user),
+        **_verification_path_context(
+            profile, request.user, hide_premium=premium_hidden(request)
+        ),
         # A third way to get verified: ask a coach for a call (flag-gated).
         # Pointless next to "a coach will call you".
         "coach_call_available": not call_expected and can_request_coach_call(profile),
     }
-
-    # Final journey step: "Get verified". Verified users are redirected to the
-    # dashboard above, so this page always renders at the get-verified step.
-    context.update(onboarding.stepper_context(current=5))
-    return render(request, "crush_lu/profile_submitted.html", context)
 
 
 @crush_login_required
@@ -2780,11 +2808,19 @@ def api_submission_note(request):
 @crush_login_required
 def profile_rejected(request):
     """Page shown when a profile has been rejected and cannot be resubmitted."""
+    context = profile_rejected_context(request)
+    if context is None:
+        return redirect("crush_lu:dashboard")
+    return render(request, "crush_lu/profile_rejected.html", context)
+
+
+def profile_rejected_context(request):
+    """The verdict with the coach's words, or None when there is none."""
     profile = CrushProfile.objects.filter(user=request.user).first()
     # A verified profile stays live even when a coach later rejects its
     # submission (transition_unverified_profile keeps it verified).
     if profile is None or profile.verification_status == "verified":
-        return redirect("crush_lu:dashboard")
+        return None
     # Only the latest submission carries the current verdict: an older
     # rejection followed by a newer (e.g. expired) submission must not surface
     # that old row's coach feedback.
@@ -2794,20 +2830,13 @@ def profile_rejected(request):
     # A door rejection (coach_reject_verification) of a free-path member sets
     # only the profile status: there is no submission to carry the verdict.
     if submission is None and profile.verification_status != "rejected":
-        return redirect("crush_lu:dashboard")
-
-    context = {
-        "submission": submission,
-    }
-    return render(request, "crush_lu/profile_rejected.html", context)
+        return None
+    return {"submission": submission}
 
 
 # Membership program page
-def membership(request):
-    """
-    Membership program landing page.
-    Public access for viewing, login required for wallet actions.
-    """
+def membership_context(request):
+    """The rewards of a member and the two plans, for the page and the app."""
     profile = None
     referral_url = None
 
@@ -2879,7 +2908,7 @@ def membership(request):
         premium_pricing_context,
     )
 
-    context = {
+    return {
         "profile": profile,
         # Free vs Premium comparison (Decision A, finding 1-01): the price is
         # rendered from the pricing settings, never hardcoded.
@@ -2894,7 +2923,7 @@ def membership(request):
         # #925: blocked without a notice (staff-only case): no "Go Premium".
         "premium_purchase_blocked": request.user.is_authenticated
         and blocks_new_charge(request.user),
-        "is_premium": bool(profile and profile.has_active_premium),
+        "is_premium": premium_active_here(request, profile),
         # The entitled membership, for its renewal date and cancel/resume.
         "active_premium_membership": active_premium_membership(request.user),
         "referral_url": referral_url,
@@ -2903,4 +2932,10 @@ def membership(request):
         "current_points": profile.referral_points if profile else 0,
     }
 
-    return render(request, "crush_lu/membership.html", context)
+
+def membership(request):
+    """
+    Membership program landing page.
+    Public access for viewing, login required for wallet actions.
+    """
+    return render(request, "crush_lu/membership.html", membership_context(request))

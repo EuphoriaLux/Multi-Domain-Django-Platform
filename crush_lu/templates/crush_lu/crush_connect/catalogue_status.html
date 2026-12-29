@@ -2,42 +2,34 @@
 {% load i18n %}
 
 {% block title %}{% if is_visible %}{% trans "You're in the mix — Crush Connect" %}{% else %}{% trans "Crush Connect" %}{% endif %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 
 {% block connect_content %}
-<div class="max-w-2xl mx-auto px-4 py-8 pb-24 lg:pb-10">
+<div class="max-w-2xl mx-auto pb-24 lg:pt-8 lg:pb-10">
 
     <header class="mb-5">
         {% if not is_visible %}
         {# Same source as the hub (is_catalogue_eligible + _connect_readiness): never claim visibility the hub denies. #}
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 mb-4">
-            {% include "shared/icons/exclamation-triangle.html" with class="w-3.5 h-3.5" %}
+        <p class="mb-2"><span class="app-pill app-pill-warning">
+            {% include "shared/icons/exclamation-triangle.html" with class="w-3.5 h-3.5 shrink-0" %}
             {% trans "Action needed" %}
-        </span>
-        <h1 class="font-display text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
-            {% trans "You're almost in the mix." %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300 mb-4" data-connect-blocking-step="{{ blocking_step.key }}">
+        </span></p>
+        <h1 class="app-headline mb-1.5">{% trans "You're almost in the mix." %}</h1>
+        <p class="text-muted-fg mb-4" data-connect-blocking-step="{{ blocking_step.key }}">
             {% trans "You're not shown to anyone yet." %}
             {% if blocking_step %}{{ blocking_step.description }}{% else %}{% trans "Your Connect home shows what is still missing." %}{% endif %}
         </p>
-        <div class="flex flex-wrap items-center gap-3">
-            {% if blocking_step %}
-            <a href="{{ blocking_step.cta_url }}" class="btn-crush-primary inline-flex items-center gap-2">
-                {{ blocking_step.cta_label }}
-                {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}
-            </a>
-            {% endif %}
-            <a href="{% url 'crush_lu:crush_connect_hub' %}" class="btn-link text-sm">{% trans "See all steps" %}</a>
-        </div>
+        {% if blocking_step %}
+        <a href="{{ blocking_step.cta_url }}" class="btn-crush-primary max-lg:w-full lg:min-w-72">{{ blocking_step.cta_label }}</a>
+        {% endif %}
+        <a href="{% url 'crush_lu:crush_connect_hub' %}" class="app-link max-lg:w-full">{% trans "See all steps" %}</a>
         {% else %}
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-crush-purple to-crush-pink px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white mb-4">
-            {% include "shared/icons/sparkles.html" with class="w-3.5 h-3.5" %}
+        <p class="mb-2"><span class="app-pill">
+            {% include "shared/icons/sparkles.html" with class="w-3.5 h-3.5 shrink-0" %}
             {% trans "You're in" %}
-        </span>
-        <h1 class="font-display text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
-            {% trans "You're in the mix." %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300">
+        </span></p>
+        <h1 class="app-headline mb-1.5">{% trans "You're in the mix." %}</h1>
+        <p class="text-muted-fg mb-0">
             {% if profile.has_luxid_connected %}
                 {% trans "Your LuxID is verified and your card is visible to eligible members. You can receive requests and be considered for private coach curation." %}
             {% elif profile.is_coach_call_verified and not profile.has_attended_event %}
@@ -50,127 +42,116 @@
         {% endif %}
     </header>
 
-    {% include 'crush_lu/crush_connect/_journey_explanation.html' %}
-    {% if not connect_summary.cycle_access %}<div class="flex flex-col gap-2 mb-4"><a class="btn-crush-solid btn-block" href="{% url 'crush_lu:connect_week_inbox' %}">{% trans "View requests" %}</a><a class="btn-crush-outline btn-block" href="{% url 'crush_lu:event_list' %}">{% trans "Find an event" %}</a></div>{% endif %}
+    {% if not connect_summary.cycle_access %}
+    <div class="flex flex-col lg:flex-row gap-2 mb-5">
+        <a class="{% if blocking_step %}btn-crush-outline{% else %}btn-crush-solid{% endif %} btn-block lg:w-auto" href="{% url 'crush_lu:connect_week_inbox' %}">{% trans "View requests" %}</a>
+        <a class="btn-crush-outline btn-block lg:w-auto" href="{% url 'crush_lu:event_list' %}">{% trans "Find an event" %}</a>
+    </div>
+    {% endif %}
+
     {# Verified status chips. #}
-    <div class="flex flex-wrap gap-2 mb-5">
+    <div class="flex flex-wrap items-center gap-1.5 mb-4">
         {% if profile.is_connect_identity_verified %}
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 dark:bg-green-900/30 px-3 py-1.5 text-xs font-medium text-green-700 dark:text-green-300" data-identity-chip>
-            {% include "shared/icons/check.html" with class="w-3.5 h-3.5" %}
+        <span class="app-pill app-pill-success" data-identity-chip>
+            {% include "shared/icons/check.html" with class="w-3.5 h-3.5 shrink-0" %}
             {% trans "Ready for Crush Connect" %}
         </span>
         {% endif %}
         {% include "crush_lu/components/verification_badges.html" with profile=profile %}
-        <a href="{% url 'crush_lu:crush_id' %}#crush-id-checks" class="inline-flex items-center text-xs font-semibold text-crush-purple dark:text-crush-pink">{% trans "My verification details" %}</a>
         {% if membership.has_gate_questions %}
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 dark:bg-green-900/30 px-3 py-1.5 text-xs font-medium text-green-700 dark:text-green-300">
-            {% include "shared/icons/check.html" with class="w-3.5 h-3.5" %}
+        <span class="app-pill app-pill-success">
+            {% include "shared/icons/check.html" with class="w-3.5 h-3.5 shrink-0" %}
             {% trans "Questions live" %}
         </span>
         {% endif %}
+        <a href="{% url 'crush_lu:crush_id' %}#crush-id-checks" class="app-link px-1.5">{% trans "My verification details" %}</a>
     </div>
 
     {# How people read you — anonymous aggregate of guesses at your 3 questions. #}
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-crush-sm ring-1 ring-gray-200 dark:ring-slate-700 p-5 md:p-6 mb-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
-            {% trans "How people read you" %}
-        </p>
+    <section class="app-card mb-4">
+        <h2 class="app-title mb-3">{% trans "How people read you" %}</h2>
         {% if gate_stat_rows %}
             {% include "crush_lu/crush_connect/_gate_stats.html" with gate_stat_rows=gate_stat_rows %}
         {% else %}
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-0">
+            <p class="text-sm text-muted-fg mb-0">
                 {% trans "You haven't picked your 3 questions yet." %}
             </p>
         {% endif %}
 
         {# Languages + interests chips. #}
         {% if membership.languages or membership.interests.all %}
-        <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100 dark:border-slate-700">
+        <div class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-(--border-color)">
             {% for lang in membership.languages_display %}
-                <span class="badge badge-info">{{ lang }}</span>
+                <span class="app-pill app-pill-muted">{{ lang }}</span>
             {% endfor %}
             {% for interest in membership.interests.all|slice:":3" %}
-                <span class="badge badge-primary">{{ interest.label }}</span>
+                <span class="app-pill">{{ interest.label }}</span>
             {% endfor %}
         </div>
         {% endif %}
 
-        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}"
-           class="inline-flex items-center gap-1.5 mt-4 text-sm font-semibold text-crush-purple dark:text-crush-pink hover:underline no-underline">
-            {% trans "Edit your Connect profile" %}
-            {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}
-        </a>
-    </div>
+        <a href="{% url 'crush_lu:crush_connect_profile_edit' %}" class="app-link -ml-3 mt-2 -mb-2">{% trans "Edit your Connect profile" %}</a>
+    </section>
 
     {% if has_premium %}
     {# Premium members already have a coach: show who, never the upsell or the waitlist. #}
     {% if premium_coach %}
-    <a href="{% url 'crush_lu:crush_connect_coach_pick' %}" data-connect-your-coach
-       class="flex items-center gap-4 rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200 dark:ring-slate-700 shadow-crush-sm p-5 no-underline hover:shadow-crush-md transition-shadow">
-        <span class="w-12 h-12 shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-crush-purple to-crush-pink flex items-center justify-center text-white">
+    <div class="app-list mb-4">
+    <a href="{% url 'crush_lu:crush_connect_coach_pick' %}" data-connect-your-coach class="app-row">
+        <span class="w-12 h-12 shrink-0 rounded-full overflow-hidden app-icon">
             {% if premium_coach.photo %}<img src="{{ premium_coach.photo.url }}" alt="" class="w-full h-full object-cover">{% else %}{% include "shared/icons/sparkles.html" with class="w-5 h-5" %}{% endif %}
         </span>
         <span class="flex-1 min-w-0">
-            <span class="block text-xs font-bold uppercase tracking-wide text-crush-purple dark:text-crush-pink">{% trans "Your coach" context "connect catalogue" %}</span>
-            <span class="block font-semibold text-gray-900 dark:text-white truncate">{{ premium_coach.user.get_full_name|default:premium_coach.user.first_name }}</span>
-            <span class="block text-sm text-gray-600 dark:text-gray-300">{% trans "Premium member · See your Coach's Pick" %}</span>
+            <span class="block text-sm font-semibold text-(--app-accent)">{% trans "Your coach" context "connect catalogue" %}</span>
+            <span class="block font-semibold truncate">{{ premium_coach.user.get_full_name|default:premium_coach.user.first_name }}</span>
+            <span class="block text-sm text-muted-fg">{% trans "Premium member · See your Coach's Pick" %}</span>
         </span>
-        {% include "shared/icons/arrow-right.html" with class="w-5 h-5 text-gray-400 dark:text-gray-500 shrink-0" %}
+        {% include "shared/icons/chevron-right.html" with class="w-5 h-5 text-muted-fg shrink-0" %}
     </a>
+    </div>
     {% else %}
     {# Premium, but the assigned coach is inactive or missing: acknowledge Premium, claim no coach. #}
-    <div data-connect-premium-no-coach
-         class="flex items-center gap-4 rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200 dark:ring-slate-700 shadow-crush-sm p-5">
-        <span class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink flex items-center justify-center text-white">
-            {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
-        </span>
+    <div data-connect-premium-no-coach class="app-card mb-4 flex items-center gap-4">
+        <span class="app-icon">{% include "shared/icons/sparkles.html" with class="w-5 h-5" %}</span>
         <span class="flex-1 min-w-0">
-            <span class="block text-xs font-bold uppercase tracking-wide text-crush-purple dark:text-crush-pink">{% trans "Premium member" %}</span>
-            <span class="block text-sm text-gray-600 dark:text-gray-300">{% trans "No coach is assigned to you right now." context "connect catalogue" %}</span>
+            <span class="block font-semibold">{% trans "Premium member" %}</span>
+            <span class="block text-sm text-muted-fg">{% trans "No coach is assigned to you right now." context "connect catalogue" %}</span>
         </span>
     </div>
     {% endif %}
-    {% else %}
+    {% elif not premium_hidden %}
     {% comment %}
        Premium upsell. Before the public launch, Premium is invite-only: the
        beta gate reads CrushConnectWaitlist.selected_as_tester, so the CTA
        is "join the waitlist", not the coach directory. Linking the directory
        here during BETA would loop premium → teaser → back to this page.
     {% endcomment %}
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-crush-purple/10 to-crush-pink/10 ring-1 ring-gray-200 dark:ring-slate-700 p-6">
-        <div class="absolute -right-4 -top-3 w-24 h-24 opacity-50 pointer-events-none">
-            {% include "crush_lu/includes/ghost-story-inlove.html" with class="w-full h-full" %}
+    <section class="app-card mb-4">
+        <div class="flex items-start gap-3">
+            <h2 class="app-title flex-1 min-w-0 mb-1.5">
+                {% if connect_launched %}{% trans "Want your own Coach Pick?" %}{% else %}{% trans "Premium is in closed beta." %}{% endif %}
+            </h2>
+            {% include "crush_lu/includes/ghost-story-inlove.html" with class="w-16 h-16 -mt-2 -mr-1 shrink-0" %}
         </div>
         {% if connect_launched %}
-        <div class="text-center">
-            <h2 class="relative font-display text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {% trans "Want your own Coach Pick?" %}
-            </h2>
-            <p class="relative text-sm leading-relaxed text-gray-600 dark:text-gray-300 max-w-sm mx-auto mb-5">
-                {% trans "Right now, coaches can match others with you. With Premium, a personal coach studies your profile and picks one thoughtful match for you every week." %}
-            </p>
-            <a href="{% url 'crush_lu:premium_choose_coach' %}" class="{% if blocking_step %}btn-crush-solid{% else %}btn-crush-primary{% endif %} inline-flex items-center gap-2">
-                {% trans "Discover Premium" %}
-                {% include "shared/icons/arrow-right.html" with class="w-4 h-4" %}
-            </a>
-        </div>
+        <p class="text-sm text-muted-fg mb-4">
+            {% trans "Right now, coaches can match others with you. With Premium, a personal coach studies your profile and picks one thoughtful match for you every week." %}
+        </p>
+        <a href="{% url 'crush_lu:premium_choose_coach' %}" class="btn-crush-solid max-lg:w-full lg:min-w-72">{% trans "Discover Premium" %}</a>
         {% else %}
-        <h2 class="relative font-display text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            {% trans "Premium is in closed beta." %}
-        </h2>
-        <p class="relative text-sm leading-relaxed text-gray-600 dark:text-gray-300 mb-5">
+        <p class="text-sm text-muted-fg mb-4">
             {% trans "Coaches can already match others with you. Premium — your own coach picking one thoughtful match a week — is opening to a small group first." %}
         </p>
-        <div class="relative">
-            {% include "crush_lu/crush_connect/_waitlist_join.html" %}
-        </div>
+        {% include "crush_lu/crush_connect/_waitlist_join.html" %}
         {% endif %}
-    </div>
+    </section>
     {% endif %}
 
-    <p class="mt-5 text-center text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+    {% include 'crush_lu/crush_connect/_journey_explanation.html' %}
+
+    <p class="mt-5 mb-0 text-center text-sm text-muted-fg">
         {% trans "Your full name and exact age are never shown." %}
-        <a href="{% url 'crush_lu:crush_connect_pause' %}" class="font-semibold text-crush-purple dark:text-crush-pink hover:underline">{% trans "Pause Crush Connect anytime." %}</a>
+        <a href="{% url 'crush_lu:crush_connect_pause' %}" class="app-link mx-auto flex w-fit">{% trans "Pause Crush Connect anytime." %}</a>
     </p>
 
 </div>

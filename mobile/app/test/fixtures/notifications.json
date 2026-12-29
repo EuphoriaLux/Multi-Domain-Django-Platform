@@ -1,0 +1,29 @@
+{
+  "unread": 2,
+  "items": [
+    {
+      "id": 4,
+      "title": "Outside",
+      "body": "",
+      "path": null,
+      "isUnread": true,
+      "at": "2026-12-28T13:29:08.135096+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Match",
+      "body": "Hello",
+      "path": "/en/connections/3/?new=1",
+      "isUnread": true,
+      "at": "2026-12-28T13:29:08.134921+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Old",
+      "body": "",
+      "path": "/en/events/1/",
+      "isUnread": false,
+      "at": "2026-12-28T13:29:08.134645+00:00"
+    }
+  ]
+}

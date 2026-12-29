@@ -2,8 +2,12 @@
 {% block title %}Beta terms and privacy{% endblock %}
 {% block content %}
   <article class="card stack">
-    <small>MaxLooking · {{ version }}</small>
     <h1>Beta terms and privacy</h1>
+    <h2>Private photo comparison</h2>
+    <p>Photos you open in <a href="{% url 'compare' %}">Compare photos</a> stay in this browser tab. They are never added to your gallery or sent to other people. Clear the workspace or leave the page to discard the previews. Copies you download stay on your device.</p>
+    <p>Saving photos to your online gallery is a separate choice. The following terms apply to beta membership and gallery uploads.</p>
+    <small>MaxLooking · {{ version }}</small>
+    <h2>Beta membership</h2>
     {% include "maxlooking/beta_terms.html" %}
     <h2>Account help</h2>
     <p>To leave MaxLooking, open Membership &amp; privacy in your profile and choose Withdraw from MaxLooking. To ask about your data or request deletion of your entire shared account, contact <a href="mailto:hello@power-up.lu">hello@power-up.lu</a>. Keep passwords, reset links and photos out of your email.</p>

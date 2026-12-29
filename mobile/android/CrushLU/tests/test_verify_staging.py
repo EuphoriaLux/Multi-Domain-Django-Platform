@@ -42,6 +42,10 @@ class VerifyStagingTests(unittest.TestCase):
             verifier.check_manifest(badging.splitlines(), tree.splitlines(), "123")
 
         verify()
+        path = '\nE: data (line=6)\n  A: android:pathPattern(0x0101002c)="/../id/.*"'
+        verify(tree=TREE + path)
+        site = "\n".join(TREE.splitlines()[4:7])
+        verify(tree=f"{TREE}\n{site}{path}")
         for badging in (
             BADGING.replace(".staging", ""),
             BADGING.replace("123", "124"),
@@ -57,6 +61,7 @@ class VerifyStagingTests(unittest.TestCase):
             TREE.replace("crushlustaging", "crushlu"),
             TREE.replace("auth", "wrong"),
             TREE + "\nE: data (line=6)",
+            TREE + path + '\n  A: android:host(0x01010028)="crush.lu"',
         ):
             with self.assertRaises(verifier.InvalidConfig):
                 verify(tree=tree)
@@ -124,6 +129,28 @@ class VerifyStagingTests(unittest.TestCase):
                 write(bad)
                 with self.assertRaises(verifier.InvalidConfig):
                     verifier.check_dex(apk)
+
+    def test_flutter_code_targets_staging_for_every_processor(self):
+        with tempfile.TemporaryDirectory() as work:
+            apk = Path(work) / "app.apk"
+
+            def check(**code):
+                with ZipFile(apk, "w") as archive:
+                    archive.writestr("lib/arm64-v8a/libflutter.so", b"engine")
+                    for processor, content in code.items():
+                        archive.writestr(f"lib/{processor}/libapp.so", content)
+                verifier.check_flutter(apk)
+
+            good = b"\0https://test.crush.lu\0"
+            check(arm64=good, arm=good)
+            for bad in (
+                {},
+                {"arm64": good, "arm": b""},
+                {"arm64": good, "arm": good + b"https://crush.lu"},
+                {"arm64": good + b"http://10.0.2.2:8000"},
+            ):
+                with self.assertRaises(verifier.InvalidConfig):
+                    check(**bad)
 
     @patch.object(verifier, "build_tools", return_value=ANDROID)
     @patch.object(verifier, "run", side_effect=ValueError("test-secret"))

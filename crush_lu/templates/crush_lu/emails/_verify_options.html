@@ -1,0 +1,22 @@
+{% load i18n %}
+{% comment %}
+  How a member gets verified without waiting for a coach's call: LuxID, an
+  entry event, or a call they ask for. Shared by the "profile ready", "we tried
+  to call you" and reminder emails, so all of them name the same ways.
+  Context: services/verification_nudges.build_context.
+{% endcomment %}
+<div class="info-box">
+    <strong>{% if coach_call_expected %}{% trans "Don't want to wait? Use LuxID" %}{% else %}{% trans "Fastest: LuxID" %}{% endif %}</strong>
+    <p style="margin: 0;">{% trans "LuxID is POST Luxembourg's free login app. It checks your mobile number in a few taps, Luxembourg or abroad, and your profile is verified right away." %}</p>
+</div>
+
+<p style="text-align: center;">
+    <a href="{{ verify_url }}" class="button">{% trans "Get verified now" %}</a>
+</p>
+
+<h2>{% trans "Prefer to meet in person?" %}</h2>
+<p>{% trans "Come to an entry event: a Coach verifies you on the spot and you meet people the same evening." %}</p>
+
+{% include "crush_lu/emails/_entry_events.html" %}
+
+<p><a href="{{ entry_events_url }}">{% trans "See all entry events" %}</a></p>

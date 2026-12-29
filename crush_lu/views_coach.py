@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -24,6 +25,7 @@ from django.db.models import (
     DateTimeField,
 )
 from django.db.models import prefetch_related_objects
+from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
 import json
@@ -87,6 +89,7 @@ from .services.profile_verification import (
 )
 from .services.call_invites import current_invite, has_active_call_invite
 from .services.coach_call_expectation import callable_members, logged_calls
+from .services.verification_nudges import send_missed_call
 
 # Referral credit + welcome email. Imported from the door rather than
 # reimplemented so a member verified from the coach panel gets exactly what a
@@ -471,7 +474,7 @@ def coach_dashboard(request):
     # Staging/local only: shows the "Quiz rehearsal" link.
     context["rehearsal_enabled"] = rehearsal_enabled()
 
-    return render(request, "crush_lu/coach_dashboard.html", context)
+    return TemplateResponse(request, "crush_lu/coach_dashboard.html", context)
 
 
 @coach_required
@@ -799,7 +802,7 @@ def coach_action_queue(request):
         "items": items,
         "counts": counts,
     }
-    return render(request, "crush_lu/coach_action_queue.html", context)
+    return TemplateResponse(request, "crush_lu/coach_action_queue.html", context)
 
 
 # ---------------------------------------------------------------------------
@@ -854,7 +857,7 @@ def coach_settings(request):
             coach.coaching_offers.values_list("pk", flat=True)
         ),
     }
-    return render(request, "crush_lu/coach_settings.html", context)
+    return TemplateResponse(request, "crush_lu/coach_settings.html", context)
 
 
 _AVAILABILITY_ERRORS = {
@@ -1240,7 +1243,7 @@ def coach_profiles(request):
         ).count(),
         "pre_screening_enabled": getattr(_settings, "PRE_SCREENING_ENABLED", False),
     }
-    return render(request, "crush_lu/coach_profiles.html", context)
+    return TemplateResponse(request, "crush_lu/coach_profiles.html", context)
 
 
 # ============================================================================
@@ -1629,7 +1632,21 @@ def coach_unverified_profiles(request):
         "querystring": querystring.urlencode(),
         "current_url": request.get_full_path(),
     }
-    return render(request, "crush_lu/coach_unverified_profiles.html", context)
+    return TemplateResponse(request, "crush_lu/coach_unverified_profiles.html", context)
+
+
+def _no_answer_logged(request, profile):
+    """Email the member that a coach called, and tell the coach whether we did.
+
+    Call it after the attempt is saved: the email depends on the call log.
+    """
+    if send_missed_call(profile):
+        text = _(
+            "No answer from %(name)s logged. We emailed them that you tried to call."
+        )
+    else:
+        text = _("No answer from %(name)s logged.")
+    messages.info(request, text % {"name": profile.display_name})
 
 
 @coach_required
@@ -1688,10 +1705,7 @@ def coach_unverified_log_call(request, profile_id):
             logged_by=request.user,
             **target,
         )
-        messages.info(
-            request,
-            _("No answer from %(name)s logged.") % {"name": profile.display_name},
-        )
+        _no_answer_logged(request, profile)
     else:
         return HttpResponse(status=400)
 
@@ -1774,7 +1788,7 @@ def coach_members(request):
         "members": page_obj.object_list,
         "total_members": len(members),
     }
-    return render(request, "crush_lu/coach_members.html", context)
+    return TemplateResponse(request, "crush_lu/coach_members.html", context)
 
 
 @coach_required
@@ -1877,7 +1891,10 @@ def coach_log_failed_call(request, submission_id):
             attempt.coach = coach
             attempt.save()
 
-            messages.success(request, _("Failed call attempt logged."))
+            if attempt.failure_reason in ("no_answer", "voicemail"):
+                _no_answer_logged(request, submission.profile)
+            else:
+                messages.success(request, _("Failed call attempt logged."))
 
             # Return updated screening section via HTMX
             if request.headers.get("HX-Request"):
@@ -2081,7 +2098,7 @@ def coach_review_profile(request, submission_id):
                         "submission": submission,
                         "form": form,
                     }
-                    return render(
+                    return TemplateResponse(
                         request, "crush_lu/coach_review_profile.html", context
                     )
                 # The same refusals the coach panel and the door apply. This
@@ -2318,7 +2335,7 @@ def coach_review_profile(request, submission_id):
         "latest_booked_slot": latest_booked_slot,
     }
     context.update(outreach)
-    return render(request, "crush_lu/coach_review_profile.html", context)
+    return TemplateResponse(request, "crush_lu/coach_review_profile.html", context)
 
 
 @coach_required
@@ -2831,7 +2848,7 @@ def coach_sessions(request):
         "coach": coach,
         "sessions": sessions,
     }
-    return render(request, "crush_lu/coach_sessions.html", context)
+    return TemplateResponse(request, "crush_lu/coach_sessions.html", context)
 
 
 @coach_required
@@ -2866,7 +2883,7 @@ def coach_edit_profile(request):
         "form": form,
         "has_dating_profile": has_dating_profile,
     }
-    return render(request, "crush_lu/coach_edit_profile.html", context)
+    return TemplateResponse(request, "crush_lu/coach_edit_profile.html", context)
 
 
 # ============================================================================
@@ -2910,6 +2927,9 @@ def coach_journey_dashboard(request):
                 "recent_progress": progress_list,
                 "total_users": journey.total_users,
                 "completed_users": journey.completed_users,
+                "total_challenges": sum(
+                    len(chapter.challenges.all()) for chapter in journey.chapters.all()
+                ),
             }
         )
 
@@ -2917,7 +2937,7 @@ def coach_journey_dashboard(request):
         "coach": coach,
         "journeys_with_progress": journeys_with_progress,
     }
-    return render(request, "crush_lu/coach_journey_dashboard.html", context)
+    return TemplateResponse(request, "crush_lu/coach_journey_dashboard.html", context)
 
 
 @coach_required
@@ -2937,7 +2957,7 @@ def coach_edit_journey(request, journey_id):
         "journey": journey,
         "chapters": chapters,
     }
-    return render(request, "crush_lu/coach_edit_journey.html", context)
+    return TemplateResponse(request, "crush_lu/coach_edit_journey.html", context)
 
 
 @coach_required
@@ -3003,7 +3023,7 @@ def coach_edit_challenge(request, challenge_id):
         "all_attempts": all_attempts,
         "total_responses": all_attempts.count(),
     }
-    return render(request, "crush_lu/coach_edit_challenge.html", context)
+    return TemplateResponse(request, "crush_lu/coach_edit_challenge.html", context)
 
 
 def _attach_registration_stats(events, *, statuses=SEAT_HOLDING_STATUSES):
@@ -3372,7 +3392,7 @@ def coach_event_list(request):
         "upcoming_events": upcoming_events,
         "past_events": past_events,
     }
-    return render(request, "crush_lu/coach_event_list.html", context)
+    return TemplateResponse(request, "crush_lu/coach_event_list.html", context)
 
 
 def _menu_summary(registrations):
@@ -3928,7 +3948,7 @@ def coach_event_detail(request, event_id):
         "no_show_candidate_count": len(no_show_candidate_ids),
         "no_show_candidates": candidate_fingerprint(no_show_candidate_ids),
     }
-    return render(request, "crush_lu/coach_event_detail.html", context)
+    return TemplateResponse(request, "crush_lu/coach_event_detail.html", context)
 
 
 @coach_required
@@ -4257,7 +4277,24 @@ def coach_event_checkin(request, event_id):
         "num_tables": num_tables,
         "table_fill_json": json.dumps(table_fill),
     }
-    return render(request, "crush_lu/coach_event_checkin.html", context)
+    return TemplateResponse(request, "crush_lu/coach_event_checkin.html", context)
+
+
+def _most_recently_active_first(queryset, user_path):
+    """Order ``queryset`` by when the member behind each row last used Crush.lu.
+
+    ``user_path`` is the lookup from a row to its user (``"user"``,
+    ``"profile__user"``). ``UserActivity`` only exists once a member has opened a
+    page while signed in, so members without one fall back to their last sign-in
+    and then to their signup date. Each row carries the date as ``last_active``.
+    """
+    return queryset.annotate(
+        last_active=Coalesce(
+            f"{user_path}__activity__last_seen",
+            f"{user_path}__last_login",
+            f"{user_path}__date_joined",
+        )
+    ).order_by("-last_active", "-pk")
 
 
 @coach_required
@@ -4349,9 +4386,10 @@ def coach_event_sms_invite(request, event_id):
         )
         if has_language_filter:
             pending_submissions_qs = pending_submissions_qs.filter(sub_lang_q)
-        pending_submissions_qs = pending_submissions_qs.select_related(
-            "profile__user", "coach__user"
-        ).order_by("submitted_at")
+        pending_submissions_qs = _most_recently_active_first(
+            pending_submissions_qs.select_related("profile__user", "coach__user"),
+            "profile__user",
+        )
 
         # "No submission" here follows the expired-latest invariant: a profile
         # whose newest submission is expired (closed out by the pivot cleanup)
@@ -4453,6 +4491,8 @@ def coach_event_sms_invite(request, event_id):
             profile_pool_qs = profile_pool_qs.filter(lang_q)
         profile_pool_qs = profile_pool_qs.select_related("user")
         pool_label = _("All Profiles")
+
+    profile_pool_qs = _most_recently_active_first(profile_pool_qs, "user")
 
     # Get IDs of submissions already sent an invite for this event
     already_sent_submission_ids = set(
@@ -4574,6 +4614,7 @@ def coach_event_sms_invite(request, event_id):
                 "already_sent": sent,
                 "already_registered": registered,
                 "assigned_coach": sub.coach,
+                "last_active": sub.last_active,
             }
         )
 
@@ -4610,10 +4651,12 @@ def coach_event_sms_invite(request, event_id):
                 "already_sent": sent,
                 "already_registered": registered,
                 "assigned_coach": profile_to_coach.get(profile.id),
+                "last_active": profile.last_active,
             }
         )
 
-    # Build waitlisted profiles list (priority targets for last-minute mode)
+    # Build waitlisted profiles list (priority targets for last-minute mode).
+    # Kept in registration order: a freed spot goes to whoever waited longest.
     waitlisted_qs = EventRegistration.objects.filter(
         event=event, status="waitlist"
     ).select_related("user__crushprofile")
@@ -4685,7 +4728,7 @@ def coach_event_sms_invite(request, event_id):
         "event_languages_display": event.get_languages_display,
         "pool_label": pool_label,
     }
-    return render(request, "crush_lu/coach_event_sms_invite.html", context)
+    return TemplateResponse(request, "crush_lu/coach_event_sms_invite.html", context)
 
 
 def _build_last_minute_sms_uri(request, event, profile, coach_name):
@@ -5014,7 +5057,7 @@ def coach_member_overview(request, user_id):
             else None
         ),
     }
-    return render(request, "crush_lu/coach_member_overview.html", context)
+    return TemplateResponse(request, "crush_lu/coach_member_overview.html", context)
 
 
 @coach_required
@@ -5405,7 +5448,7 @@ def coach_member_matches(request, user_id):
         "matches": page_obj.object_list,
         "has_traits": has_traits,
     }
-    return render(request, "crush_lu/coach_member_matches.html", context)
+    return TemplateResponse(request, "crush_lu/coach_member_matches.html", context)
 
 
 @coach_required
@@ -5523,7 +5566,7 @@ def coach_match_pairs(request):
         "pairs": page_obj.object_list,
         "total_pairs": len(pairs),
     }
-    return render(request, "crush_lu/coach_match_pairs.html", context)
+    return TemplateResponse(request, "crush_lu/coach_match_pairs.html", context)
 
 
 @coach_required
@@ -5708,7 +5751,9 @@ def coach_view_user_progress(request, progress_id):
                 if challenge.challenge_type == "timeline_sort" and challenge.options:
                     try:
                         order = result.user_answer.split(",")
-                        items = challenge.options.get("items", [])
+                        items = challenge.options.get("items") or challenge.options.get(
+                            "events", []
+                        )
                         if items:
                             display_answer = [
                                 items[int(i)]
@@ -5776,7 +5821,7 @@ def coach_view_user_progress(request, progress_id):
         "questionnaire_responses": questionnaire_responses,
         "all_attempts": all_attempts,  # Keep for backward compatibility
     }
-    return render(request, "crush_lu/coach_view_user_progress.html", context)
+    return TemplateResponse(request, "crush_lu/coach_view_user_progress.html", context)
 
 
 @coach_required
@@ -5840,7 +5885,9 @@ def coach_verification_history(request):
         "date_to": date_to,
         "total_count": paginator.count,
     }
-    return render(request, "crush_lu/coach_verification_history.html", context)
+    return TemplateResponse(
+        request, "crush_lu/coach_verification_history.html", context
+    )
 
 
 # ============================================================================
@@ -6146,7 +6193,7 @@ def coach_matches(request):
         "event_stats": event_swipe_stats(event) if event else None,
         "events_with_matches": events_with_matches,
     }
-    return render(request, "crush_lu/coach_matches.html", context)
+    return TemplateResponse(request, "crush_lu/coach_matches.html", context)
 
 
 @coach_required
@@ -6928,7 +6975,7 @@ def coach_connection_review(request, connection_id):
             or connection.assigned_coach_id == coach.id
         ),
     }
-    return render(request, "crush_lu/coach_connection_review.html", context)
+    return TemplateResponse(request, "crush_lu/coach_connection_review.html", context)
 
 
 # ============================================================================
@@ -7182,7 +7229,7 @@ def coach_team_stats(request):
         "suggestions": suggestions,
         "can_claim": coach.can_accept_reviews(),
     }
-    return render(request, "crush_lu/coach_team_stats.html", context)
+    return TemplateResponse(request, "crush_lu/coach_team_stats.html", context)
 
 
 SORT_CHOICES = ("urgency", "name", "match")
@@ -7385,7 +7432,7 @@ def coach_verify_hub(request):
         "luxid_unmet_new": narrow(luxid_unmet, SHOW_NEW, now).count(),
         "unverified_count": unverified.count(),
     }
-    return render(request, "crush_lu/coach_verify_hub.html", context)
+    return TemplateResponse(request, "crush_lu/coach_verify_hub.html", context)
 
 
 @coach_required
@@ -7533,7 +7580,9 @@ def coach_verification_channel(request):
     }
     if work_tab == "badges":
         context.update(badge_channel_context(coach, request.GET.get("page")))
-    return render(request, "crush_lu/coach_verification_channel.html", context)
+    return TemplateResponse(
+        request, "crush_lu/coach_verification_channel.html", context
+    )
 
 
 @coach_required
@@ -7852,7 +7901,7 @@ def coach_crush_outreach_task(request, connection_id):
             "crush_lu:coach_crush_outreach_task", connection_id=connection.id
         )
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_crush_outreach_task.html",
         {

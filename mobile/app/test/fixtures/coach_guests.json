@@ -1,0 +1,1276 @@
+{
+ "smsInvites": {
+  "path": "/en/coach/events/2/sms-invite/",
+  "screen": {
+   "title": "SMS Invite",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Night",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mon, Dec 28, 2026 at 8:57 PM",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Not-yet-verified profiles only (except rejected)",
+      "Age 20-60"
+     ],
+     "tones": [
+      "info",
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Total Eligible",
+       "text": "4"
+      },
+      {
+       "label": "Women",
+       "text": "2"
+      },
+      {
+       "label": "Men",
+       "text": "1"
+      },
+      {
+       "label": "Other",
+       "text": "1"
+      },
+      {
+       "label": "Already Sent",
+       "text": "1"
+      },
+      {
+       "label": "Registered",
+       "text": "0"
+      },
+      {
+       "label": "Cancelled",
+       "text": "1"
+      }
+     ]
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All (4)",
+       "path": "/en/coach/events/2/sms-invite/",
+       "isOn": true
+      },
+      {
+       "title": "♀ Women (2)",
+       "path": "/en/coach/events/2/sms-invite/?who=F",
+       "isOn": false
+      },
+      {
+       "title": "♂ Men (1)",
+       "path": "/en/coach/events/2/sms-invite/?who=M",
+       "isOn": false
+      },
+      {
+       "title": "⚪ Other (1)",
+       "path": "/en/coach/events/2/sms-invite/?who=other",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "🚨 Last-Minute Mode",
+       "path": "/en/coach/events/2/sms-invite/?urgent=1",
+       "look": null,
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Submitted Profiles 1",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "These profiles have been submitted and are pending review.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Dora ♀",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777003 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Cam"
+       ],
+       "tones": [
+        "warning",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS",
+         "path": "sms:+352691777003?body=Hi%20Dora%21%20Cam%20from%20Crush.lu%20here.%20We%20have%20an%20event%20for%20you%3A%20Quiz%20Night%20on%2012%2F28%2F2026.%20Sign%20up%20%26%20get%20verified%20on%20the%20spot%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/1/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/6/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Incomplete Profiles 3",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "These users have a verified phone number but have not completed their profile yet. Sending an SMS invite may encourage them to finish.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Cleo ⚪",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777002 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS",
+         "path": "sms:+352691777002?body=Hi%20Cleo%21%20Cam%20from%20Crush.lu%20here.%20We%20have%20an%20event%20for%20you%3A%20Quiz%20Night%20on%2012%2F28%2F2026.%20Sign%20up%20%26%20get%20verified%20on%20the%20spot%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/profile/3/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/5/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Ben ♂",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777001 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Sent"
+       ],
+       "tones": [
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Ana ♀",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777000 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS",
+         "path": "sms:+352691777000?body=Hi%20Ana%21%20Cam%20from%20Crush.lu%20here.%20We%20have%20an%20event%20for%20you%3A%20Quiz%20Night%20on%2012%2F28%2F2026.%20Sign%20up%20%26%20get%20verified%20on%20the%20spot%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/profile/1/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "smsUrgent": {
+  "path": "/en/coach/events/2/sms-invite/?urgent=1",
+  "screen": {
+   "title": "SMS Invite",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Night",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mon, Dec 28, 2026 at 8:57 PM",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Not-yet-verified profiles only (except rejected)",
+      "Age 20-60"
+     ],
+     "tones": [
+      "info",
+      "muted"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Total Eligible",
+       "text": "4"
+      },
+      {
+       "label": "Women",
+       "text": "2"
+      },
+      {
+       "label": "Men",
+       "text": "1"
+      },
+      {
+       "label": "Other",
+       "text": "1"
+      },
+      {
+       "label": "Already Sent",
+       "text": "1"
+      },
+      {
+       "label": "Registered",
+       "text": "0"
+      },
+      {
+       "label": "Cancelled",
+       "text": "1"
+      }
+     ]
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "All (4)",
+       "path": "/en/coach/events/2/sms-invite/?urgent=1",
+       "isOn": true
+      },
+      {
+       "title": "♀ Women (2)",
+       "path": "/en/coach/events/2/sms-invite/?who=F&urgent=1",
+       "isOn": false
+      },
+      {
+       "title": "♂ Men (1)",
+       "path": "/en/coach/events/2/sms-invite/?who=M&urgent=1",
+       "isOn": false
+      },
+      {
+       "title": "⚪ Other (1)",
+       "path": "/en/coach/events/2/sms-invite/?who=other&urgent=1",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "🚨 Last-Minute Mode ✓",
+       "path": "/en/coach/events/2/sms-invite/",
+       "look": null,
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "card",
+     "title": "Last-Minute Mode",
+     "text": "Last-Minute Mode active — SMS buttons use the urgent cancellation template.",
+     "tone": "danger",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "🚨 Priority: Waitlisted",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "These candidates registered but are on the waitlist — contact them first when a spot opens.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Eve ♂",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691000001 · en",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Waitlisted"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS 🚨",
+         "path": "sms:+352691000001?body=Hi%20Eve%21%20A%20spot%20just%20opened%20up%20for%20Quiz%20Night%20TONIGHT%20%2812%2F28%2F2026%29%21%20Cam%20from%20Crush.lu%20here%20%E2%80%94%20join%20us%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/profile/5/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/7/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Submitted Profiles 1",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "These profiles have been submitted and are pending review.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Dora ♀",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777003 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Pending",
+        "Cam"
+       ],
+       "tones": [
+        "warning",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS 🚨",
+         "path": "sms:+352691777003?body=Hi%20Dora%21%20A%20spot%20just%20opened%20up%20for%20Quiz%20Night%20TONIGHT%20%2812%2F28%2F2026%29%21%20Cam%20from%20Crush.lu%20here%20%E2%80%94%20join%20us%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/1/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/6/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Incomplete Profiles 3",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "These users have a verified phone number but have not completed their profile yet. Sending an SMS invite may encourage them to finish.",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Cleo ⚪",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777002 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS 🚨",
+         "path": "sms:+352691777002?body=Hi%20Cleo%21%20A%20spot%20just%20opened%20up%20for%20Quiz%20Night%20TONIGHT%20%2812%2F28%2F2026%29%21%20Cam%20from%20Crush.lu%20here%20%E2%80%94%20join%20us%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/profile/3/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/5/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Ben ♂",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777001 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Sent"
+       ],
+       "tones": [
+        "success"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS 🚨",
+         "path": "sms:+352691777001?body=Hi%20Ben%21%20A%20spot%20just%20opened%20up%20for%20Quiz%20Night%20TONIGHT%20%2812%2F28%2F2026%29%21%20Cam%20from%20Crush.lu%20here%20%E2%80%94%20join%20us%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Ana ♀",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "+352691777000 · en · 31y",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Last active: Dec. 28, 2026",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Open SMS 🚨",
+         "path": "sms:+352691777000?body=Hi%20Ana%21%20A%20spot%20just%20opened%20up%20for%20Quiz%20Night%20TONIGHT%20%2812%2F28%2F2026%29%21%20Cam%20from%20Crush.lu%20here%20%E2%80%94%20join%20us%21%20http%3A%2F%2Ftestserver%2Fen%2Fevents%2F2%2F",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Log Sent",
+         "send": "/api/app/v1/screens/coach/events/2/sms-invite/profile/1/log/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "invitations": {
+  "path": "/en/coach/event/3/invitations/",
+  "screen": {
+   "title": "Manage Invitations",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Manage Private Invitations",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Tasting",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "December 28, 2026 at 8:57 PM | Atmos",
+     "isQuiet": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Total Invitations",
+       "text": "4"
+      },
+      {
+       "label": "Pending Approval",
+       "text": "1"
+      },
+      {
+       "label": "Approved",
+       "text": "1"
+      },
+      {
+       "label": "Not Accepted",
+       "text": "2"
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Send New Invitation",
+       "text": "",
+       "fields": [
+        {
+         "name": "first_name",
+         "kind": "text",
+         "label": "First Name *",
+         "value": "",
+         "error": null,
+         "max": 100
+        },
+        {
+         "name": "last_name",
+         "kind": "text",
+         "label": "Last Name *",
+         "value": "",
+         "error": null,
+         "max": 100
+        },
+        {
+         "name": "email",
+         "kind": "email",
+         "label": "Email Address *",
+         "value": "",
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Send",
+      "send": "/api/app/v1/screens/coach/event/3/invitations/",
+      "data": {
+       "action": "send_invitation"
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Pending Approval (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ana Weber",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "ana@example.org",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Pending"
+       ],
+       "tones": [
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Accepted Dec 28, 2026 5:57 PM",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Approve",
+         "send": "/api/app/v1/screens/coach/event/3/invitations/",
+         "data": {
+          "action": "approve_guest",
+          "invitation_id": 1
+         },
+         "look": null,
+         "question": {
+          "title": "Approve",
+          "text": "Approve this guest?",
+          "yes": "Approve"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "fold",
+       "title": "Reject",
+       "blocks": [
+        {
+         "kind": "form",
+         "sections": [
+          {
+           "title": "",
+           "text": "Are you sure you want to reject Ana Weber?",
+           "fields": [
+            {
+             "name": "rejection_notes",
+             "kind": "text",
+             "label": "Rejection Notes (Optional)",
+             "value": "",
+             "error": null,
+             "hint": "Internal notes about this decision..."
+            }
+           ]
+          }
+         ],
+         "error": null,
+         "submit": {
+          "button": "Reject Guest",
+          "send": "/api/app/v1/screens/coach/event/3/invitations/",
+          "data": {
+           "action": "reject_guest",
+           "invitation_id": 1
+          },
+          "look": "danger",
+          "question": null
+         },
+         "actions": []
+        }
+       ],
+       "photo": null,
+       "isPerson": false,
+       "path": null,
+       "isOpen": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Approved Guests (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Carl Weber",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "carl@example.org",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Approved Dec 28, 2026 5:57 PM",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "User ID: 9",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Sent Invitations (2)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Dan Weber",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "dan@example.org",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Sent"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Invitation Link: http://testserver/en/invite/9cc0837f-0572-485f-b095-3279b7fc202c/",
+       "isQuiet": false
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Copy Link",
+         "copy": "http://testserver/en/invite/9cc0837f-0572-485f-b095-3279b7fc202c/",
+         "look": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Ben Weber",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "ben@example.org",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Sent"
+       ],
+       "tones": [
+        "info"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Invitation Link: http://testserver/en/invite/be7604bb-ada0-4b38-b1f1-6d45a43a9661/",
+       "isQuiet": false
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Copy Link",
+         "copy": "http://testserver/en/invite/be7604bb-ada0-4b38-b1f1-6d45a43a9661/",
+         "look": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Rejected (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Dan Weber",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "dan@example.org",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Rejected"
+       ],
+       "tones": [
+        "danger"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Notes: Too late",
+       "isQuiet": true
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "showcaseFilters": {
+  "path": "/en/coach/events/4/connect-showcase/",
+  "screen": {
+   "title": "Connect Showcase",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Connect Showcase",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mixer",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Set the filters, then hand your phone to the guest. They swipe right if someone could fit and left if not. Nothing is saved and no member is notified.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "genders",
+         "kind": "choices",
+         "label": "Who to show",
+         "value": [],
+         "error": null,
+         "options": [
+          {
+           "value": "M",
+           "label": "Male"
+          },
+          {
+           "value": "F",
+           "label": "Female"
+          },
+          {
+           "value": "NB",
+           "label": "Non-binary"
+          },
+          {
+           "value": "O",
+           "label": "Other"
+          }
+         ],
+         "help": "Leave empty to show everyone."
+        },
+        {
+         "name": "age",
+         "kind": "range",
+         "label": "Age",
+         "value": [
+          18,
+          99
+         ],
+         "min": 18,
+         "max": 99,
+         "help": "",
+         "error": null
+        },
+        {
+         "name": "languages",
+         "kind": "choices",
+         "label": "Speaks at least one of",
+         "value": [],
+         "error": null,
+         "options": [
+          {
+           "value": "lu",
+           "label": "Lëtzebuergesch"
+          },
+          {
+           "value": "fr",
+           "label": "Français"
+          },
+          {
+           "value": "de",
+           "label": "Deutsch"
+          },
+          {
+           "value": "en",
+           "label": "English"
+          },
+          {
+           "value": "pt",
+           "label": "Português"
+          },
+          {
+           "value": "it",
+           "label": "Italiano"
+          },
+          {
+           "value": "es",
+           "label": "Español"
+          },
+          {
+           "value": "other",
+           "label": "Other"
+          }
+         ],
+         "help": "Leave empty for any language."
+        }
+       ]
+      },
+      {
+       "title": "About the guest (optional)",
+       "text": "Shows only members who are open to someone of this gender and age, so a right swipe can go both ways.",
+       "fields": [
+        {
+         "name": "guest_gender",
+         "kind": "choice",
+         "label": "Guest's gender",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Not specified"
+          },
+          {
+           "value": "M",
+           "label": "Male"
+          },
+          {
+           "value": "F",
+           "label": "Female"
+          },
+          {
+           "value": "NB",
+           "label": "Non-binary"
+          },
+          {
+           "value": "O",
+           "label": "Other"
+          }
+         ]
+        },
+        {
+         "name": "guest_age",
+         "kind": "number",
+         "label": "Guest's age",
+         "value": "",
+         "error": null,
+         "max": 2
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Show candidates",
+      "send": "/api/app/v1/screens/coach/events/4/connect-showcase/",
+      "data": {
+       "filter": true,
+       "show": 1
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "showcase": {
+  "path": "/en/coach/events/4/connect-showcase/?show=1",
+  "screen": {
+   "title": "Connect Showcase",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "2 members match",
+     "isQuiet": true
+    },
+    {
+     "kind": "deck",
+     "cards": [
+      {
+       "member": {
+        "id": 10,
+        "name": "Lena",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/10/photo_1/?view=public",
+          "focus": null
+         }
+        ],
+        "photoReviewed": false,
+        "badge": {
+         "kind": "identity",
+         "label": "Identity verified",
+         "text": "This member verified their identity with LuxID.",
+         "more": []
+        },
+        "languages": [
+         "English",
+         "Français"
+        ],
+        "interests": []
+       },
+       "blocks": [
+        {
+         "kind": "chips",
+         "items": [
+          "Looking for something serious"
+         ],
+         "tones": [
+          "info"
+         ],
+         "tone": "info"
+        },
+        {
+         "kind": "chips",
+         "items": [
+          "Homebody"
+         ],
+         "tone": "muted"
+        }
+       ]
+      },
+      {
+       "member": {
+        "id": 11,
+        "name": "Mara",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/11/photo_1/?view=public",
+          "focus": null
+         }
+        ],
+        "photoReviewed": false,
+        "badge": {
+         "kind": "identity",
+         "label": "Identity verified",
+         "text": "This member verified their identity with LuxID.",
+         "more": []
+        },
+        "languages": [
+         "LU"
+        ],
+        "interests": []
+       },
+       "blocks": []
+      }
+     ],
+     "yes": "Could fit",
+     "no": "Not for me",
+     "undo": "Undo",
+     "progress": "Card {current} of {total}",
+     "summary": "{count} of {total} could fit",
+     "end": "Nothing from this round was saved.",
+     "actions": [
+      {
+       "button": "Shuffle again",
+       "path": "/en/coach/events/4/connect-showcase/?&show=1",
+       "look": null,
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Change filters",
+       "path": "/en/coach/events/4/connect-showcase/?",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Change filters",
+       "path": "/en/coach/events/4/connect-showcase/?",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

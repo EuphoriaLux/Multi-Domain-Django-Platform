@@ -1,0 +1,799 @@
+{
+ "quizSetup": {
+  "path": "/en/coach/events/2/quiz/config/",
+  "screen": {
+   "title": "Quiz Configuration",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Configuration",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Pub Quiz — Mon, Dec 28, 2026",
+     "isQuiet": true
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Draft"
+     ],
+     "tones": [
+      "info"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Quiz Host Panel",
+       "path": "/en/events/2/quiz/coach/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "2 Rounds · 3 Questions",
+     "isQuiet": false
+    },
+    {
+     "kind": "heading",
+     "text": "Readiness Check",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Verify your quiz is correctly configured before starting.",
+     "isQuiet": true
+    },
+    {
+     "kind": "rows",
+     "items": [
+      {
+       "title": "✅ Rounds",
+       "text": "2",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Questions",
+       "text": "3",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Correct answers",
+       "text": "All questions have a correct answer",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "✅ Tables",
+       "text": "3",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "❌ Registrations",
+       "text": "0 (need at least 4)",
+       "note": "",
+       "actions": [],
+       "photos": []
+      },
+      {
+       "title": "❌ Table assignments",
+       "text": "No members assigned to tables",
+       "note": "",
+       "actions": [],
+       "photos": []
+      }
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Table Setup",
+       "text": "Set the number of physical tables at the venue. Attendees are assigned a table when they check in.",
+       "fields": [
+        {
+         "name": "num_tables",
+         "kind": "number",
+         "label": "Number of tables",
+         "value": "3",
+         "error": null,
+         "hint": "3",
+         "max": 2,
+         "help": "3 tables ready"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Update",
+      "send": "/api/app/v1/screens/coach/events/2/quiz/config/tables/",
+      "data": {},
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "panel",
+     "title": "1. Sights",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "30s per question",
+        "3 questions"
+       ],
+       "tones": [
+        "info",
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "rows",
+       "items": [
+        {
+         "title": "1. Which river flows through the Grund?",
+         "text": "Multiple Choice",
+         "note": "10 pts",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/events/2/quiz/config/question/1/edit/",
+           "look": "second",
+           "instead": false,
+           "browser": false
+          },
+          {
+           "button": "Delete",
+           "send": "/api/app/v1/screens/coach/events/2/quiz/config/question/1/delete/",
+           "data": {},
+           "look": "danger",
+           "question": {
+            "title": "Delete",
+            "text": "Sure?",
+            "yes": "Yes"
+           }
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "2. The Gëlle Fra holds a crown",
+         "text": "True / False · Video",
+         "note": "10 pts",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/events/2/quiz/config/question/2/edit/",
+           "look": "second",
+           "instead": false,
+           "browser": false
+          },
+          {
+           "button": "Delete",
+           "send": "/api/app/v1/screens/coach/events/2/quiz/config/question/2/delete/",
+           "data": {},
+           "look": "danger",
+           "question": {
+            "title": "Delete",
+            "text": "Sure?",
+            "yes": "Yes"
+           }
+          }
+         ],
+         "photos": []
+        },
+        {
+         "title": "3. Name three bridges",
+         "text": "Open Ended",
+         "note": "10 pts",
+         "actions": [
+          {
+           "button": "Edit",
+           "path": "/en/coach/events/2/quiz/config/question/3/edit/",
+           "look": "second",
+           "instead": false,
+           "browser": false
+          },
+          {
+           "button": "Delete",
+           "send": "/api/app/v1/screens/coach/events/2/quiz/config/question/3/delete/",
+           "data": {},
+           "look": "danger",
+           "question": {
+            "title": "Delete",
+            "text": "Sure?",
+            "yes": "Yes"
+           }
+          }
+         ],
+         "photos": []
+        }
+       ]
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Add Question",
+         "path": "/en/coach/events/2/quiz/config/round/1/question/add/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Edit",
+         "path": "/en/coach/events/2/quiz/config/round/1/edit/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Delete",
+         "send": "/api/app/v1/screens/coach/events/2/quiz/config/round/1/delete/",
+         "data": {},
+         "look": "danger",
+         "question": {
+          "title": "Delete",
+          "text": "Sure?",
+          "yes": "Yes"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "2. Songs",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "30s per question",
+        "0 questions",
+        "Bonus"
+       ],
+       "tones": [
+        "info",
+        "muted",
+        "warning"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "No questions yet",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Add Question",
+         "path": "/en/coach/events/2/quiz/config/round/2/question/add/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Edit",
+         "path": "/en/coach/events/2/quiz/config/round/2/edit/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        },
+        {
+         "button": "Delete",
+         "send": "/api/app/v1/screens/coach/events/2/quiz/config/round/2/delete/",
+         "data": {},
+         "look": "danger",
+         "question": {
+          "title": "Delete",
+          "text": "Sure?",
+          "yes": "Yes"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Add Round",
+       "path": "/en/coach/events/2/quiz/config/round/add/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "quizRound": {
+  "path": "/en/coach/events/2/quiz/config/round/2/edit/",
+  "screen": {
+   "title": "Edit Round",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Edit Round",
+     "isSmall": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "title_en",
+         "kind": "text",
+         "label": "Round Title (EN)",
+         "value": "Songs",
+         "error": null,
+         "hint": "e.g. Round 1: General Knowledge",
+         "max": 200
+        },
+        {
+         "name": "title_de",
+         "kind": "text",
+         "label": "Round Title (DE)",
+         "value": "",
+         "error": null,
+         "hint": "z.B. Runde 1: Allgemeinwissen",
+         "max": 200
+        },
+        {
+         "name": "title_fr",
+         "kind": "text",
+         "label": "Round Title (FR)",
+         "value": "",
+         "error": null,
+         "hint": "ex. Tour 1 : Culture générale",
+         "max": 200
+        },
+        {
+         "name": "time_per_question",
+         "kind": "number",
+         "label": "Time per Question (seconds)",
+         "value": "30",
+         "error": null,
+         "max": 3
+        },
+        {
+         "name": "sort_order",
+         "kind": "number",
+         "label": "Sort Order",
+         "value": "2",
+         "error": null,
+         "max": 4
+        },
+        {
+         "name": "is_bonus",
+         "kind": "check",
+         "label": "Bonus Round",
+         "value": true,
+         "error": null,
+         "help": "Points are doubled for this round"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save Changes",
+      "send": "/api/app/v1/screens/coach/events/2/quiz/config/round/2/edit/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "quizQuestion": {
+  "path": "/en/coach/events/2/quiz/config/question/1/edit/",
+  "screen": {
+   "title": "Edit Question",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Edit Question",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Sights",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "question_type",
+         "kind": "choice",
+         "label": "Question Type",
+         "value": "multiple_choice",
+         "error": null,
+         "options": [
+          {
+           "value": "multiple_choice",
+           "label": "Multiple Choice"
+          },
+          {
+           "value": "true_false",
+           "label": "True / False"
+          },
+          {
+           "value": "open_ended",
+           "label": "Open Ended"
+          }
+         ]
+        },
+        {
+         "name": "points",
+         "kind": "number",
+         "label": "Points",
+         "value": "10",
+         "error": null,
+         "max": 3
+        },
+        {
+         "name": "sort_order",
+         "kind": "number",
+         "label": "Sort Order",
+         "value": "1",
+         "error": null,
+         "max": 4
+        }
+       ]
+      },
+      {
+       "title": "Media (optional)",
+       "text": "Choose what players should see or hear with this question.",
+       "fields": [
+        {
+         "name": "media_kind",
+         "kind": "choice",
+         "label": "",
+         "value": "none",
+         "error": null,
+         "options": [
+          {
+           "value": "none",
+           "label": "No media"
+          },
+          {
+           "value": "image",
+           "label": "Image"
+          },
+          {
+           "value": "video",
+           "label": "Video"
+          },
+          {
+           "value": "audio",
+           "label": "Audio"
+          }
+         ]
+        },
+        {
+         "name": "media_source_choice",
+         "kind": "choice",
+         "label": "Media source",
+         "value": "upload",
+         "error": null,
+         "options": [
+          {
+           "value": "upload",
+           "label": "Upload",
+           "text": "Use a file from this device"
+          },
+          {
+           "value": "external",
+           "label": "External link",
+           "text": "YouTube, Vimeo, Spotify, or SoundCloud"
+          }
+         ],
+         "isLarge": true,
+         "shownWith": "media_kind",
+         "shownFor": [
+          "image",
+          "video",
+          "audio"
+         ]
+        },
+        {
+         "name": "media_file",
+         "kind": "file",
+         "label": "Upload file",
+         "value": "",
+         "error": null,
+         "help": "Choose an image or a short video/audio clip up to 25 MB.",
+         "types": [
+          "image",
+          "video",
+          "audio"
+         ],
+         "max": 26214400,
+         "tooLarge": "This file is larger than the 25 MB limit.",
+         "shownWith": "media_source_choice",
+         "shownFor": "upload"
+        },
+        {
+         "name": "media_url",
+         "kind": "text",
+         "label": "External media link",
+         "value": "",
+         "error": null,
+         "hint": "https://www.youtube.com/watch?v=...",
+         "max": 500,
+         "help": "Paste a watch or share link. Supported links are converted to safe embeds when the question is shown.",
+         "shownWith": "media_source_choice",
+         "shownFor": "external"
+        },
+        {
+         "name": "media_description",
+         "kind": "text",
+         "label": "Describe what players need to perceive",
+         "value": "",
+         "error": null,
+         "hint": "e.g. Aerial photo of a European capital at dusk",
+         "max": 300,
+         "help": "Write a concise equivalent for players using a screen reader, especially when identifying the media is part of the question.",
+         "shownWith": "media_kind",
+         "shownFor": [
+          "image",
+          "video",
+          "audio"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Content by Language",
+       "text": "To hide a word from guests, wrap it in double braces in the question text, e.g. {{word}}. Guests see an animated blank until the reveal.",
+       "fields": [
+        {
+         "name": "text_en",
+         "kind": "text",
+         "label": "Question Text (EN)",
+         "value": "Which river flows through the Grund?",
+         "error": null,
+         "hint": "Enter the question in English...",
+         "max": 500
+        },
+        {
+         "name": "text_de",
+         "kind": "text",
+         "label": "Question Text (DE)",
+         "value": "Welcher Fluss fließt durch den Grund?",
+         "error": null,
+         "hint": "Frage auf Deutsch eingeben...",
+         "max": 500
+        },
+        {
+         "name": "text_fr",
+         "kind": "text",
+         "label": "Question Text (FR)",
+         "value": "",
+         "error": null,
+         "hint": "Saisir la question en français...",
+         "max": 500
+        },
+        {
+         "name": "choices",
+         "kind": "answers",
+         "label": "Answer Choices",
+         "value": [
+          {
+           "isCorrect": true,
+           "texts": {
+            "en": "Alzette",
+            "de": "",
+            "fr": ""
+           }
+          },
+          {
+           "isCorrect": false,
+           "texts": {
+            "en": "Moselle",
+            "de": "",
+            "fr": ""
+           }
+          },
+          {
+           "isCorrect": false,
+           "texts": {
+            "en": "Sauer",
+            "de": "",
+            "fr": ""
+           }
+          }
+         ],
+         "error": null,
+         "options": [
+          {
+           "value": "en",
+           "label": "EN",
+           "text": "Choice text..."
+          },
+          {
+           "value": "de",
+           "label": "DE",
+           "text": "Antworttext..."
+          },
+          {
+           "value": "fr",
+           "label": "FR",
+           "text": "Texte du choix..."
+          }
+         ],
+         "add": "Add Choice",
+         "mark": "Correct Answer",
+         "help": "Click the circle to mark the correct answer. Add/remove syncs across all languages.",
+         "shownWith": "question_type",
+         "shownFor": "multiple_choice"
+        },
+        {
+         "name": "correct_answer",
+         "kind": "choice",
+         "label": "Correct Answer",
+         "value": "true",
+         "error": null,
+         "options": [
+          {
+           "value": "true",
+           "label": "True"
+          },
+          {
+           "value": "false",
+           "label": "False"
+          }
+         ],
+         "shownWith": "question_type",
+         "shownFor": "true_false"
+        },
+        {
+         "name": "correct_answer_en",
+         "kind": "text",
+         "label": "Reference Answer (EN)",
+         "value": "",
+         "error": null,
+         "hint": "Expected answer...",
+         "max": 500,
+         "help": "Shown to the host for manual grading.",
+         "shownWith": "question_type",
+         "shownFor": "open_ended"
+        },
+        {
+         "name": "correct_answer_de",
+         "kind": "text",
+         "label": "Reference Answer (DE)",
+         "value": "",
+         "error": null,
+         "hint": "Erwartete Antwort...",
+         "max": 500,
+         "help": "",
+         "shownWith": "question_type",
+         "shownFor": "open_ended"
+        },
+        {
+         "name": "correct_answer_fr",
+         "kind": "text",
+         "label": "Reference Answer (FR)",
+         "value": "",
+         "error": null,
+         "hint": "Réponse attendue...",
+         "max": 500,
+         "help": "",
+         "shownWith": "question_type",
+         "shownFor": "open_ended"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Save Changes",
+      "send": "/api/app/v1/screens/coach/events/2/quiz/config/question/1/edit/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  }
+ },
+ "quizNone": {
+  "path": "/en/coach/events/2/quiz/config/",
+  "screen": {
+   "title": "Quiz Configuration",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Quiz Configuration",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Pub Quiz — Mon, Dec 28, 2026",
+     "isQuiet": true
+    },
+    {
+     "kind": "notice",
+     "title": "No quiz configured for this event",
+     "text": "Create a quiz to add rounds and questions.",
+     "actions": []
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "num_tables",
+         "kind": "number",
+         "label": "Number of tables",
+         "value": "",
+         "error": null,
+         "hint": "3",
+         "max": 2,
+         "help": ""
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Create Quiz",
+      "send": "/api/app/v1/screens/coach/events/2/quiz/config/create/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  }
+ }
+}

@@ -1,0 +1,896 @@
+{
+ "requests": {
+  "path": "/en/coach/channel/",
+  "screen": {
+   "title": "Verification Channel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Verification Channel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Claim a waiting member request to open the unified verification workspace, or handle Connect Week video checks and optional badges.",
+     "isQuiet": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Requests waiting",
+       "text": "1"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "In your queue (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Lea",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Optional real-person badge\nYour claim ends in 2 days, 23 hours",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Continue",
+         "path": "/en/coach/real-person-checks/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Member requests",
+       "path": "/en/coach/channel/",
+       "isOn": true
+      },
+      {
+       "title": "Optional badges",
+       "path": "/en/coach/channel/?work=badges",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Language · Region · Age · Sort",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "lang",
+           "kind": "select",
+           "label": "Language",
+           "value": "",
+           "error": null,
+           "options": [
+            {
+             "value": "",
+             "label": "Any"
+            },
+            {
+             "value": "en",
+             "label": "🇬🇧 English"
+            },
+            {
+             "value": "de",
+             "label": "🇩🇪 Deutsch"
+            },
+            {
+             "value": "fr",
+             "label": "🇫🇷 Français"
+            },
+            {
+             "value": "lu",
+             "label": "🇱🇺 Lëtzebuergesch"
+            }
+           ]
+          },
+          {
+           "name": "region",
+           "kind": "text",
+           "label": "Region",
+           "value": "",
+           "error": null,
+           "hint": "e.g. Luxembourg"
+          },
+          {
+           "name": "age_min",
+           "kind": "text",
+           "label": "Age · Min",
+           "value": "",
+           "error": null,
+           "max": 2
+          },
+          {
+           "name": "age_max",
+           "kind": "text",
+           "label": "Age · Max",
+           "value": "",
+           "error": null,
+           "max": 2
+          },
+          {
+           "name": "sort",
+           "kind": "select",
+           "label": "Sort",
+           "value": "urgency",
+           "error": null,
+           "options": [
+            {
+             "value": "urgency",
+             "label": "Urgency (oldest first)"
+            },
+            {
+             "value": "name",
+             "label": "Name (A→Z)"
+            },
+            {
+             "value": "match",
+             "label": "Best match for me"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Apply",
+        "send": "/api/app/v1/screens/coach/channel/",
+        "data": {
+         "filter": true
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Show other coaches' practice members (pair practice)",
+       "path": "/en/coach/channel/?practice=all",
+       "look": null,
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Ina",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Connect Week video verification · LuxID ✓ · Photo approved",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "31 · Male · Luxembourg City · Looking for 18–99",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "No event identity yet",
+       "isQuiet": true
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "0 minutes ago"
+       ],
+       "tones": [
+        "muted"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Claim video request",
+         "send": "/api/app/v1/screens/coach/channel/video/2/claim/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": "/en/coach/member/4/"
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "badges": {
+  "path": "/en/coach/channel/?work=badges",
+  "screen": {
+   "title": "Verification Channel",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Verification Channel",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Claim a waiting member request to open the unified verification workspace, or handle Connect Week video checks and optional badges.",
+     "isQuiet": true
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Requests waiting",
+       "text": "1"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "In your queue (1)",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Lea",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Optional real-person badge\nYour claim ends in 2 days, 23 hours",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Continue",
+         "path": "/en/coach/real-person-checks/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Member requests",
+       "path": "/en/coach/channel/",
+       "isOn": false
+      },
+      {
+       "title": "Optional badges",
+       "path": "/en/coach/channel/?work=badges",
+       "isOn": true
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "These members have not requested verification. You may offer a video or voice call for an optional badge; it does not grant Connect Week access.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Optional badge outreach",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Showing 1–2 of 2",
+     "isQuiet": true
+    },
+    {
+     "kind": "panel",
+     "title": "Ina",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "30-34 · English · last login 1 day ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Claim",
+         "send": "/api/app/v1/screens/coach/real-person-checks/claim/4/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/4/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Mia",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "30-34 · English · last login 1 day ago",
+       "isQuiet": true
+      },
+      {
+       "kind": "tools",
+       "actions": [
+        {
+         "button": "Claim",
+         "send": "/api/app/v1/screens/coach/real-person-checks/claim/3/",
+         "data": {},
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": {
+      "url": "http://testserver/en/media/profile/3/photo_1/",
+      "focus": null
+     },
+     "isPerson": true,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "check": {
+  "path": "/en/coach/real-person-checks/1/?medium=video",
+  "screen": {
+   "title": "Real-person check",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Lea",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "31 years old · English",
+     "isQuiet": true
+    },
+    {
+     "kind": "card",
+     "title": "Optional real-person badge",
+     "text": "Confirm a real person by video or voice to add a badge. This decision does not grant Connect Week access.",
+     "tone": "info",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Reach out",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Your claim ends in 2 days, 23 hours. Logging a contact attempt renews it.",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "+352621123456",
+     "isQuiet": false
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Open SMS app",
+       "path": "sms:+352621123456?body=Hi%20Lea%2C%20this%20is%20App_Coach%20from%20Crush.lu.%20To%20confirm%20every%20Crush%20Connect%20member%20is%20a%20real%20person%2C%20could%20we%20do%20a%20quick%205-minute%20video%20call%3F%20It%27s%20optional%20and%20adds%20a%20%27verified%20by%20a%20coach%27%20badge%20to%20your%20card.%20When%20you%20are%20ready%2C%20join%20from%20your%20browser%20here%3A%20http%3A%2F%2Ftestserver%2Fen%2Fcrush-connect%2Freal-person-call%2F1%2F",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Call",
+       "path": "tel:+352621123456",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "The message is written in the member's language. Open it on your own phone, then log it below.",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "Log a contact attempt",
+     "isQuiet": false
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "I sent an SMS",
+       "send": "/api/app/v1/screens/coach/real-person-checks/1/log/",
+       "data": {
+        "result": "sms_sent"
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "I could not reach them",
+     "blocks": [
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "failure_reason",
+           "kind": "select",
+           "label": "What happened?",
+           "value": "",
+           "error": null,
+           "options": [
+            {
+             "value": "no_answer",
+             "label": "No answer"
+            },
+            {
+             "value": "voicemail",
+             "label": "Voicemail left"
+            },
+            {
+             "value": "wrong_number",
+             "label": "Wrong number"
+            },
+            {
+             "value": "user_busy",
+             "label": "User busy"
+            },
+            {
+             "value": "scheduled_callback",
+             "label": "Scheduled callback"
+            }
+           ],
+           "hint": "Choose a reason"
+          },
+          {
+           "name": "notes",
+           "kind": "text",
+           "label": "Notes (optional)",
+           "value": "",
+           "error": null,
+           "max": 1000
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Log failed attempt",
+        "send": "/api/app/v1/screens/coach/real-person-checks/1/log/",
+        "data": {
+         "result": "failed"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Contact attempts",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "No contact attempts yet.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Photo 1",
+     "isSmall": true
+    },
+    {
+     "kind": "picture",
+     "url": "http://testserver/en/media/profile/2/photo_1/",
+     "text": "Current upload (what you see)"
+    },
+    {
+     "kind": "text",
+     "text": "Current upload (what you see)",
+     "isQuiet": true
+    },
+    {
+     "kind": "picture",
+     "url": "http://testserver/en/media/profile/2/photo_1/?view=public",
+     "text": "What other members see"
+    },
+    {
+     "kind": "text",
+     "text": "What other members see",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Video call in Crush.lu",
+     "isSmall": true
+    },
+    {
+     "kind": "tools",
+     "actions": [
+      {
+       "button": "Video call",
+       "path": "/en/coach/real-person-checks/1/?medium=video",
+       "look": null,
+       "instead": false,
+       "browser": true
+      }
+     ]
+    },
+    {
+     "kind": "fold",
+     "title": "Screening questions",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Use the screening questions during the video call. Keep your observations in the coach-only notes below.",
+       "isQuiet": true
+      },
+      {
+       "kind": "heading",
+       "text": "1. Introduction",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Script: \"Hello Lea, this is [your name] from Crush.lu. I'm your onboarding coach. Do you have 5-10 minutes for a quick call to discuss your profile and answer any questions?\"",
+       "isQuiet": false
+      },
+      {
+       "kind": "heading",
+       "text": "2. Language Clarification",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Script: \"I see you've selected some event languages. Can you confirm which languages you're comfortable speaking at events?\"",
+       "isQuiet": false
+      },
+      {
+       "kind": "heading",
+       "text": "3. Residence Check",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Script: \"Can you confirm you live in Luxembourg or a neighboring country? Our events are held in Luxembourg, so we want to make sure you can attend.\"",
+       "isQuiet": false
+      },
+      {
+       "kind": "heading",
+       "text": "4. Crush Definition",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Script: \"What does 'Crush' mean to you? What would your ideal crush be like?\" This open question helps gauge their mindset and expectations about romantic connections.",
+       "isQuiet": false
+      },
+      {
+       "kind": "heading",
+       "text": "5. Open Questions",
+       "isSmall": true
+      },
+      {
+       "kind": "text",
+       "text": "Script: \"Do you have any questions about Crush.lu, our events, or how everything works?\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "Decision",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "How did you speak with them?",
+     "isQuiet": false
+    },
+    {
+     "kind": "tabs",
+     "items": [
+      {
+       "title": "Video call",
+       "path": "/en/coach/real-person-checks/1/?medium=video",
+       "isOn": true
+      },
+      {
+       "title": "Voice call",
+       "path": "/en/coach/real-person-checks/1/?medium=voice",
+       "isOn": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Choose video or voice to open the checklist. The badge says which one you used.",
+     "isQuiet": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "Checklist",
+       "text": "",
+       "fields": [
+        {
+         "name": "tick_spoke_live",
+         "kind": "check",
+         "label": "I spoke with them live",
+         "value": false,
+         "error": null
+        },
+        {
+         "name": "tick_name_matches",
+         "kind": "check",
+         "label": "Name matches the profile",
+         "value": false,
+         "error": null
+        },
+        {
+         "name": "tick_age_matches",
+         "kind": "check",
+         "label": "Age looks consistent with the profile",
+         "value": false,
+         "error": null
+        },
+        {
+         "name": "tick_badge_explained",
+         "kind": "check",
+         "label": "I explained the badge and they agreed",
+         "value": false,
+         "error": null
+        },
+        {
+         "name": "tick_face_matches_photo",
+         "kind": "check",
+         "label": "Their face matches photo 1",
+         "value": false,
+         "error": null
+        },
+        {
+         "name": "tick_live_camera",
+         "kind": "check",
+         "label": "Live camera, not a recording",
+         "value": false,
+         "error": null
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "notes",
+         "kind": "text",
+         "label": "Notes (only coaches see them)",
+         "value": "",
+         "error": null,
+         "max": 1000
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Grant the video badge",
+      "send": "/api/app/v1/screens/coach/real-person-checks/1/decide/",
+      "data": {
+       "action": "pass_video",
+       "confirm": "yes",
+       "photo_key": "users/2/photos/lea-a.jpg"
+      },
+      "look": null,
+      "question": {
+       "title": "Grant the video badge",
+       "text": "Confirm that you spoke with Lea live and ticked every item truthfully. Other members will see the badge.",
+       "yes": "Yes, confirm"
+      }
+     },
+     "actions": []
+    },
+    {
+     "kind": "fold",
+     "title": "Not a pass?",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Unreachable keeps them on the list. Declined leaves them alone for a while. Looks fake opens a report for an administrator; you exclude nobody yourself.",
+       "isQuiet": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "failure_reason",
+           "kind": "select",
+           "label": "If you could not reach them, why?",
+           "value": "no_answer",
+           "error": null,
+           "options": [
+            {
+             "value": "no_answer",
+             "label": "No answer"
+            },
+            {
+             "value": "voicemail",
+             "label": "Voicemail left"
+            },
+            {
+             "value": "wrong_number",
+             "label": "Wrong number"
+            },
+            {
+             "value": "user_busy",
+             "label": "User busy"
+            },
+            {
+             "value": "scheduled_callback",
+             "label": "Scheduled callback"
+            }
+           ]
+          },
+          {
+           "name": "notes",
+           "kind": "text",
+           "label": "Notes (only coaches see them)",
+           "value": "",
+           "error": null,
+           "max": 1000
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Could not reach them",
+        "send": "/api/app/v1/screens/coach/real-person-checks/1/decide/",
+        "data": {
+         "action": "unreachable",
+         "confirm": "",
+         "photo_key": "users/2/photos/lea-a.jpg"
+        },
+        "look": "second",
+        "question": null
+       },
+       "actions": [
+        {
+         "button": "They declined",
+         "send": "/api/app/v1/screens/coach/real-person-checks/1/decide/",
+         "data": {
+          "action": "declined",
+          "confirm": "",
+          "photo_key": "users/2/photos/lea-a.jpg"
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "Looks fake",
+         "send": "/api/app/v1/screens/coach/real-person-checks/1/decide/",
+         "data": {
+          "action": "suspected_fake",
+          "confirm": "yes",
+          "photo_key": "users/2/photos/lea-a.jpg"
+         },
+         "look": "danger",
+         "question": {
+          "title": "Looks fake",
+          "text": "Report Lea as a suspected fake? An administrator reviews it, and Lea is left alone until then.",
+          "yes": "Yes, confirm"
+         }
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "card",
+     "title": "",
+     "text": "They go back on the list for any coach to claim.",
+     "tone": "info",
+     "actions": [
+      {
+       "button": "Release this member",
+       "send": "/api/app/v1/screens/coach/real-person-checks/1/release/",
+       "data": {},
+       "look": "quiet",
+       "question": null
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ }
+}

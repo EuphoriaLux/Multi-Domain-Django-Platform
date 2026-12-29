@@ -74,11 +74,12 @@ def test_requires_portal_login(browser, member):
     assert browser.get("/accounts/signup/", secure=True).status_code == 404
 
 
-@pytest.mark.parametrize("reason", ["unverified", "staff", "inactive"])
+@pytest.mark.parametrize("reason", ["unverified", "staff_unverified", "inactive"])
 def test_ineligible(browser, member, reason):
     if reason == "unverified":
         EmailAddress.objects.update(verified=False)
-    elif reason == "staff":
+    elif reason == "staff_unverified":
+        EmailAddress.objects.update(verified=False)
         member.is_staff = True
     else:
         member.is_active = False

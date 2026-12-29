@@ -1,6 +1,6 @@
 /**
  * Crush.lu Page Loading Indicator
- * Shows a slim progress bar at the top of the page during slow navigation.
+ * Shows a slim progress bar at the top of the page as soon as a page change starts.
  *
  * The bar never covers the page, so it cannot block anything. What stops a
  * second click on a form that is already on its way is the submit guard at
@@ -12,7 +12,10 @@
 
     const loadingOverlay = document.getElementById("page-loading-overlay");
     let loadingTimeout = null;
-    const LOADING_DELAY = 300; // Show the bar after 300ms if the page hasn't loaded
+    // Most pages take longer than this, and an iPhone Home Screen app has no
+    // browser bar of its own: without a quick sign the tap seems not to have
+    // worked. Below 100ms a page change feels instant and the bar would flash.
+    const LOADING_DELAY = 100;
 
     // State tracking to prevent double-shows and debounce rapid show/hide calls
     let isShowing = false;

@@ -24,6 +24,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
 from crush_lu.decorators import crush_login_required
+from crush_lu.ios_app_utils import premium_active_here, premium_hidden
 
 
 def identity_confirmed(user, profile):
@@ -123,11 +124,82 @@ def _next_step(user, profile, level):
     return None
 
 
-def _verification_checks(profile, verification):
-    """Private checks can coexist even when only one public badge is shown."""
-    from crush_lu.services.public_verification import verification_checks
+def _status_title(profile, level):
+    if level >= 2:
+        return _("Verified and approved")
+    if profile is None or profile.verification_status == "incomplete":
+        return _("Profile not finished")
+    if profile.verification_status == "rejected":
+        return _("Not approved")
+    return _("Profile submitted, not verified yet")
 
-    return verification_checks(profile, verification)
+
+def _check_rows(profile, verification):
+    """The four private checks. They can coexist even when only one public
+    badge is shown."""
+    from crush_lu.services.public_verification import verification_details
+
+    titles = {
+        "luxid": _("LuxID identity"),
+        "voice": _("Coach verification call"),
+        "video": _("Video verification"),
+        "met": _("Met in person"),
+    }
+    return [
+        {**row, "title": titles[row["key"]]}
+        for row in verification_details(profile, verification)
+    ]
+
+
+def _badge_text(state, kind, profile):
+    if state == "hidden":
+        return _(
+            "A coach confirmed you on a call. Badges from calls are not shown to "
+            "other members yet. Check in with a coach at an event to earn the "
+            "gold badge."
+        )
+    if state == "photo_changed":
+        return _(
+            "You changed your main photo after a coach checked it, so your badge "
+            "is paused. Check in with a coach at your next event to get it back."
+        )
+    if state == "none":
+        return _(
+            "No badge yet. Check in with a coach at a Crush.lu event to earn the "
+            "gold badge."
+        )
+    if kind == "met":
+        met = _(
+            "A Crush Coach met you at an event. Your gold badge stays when you "
+            "change your main photo."
+        )
+        photo = (
+            _("Your current main photo was also checked in person.")
+            if profile.is_photo_verified
+            else _("A coach can check your current main photo at your next event.")
+        )
+        return f"{met} {photo}"
+    if kind == "identity":
+        return _(
+            "LuxID verified your identity online. Check in with a coach at a "
+            "Crush.lu event to earn the gold badge."
+        )
+    if kind == "in_person":
+        return _(
+            "A coach checked your photo at an event. Other members see this badge "
+            "on your Crush Connect card, in event recaps and on your matches. It "
+            "stays as long as you keep the same main photo."
+        )
+    if kind == "video":
+        return _(
+            "A coach compared you with your photo on a video call. Other members "
+            "see this badge on your Crush Connect card, in event recaps and on "
+            "your matches. It stays as long as you keep the same main photo."
+        )
+    return _(
+        "A coach spoke with you on a call. Other members see this badge on your "
+        "Crush Connect card, in event recaps and on your matches."
+    )
 
 
 def public_badge_card(profile, verification, next_step):
@@ -143,25 +215,24 @@ def public_badge_card(profile, verification, next_step):
         (next_step[3], next_step[2]) if profile.is_approved and next_step else events
     )
     if verification.kind:
-        return {
-            "state": "shown",
-            "kind": verification.kind,
-            "verification": verification,
-            "action": action if verification.kind == "identity" else None,
-        }
-
-    granted = granted_badge_medium(profile)
-    if granted:
-        return {"state": "hidden", "kind": granted, "action": events}
-    if profile.photo_verification_key:
+        state, kind = "shown", verification.kind
+        action = action if kind == "identity" else None
+    elif kind := granted_badge_medium(profile):
+        state, action = "hidden", events
+    elif profile.photo_verification_key:
         # is_photo_verified is False here, so the main photo changed since a
         # coach checked it at the door.
-        return {"state": "photo_changed", "kind": "", "action": events}
-    # Not approved yet: the status card's "Get approved" step already leads.
+        state, kind, action = "photo_changed", "", events
+    else:
+        # Not approved yet: the status card's "Get approved" step already leads.
+        state, kind = "none", ""
+        action = action if profile.is_approved else None
     return {
-        "state": "none",
-        "kind": "",
-        "action": action if profile.is_approved else None,
+        "state": state,
+        "kind": kind,
+        "verification": verification,
+        "text": _badge_text(state, kind, profile),
+        "action": action,
     }
 
 
@@ -253,9 +324,8 @@ def connect_unlock_card(user, profile):
     }
 
 
-@crush_login_required
-@never_cache
-def crush_id_hub(request):
+def crush_id_state(request):
+    """What Crush ID says about the signed-in member, for the page and the app."""
     from crush_lu.models import CrushProfile
     from crush_lu.models.founders import is_founder
 
@@ -268,18 +338,19 @@ def crush_id_hub(request):
     level = verification_level(user, profile)
     next_step = _next_step(user, profile, level)
     verification = profile.public_verification if profile else None
-    checks = _verification_checks(profile, verification) if profile else None
-    from crush_lu.services.public_verification import verification_details
-
+    checks = _check_rows(profile, verification) if profile else []
+    met = any(row["key"] == "met" and row["complete"] for row in checks)
     # The trust line already separates "met in person" (gold evidence) from
     # Connect Week access granted by a legacy approval (views_crush_connect).
     unlock = connect_unlock_card(user, profile)
     membership = getattr(user, "crush_connect_membership", None)
-    is_premium = bool(profile and profile.has_active_premium)
+    is_premium = premium_active_here(request, profile)
     method_labels = {
         "luxid": _("LuxID"),
         "coach_event": _("Coach at event"),
-        "premium_coach": _("Premium coach"),
+        "premium_coach": (
+            _("Your Crush Coach") if premium_hidden(request) else _("Premium coach")
+        ),
         "coach_call": _("Coach call"),
         "admin": _("Crush.lu"),
         # Approvals from before methods were recorded: the team's own.
@@ -292,7 +363,7 @@ def crush_id_hub(request):
     )
     if (
         method_label
-        and checks["met"]
+        and met
         and profile.verification_method not in ("coach_event", "premium_coach")
     ):
         # verification_method only records how the profile was first approved.
@@ -301,13 +372,11 @@ def crush_id_hub(request):
         method_label = _("%(method)s, then a coach in person") % {
             "method": method_label
         }
-    context = {
+    return {
         "crush_profile": profile,
         "level": level,
+        "status_title": _status_title(profile, level),
         "checks": checks,
-        "check_details": (
-            verification_details(profile, verification) if profile else []
-        ),
         "next_step": next_step,
         "verification_method_label": method_label,
         "connect_onboarded": bool(membership and membership.is_onboarded),
@@ -322,7 +391,12 @@ def crush_id_hub(request):
             else ""
         ),
     }
-    return render(request, "crush_lu/crush_id/hub.html", context)
+
+
+@crush_login_required
+@never_cache
+def crush_id_hub(request):
+    return render(request, "crush_lu/crush_id/hub.html", crush_id_state(request))
 
 
 def _live_presentation(user):
@@ -401,17 +475,20 @@ def _has_active_premium(user):
     return bool(profile and profile.has_active_premium)
 
 
-def coaching_access(user):
+def coaching_access(user, *, hide_premium=False):
     """Who sees what on /coaching/ (Tom, 2026-11-29/30).
 
     - "offers": staff always (preview), Premium members once
       COACHING_OFFERS_ENABLED is on.
     - "premium_only": switched on, but not Premium: Coaching is part of
       Crush Premium, so the offers stay hidden.
-    - "soon": switched off: the "coming in 2027" teaser.
+    - "soon": switched off: the "coming in 2027" teaser. Always so in the iOS
+      app (``hide_premium``), where Premium does not exist: App Review 3.1.1.
     """
     from django.conf import settings
 
+    if hide_premium:
+        return "soon"
     if user.is_authenticated and user.is_staff:
         return "offers"
     if not getattr(settings, "COACHING_OFFERS_ENABLED", False):
@@ -473,7 +550,7 @@ def _staff_preview(user):
 def coaching_coming_soon(request):
     """/coaching/: the offers for Premium members, otherwise a teaser."""
 
-    access = coaching_access(request.user)
+    access = coaching_access(request.user, hide_premium=premium_hidden(request))
     if access == "soon":
         return render(request, "crush_lu/crush_id/coaching_soon.html")
     if access == "premium_only":
@@ -499,7 +576,7 @@ def coaching_offer_detail(request, offer_id):
     """
     from django.http import Http404
 
-    if coaching_access(request.user) != "offers":
+    if coaching_access(request.user, hide_premium=premium_hidden(request)) != "offers":
         return redirect("crush_lu:coaching")
     offer = _visible_offers_with_coaches().filter(pk=offer_id).first()
     if offer is None:

@@ -37,7 +37,8 @@
 <div class="flex justify-center">
     <div class="w-full lg:w-2/3">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <a href="{% url 'crush_lu:event_list' %}" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium rounded-lg transition-colors text-sm sm:text-base min-h-11">
+            {# data-mobile-breadcrumb: hidden on phones once the top bar shows its arrow (members). #}
+            <a data-mobile-breadcrumb href="{% url 'crush_lu:event_list' %}" class="app-link -ml-3">
                 {% include "shared/icons/arrow-left.html" with class="w-4 h-4" %}
                 {% trans "Back to Events" %}
             </a>
@@ -86,19 +87,19 @@
             </div>
         </div>
 
-        <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 max-sm:wrap-anywhere sm:overflow-hidden">
+        <div class="app-list max-sm:wrap-anywhere">
             {# Event banner image or gradient placeholder #}
             {% if event.image %}
             <div class="w-full">
                 <img
                     src="{{ event.image.url }}"
                     alt="{{ event.title }}"
-                    class="w-full h-auto max-h-96 rounded-xl sm:rounded-b-none"
+                    class="w-full h-auto max-h-96"
                     loading="lazy"
                 />
             </div>
             {% else %}
-            <div class="w-full min-h-[12rem] sm:min-h-[14rem] md:min-h-[16rem] bg-gradient-to-br from-crush-purple to-crush-pink rounded-xl sm:rounded-b-none flex items-end p-5 sm:p-6 relative overflow-hidden">
+            <div class="w-full min-h-[12rem] sm:min-h-[14rem] md:min-h-[16rem] bg-gradient-to-br from-crush-purple to-crush-pink flex items-end p-5 sm:p-6 relative overflow-hidden">
                 <div class="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 opacity-20 select-none" aria-hidden="true">
                     {% if event.event_type == 'speed_dating' %}{% include "crush_lu/includes/ghost-story-nervous.html" with class="w-full h-full" %}
                     {% elif event.event_type == 'mixer' %}{% include "crush_lu/includes/ghost-story-party.html" with class="w-full h-full" %}
@@ -113,7 +114,7 @@
                     <span class="inline-block px-2.5 py-0.5 text-xs sm:text-sm font-semibold bg-white/20 text-white rounded-full mb-2 backdrop-blur-sm">
                         {% trans event.get_event_type_display %}
                     </span>
-                    <h1 class="text-white font-bold text-xl sm:text-2xl md:text-3xl leading-tight">{{ event.title }}</h1>
+                    <h1 class="app-headline text-white mb-0">{{ event.title }}</h1>
                     <p class="text-white/80 text-sm mt-1.5">
                         {{ event.date_time|date:"l" }}, {{ event.date_time|date:"DATE_FORMAT" }} · {{ event.date_time|date:"TIME_FORMAT" }} · {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}
                     </p>
@@ -121,15 +122,15 @@
             </div>
             {% endif %}
 
-            <div class="py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+            <div class="border-t-0 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
                 {# Skip the title/type header when there's no banner image: the gradient hero already shows them, so this would otherwise repeat the title. #}
                 {% if event.image %}
-                <div class="mb-6 sm:mb-8">
+                <div class="mb-4 sm:mb-6">
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                        <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white flex-1">
+                        <h1 class="app-headline mb-0 flex-1">
                             {{ event.title }}
                         </h1>
-                        <span class="inline-flex items-center self-start sm:self-center px-3 py-1 text-xs sm:text-sm font-medium bg-gradient-to-r from-crush-purple to-crush-pink text-white rounded-full flex-shrink-0">
+                        <span class="app-pill self-start sm:self-center flex-shrink-0">
                             {% trans event.get_event_type_display %}
                         </span>
                     </div>
@@ -137,9 +138,9 @@
                 {% endif %}
 
                 {# Quick-facts strip: the decision-making facts, above the fold and before the description (#4-03) #}
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-4 sm:mb-6 text-sm sm:text-base text-gray-700 dark:text-gray-200">
-                    <span class="inline-flex items-center gap-1.5">
-                        {% include "shared/icons/calendar.html" with class="w-4 h-4 text-crush-purple flex-shrink-0" %}
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-5 gap-y-2 mb-4 sm:mb-6 text-sm sm:text-base text-gray-700 dark:text-gray-200">
+                    <span class="app-line app-line-date">
+                        {% include "shared/icons/calendar.html" with class="w-4 h-4" %}
                         {% comment %}
                         "D" + DATE_FORMAT, not a literal "D, M j": only day/month names are
                         translated, so a fixed English-order format renders DE/FR dates in the
@@ -148,18 +149,20 @@
                         {% endcomment %}
                         {{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }} &middot; {{ event.date_time|date:"TIME_FORMAT" }}
                     </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        {% include "shared/icons/map-pin.html" with class="w-4 h-4 text-crush-purple flex-shrink-0" %}
+                    <span class="app-line">
+                        {% include "shared/icons/map-pin.html" with class="w-4 h-4" %}
                         {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}
                     </span>
                     {% if not is_past and not event_menu_showcase.count %}
-                    <span class="inline-flex items-center gap-1.5 font-semibold">
+                    <span class="app-line font-semibold">
+                        {% include "shared/icons/tag.html" with class="w-4 h-4" %}
                         {% if event.registration_fee > 0 %}€{{ event.registration_fee }}{% else %}<span class="text-green-600 dark:text-green-300">{% trans "Free" context "price" %}</span>{% endif %}
                     </span>
                     {% endif %}
                     {# 18-99 is the unfilled model default: no age limit, so nothing to state (same rule as the event card). #}
                     {% if event.min_age > 18 or event.max_age < 99 %}
-                    <span class="inline-flex items-center gap-1.5" data-event-age-range>
+                    <span class="app-line" data-event-age-range>
+                        {% include "shared/icons/users.html" with class="w-4 h-4" %}
                         {% if curated_age_range %}{% blocktrans with min=event.min_age max=event.max_age %}Open to ages {{ min }}-{{ max }}{% endblocktrans %}{% else %}{% blocktrans with min=event.min_age max=event.max_age %}Ages {{ min }}-{{ max }}{% endblocktrans %}{% endif %}
                     </span>
                     {% endif %}
@@ -169,11 +172,11 @@
                     strip names the real urgency instead, a deadline within three days.
                     {% endcomment %}
                     {% if not is_past and event.is_registration_accepting and not curated_group_outlook and not gender_pool_availability and public_spots_left is not None %}
-                    <span class="inline-flex items-center gap-1.5 {% if public_spots_left <= 5 %}text-rose-600 dark:text-rose-400 font-semibold{% endif %}" data-public-spots-left>
+                    <span class="app-pill app-pill-{% if public_spots_left <= 5 %}danger{% else %}warning{% endif %} self-start" data-public-spots-left>
                         {% blocktrans count counter=public_spots_left %}Only {{ counter }} spot left{% plural %}Only {{ counter }} spots left{% endblocktrans %}
                     </span>
                     {% elif not is_past and event.is_registration_accepting and registration_closes_soon %}
-                    <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold" data-registration-closes-soon>
+                    <span class="app-pill app-pill-warning self-start" data-registration-closes-soon>
                         {% blocktrans with deadline=event.registration_deadline|date:"DATETIME_FORMAT" %}Registration closes {{ deadline }}{% endblocktrans %}
                     </span>
                     {% endif %}
@@ -184,7 +187,7 @@
                     <p class="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">{% trans "Event languages:" %}</p>
                     <div class="flex flex-wrap gap-1.5">
                         {% for lang in event_languages_display %}
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full">
+                        <span class="app-pill gap-1">
                             {{ lang.flag }} {{ lang.name }}
                         </span>
                         {% endfor %}
@@ -193,7 +196,7 @@
                 {% endif %}
 
                 {% if not is_past and event_menu_showcase.count %}
-                <div data-event-price-summary class="mb-6 rounded-xl border border-purple-200 bg-purple-50 p-4 text-gray-900 dark:border-purple-800 dark:bg-purple-900/20 dark:text-white">
+                <div data-event-price-summary class="mb-6 rounded-xl bg-purple-50 p-4 text-gray-900 dark:bg-purple-900/20 dark:text-white">
                     <p class="mb-2 flex flex-wrap items-baseline gap-x-2">
                         <span class="font-semibold">{% trans "Registration" %}</span>
                         <strong class="text-xl">{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}</strong>
@@ -264,7 +267,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 mb-6 sm:mb-8">
                     {% if pay_tone != 'payment_due' %}
                     {# Date & Time card #}
-                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
@@ -279,7 +282,7 @@
                     {% endif %}
 
                     {# Location card #}
-                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
@@ -308,7 +311,7 @@
 
                     {% if not is_past %}
                     {# Capacity card #}
-                    <div class="mobile-row sm:col-start-1 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row sm:col-start-1 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
@@ -366,7 +369,7 @@
 
                     {% if pay_tone != 'payment_due' %}
                     {# Price card #}
-                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
@@ -386,7 +389,7 @@
                     {% endif %}
 
                     {# Requirements section #}
-                    <div class="mobile-row sm:col-span-2 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4 border border-gray-100 dark:border-gray-700">
+                    <div class="mobile-row sm:col-span-2 bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                         <div class="flex items-center gap-2 mb-2">
                             <svg class="w-5 h-5 text-crush-purple flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
@@ -402,19 +405,18 @@
 
                 {% if event_coaches %}
                 <div class="mb-6 sm:mb-8">
-                    <h3 class="text-base sm:text-lg font-semibold mb-3 dark:text-white flex items-center gap-2">
-                        {% include "shared/icons/sparkles.html" with class="w-5 h-5 text-crush-purple" %}
+                    <h3 class="app-title mb-1 sm:mb-3">
                         {% trans "Your Event Coaches" %}
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
                         {% for coach in event_coaches %}
-                        <div class="mobile-row bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 py-3 sm:p-4">
+                        <div class="mobile-row bg-gray-50 dark:bg-gray-900 rounded-lg py-3 sm:p-4">
                             <div class="flex items-center gap-3">
                                 <div class="shrink-0">
                                     {% if coach.photo %}
                                         <img src="{{ coach.photo.url }}"
                                              alt="{{ coach.user.get_full_name }}"
-                                             class="w-14 h-14 rounded-full object-cover border-2 border-crush-purple/30 shadow-md"
+                                             class="w-14 h-14 rounded-full object-cover"
                                              loading="lazy">
                                     {% else %}
                                         <div class="w-14 h-14 rounded-full bg-gradient-to-br from-crush-purple to-crush-pink flex items-center justify-center">
@@ -425,7 +427,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="min-w-0">
-                                    <h5 class="font-semibold dark:text-white">{{ coach.user.get_full_name }}</h5>
+                                    <h5 class="font-semibold mb-0 dark:text-white">{{ coach.user.get_full_name }}</h5>
                                     <p class="text-xs text-crush-purple dark:text-purple-400 font-medium">{% trans "Crush Coach" %}</p>
                                     {% if coach.specializations %}
                                         <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ coach.specializations }}</p>
@@ -440,15 +442,15 @@
 
                 {% if not is_past and event.enable_activity_voting %}
                 <div class="mb-6 sm:mb-8">
-                    <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-3 sm:p-4">
+                    <div class="bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 rounded-lg p-3 sm:p-4">
                         <div class="flex items-start gap-2">
-                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-(--app-accent)" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
                             </svg>
                             <div class="flex-1">
                                 <p class="font-semibold text-sm sm:text-base mb-2">{% trans "How The Event Works" %}</p>
                                 <p class="text-xs sm:text-sm mb-2">{% trans "Interactive Activity Voting:" %}</p>
-                                <ul class="list-disc list-inside mb-0 space-y-1 text-xs sm:text-sm">
+                                <ul class="list-disc list-outside pl-4 mb-0 space-y-1 text-xs sm:text-sm">
                                     <li>{% trans "15 minutes after the event starts, you'll vote on which activity format to do" %}</li>
                                     <li>{% trans "Choose from Speed Dating, 90-Second Presentations, or Mystery Event" %}</li>
                                     <li>{% trans "Voting lasts 30 minutes - everyone participates!" %}</li>
@@ -474,13 +476,13 @@
 
                 {% if not is_past and event.uses_table_rotation %}
                 <div class="mb-6 sm:mb-8">
-                    <div class="bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 text-purple-800 dark:text-purple-300 rounded-lg p-3 sm:p-4">
+                    <div class="bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 rounded-lg p-3 sm:p-4">
                         <div class="flex items-start gap-2">
                             {% if event.event_type == 'single_parents' %}
                             <span class="text-2xl flex-shrink-0 mt-0.5" aria-hidden="true">💬</span>
                             <div class="flex-1">
                                 <p class="font-semibold text-sm sm:text-base mb-2">{% trans "Single Parents Night format" %}</p>
-                                <ul class="list-disc list-inside mb-0 space-y-1 text-xs sm:text-sm">
+                                <ul class="list-disc list-outside pl-4 mb-0 space-y-1 text-xs sm:text-sm">
                                     <li>{% trans "Tables of 4 (2 men + 2 women), new faces at every round" %}</li>
                                     <li>{% trans "Six short rounds, each with a theme, open questions and a mini-challenge" %}</li>
                                     <li>{% trans "Your table's answers appear on the big screen, no scores and no competition" %}</li>
@@ -491,7 +493,7 @@
                             <span class="text-2xl flex-shrink-0 mt-0.5" aria-hidden="true">🧠</span>
                             <div class="flex-1">
                                 <p class="font-semibold text-sm sm:text-base mb-2">{% trans "Quiz Night Format" %}</p>
-                                <ul class="list-disc list-inside mb-0 space-y-1 text-xs sm:text-sm">
+                                <ul class="list-disc list-outside pl-4 mb-0 space-y-1 text-xs sm:text-sm">
                                     <li>{% trans "Teams of 4 at each table (2 men + 2 women)" %}</li>
                                     <li>{% trans "Women rotate between tables after each round" %}</li>
                                     <li>{% trans "The host reads questions and scores each table" %}</li>
@@ -571,7 +573,7 @@
                         {% if reg_tone != 'payment_due' %}
                         <div class="{% if reg_tone == 'not_selected' or reg_tone == 'missed' %}bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200{% elif reg_tone == 'applied' %}bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-700 text-purple-800 dark:text-purple-300{% elif reg_tone == 'payment_due' %}bg-amber-50 dark:bg-yellow-900/30 border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300{% elif reg_tone == 'confirmed' %}bg-green-50 dark:bg-emerald-900/30 border-green-200 dark:border-emerald-700 text-green-800 dark:text-emerald-300{% elif reg_tone == 'waitlist' %}bg-amber-50 dark:bg-yellow-900/30 border-amber-200 dark:border-yellow-700 text-amber-800 dark:text-yellow-300{% else %}bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300{% endif %} border rounded-lg p-3 sm:p-4 mb-4">
                             <div class="flex items-start gap-2">
-                                <svg class="w-5 h-5 flex-shrink-0 mt-0.5 {% if reg_tone == 'not_selected' or reg_tone == 'missed' %}text-gray-500 dark:text-gray-400{% elif reg_tone == 'applied' %}text-purple-600 dark:text-purple-400{% elif reg_tone == 'payment_due' or reg_tone == 'waitlist' %}text-amber-600 dark:text-yellow-400{% elif reg_tone == 'confirmed' %}text-green-600 dark:text-emerald-400{% else %}text-blue-600 dark:text-blue-400{% endif %}" fill="currentColor" viewBox="0 0 20 20">
+                                <svg class="w-5 h-5 flex-shrink-0 mt-0.5 {% if reg_tone == 'not_selected' or reg_tone == 'missed' %}text-gray-500 dark:text-gray-400{% elif reg_tone == 'applied' %}text-purple-600 dark:text-purple-400{% elif reg_tone == 'payment_due' or reg_tone == 'waitlist' %}text-amber-600 dark:text-yellow-400{% elif reg_tone == 'confirmed' %}text-green-600 dark:text-emerald-400{% else %}text-(--app-accent){% endif %}" fill="currentColor" viewBox="0 0 20 20">
                                     {% if reg_tone == 'not_selected' or reg_tone == 'missed' %}<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>{% else %}<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>{% endif %}
                                 </svg>
                                 <div class="flex-1">
@@ -685,7 +687,7 @@
                         </a>
                         {% endif %}
                         {% if can_cancel %}
-                        <a href="{% url 'crush_lu:event_cancel' event.id %}" class="btn-danger w-full">
+                        <a href="{% url 'crush_lu:event_cancel' event.id %}" class="app-link app-link-danger w-full">
                             {% if user_registration.status == 'applied' %}{% trans "Withdraw Application" %}{% else %}{% trans "Cancel Registration" %}{% endif %}
                         </a>
                         {% endif %}
@@ -721,7 +723,7 @@
                                 <span class="text-lg leading-none">✦</span>
                                 <div class="flex-1">
                                     <p class="font-semibold text-sm text-amber-900 dark:text-amber-200 mb-0.5">{% trans "A seat is reserved for you" %}</p>
-                                    <p class="text-xs text-amber-700/90 dark:text-amber-400 mb-0">{% trans "This event is full for general members, but your premium membership keeps a seat available." %}</p>
+                                    {% if not premium_hidden %}<p class="text-xs text-amber-700/90 dark:text-amber-400 mb-0">{% trans "This event is full for general members, but your premium membership keeps a seat available." %}</p>{% endif %}
                                 </div>
                             </div>
                         </div>
@@ -883,9 +885,9 @@
                                     </div>
                                 </div>
                             {% elif user_profile.is_approved %}
-                                <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-3 sm:p-4">
+                                <div class="bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 rounded-lg p-3 sm:p-4">
                                     <div class="flex items-start gap-2">
-                                        <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                                        <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-(--app-accent)" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
                                         </svg>
                                         <div class="flex-1">
@@ -964,9 +966,9 @@
                                 </div>
                             {% elif event.is_registration_accepting %}
                                 {% if not user_profile.is_approved %}
-                                <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-3 sm:p-4 mb-3">
+                                <div class="bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 rounded-lg p-3 sm:p-4 mb-3">
                                     <div class="flex items-start gap-2">
-                                        <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                                        <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-(--app-accent)" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
                                         </svg>
                                         <div class="flex-1">
@@ -1010,9 +1012,9 @@
                             {% elif user_profile.is_approved or user_profile.verification_status == 'pending' and user_profile.phone_verified %}
                                 {% if event.is_registration_accepting %}
                                     {% if not user_profile.is_approved %}
-                                    <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-300 rounded-lg p-3 sm:p-4 mb-3">
+                                    <div class="bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 rounded-lg p-3 sm:p-4 mb-3">
                                         <div class="flex items-start gap-2">
-                                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-(--app-accent)" fill="currentColor" viewBox="0 0 20 20">
                                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
                                             </svg>
                                             <div class="flex-1">

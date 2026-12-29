@@ -1,0 +1,482 @@
+[
+  {
+    "name": "waiting",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "draft",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": null
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.state",
+        "data": {
+          "status": "draft",
+          "event_type": "single_parents",
+          "table_rotation": true,
+          "scoring": false,
+          "current_round": null,
+          "question_index": -1,
+          "rounds": [
+            {
+              "id": 1,
+              "title": "Icebreaker",
+              "time_per_question": 30,
+              "is_bonus": false,
+              "title_en": "Icebreaker",
+              "title_de": "Aufwärmen",
+              "sort_order": 0,
+              "question_count": 2,
+              "status": "upcoming"
+            },
+            {
+              "id": 2,
+              "title": "Pictures",
+              "time_per_question": 20,
+              "is_bonus": true,
+              "title_en": "Pictures",
+              "sort_order": 1,
+              "question_count": 1,
+              "status": "upcoming"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quiz.my_assignment",
+        "data": {
+          "table_number": 1,
+          "table_id": 1,
+          "role": "rotator",
+          "round_number": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "question",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "active",
+          "current_round": {
+            "id": 1,
+            "title": "Icebreaker",
+            "time_per_question": 30,
+            "is_bonus": false,
+            "title_en": "Icebreaker",
+            "title_de": "Aufwärmen"
+          },
+          "message": "Quiz started: Icebreaker",
+          "total_tables": 2
+        }
+      },
+      {
+        "type": "quiz.question",
+        "data": {
+          "id": 1,
+          "text": "What is the capital of Luxembourg?",
+          "question_type": "multiple_choice",
+          "points": 10,
+          "media": {
+            "kind": "none",
+            "url": null,
+            "source": null
+          },
+          "text_en": "What is the capital of Luxembourg?",
+          "text_de": "Wie heißt die Hauptstadt von Luxemburg?",
+          "choices": [
+            {
+              "text": "Luxembourg City"
+            },
+            {
+              "text": "Esch-sur-Alzette"
+            },
+            {
+              "text": "Differdange"
+            }
+          ],
+          "choices_en": [
+            {
+              "text": "Luxembourg City"
+            },
+            {
+              "text": "Esch-sur-Alzette"
+            },
+            {
+              "text": "Differdange"
+            }
+          ],
+          "choices_de": [
+            {
+              "text": "Luxemburg-Stadt"
+            },
+            {
+              "text": "Esch an der Alzette"
+            },
+            {
+              "text": "Differdingen"
+            }
+          ],
+          "time": 30,
+          "index": 0,
+          "total": 2,
+          "is_bonus": false,
+          "total_tables": 2,
+          "scored_count": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "a tablemate answers",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.table_answer",
+        "data": {
+          "question_id": 1,
+          "table_id": 1,
+          "table_number": 1,
+          "text": "A picnic"
+        }
+      }
+    ]
+  },
+  {
+    "name": "own answer, then an empty one",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.table_answer",
+        "data": {
+          "question_id": 1,
+          "table_id": 1,
+          "table_number": 1,
+          "text": "Karaoke"
+        }
+      },
+      {
+        "type": "quiz.error",
+        "data": {
+          "message": "Write an answer first."
+        }
+      }
+    ]
+  },
+  {
+    "name": "on the screen",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.answers_shown",
+        "data": {
+          "question_id": 1,
+          "shown": true,
+          "answers": [
+            {
+              "table_id": 1,
+              "table_number": 1,
+              "text": "Karaoke"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "opened again",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "active",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.state",
+        "data": {
+          "status": "active",
+          "event_type": "single_parents",
+          "table_rotation": true,
+          "scoring": false,
+          "current_round": {
+            "id": 1,
+            "title": "Icebreaker",
+            "time_per_question": 30,
+            "is_bonus": false,
+            "title_en": "Icebreaker",
+            "title_de": "Aufwärmen"
+          },
+          "question_index": 0,
+          "rounds": [
+            {
+              "id": 1,
+              "title": "Icebreaker",
+              "time_per_question": 30,
+              "is_bonus": false,
+              "title_en": "Icebreaker",
+              "title_de": "Aufwärmen",
+              "sort_order": 0,
+              "question_count": 2,
+              "status": "current"
+            },
+            {
+              "id": 2,
+              "title": "Pictures",
+              "time_per_question": 20,
+              "is_bonus": true,
+              "title_en": "Pictures",
+              "sort_order": 1,
+              "question_count": 1,
+              "status": "upcoming"
+            }
+          ],
+          "question": {
+            "id": 1,
+            "text": "What is the capital of Luxembourg?",
+            "question_type": "multiple_choice",
+            "points": 10,
+            "media": {
+              "kind": "none",
+              "url": null,
+              "source": null
+            },
+            "text_en": "What is the capital of Luxembourg?",
+            "text_de": "Wie heißt die Hauptstadt von Luxemburg?",
+            "choices": [
+              {
+                "text": "Luxembourg City"
+              },
+              {
+                "text": "Esch-sur-Alzette"
+              },
+              {
+                "text": "Differdange"
+              }
+            ],
+            "choices_en": [
+              {
+                "text": "Luxembourg City"
+              },
+              {
+                "text": "Esch-sur-Alzette"
+              },
+              {
+                "text": "Differdange"
+              }
+            ],
+            "choices_de": [
+              {
+                "text": "Luxemburg-Stadt"
+              },
+              {
+                "text": "Esch an der Alzette"
+              },
+              {
+                "text": "Differdingen"
+              }
+            ]
+          },
+          "time": 30,
+          "index": 0,
+          "total": 2,
+          "question_count": 2,
+          "is_bonus": false,
+          "time_remaining": 29,
+          "total_tables": 2,
+          "scored_count": 0,
+          "round_complete": false,
+          "leaderboard": {
+            "tables": [
+              {
+                "table_number": 1,
+                "total_score": 0
+              },
+              {
+                "table_number": 2,
+                "total_score": 0
+              }
+            ],
+            "individuals": []
+          },
+          "answers_shown": true,
+          "answers": [
+            {
+              "table_id": 1,
+              "table_number": 1,
+              "text": "Karaoke"
+            }
+          ],
+          "my_table_answer": "Karaoke"
+        }
+      },
+      {
+        "type": "quiz.my_assignment",
+        "data": {
+          "table_number": 1,
+          "table_id": 1,
+          "role": "rotator",
+          "round_number": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "finished",
+    "quiz": {
+      "title": "Quiz Night",
+      "status": "finished",
+      "tables": true,
+      "scoring": false,
+      "socketPath": "/ws/quiz/1/",
+      "seat": {
+        "seated": true,
+        "table_number": 1,
+        "role": "rotator",
+        "rotation_group": "A",
+        "tablemates": [
+          {
+            "display_name": "Paul",
+            "role": "anchor"
+          }
+        ],
+        "personal_score": 0,
+        "next_table": 2
+      }
+    },
+    "messages": [
+      {
+        "type": "quiz.status",
+        "data": {
+          "status": "finished",
+          "leaderboard": {
+            "tables": [
+              {
+                "table_number": 1,
+                "total_score": 0
+              },
+              {
+                "table_number": 2,
+                "total_score": 0
+              }
+            ],
+            "individuals": []
+          }
+        }
+      }
+    ]
+  }
+]

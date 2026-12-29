@@ -1,5 +1,5 @@
-/* Players share the server clock. A screen can draw another question,
- * never advance a round or decide whether a team has reached a market. */
+/* Players share one round. A tap asks the server to start it or to walk on;
+ * a screen never decides by itself, nor whether a team has reached a market. */
 (() => {
     "use strict";
 
@@ -10,6 +10,8 @@
         const text = String(value ?? "");
         if (node.textContent !== text) node.textContent = text;
     };
+    const goOn = root.querySelectorAll("[data-go-on]");
+    const steps = [el("submit"), ...goOn];
     const csrf = el("form").elements.csrfmiddlewaretoken.value;
     const POLL_MS = 4000;
     let state = null;
@@ -18,7 +20,8 @@
     let pollTimer, clockTimer, inFlight;
     let refreshRequested = false;
     let stopped = false;
-    let pendingAnswer = null;
+    // What the player has just sent: an answer, or a tap that moves the group on.
+    let pending = null;
 
     // Keep requests bounded across mobile network handovers, including a
     // response that delivers its headers but stalls before the JSON body.
@@ -135,12 +138,12 @@
         refreshRequested = false;
         const controller = new AbortController();
         inFlight = controller;
-        const answer = pendingAnswer;
-        pendingAnswer = null;
+        const sent = pending;
+        pending = null;
         const started = performance.now();
         let wait = POLL_MS;
         try {
-            const body = new URLSearchParams(answer === null ? {} : { answer });
+            const body = new URLSearchParams(sent || {});
             const data = await post(root.dataset.syncUrl, body, controller);
             el("retry").hidden = true;
             render(data, performance.now() - started);
@@ -160,12 +163,12 @@
                 root.dataset.phase = "denied";
             } else {
                 el("retry").hidden = false;
-                if (answer !== null) el("unsent").hidden = false;
+                if (sent?.answer) el("unsent").hidden = false;
                 if (error.status === 429) wait = 15000;
             }
         } finally {
             inFlight = null;
-            if (answer !== null) el("submit").disabled = false;
+            if (sent) steps.forEach(button => { button.disabled = false; });
             if (!stopped && !document.hidden) {
                 pollTimer = setTimeout(sync, refreshRequested ? 0 : wait);
             }
@@ -179,11 +182,22 @@
         if (!answer) return;
         el("incorrect").hidden = el("unsent").hidden = true;
         el("submit").disabled = true;
-        pendingAnswer = answer;
+        pending = { answer };
         sync();
     });
     el("answer").addEventListener("input", () => {
         el("incorrect").hidden = el("unsent").hidden = true;
+    });
+
+    // Every phone offers the step, the first tap counts. It names the round or
+    // market on this screen, so a late one can't start the round after it.
+    goOn.forEach(button => {
+        button.addEventListener("click", () => {
+            const step = button.dataset.goOn;
+            button.disabled = true;
+            pending = { [step]: step === "start_round" ? state.round : state.station_id };
+            sync();
+        });
     });
 
     // GPS is opt-in for each leg. Old watch callbacks and late HTTP replies

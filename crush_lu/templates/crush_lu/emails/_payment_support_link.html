@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}
+  Clickable support address for the refund and credit emails. They come from
+  noreply@crush.lu, so they never ask for a reply. The subject names
+  the event, because a new mail no longer quotes ours. autoescape is off only
+  while the subject is built: urlencode makes it safe for the link, and an "&"
+  in the title would otherwise arrive as "&amp;".
+  Needs: event.
+{% endcomment %}{% autoescape off %}{% blocktrans asvar mail_subject with title=event.title %}My payment for {{ title }}{% endblocktrans %}{% endautoescape %}<a href="mailto:support@crush.lu?subject={{ mail_subject|urlencode:"" }}">support@crush.lu</a>

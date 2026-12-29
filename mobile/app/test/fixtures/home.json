@@ -1,0 +1,79 @@
+{
+  "member": {
+    "isCoach": false,
+    "firstName": "Lea",
+    "displayName": "Lea",
+    "verificationStatus": "incomplete"
+  },
+  "language": "en",
+  "tabs": {
+    "connect": "/en/crush-connect/",
+    "coaching": "/en/coaching/",
+    "crushId": "/en/id/",
+    "notifications": "/en/notifications/",
+    "dashboard": "/en/dashboard/"
+  },
+  "unreadNotifications": 0,
+  "connectBadge": 0,
+  "coachBadge": 0,
+  "nextBooking": {
+    "event": {
+      "id": 1,
+      "title": "Quiz Night",
+      "type": "quiz_night",
+      "typeLabel": "Quiz Night",
+      "startsAt": "2027-01-04T17:07:04.025196+01:00",
+      "endsAt": "2027-01-04T19:07:04.025196+01:00",
+      "imageUrl": null,
+      "place": {
+        "name": "Café Saga",
+        "address": "7, rue du Nord, L-2229 Luxembourg",
+        "canton": "Luxembourg"
+      },
+      "price": "€15",
+      "isCancelled": false,
+      "availability": "open",
+      "spotsLeft": null,
+      "booking": {
+        "code": "confirmed",
+        "tone": "success",
+        "label": "Confirmed"
+      },
+      "webPath": "/en/events/1/"
+    },
+    "hasTicket": true,
+    "paymentState": null
+  },
+  "matchesPath": null,
+  "evenings": [],
+  "cards": [],
+  "connect": null,
+  "stats": [],
+  "coach": null,
+  "membership": {
+    "title": "Membership Card",
+    "text": "Save your Crush.lu card to your mobile wallet and share your referral link.",
+    "badge": null,
+    "wallet": null,
+    "applePass": null,
+    "referral": {
+      "button": "Share Referral Link",
+      "text": "Join me on Crush.lu",
+      "url": "http://testserver/en/r/QA4EWPA9/"
+    }
+  },
+  "links": [
+    {
+      "title": "Crush.lu Premium",
+      "path": "/en/premium/",
+      "text": "Ticket + your personal coach + the community.",
+      "icon": "star"
+    },
+    {
+      "title": "Membership",
+      "path": "/en/membership/",
+      "text": "Reward Levels",
+      "icon": "gift"
+    }
+  ]
+}

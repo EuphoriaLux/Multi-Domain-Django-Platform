@@ -1196,6 +1196,10 @@ def _notify_weekly_request_accepted(weekly_request, request=None):
             "Connect Week request-accepted notification failed"
         )
 
+    from crush_lu import member_app_push
+
+    member_app_push.alert_request_accepted(weekly_request)
+
 
 # ---------------------------------------------------------------------------
 # Post-cycle feedback (Task 13.4)

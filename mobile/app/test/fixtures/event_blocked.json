@@ -1,0 +1,36 @@
+{
+  "id": 4,
+  "title": "Mixer",
+  "type": "mixer",
+  "typeLabel": "Social Mixer",
+  "startsAt": "2027-01-03T10:21:29.236247+01:00",
+  "endsAt": "2027-01-03T12:21:29.236247+01:00",
+  "imageUrl": null,
+  "place": {
+    "name": "Café Saga",
+    "address": "7, rue du Nord, L-2229 Luxembourg",
+    "canton": "Luxembourg"
+  },
+  "price": null,
+  "isCancelled": false,
+  "availability": "open",
+  "spotsLeft": null,
+  "booking": null,
+  "webPath": "/en/events/4/",
+  "description": "Bring friends.",
+  "minAge": 18,
+  "maxAge": 99,
+  "languages": [],
+  "bookingClosesAt": "2027-01-01T10:21:29.236250+01:00",
+  "bookPath": "/en/events/4/register/",
+  "shareUrl": "http://testserver/en/events/4/",
+  "hasTicket": false,
+  "evening": [],
+  "paymentStatus": null,
+  "seat": null,
+  "blocked": {
+    "text": "This event is for verified members only. Get verified at an entry event or with LuxID first.",
+    "path": "/en/id/",
+    "button": "Get verified"
+  }
+}

@@ -21,7 +21,7 @@
         </nav>
         <details class="account">
           <summary aria-label="Account menu">
-            <span class="avatar">{{ user.first_name|default:user.email|first|upper }}{{ user.last_name|first|upper }}</span>
+            <span class="avatar">{{ member.first_name|default:member.email|first|upper }}{{ member.last_name|first|upper }}</span>
             {% include "powerup_identity/icon.html" with icon="down" %}
           </summary>
           <form method="post" action="{% url 'account_logout' %}">

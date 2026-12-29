@@ -1,0 +1,21 @@
+{% load i18n %}
+{% blocktrans asvar arrival_question with team=team.team_name station=team.station_name trimmed %}Is {{ team }} at {{ station }}?{% endblocktrans %}
+<form method="post" action="{% url 'crush_lu:cache_coach_mark_arrived' event.id %}"
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3 first:border-t-0 first:pt-0 dark:border-gray-700"
+      data-confirm="{{ arrival_question }}" data-confirm-style="neutral"
+      data-confirm-label="{% trans 'Mark as arrived' %}">
+    {% csrf_token %}
+    <input type="hidden" name="team_id" value="{{ team.team_id|default:'' }}">
+    <input type="hidden" name="station_id" value="{{ team.station_id|default:'' }}">
+    <div class="min-w-0">
+        <p class="flex items-center gap-2 font-semibold">
+            <span class="inline-block h-3 w-3 shrink-0 rounded-full" data-team-color style="background: {{ team.team_color }}" aria-hidden="true"></span>
+            <span data-team-name>{{ team.team_name }}</span>
+        </p>
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+            <span data-station-name>{{ team.station_name }}</span> ·
+            <span class="tabular-nums" data-distance>{% if team.distance_m is not None %}{% blocktrans with n=team.distance_m %}{{ n }} m away{% endblocktrans %}{% else %}{% trans "No GPS signal yet" %}{% endif %}</span>
+        </p>
+    </div>
+    <button type="submit" class="btn-crush-outline btn-sm">{% trans "Mark as arrived" %}</button>
+</form>

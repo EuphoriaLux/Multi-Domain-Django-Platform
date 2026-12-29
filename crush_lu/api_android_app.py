@@ -11,7 +11,11 @@ from django.views.decorators.http import require_http_methods
 
 from . import android_staging
 from .decorators import ratelimit
-from .mobile_auth import clear_mobile_handoff, stash_mobile_handoff
+from .mobile_auth import (
+    clear_mobile_handoff,
+    is_code_challenge,
+    stash_mobile_handoff,
+)
 from .native_auth import ANDROID_DEVICE_SESSION_KEY, complete_native_auth
 from .models import IOSNativeAuthCode, AndroidAppDevice
 
@@ -105,11 +109,17 @@ def android_auth_handoff(request):
             {"success": False, "error": "Unsupported redirect_uri"},
             status=400,
         )
+    # Only the member app sends a challenge (crush_lu/api_member_app.py).
+    code_challenge = request.GET.get("code_challenge", "")
+    if "code_challenge" in request.GET and not is_code_challenge(code_challenge):
+        return JsonResponse(
+            {"success": False, "error": "Invalid code_challenge"}, status=400
+        )
 
     if not request.user.is_authenticated:
         # Stash a session flag so any login completed inside the auth sheet
         # routes back here even if the ?next= chain gets lost on the way.
-        stash_mobile_handoff(request, "android", redirect_uri)
+        stash_mobile_handoff(request, "android", redirect_uri, code_challenge)
         if android_staging.enabled():
             # Only the unified Crush login page offers staging coach SSO.
             return redirect_to_login(
@@ -120,9 +130,15 @@ def android_auth_handoff(request):
     clear_mobile_handoff(request)
     if android_staging.enabled() and not android_staging.is_tester(request.user):
         return android_staging.denied(request)
-    code = IOSNativeAuthCode.issue(request.user, redirect_uri, request=request)
+    code = IOSNativeAuthCode.issue(
+        request.user, redirect_uri, request=request, code_challenge=code_challenge
+    )
     if android_staging.enabled():
         android_staging.remember_coach_sign_in(request, code)
+    if code_challenge:
+        # Redeemed at /api/app/v1/auth/exchange/ with the verifier; the
+        # complete URL below would refuse it.
+        return AndroidAppRedirect(_append_query(redirect_uri, {"code": code}))
     # The redirect_uri rides along so the failure page can restart the handoff
     # on the flavor that started it: the local and staging builds call back on
     # crushlulocal:// and crushlustaging://, and a code that no longer has a row

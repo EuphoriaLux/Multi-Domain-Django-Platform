@@ -28,6 +28,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from crush_lu.request_memo import remember
+
 from .blocking import apply_block, blocked_user_ids, is_blocked_pair
 from .user_reports import file_user_report
 
@@ -1083,14 +1085,16 @@ def hidden_encounter_user_ids(viewer) -> set[int]:
     """
     from crush_lu.models import ConfirmedEncounter
 
-    ids = set()
-    pairs = ConfirmedEncounter.objects.filter(
-        Q(user_low=viewer) | Q(user_high=viewer),
-        status__in=("removal_pending", "removed"),
-    ).values_list("user_low_id", "user_high_id")
-    for low_id, high_id in pairs:
-        ids.add(high_id if low_id == viewer.pk else low_id)
-    return ids
+    def read():
+        pairs = ConfirmedEncounter.objects.filter(
+            Q(user_low=viewer) | Q(user_high=viewer),
+            status__in=("removal_pending", "removed"),
+        ).values_list("user_low_id", "user_high_id")
+        return frozenset(
+            high_id if low_id == viewer.pk else low_id for low_id, high_id in pairs
+        )
+
+    return set(remember(("hidden_encounter_user_ids", viewer.pk), read))
 
 
 def incoming_confirmation_count(user, event) -> int:

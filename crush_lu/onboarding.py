@@ -109,6 +109,21 @@ def get_current_step(profile) -> int:
     return 5
 
 
+def unfinished_stage(profile) -> str:
+    """What an unfinished member has to do next, for the reminder emails.
+
+    ``"phone"``    the phone number is not verified yet
+    ``"profile"``  the profile still misses something required
+    ``"submit"``   everything is filled in, it only has to be submitted
+
+    Two in three new members stop at the phone step, so a reminder that talks
+    about photos would ask them for something they cannot reach yet.
+    """
+    if not profile.phone_verified:
+        return "phone"
+    return "submit" if profile.wizard_step is None else "profile"
+
+
 def annotate_steps(current: int):
     """
     Return a list of dicts (one per step) with precomputed `state` for the

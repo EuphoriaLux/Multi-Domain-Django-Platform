@@ -4,7 +4,15 @@
 
 {{ activate_url }}
 
-{% blocktrans %}If you did not request this, you can safely ignore this email.{% endblocktrans %}
+{% if signup and request and 'crush.lu' in request.get_host %}{% trans "What happens next" %}
+
+1. {% trans "You verify your phone number." %} {% trans "With a code or with LuxID, in about a minute." %}
+2. {% trans "You fill in your profile." %} {% trans "It takes about 8 minutes. You can stop and continue later." %}
+3. {% trans "A coach calls you." %} {% trans "It's a short, friendly call to say hello and verify your profile. The call can come from a number you don't know, so please pick up." %}
+
+{% trans "Don't want to wait for the call?" %} {% trans "With LuxID you're verified as soon as you submit your profile. You can also meet a coach at one of our events." %}
+
+{% endif %}{% blocktrans %}If you did not request this, you can safely ignore this email.{% endblocktrans %}
 
 {% blocktrans with site_name=current_site.name %}— The {{ site_name }} team{% endblocktrans %}
 {% endautoescape %}

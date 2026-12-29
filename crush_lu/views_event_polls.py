@@ -11,7 +11,7 @@ import logging
 
 from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -104,12 +104,24 @@ def poll_list(request):
     Visitors who are not approved members see only public polls; when there
     are none, they get the members-only redirect as before.
     """
-    polls = EventPoll.objects.filter(is_published=True)
-    if not _is_approved_member(request.user):
-        polls = polls.filter(is_public=True)
-        if not polls.exists():
-            return _member_gate(request)
+    polls = polls_for(request.user)
+    if not polls.exists():
+        denied = _member_gate(request)
+        if denied:
+            return denied
+    return render(
+        request,
+        "crush_lu/event_polls/poll_list.html",
+        poll_list_context(request.user, polls),
+    )
 
+
+def polls_for(user):
+    polls = EventPoll.objects.filter(is_published=True)
+    return polls if _is_approved_member(user) else polls.filter(is_public=True)
+
+
+def poll_list_context(user, polls):
     now = timezone.now()
     thirty_days_ago = now - timedelta(days=30)
 
@@ -124,22 +136,16 @@ def poll_list(request):
     ).annotate(total_votes=Count("votes"))
 
     user_voted_poll_ids = set()
-    if request.user.is_authenticated:
+    if user.is_authenticated:
         user_voted_poll_ids = set(
-            EventPollVote.objects.filter(user=request.user).values_list(
-                "poll_id", flat=True
-            )
+            EventPollVote.objects.filter(user=user).values_list("poll_id", flat=True)
         )
 
-    return render(
-        request,
-        "crush_lu/event_polls/poll_list.html",
-        {
-            "active_polls": active_polls,
-            "closed_polls": closed_polls,
-            "user_voted_poll_ids": user_voted_poll_ids,
-        },
-    )
+    return {
+        "active_polls": active_polls,
+        "closed_polls": closed_polls,
+        "user_voted_poll_ids": user_voted_poll_ids,
+    }
 
 
 def _results_context(request, poll):
@@ -174,7 +180,7 @@ def _results_context(request, poll):
     }
 
 
-def _render_poll(request, poll):
+def poll_context(request, poll):
     context = _results_context(request, poll)
     has_voted = context["has_voted"]
     authenticated = request.user.is_authenticated
@@ -186,25 +192,31 @@ def _render_poll(request, poll):
         has_voted or poll.is_closed or (poll.show_results_before_close and not can_vote)
     )
 
+    return {
+        **context,
+        "can_vote": can_vote,
+        "show_results": show_results,
+        "can_suggest": authenticated and poll.is_public and poll.is_active,
+        # Voters without a profile gender get an optional "I am..." choice.
+        "ask_gender": can_vote and not _profile_voter_gender(request.user),
+        "voter_gender_choices": EventPollVote.VOTER_GENDER_CHOICES,
+        "suggestion_form": EventPollSuggestionForm(),
+    }
+
+
+def _render_poll(request, poll):
     return render(
         request,
         "crush_lu/event_polls/poll_detail.html",
         {
-            **context,
-            "can_vote": can_vote,
-            "show_results": show_results,
+            **poll_context(request, poll),
             # The non-JS vote form posts back to the page that rendered it.
             "return_to_themes": request.resolver_match.url_name == "theme_board",
             # Anonymous visitors of a public poll: show the ballot, ask to log in.
-            "login_to_vote": not authenticated and poll.is_active,
+            "login_to_vote": not request.user.is_authenticated and poll.is_active,
             "login_url": redirect_to_login(
                 request.get_full_path(), reverse("crush_lu:login")
             ).url,
-            "can_suggest": authenticated and poll.is_public and poll.is_active,
-            # Voters without a profile gender get an optional "I am..." choice.
-            "ask_gender": can_vote and not _profile_voter_gender(request.user),
-            "voter_gender_choices": EventPollVote.VOTER_GENDER_CHOICES,
-            "suggestion_form": EventPollSuggestionForm(),
         },
     )
 
@@ -214,19 +226,26 @@ def _render_poll(request, poll):
 def poll_detail(request, poll_id):
     """View poll details, vote, or see results."""
     poll = get_object_or_404(EventPoll, pk=poll_id, is_published=True)
-    if not poll.is_public:
-        denied = _member_gate(request)
-        if denied:
-            return denied
-    return _render_poll(request, poll)
+    return poll_denied(request, poll) or _render_poll(request, poll)
+
+
+def poll_denied(request, poll):
+    return None if poll.is_public else _member_gate(request)
 
 
 @never_cache
 @require_GET
 def theme_board(request):
     """Short public URL for the newest active public poll (the theme ballot)."""
+    poll = current_theme_poll()
+    if poll is None:
+        return render(request, "crush_lu/event_polls/theme_board_empty.html")
+    return _render_poll(request, poll)
+
+
+def current_theme_poll():
     now = timezone.now()
-    poll = (
+    return (
         EventPoll.objects.filter(
             is_published=True,
             is_public=True,
@@ -236,14 +255,24 @@ def theme_board(request):
         .order_by("-start_date", "-pk")
         .first()
     )
-    if poll is None:
-        return render(request, "crush_lu/event_polls/theme_board_empty.html")
-    return _render_poll(request, poll)
+
+
+@ratelimit(key="user", rate="5/h")
+def take_suggestion(request, poll, data):
+    """Keeps a voter's idea. Returns the form, with what is wrong with it."""
+    form = EventPollSuggestionForm(data)
+    if form.is_valid():
+        EventPollSuggestion.objects.create(
+            poll=poll,
+            user=request.user,
+            text=form.cleaned_data["text"],
+            language=(get_language() or "")[:10],
+        )
+    return form
 
 
 @require_POST
 @crush_login_required
-@ratelimit(key="user", rate="5/h")
 def poll_suggest(request, poll_id):
     """Store a voter's idea for a new option; a coach reviews it in the admin."""
     poll = get_object_or_404(EventPoll, pk=poll_id, is_published=True, is_public=True)
@@ -258,14 +287,10 @@ def poll_suggest(request, poll_id):
         messages.error(request, _("This poll is closed."))
         return redirect(next_url)
 
-    form = EventPollSuggestionForm(request.POST)
+    form = take_suggestion(request, poll, request.POST)
+    if isinstance(form, HttpResponse):
+        return form  # Too many ideas.
     if form.is_valid():
-        EventPollSuggestion.objects.create(
-            poll=poll,
-            user=request.user,
-            text=form.cleaned_data["text"],
-            language=(get_language() or "")[:10],
-        )
         messages.success(
             request, _("Thanks for your idea! A coach will review it soon.")
         )

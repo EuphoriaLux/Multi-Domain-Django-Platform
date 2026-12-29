@@ -294,8 +294,7 @@ Multi-Domain-Django-Platform/
 ├── entreprinder/          # Entrepreneur networking
 ├── power_up/              # Corporate site + CRM portal
 │   ├── crm/               # Agent CRM/ticketing module
-│   ├── onboarding/        # Customer onboarding module
-│   └── finops/            # FinOps Hub - Azure cost analytics
+│   └── onboarding/        # Customer onboarding module
 ├── tableau/               # AI Art shop (static)
 ├── delegations/           # Delegation features
 ├── core/                  # Shared app: templates + locale (en, de, fr)

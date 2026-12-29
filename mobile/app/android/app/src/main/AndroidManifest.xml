@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Crush Cache finds stations and scans their QR codes. Coaches scan
+         tickets. Never in the background. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- These permissions would otherwise hide the app on Play from devices
+         without the hardware. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <queries>
+        <!-- Lets sign-in name a browser. Without one, Android could send the
+             sign-in page straight back to this app, which owns crush.lu links. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- Used by Flutter's text selection menu. -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
+    <application
+        android:name="${applicationName}"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="${appName}"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- crush.lu links open in the app once /.well-known/assetlinks.json
+                 names this build's signing certificate.
+                 The sections are listed one by one, because Android before 15
+                 cannot leave any out: signing in and signing up must stay in the
+                 browser they started in. Its return address (/accounts/,
+                 /oauth/, on staging /coach-playground/) opened here finds no
+                 sign-in to finish. "/../" stands for the language. A new section
+                 of crush.lu belongs here or in `crush_lu/tests/test_app_links.py`. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="${appHost}"
+                    android:scheme="https" />
+                <data android:path="/" />
+                <data android:pathPattern="/../" />
+                <data android:pathPattern="/../account/.*" />
+                <data android:pathPattern="/../advent/.*" />
+                <data android:pathPattern="/../book/.*" />
+                <data android:pathPattern="/../cache/.*" />
+                <data android:pathPattern="/../coaching/.*" />
+                <data android:pathPattern="/../connections/.*" />
+                <data android:pathPattern="/../crush-connect/.*" />
+                <data android:pathPattern="/../dashboard/.*" />
+                <data android:pathPattern="/../event-alerts/.*" />
+                <data android:pathPattern="/../events/.*" />
+                <data android:pathPattern="/../founders/.*" />
+                <data android:pathPattern="/../id/.*" />
+                <data android:pathPattern="/../journey/.*" />
+                <data android:pathPattern="/../matches/.*" />
+                <data android:pathPattern="/../membership/.*" />
+                <data android:pathPattern="/../my-coach/.*" />
+                <data android:pathPattern="/../my-events/.*" />
+                <data android:pathPattern="/../notifications/.*" />
+                <data android:pathPattern="/../payments/.*" />
+                <data android:pathPattern="/../polls/.*" />
+                <data android:pathPattern="/../premium/.*" />
+                <data android:pathPattern="/../profile/.*" />
+                <data android:pathPattern="/../settings/.*" />
+                <data android:pathPattern="/../sparks/.*" />
+                <data android:pathPattern="/../special-welcome/.*" />
+                <data android:pathPattern="/../themes/.*" />
+                <data android:pathPattern="/../verification/.*" />
+                <!-- Without a language: printed codes, and the way back from
+                     paying. -->
+                <data android:pathPrefix="/cache/" />
+                <data android:pathPrefix="/events/" />
+                <data android:pathPrefix="/payments/" />
+            </intent-filter>
+        </activity>
+
+        <!-- Takes the sign-in code back from the browser. -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="auth"
+                    android:scheme="${authScheme}" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".MessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- No address at Google before the member turned notifications on. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- For messages Android shows itself while the app is closed. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/notification_channel" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/crush_accent" />
+
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+</manifest>

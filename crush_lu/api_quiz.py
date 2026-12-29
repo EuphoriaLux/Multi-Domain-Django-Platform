@@ -243,7 +243,12 @@ def my_assignment(request, quiz_id):
     except QuizEvent.DoesNotExist:
         return Response({"error": "Quiz not found"}, status=404)
 
-    user = request.user
+    return Response(seat_of(quiz, request.user))
+
+
+def seat_of(quiz, user):
+    """Where ``user`` sits now and next, with whom, and their score. Also what
+    the member app shows (``api_member_app_evening.quiz``)."""
     round_number = quiz.get_round_number()
 
     # Look up rotation schedule
@@ -270,17 +275,15 @@ def my_assignment(request, quiz_id):
             # is the bug (#723). `personal_score` still reports whatever the
             # user holds; an un-seating clears their scores too (#708), so
             # this is 0 in that case rather than assumed to be.
-            return Response(
-                {
-                    "seated": False,
-                    "table_number": None,
-                    "role": "",
-                    "rotation_group": "",
-                    "tablemates": [],
-                    "personal_score": _get_personal_score(quiz, user),
-                    "next_table": None,
-                }
-            )
+            return {
+                "seated": False,
+                "table_number": None,
+                "role": "",
+                "rotation_group": "",
+                "tablemates": [],
+                "personal_score": _get_personal_score(quiz, user),
+                "next_table": None,
+            }
 
         # Name this table's other occupants. An empty list here is not "no
         # tablemates", it is the client's instruction to clear the ones the
@@ -295,19 +298,17 @@ def my_assignment(request, quiz_id):
         # the memberships, decides which rows answer. It is the one the
         # page itself renders from, and the two must agree or the refetch
         # flickers onto a different set of names.
-        return Response(
-            {
-                "seated": True,
-                "table_number": membership.table.table_number,
-                "role": "unknown",
-                "rotation_group": "",
-                "tablemates": get_table_occupants(
-                    quiz, membership.table, round_number, exclude_user=user
-                ),
-                "personal_score": _get_personal_score(quiz, user),
-                "next_table": None,
-            }
-        )
+        return {
+            "seated": True,
+            "table_number": membership.table.table_number,
+            "role": "unknown",
+            "rotation_group": "",
+            "tablemates": get_table_occupants(
+                quiz, membership.table, round_number, exclude_user=user
+            ),
+            "personal_score": _get_personal_score(quiz, user),
+            "next_table": None,
+        }
 
     # Get tablemates for current round
     tablemates = get_table_occupants(
@@ -328,17 +329,15 @@ def my_assignment(request, quiz_id):
     if next_rotation:
         next_table_number = next_rotation.table.table_number
 
-    return Response(
-        {
-            "seated": True,
-            "table_number": rotation.table.table_number,
-            "role": rotation.role,
-            "rotation_group": rotation.rotation_group,
-            "tablemates": tablemates,
-            "personal_score": _get_personal_score(quiz, user),
-            "next_table": next_table_number,
-        }
-    )
+    return {
+        "seated": True,
+        "table_number": rotation.table.table_number,
+        "role": rotation.role,
+        "rotation_group": rotation.rotation_group,
+        "tablemates": tablemates,
+        "personal_score": _get_personal_score(quiz, user),
+        "next_table": next_table_number,
+    }
 
 
 def _get_personal_score(quiz, user):

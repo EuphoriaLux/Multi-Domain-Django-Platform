@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Q
+from .ios_app_utils import premium_active_here
 from .models import MeetupEvent
 from .models.crush_connect import CrushConnectWaitlist
 from .models.events import EventRegistration
@@ -342,8 +343,8 @@ def crush_coach(request):
     return render(request, "crush_lu/crush_coach.html")
 
 
-def crush_connect_teaser(request):
-    """Crush Connect teaser page with waitlist."""
+def _past_the_teaser(request):
+    """Where a visitor who can use Crush Connect goes instead, or None."""
     from crush_lu.connect_phase import candidate_access_open, cycle_access_open
 
     # Fast-path: if the candidate track is open (full launch OR beta) and the
@@ -378,7 +379,11 @@ def crush_connect_teaser(request):
                 # nor attended event) — fall through and render the teaser so they
                 # see the verification options (Connect LuxID or attend event).
                 # Never redirect them, or they'd loop teaser ⇄ onboarding against the gate.
+    return None
 
+
+def teaser_state(request):
+    """What the teaser shows."""
     context = {
         "on_waitlist": False,
         "waitlist_position": None,
@@ -407,7 +412,7 @@ def crush_connect_teaser(request):
 
         _profile = getattr(request.user, "crushprofile", None)
         context["profile_approved"] = bool(_profile and _profile.is_approved)
-        context["is_premium"] = bool(_profile and _profile.has_active_premium)
+        context["is_premium"] = premium_active_here(request, _profile)
         context["has_luxid_connected"] = bool(_profile and _profile.has_luxid_connected)
         context["has_attended_event"] = bool(_profile and _profile.has_attended_event)
         context["is_identity_verified"] = bool(
@@ -419,4 +424,11 @@ def crush_connect_teaser(request):
 
             context["luxid_connect_url"] = get_luxid_connect_url(request)
 
-    return render(request, "crush_lu/crush_connect.html", context)
+    return context
+
+
+def crush_connect_teaser(request):
+    """Crush Connect teaser page with waitlist."""
+    return _past_the_teaser(request) or render(
+        request, "crush_lu/crush_connect.html", teaser_state(request)
+    )

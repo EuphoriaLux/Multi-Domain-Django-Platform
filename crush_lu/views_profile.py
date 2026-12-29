@@ -25,6 +25,7 @@ from .coach_notifications import broadcast_new_submission_to_channel
 from .utils.image_processing import process_uploaded_image
 from .services.coach_call_expectation import coach_call_expected
 from .services.phone_ownership import PHONE_IN_USE_MESSAGE, other_holders
+from .services.verification_nudges import send_profile_ready
 from .luxid import get_luxid_connect_url
 from . import onboarding
 
@@ -81,10 +82,14 @@ def _phone_in_use_response(profile, data, date_of_birth_str):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step1(request):
-    """Save Step 1 (Basic Info) via AJAX - Creates profile with phone number"""
+def save_profile_step1(request, data=None):
+    """Save Step 1 (Basic Info) via AJAX - Creates profile with phone number
+
+    ``data``: the answers, when the member app has read them already.
+    """
     try:
-        data = json.loads(request.body)
+        if data is None:
+            data = json.loads(request.body)
 
         # Get or create profile
         profile, created = CrushProfile.objects.get_or_create(user=request.user)
@@ -363,7 +368,7 @@ def save_profile_step1(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step2(request):
+def save_profile_step2(request, data=None):
     """Save Step 2 (Event Identity) via AJAX.
 
     2026 redesign (spec §6.2): the free-text bio/interests write path is retired.
@@ -371,12 +376,15 @@ def save_profile_step2(request):
     curated taxonomy, "Ask me about…" chips, the event vibe, and the qualities /
     defects "vibe" chips — validated through ``CrushProfileEventIdentityForm``.
     Any ``bio`` / ``interests`` keys in the payload are ignored and never written.
+
+    ``data``: the answers, when the member app has read them already.
     """
     from django.http import QueryDict
     from .forms import CrushProfileEventIdentityForm
 
     try:
-        data = json.loads(request.body)
+        if data is None:
+            data = json.loads(request.body)
 
         profile = CrushProfile.objects.get(user=request.user)
 
@@ -702,8 +710,13 @@ def delete_photo_draft(request):
 
 @crush_login_required
 @require_http_methods(["POST"])
-def save_profile_step3(request):
-    """Save Step 3 (Photos & Privacy) via AJAX/Form"""
+def save_profile_step3(request, answers=None):
+    """Save Step 3 (Photos & Privacy) via AJAX/Form
+
+    ``answers``: the form of the member app, which posts JSON.
+    """
+    if answers is None:
+        answers = request.POST
     try:
         profile = CrushProfile.objects.get(user=request.user)
 
@@ -743,11 +756,11 @@ def save_profile_step3(request):
                 )
 
         # Privacy settings
-        profile.show_full_name = request.POST.get("show_full_name") == "on"
-        profile.show_exact_age = request.POST.get("show_exact_age") == "on"
+        profile.show_full_name = answers.get("show_full_name") == "on"
+        profile.show_exact_age = answers.get("show_exact_age") == "on"
 
         # Event languages (multiple checkboxes stored as JSON array) - REQUIRED
-        event_languages = request.POST.getlist("event_languages")
+        event_languages = answers.getlist("event_languages")
         if not event_languages and profile.draft_data and "step3" in profile.draft_data:
             # Not in POST, check if it's in the draft
             draft_event_languages = profile.draft_data["step3"].get("event_languages")
@@ -1005,13 +1018,8 @@ def complete_profile_submission(request):
             f"intent_probe={profile.intent_probe or 'unset'}"
         )
 
-        messages.success(
-            request,
-            _(
-                "Profile complete! Now get verified — come to an event and a coach "
-                "will verify you in person, or connect your LuxID."
-            ),
-        )
+        # Says what happens next. No toast: the page they land on explains it.
+        send_profile_ready(request.user)
         return redirect("crush_lu:profile_submitted")
 
     except CrushProfile.DoesNotExist:
@@ -1110,75 +1118,33 @@ def import_social_photo(request):
         {"success": true, "photo_url": "https://..."}
         {"success": false, "error": "No photo available for this provider"}
     """
-    from allauth.socialaccount.models import SocialAccount
-    from .social_photos import download_and_save_social_photo
-
     try:
         data = json.loads(request.body)
-        social_account_id = data.get("social_account_id")
         photo_slot = data.get("photo_slot")
-
-        # Validate input
-        if not social_account_id:
-            return JsonResponse(
-                {"success": False, "error": _("Missing social_account_id")}, status=400
-            )
-
-        if photo_slot not in [1, 2, 3]:
-            return JsonResponse(
-                {"success": False, "error": _("photo_slot must be 1, 2, or 3")},
-                status=400,
-            )
-
-        # Get the social account and verify ownership
-        try:
-            social_account = SocialAccount.objects.get(
-                id=social_account_id, user=request.user
-            )
-        except SocialAccount.DoesNotExist:
-            return JsonResponse(
-                {"success": False, "error": _("Social account not found")}, status=404
-            )
-
-        from .services.photo_publication import photo_upload_refusal
-
-        refusal = photo_upload_refusal(
-            CrushProfile.objects.filter(user=request.user).first(),
-            f"photo_{photo_slot}",
+        result, status = take_social_photo(
+            request.user, data.get("social_account_id"), photo_slot
         )
-        if refusal:
-            return JsonResponse({"success": False, "error": refusal}, status=429)
-
-        # Download and save the photo
-        result = download_and_save_social_photo(
-            request.user, social_account, photo_slot
-        )
-
         if result["success"]:
             # Render the updated photo card partial for seamless DOM replacement
             from .social_photos import get_all_social_photos
 
             profile = CrushProfile.objects.get(user=request.user)
-            html = render_to_string(
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": photo_slot,
-                    "photo": getattr(profile, f"photo_{photo_slot}"),
-                    "is_main": photo_slot == 1,
-                    "social_photos": get_all_social_photos(request.user),
-                },
-                request=request,
-            )
-            return JsonResponse(
-                {
-                    "success": True,
-                    "photo_url": result["photo_url"],
-                    "html": html,
-                    "photo_slot": photo_slot,
-                }
-            )
-        else:
-            return JsonResponse(result, status=400)
+            result = {
+                "success": True,
+                "photo_url": result["photo_url"],
+                "html": render_to_string(
+                    "crush_lu/partials/photo_card.html",
+                    {
+                        "slot": photo_slot,
+                        "photo": getattr(profile, f"photo_{photo_slot}"),
+                        "is_main": photo_slot == 1,
+                        "social_photos": get_all_social_photos(request.user),
+                    },
+                    request=request,
+                ),
+                "photo_slot": photo_slot,
+            }
+        return JsonResponse(result, status=status)
 
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "error": _("Invalid JSON")}, status=400)
@@ -1188,6 +1154,90 @@ def import_social_photo(request):
             {"success": False, "error": _("Unexpected error. Please try again.")},
             status=500,
         )
+
+
+def take_social_photo(user, social_account_id, photo_slot):
+    """Put the photo of a linked account into one photo slot, for the website
+    and the member app. Returns the result (``success`` and ``error`` or
+    ``photo_url``) and the status of the answer."""
+    from allauth.socialaccount.models import SocialAccount
+
+    from .services.photo_publication import photo_upload_refusal
+    from .social_photos import download_and_save_social_photo
+
+    def refused(error, status):
+        return {"success": False, "error": error}, status
+
+    if not social_account_id:
+        return refused(_("Missing social_account_id"), 400)
+    if photo_slot not in PHOTO_SLOTS:
+        return refused(_("photo_slot must be 1, 2, or 3"), 400)
+    # Only an account of their own.
+    try:
+        social_account = SocialAccount.objects.get(id=social_account_id, user=user)
+    except SocialAccount.DoesNotExist:
+        return refused(_("Social account not found"), 404)
+    refusal = photo_upload_refusal(
+        CrushProfile.objects.filter(user=user).first(), f"photo_{photo_slot}"
+    )
+    if refusal:
+        return refused(refusal, 429)
+    result = download_and_save_social_photo(user, social_account, photo_slot)
+    return result, 200 if result["success"] else 400
+
+
+PHOTO_SLOTS = (1, 2, 3)
+
+
+def save_profile_photo(profile, slot, photo_file):
+    """Put an upload into one photo slot.
+
+    Returns why it was refused, in the member's language, or "".
+    """
+    from .services.photo_publication import photo_upload_refusal
+
+    photo_field = f"photo_{slot}"
+    refusal = photo_upload_refusal(profile, photo_field)
+    if refusal:
+        return refusal
+    try:
+        photo = process_uploaded_image(photo_file, filename=photo_file.name)
+        setattr(profile, photo_field, photo)
+        profile.save(update_fields=[photo_field])
+    except ValidationError as e:
+        logger.warning(f"Photo validation failed: {e}")
+        return " ".join(e.messages)
+    except Exception as e:
+        logger.warning(f"Photo validation failed: {e}", exc_info=True)
+        return _("Photo validation failed. Please try a different image.")
+    logger.info(f"Photo {slot} uploaded for user {profile.user_id}")
+    return ""
+
+
+def remove_profile_photo(profile, slot):
+    """Empty one photo slot."""
+    photo_field = f"photo_{slot}"
+    if not getattr(profile, photo_field):
+        return
+    # Clear the field. CrushProfile.save() deletes the file, and keeps one
+    # other members still see until the save has succeeded
+    # (services/photo_publication.py), so never delete it here first.
+    setattr(profile, photo_field, None)
+    profile.save(update_fields=[photo_field])
+    logger.info(f"Photo {slot} deleted for user {profile.user_id}")
+
+
+def _photo_card(request, slot, photo=None, **extra):
+    from .social_photos import get_all_social_photos
+
+    context = {
+        "slot": slot,
+        "photo": photo,
+        "is_main": slot == 1,
+        "social_photos": get_all_social_photos(request.user),
+        **extra,
+    }
+    return render(request, "crush_lu/partials/photo_card.html", context)
 
 
 @crush_login_required
@@ -1200,24 +1250,8 @@ def upload_profile_photo(request, slot):
     POST /api/profile/upload-photo/<slot>/
     Files: photo_<slot>
     """
-    from .forms import CrushProfileForm
-    from .social_photos import get_all_social_photos
-
-    social_photos = get_all_social_photos(request.user)
-
-    # Validate slot
-    if slot not in [1, 2, 3]:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Invalid photo slot"),
-                "social_photos": social_photos,
-            },
-        )
+    if slot not in PHOTO_SLOTS:
+        return _photo_card(request, slot, error=_("Invalid photo slot"))
 
     try:
         # Use get_or_create to support photo uploads during profile creation
@@ -1228,125 +1262,20 @@ def upload_profile_photo(request, slot):
                 f"Created new profile for user {request.user.id} during photo upload"
             )
 
-        # Get uploaded file
         photo_file = request.FILES.get(f"photo_{slot}")
-        if not photo_file:
-            return render(
-                request,
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": slot,
-                    "photo": getattr(profile, f"photo_{slot}"),
-                    "is_main": slot == 1,
-                    "error": _("No file provided"),
-                    "social_photos": social_photos,
-                },
-            )
-
-        from .services.photo_publication import photo_upload_refusal
-
-        refusal = photo_upload_refusal(profile, f"photo_{slot}")
-        if refusal:
-            return render(
-                request,
-                "crush_lu/partials/photo_card.html",
-                {
-                    "slot": slot,
-                    "photo": getattr(profile, f"photo_{slot}"),
-                    "is_main": slot == 1,
-                    "error": refusal,
-                    "social_photos": social_photos,
-                },
-            )
-
-        # Validate photo using form validation
-        temp_form = CrushProfileForm(
-            data={}, files={f"photo_{slot}": photo_file}, instance=profile
+        error = (
+            save_profile_photo(profile, slot, photo_file)
+            if photo_file
+            else _("No file provided")
         )
-
-        # Check if the photo field is valid
-        photo_field_name = f"photo_{slot}"
-        if temp_form.fields.get(photo_field_name):
-            try:
-                from .utils.image_processing import process_uploaded_image
-
-                processed_photo = process_uploaded_image(
-                    photo_file, filename=photo_file.name
-                )
-                setattr(profile, photo_field_name, processed_photo)
-                profile.save(update_fields=[photo_field_name])
-
-                logger.info(f"Photo {slot} uploaded for user {request.user.id}")
-
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "just_uploaded": True,
-                        "social_photos": social_photos,
-                    },
-                )
-            except ValidationError as e:
-                logger.warning(f"Photo validation failed: {e}")
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "error": (
-                            " ".join(e.messages) if hasattr(e, "messages") else str(e)
-                        ),
-                        "social_photos": social_photos,
-                    },
-                )
-            except Exception as e:
-                logger.warning(f"Photo validation failed: {e}", exc_info=True)
-                return render(
-                    request,
-                    "crush_lu/partials/photo_card.html",
-                    {
-                        "slot": slot,
-                        "photo": getattr(profile, photo_field_name),
-                        "is_main": slot == 1,
-                        "error": _(
-                            "Photo validation failed. Please try a different image."
-                        ),
-                        "social_photos": social_photos,
-                    },
-                )
-
-        # No valid form field found for this slot -- reject the upload
-        logger.error(f"No form field found for photo slot {slot}")
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": getattr(profile, photo_field_name),
-                "is_main": slot == 1,
-                "error": _("Unable to process photo upload. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        photo = getattr(profile, f"photo_{slot}")
+        if error:
+            return _photo_card(request, slot, photo, error=error)
+        return _photo_card(request, slot, photo, just_uploaded=True)
 
     except Exception as e:
         logger.error(f"Error uploading photo {slot}: {str(e)}", exc_info=True)
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Upload failed. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        return _photo_card(request, slot, error=_("Upload failed. Please try again."))
 
 
 @crush_login_required
@@ -1358,72 +1287,17 @@ def delete_profile_photo(request, slot):
 
     DELETE /api/profile/delete-photo/<slot>/
     """
-    from .social_photos import get_all_social_photos
-
-    social_photos = get_all_social_photos(request.user)
-
-    # Validate slot
-    if slot not in [1, 2, 3]:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Invalid photo slot"),
-                "social_photos": social_photos,
-            },
-        )
+    if slot not in PHOTO_SLOTS:
+        return _photo_card(request, slot, error=_("Invalid photo slot"))
 
     try:
-        profile = CrushProfile.objects.get(user=request.user)
-        photo_field_name = f"photo_{slot}"
-        photo_field = getattr(profile, photo_field_name)
-
-        if photo_field:
-            # Clear the field. CrushProfile.save() deletes the file, and keeps
-            # one other members still see until the save has succeeded
-            # (services/photo_publication.py), so never delete it here first.
-            setattr(profile, photo_field_name, None)
-            profile.save(update_fields=[photo_field_name])
-            logger.info(f"Photo {slot} deleted for user {request.user.id}")
-
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "social_photos": social_photos,
-            },
-        )
-
-    except CrushProfile.DoesNotExist:
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "social_photos": social_photos,
-            },
-        )
+        profile = CrushProfile.objects.filter(user=request.user).first()
+        if profile is not None:
+            remove_profile_photo(profile, slot)
+        return _photo_card(request, slot)
     except Exception as e:
         logger.error(f"Error deleting photo {slot}: {str(e)}", exc_info=True)
-        return render(
-            request,
-            "crush_lu/partials/photo_card.html",
-            {
-                "slot": slot,
-                "photo": None,
-                "is_main": slot == 1,
-                "error": _("Delete failed. Please try again."),
-                "social_photos": social_photos,
-            },
-        )
+        return _photo_card(request, slot, error=_("Delete failed. Please try again."))
 
 
 @require_http_methods(["GET"])
@@ -1468,6 +1342,14 @@ def welcome_view(request):
     preview with a total time summed from the steps, and 'what makes us
     different' tiles.
     """
+    context = welcome_context(request)
+    context.update(onboarding.stepper_context(current=1))
+    return render(request, "crush_lu/welcome.html", context)
+
+
+def welcome_context(request):
+    """What the welcome says, for the page and the member app. Also notes that
+    the member has seen it."""
     profile, _created = CrushProfile.objects.get_or_create(user=request.user)
 
     # Stamp welcome_seen_at on first view so the journey knows the user is
@@ -1479,7 +1361,7 @@ def welcome_view(request):
         profile.welcome_seen_at = timezone.now()
         profile.save(update_fields=["welcome_seen_at"])
 
-    context = {
+    return {
         "first_name": request.user.first_name or request.user.username,
         "intent_options": onboarding.INTENT_PROBE_CHOICES,
         # Pass the already-selected intent so the radio and the response
@@ -1499,8 +1381,6 @@ def welcome_view(request):
         # Header estimate, summed from the steps so it never drifts from them.
         "journey_total_min": sum(s.min_duration for s in onboarding.JOURNEY_STEPS),
     }
-    context.update(onboarding.stepper_context(current=1))
-    return render(request, "crush_lu/welcome.html", context)
 
 
 @crush_login_required
@@ -1514,13 +1394,8 @@ def welcome_intent_api(request):
     Keeps the page from reloading.
     """
     intent = request.POST.get("intent", "").strip()
-    valid = {choice for choice, _label in onboarding.INTENT_PROBE_CHOICES}
-    if intent not in valid:
+    if not save_intent(request.user, intent):
         return HttpResponseBadRequest("invalid intent")
-
-    profile, _created = CrushProfile.objects.get_or_create(user=request.user)
-    profile.intent_probe = intent
-    profile.save(update_fields=["intent_probe"])
 
     # Render the response card as plain HTML. Four distinct tones
     # (success / neutral / warn / neutral) drive copy variations; the
@@ -1533,6 +1408,16 @@ def welcome_intent_api(request):
             "first_name": request.user.first_name or request.user.username,
         },
     )
+
+
+def save_intent(user, intent):
+    """Keep what brings the member here. False for an answer that is not one."""
+    if intent not in dict(onboarding.INTENT_PROBE_CHOICES):
+        return False
+    profile, _created = CrushProfile.objects.get_or_create(user=user)
+    profile.intent_probe = intent
+    profile.save(update_fields=["intent_probe"])
+    return True
 
 
 # ─── Onboarding /onboarding/ (smart-resume entry) ──────────────────────────
@@ -1572,25 +1457,7 @@ def phone_step(request):
     if not profile.welcome_seen_at:
         return redirect("crush_lu:welcome")
 
-    # The template offers LuxID as the promoted verification option, but only
-    # while no LuxID account is linked yet. Once linked, the signal normally
-    # flips phone_verified — when it could NOT (LuxID released no usable
-    # phone claim, untrusted prefix, or the number belongs to another
-    # account), `luxid_linked_without_phone` drives an explanatory notice so
-    # the user isn't left wondering why they're still on this step.
-    native_qs, oidc_token_qs = CrushProfile.luxid_account_querysets(request.user.pk)
-    has_luxid_account = native_qs.exists() or oidc_token_qs.exists()
-
-    context = {
-        "profile": profile,
-        "has_luxid_account": has_luxid_account,
-        "luxid_linked_without_phone": has_luxid_account and not profile.phone_verified,
-        # POSTed by includes/luxid_connect_button.html, so the member skips
-        # allauth's "Continue" confirmation page.
-        "luxid_connect_url": reverse("luxid_login")
-        + "?"
-        + urlencode({"process": "connect", "next": request.path}),
-    }
+    context = phone_step_context(profile)
     # Bind the tab's pending challenge to this login without exposing a session key.
     from django.utils.crypto import salted_hmac
 
@@ -1602,6 +1469,31 @@ def phone_step(request):
         ).hexdigest()
     context.update(onboarding.stepper_context(current=2))
     return render(request, "crush_lu/onboarding/phone.html", context)
+
+
+def phone_step_context(profile):
+    """How the member can confirm their number, for the page and the app."""
+    # The template offers LuxID as the promoted verification option, but only
+    # while no LuxID account is linked yet. Once linked, the signal normally
+    # flips phone_verified — when it could NOT (LuxID released no usable
+    # phone claim, untrusted prefix, or the number belongs to another
+    # account), `luxid_linked_without_phone` drives an explanatory notice so
+    # the user isn't left wondering why they're still on this step.
+    native_qs, oidc_token_qs = CrushProfile.luxid_account_querysets(profile.user_id)
+    has_luxid_account = native_qs.exists() or oidc_token_qs.exists()
+
+    return {
+        "profile": profile,
+        "has_luxid_account": has_luxid_account,
+        "luxid_linked_without_phone": has_luxid_account and not profile.phone_verified,
+        # POSTed by includes/luxid_connect_button.html, so the member skips
+        # allauth's "Continue" confirmation page.
+        "luxid_connect_url": reverse("luxid_login")
+        + "?"
+        + urlencode(
+            {"process": "connect", "next": reverse("crush_lu:onboarding_phone")}
+        ),
+    }
 
 
 # ─── Onboarding Step 3: Coach intro ────────────────────────────────────────
@@ -1632,6 +1524,14 @@ def coach_intro_step(request):
             profile.save(update_fields=["coach_intro_seen_at"])
         return redirect("crush_lu:create_profile")
 
+    context = coach_intro_context(request, profile)
+    context.update(onboarding.stepper_context(current=3))
+    return render(request, "crush_lu/onboarding/coach_intro.html", context)
+
+
+def coach_intro_context(request, profile):
+    """What the coaches do for this member, for the page and the member app.
+    Also notes that the member has seen it."""
     if not profile.coach_intro_seen_at:
         profile.coach_intro_seen_at = timezone.now()
         profile.save(update_fields=["coach_intro_seen_at"])
@@ -1648,16 +1548,16 @@ def coach_intro_step(request):
     if luxid_connect_url:
         # Back to this step afterwards: it then says that LuxID is connected.
         separator = "&" if "?" in luxid_connect_url else "?"
-        luxid_connect_url += separator + urlencode({"next": request.path})
-    context = {
+        luxid_connect_url += separator + urlencode(
+            {"next": reverse("crush_lu:onboarding_coach_intro")}
+        )
+    return {
         "profile": profile,
         "coaches": coaches,
         "coach_call_expected": call_expected,
         "luxid_connected": not call_expected and profile.has_luxid_connected,
         "luxid_connect_url": luxid_connect_url,
     }
-    context.update(onboarding.stepper_context(current=3))
-    return render(request, "crush_lu/onboarding/coach_intro.html", context)
 
 
 # ─── Onboarding Step 6: Meet your coach ────────────────────────────────────

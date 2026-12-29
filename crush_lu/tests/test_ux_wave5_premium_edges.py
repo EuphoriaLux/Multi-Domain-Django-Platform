@@ -4,7 +4,8 @@
   (checkout would answer 403) and shows the invite-only note instead.
 * membership.html gives native shells that may not sell an "available outside
   the app" hint in place of the buy CTA; ordering (Your plan > native hint >
-  pending states) is pinned.
+  pending states) is pinned. Android only since 2026-12: the iOS app has no
+  Premium at all (test_ios_no_premium.py).
 """
 
 from datetime import date
@@ -52,7 +53,7 @@ class PremiumEdgesTests(TestCase):
 
     def _membership_card(self, lang="en"):
         response = self.client.get(
-            f"/{lang}/membership/", HTTP_X_CRUSH_CLIENT="ios-app"
+            f"/{lang}/membership/", HTTP_X_CRUSH_CLIENT="android-app"
         )
         return _premium_card(response.content.decode())
 
@@ -81,7 +82,7 @@ class PremiumEdgesTests(TestCase):
         self.assertContains(response, "data-membership-id=")
 
     @override_settings(
-        PREMIUM_REDIRECTS_TO_BETA=True, IOS_NATIVE_COMMERCE_ENABLED=False
+        PREMIUM_REDIRECTS_TO_BETA=True, ANDROID_NATIVE_COMMERCE_ENABLED=False
     )
     def test_native_shell_gets_outside_app_hint_even_with_pending(self):
         CrushConnectWaitlist.objects.create(user=self.user, selected_as_tester=False)
@@ -96,7 +97,7 @@ class PremiumEdgesTests(TestCase):
         card = _premium_card(self.client.get("/en/membership/").content.decode())
         self.assertNotIn("Available outside the mobile app", card)
 
-    @override_settings(IOS_NATIVE_COMMERCE_ENABLED=False)
+    @override_settings(ANDROID_NATIVE_COMMERCE_ENABLED=False)
     def test_native_hint_translated(self):
         self.assertIn("Außerhalb der Mobile-App verfügbar", self._membership_card("de"))
         self.assertIn(
@@ -105,7 +106,7 @@ class PremiumEdgesTests(TestCase):
         )
 
     @override_settings(
-        PREMIUM_REDIRECTS_TO_BETA=False, IOS_NATIVE_COMMERCE_ENABLED=False
+        PREMIUM_REDIRECTS_TO_BETA=False, ANDROID_NATIVE_COMMERCE_ENABLED=False
     )
     def test_your_plan_wins_over_native_hint(self):
         PremiumMembership.objects.create(

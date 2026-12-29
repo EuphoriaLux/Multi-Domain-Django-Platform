@@ -62,6 +62,17 @@ from crush_lu import (
     api_coach_push,
     api_pwa,
     api_ios_app,
+    api_member_app,
+    api_member_app_booking,
+    api_member_app_cache,
+    api_member_app_connect,
+    api_member_app_evening,
+    api_member_app_home,
+    api_member_app_id,
+    api_member_app_lobby,
+    api_member_app_matches,
+    api_member_app_screens,
+    api_member_app_voting,
     api_android_app,
     views_oauth_popup,
     api_journey,
@@ -166,7 +177,7 @@ urlpatterns = (
         # disagree with the language prefix of the page doing the fetching.
         path(
             "jsi18n/<str:lang>/",
-            LanguageScopedJavaScriptCatalog.as_view(packages=["crush_lu"]),
+            LanguageScopedJavaScriptCatalog.as_view(),
             name="javascript-catalog-lang",
         ),
         path(
@@ -300,6 +311,370 @@ urlpatterns = (
             name="api_pwa_register_installation",
         ),
         # Native iOS app API (WKWebView shell + APNS)
+        # Member app (Flutter): 404 unless MEMBER_APP_API_ENABLED.
+        path("api/app/v1/config/", api_member_app.config, name="api_app_config"),
+        path(
+            "api/app/v1/screens/<path:page>",
+            api_member_app_screens.screens,
+            name="api_app_screens",
+        ),
+        path(
+            "api/app/v1/auth/exchange/",
+            api_member_app.exchange,
+            name="api_app_auth_exchange",
+        ),
+        path(
+            "api/app/v1/auth/sign-out/",
+            api_member_app.sign_out,
+            name="api_app_auth_sign_out",
+        ),
+        path(
+            "api/app/v1/auth/web-session/",
+            api_member_app.web_session,
+            name="api_app_auth_web_session",
+        ),
+        path("api/app/v1/language/", api_member_app.language, name="api_app_language"),
+        path("api/app/v1/home/", api_member_app.home, name="api_app_home"),
+        path(
+            "api/app/v1/home/resume/", api_member_app_home.resume, name="api_app_resume"
+        ),
+        path(
+            "api/app/v1/home/welcome-seen/",
+            api_member_app_home.welcome_seen,
+            name="api_app_welcome_seen",
+        ),
+        path(
+            "api/app/v1/home/wallet/", api_member_app_home.wallet, name="api_app_wallet"
+        ),
+        path(
+            "api/app/v1/notifications/",
+            api_member_app_home.notifications,
+            name="api_app_notifications",
+        ),
+        path(
+            "api/app/v1/notifications/read/",
+            api_member_app_home.notifications_read,
+            name="api_app_notifications_read",
+        ),
+        path(
+            "api/app/v1/notifications/<int:notification_id>/read/",
+            api_member_app_home.notification_read,
+            name="api_app_notification_read",
+        ),
+        path("api/app/v1/call/", api_member_app_home.call, name="api_app_call"),
+        path(
+            "api/app/v1/coach-change/",
+            api_member_app_home.coach_change,
+            name="api_app_coach_change",
+        ),
+        path("api/app/v1/events/", api_member_app.events, name="api_app_events"),
+        path(
+            "api/app/v1/events/<int:event_id>/",
+            api_member_app.event_detail,
+            name="api_app_event_detail",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/ticket/",
+            api_member_app.ticket,
+            name="api_app_ticket",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/booking/",
+            api_member_app_booking.booking,
+            name="api_app_booking",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cancel/",
+            api_member_app_booking.cancel,
+            name="api_app_cancel",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/pay/",
+            api_member_app_booking.pay,
+            name="api_app_pay",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/payment-check/",
+            api_member_app_booking.check_payment,
+            name="api_app_payment_check",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/coming/",
+            api_member_app_booking.coming,
+            name="api_app_coming",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/quiz/",
+            api_member_app_evening.quiz,
+            name="api_app_event_quiz",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/lobby/",
+            api_member_app_lobby.lobby,
+            name="api_app_event_lobby",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/lobby/signal/",
+            api_member_app_lobby.lobby_signal,
+            name="api_app_event_lobby_signal",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/lobby/confirm/",
+            api_member_app_lobby.lobby_confirm,
+            name="api_app_event_lobby_confirm",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/lobby/report/",
+            api_member_app_lobby.lobby_report,
+            name="api_app_event_lobby_report",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/lobby/block/",
+            api_member_app_lobby.lobby_block,
+            name="api_app_event_lobby_block",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/voting/",
+            api_member_app_voting.voting,
+            name="api_app_event_voting",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/voting/vote/",
+            api_member_app_voting.vote,
+            name="api_app_event_vote",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/presentations/",
+            api_member_app_voting.presentations,
+            name="api_app_event_presentations",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/presentations/impression/",
+            api_member_app_voting.impression,
+            name="api_app_event_impression",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/",
+            api_member_app_cache.hunt,
+            name="api_app_event_cache",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/join/",
+            api_member_app_cache.hunt_join,
+            name="api_app_event_cache_join",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/leave/",
+            api_member_app_cache.hunt_leave,
+            name="api_app_event_cache_leave",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/position/",
+            api_member_app_cache.hunt_position,
+            name="api_app_event_cache_position",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/scan/",
+            api_member_app_cache.hunt_scan,
+            name="api_app_event_cache_scan",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/answer/",
+            api_member_app_cache.hunt_answer,
+            name="api_app_event_cache_answer",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/photo/",
+            api_member_app_cache.hunt_photo,
+            name="api_app_event_cache_photo",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/questions/<int:challenge_id>/hint/",
+            api_member_app_cache.hunt_hint,
+            name="api_app_event_cache_hint",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/cache/walk/",
+            api_member_app_cache.hunt_walk,
+            name="api_app_event_cache_walk",
+        ),
+        path(
+            "api/app/v1/cache/qr/<uuid:token>/",
+            api_member_app_cache.hunt_link,
+            name="api_app_cache_link",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/deck/",
+            api_member_app_matches.deck,
+            name="api_app_event_deck",
+        ),
+        path(
+            "api/app/v1/events/<int:event_id>/deck/swipe/",
+            api_member_app_matches.deck_swipe,
+            name="api_app_event_deck_swipe",
+        ),
+        path(
+            "api/app/v1/matches/",
+            api_member_app_matches.matches,
+            name="api_app_matches",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/",
+            api_member_app_matches.match,
+            name="api_app_match",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/answer/",
+            api_member_app_matches.match_answer,
+            name="api_app_match_answer",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/messages/",
+            api_member_app_matches.match_messages,
+            name="api_app_match_messages",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/send/",
+            api_member_app_matches.match_send,
+            name="api_app_match_send",
+        ),
+        path(
+            "api/app/v1/matches/<int:connection_id>/contact/",
+            api_member_app_matches.match_contact,
+            name="api_app_match_contact",
+        ),
+        path(
+            "api/app/v1/bookings/", api_member_app.my_bookings, name="api_app_bookings"
+        ),
+        path(
+            "api/app/v1/connect/",
+            api_member_app_connect.connect,
+            name="api_app_connect",
+        ),
+        path(
+            "api/app/v1/connect/reactivate/",
+            api_member_app_connect.connect_reactivate,
+            name="api_app_connect_reactivate",
+        ),
+        path(
+            "api/app/v1/connect/week/",
+            api_member_app_connect.week,
+            name="api_app_connect_week",
+        ),
+        path(
+            "api/app/v1/connect/week/cards/<int:card_id>/answer/",
+            api_member_app_connect.week_card_answer,
+            name="api_app_connect_card_answer",
+        ),
+        path(
+            "api/app/v1/connect/week/feedback/",
+            api_member_app_connect.week_feedback,
+            name="api_app_connect_week_feedback",
+        ),
+        path(
+            "api/app/v1/connect/review/",
+            api_member_app_connect.review,
+            name="api_app_connect_review",
+        ),
+        path(
+            "api/app/v1/connect/review/<int:card_id>/request/",
+            api_member_app_connect.review_request,
+            name="api_app_connect_review_request",
+        ),
+        path(
+            "api/app/v1/connect/requests/",
+            api_member_app_connect.requests,
+            name="api_app_connect_requests",
+        ),
+        path(
+            "api/app/v1/connect/requests/<int:request_id>/answer/",
+            api_member_app_connect.request_answer,
+            name="api_app_connect_request_answer",
+        ),
+        path(
+            "api/app/v1/connect/chats/",
+            api_member_app_connect.chats,
+            name="api_app_connect_chats",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/",
+            api_member_app_connect.chat,
+            name="api_app_connect_chat",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/messages/",
+            api_member_app_connect.chat_messages,
+            name="api_app_connect_chat_messages",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/send/",
+            api_member_app_connect.chat_send,
+            name="api_app_connect_chat_send",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/read/",
+            api_member_app_connect.chat_read,
+            name="api_app_connect_chat_read",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/plan/",
+            api_member_app_connect.chat_plan,
+            name="api_app_connect_chat_plan",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/plan/answer/",
+            api_member_app_connect.chat_plan_answer,
+            name="api_app_connect_chat_plan_answer",
+        ),
+        path(
+            "api/app/v1/connect/chats/<int:chat_id>/block/",
+            api_member_app_connect.chat_block,
+            name="api_app_connect_chat_block",
+        ),
+        path(
+            "api/app/v1/members/<int:user_id>/block/",
+            api_member_app_connect.member_block,
+            name="api_app_member_block",
+        ),
+        path(
+            "api/app/v1/members/<int:user_id>/report/",
+            api_member_app_connect.member_report,
+            name="api_app_member_report",
+        ),
+        path(
+            "api/app/v1/report-reasons/",
+            api_member_app_connect.report_reasons,
+            name="api_app_report_reasons",
+        ),
+        path("api/app/v1/id/", api_member_app_id.crush_id, name="api_app_crush_id"),
+        path(
+            "api/app/v1/id/profile/", api_member_app_id.profile, name="api_app_profile"
+        ),
+        path(
+            "api/app/v1/id/profile/<str:section>/",
+            api_member_app_id.profile_save,
+            name="api_app_profile_save",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/",
+            api_member_app_id.photo_upload,
+            name="api_app_photo_upload",
+        ),
+        path(
+            "api/app/v1/id/photos/linked/",
+            api_member_app_id.social_photos,
+            name="api_app_social_photos",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/import/",
+            api_member_app_id.photo_import,
+            name="api_app_photo_import",
+        ),
+        path(
+            "api/app/v1/id/photos/<int:slot>/remove/",
+            api_member_app_id.photo_remove,
+            name="api_app_photo_remove",
+        ),
         path(
             "api/mobile/ios/config/",
             api_ios_app.ios_app_config,
@@ -1288,6 +1663,9 @@ urlpatterns = (
         ),
     ]
 )
+
+if settings.HUB_PILOT_ISSUER:
+    urlpatterns += [path("api/auth/hub-pilot/", include("azureproject.hub_pilot_sso"))]
 
 # Language-prefixed patterns (all user-facing pages)
 # URLs will be: /en/events/, /de/events/, /fr/events/, etc.

@@ -107,7 +107,8 @@ def role_statements(role: str = ROLE, database: str = "pythonapp") -> list[str]:
 AUDIT_SQL = {
     "role": (
         "SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, "
-        "rolbypassrls, rolinherit, rolconnlimit, rolvaliduntil, rolconfig "
+        # As text: psycopg cannot load an infinite timestamp as a datetime.
+        "rolbypassrls, rolinherit, rolconnlimit, rolvaliduntil::text, rolconfig "
         "FROM pg_roles WHERE rolname = %s"
     ),
     "memberships": (
@@ -254,12 +255,10 @@ class Command(BaseCommand):
                 raise CommandError("Use at least 24 characters.")
             if getpass.getpass("Repeat it: ") != password:
                 raise CommandError("Passwords do not match.")
-            from psycopg2.extensions import encrypt_password
-
             connection.ensure_connection()
-            verifier = encrypt_password(
-                password, ROLE, connection.connection, "scram-sha-256"
-            )
+            verifier = connection.connection.pgconn.encrypt_password(
+                password.encode(), ROLE.encode(), b"scram-sha-256"
+            ).decode()
             del password
 
         with transaction.atomic(using="default"), connection.cursor() as cursor:

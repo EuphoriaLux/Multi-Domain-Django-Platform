@@ -1,0 +1,1249 @@
+{
+  "@@locale": "en",
+  "tabHome": "Home",
+  "tabEvents": "Events",
+  "tabConnect": "Connect",
+  "tabCoach": "Coach",
+  "tabCoaching": "Coaching",
+  "tabCrushId": "Crush ID",
+  "signInTitle": "Meet people in real life",
+  "signInText": "Speed dating, quiz nights and mixers in Luxembourg. Sign in or create your account in your browser, then you come straight back here.",
+  "signIn": "Sign in or join",
+  "signInShort": "Sign in",
+  "lookAtEvents": "Look at the events first",
+  "signInFailed": "Signing in did not work. Please try again.",
+  "signInNotTester": "This test app is only open to invited testers.",
+  "signOut": "Sign out",
+  "signOutQuestion": "Sign out of Crush.lu on this phone?",
+  "signOutText": "Saved tickets are removed from this phone.",
+  "cancel": "Cancel",
+  "hello": "Hello {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloPlain": "Hello",
+  "nextEvent": "Your next event",
+  "noNextEvent": "Nothing booked yet",
+  "noNextEventText": "Pick an evening and meet people in person.",
+  "browseEvents": "See the events",
+  "finishProfile": "Finish your profile",
+  "finishProfileText": "Complete your profile so you can book events.",
+  "notifications": "Notifications",
+  "upcoming": "Upcoming",
+  "myEvents": "My events",
+  "pastEvents": "Past events",
+  "allTypes": "All types",
+  "noEvents": "The ghosts are planning something",
+  "noEventsText": "No upcoming events right now. Check back soon.",
+  "free": "Free",
+  "spotsLeft": "{count, plural, =1{Only 1 spot left} other{Only {count} spots left}}",
+  "@spotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "full": "Full",
+  "bookingClosed": "Booking closed",
+  "viewTicket": "View ticket",
+  "viewDetails": "View details",
+  "book": "Book my place",
+  "joinWaitlist": "Join the waitlist",
+  "applyNow": "Apply for this evening",
+  "signInToBook": "Sign in to book",
+  "manageBooking": "Manage my booking",
+  "ages": "Ages {min} to {max}",
+  "@ages": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "addressAfterSignIn": "Sign in to see the venue",
+  "pushTitle": "Turn on notifications",
+  "pushText": "Event reminders, new messages and news about your profile, straight to this phone.",
+  "turnOn": "Turn on",
+  "notNow": "Not now",
+  "openMap": "Open the map",
+  "ticketTitle": "Event ticket",
+  "ticketShow": "Show this QR code to the coach at the entrance",
+  "ticketNumber": "Ticket number",
+  "ticketQr": "QR code for check-in",
+  "checkedIn": "You're checked in!",
+  "table": "Table {number}",
+  "@table": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentDue": "This ticket holds your place, but we have not received the payment yet.",
+  "date": "Date",
+  "time": "Time",
+  "location": "Location",
+  "eventCancelled": "This event is cancelled",
+  "savedCopy": "No connection. You see the last saved version.",
+  "offlineTitle": "No connection",
+  "offlineText": "Crush.lu can't be reached right now. Check your internet connection and try again.",
+  "notFound": "This event is not available any more.",
+  "ticketNotFound": "There is no ticket for this event.",
+  "somethingWrong": "Something went wrong. Please try again.",
+  "tryAgain": "Try again",
+  "needsAnswer": "One more step on Crush.lu",
+  "needsAnswerText": "Your account needs your attention before you can go on.",
+  "openPage": "Open the page",
+  "onlyOnWebsite": "This page is only on the website.",
+  "openInBrowser": "Open in the browser",
+  "updateTitle": "Please update the app",
+  "updateText": "This version is too old to work with Crush.lu.",
+  "today": "Today",
+  "requests": "Requests",
+  "chats": "Chats",
+  "close": "Close",
+  "copied": "Copied",
+  "yes": "Yes",
+  "no": "No",
+  "back": "Back",
+  "connectVisible": "Your Connect profile is visible to eligible members.",
+  "connectHidden": "Your Connect profile is hidden right now.",
+  "connectPaused": "Your Connect profile is paused",
+  "connectPausedText": "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your account, events, profile answers, and existing chats are unchanged.",
+  "connectReactivate": "Reactivate Crush Connect",
+  "requestsWaiting": "{count, plural, one{Someone chose you} other{{count} people chose you}}",
+  "@requestsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestsWaitingText": "They are waiting for your answer.",
+  "seeRequests": "See the requests",
+  "unreadMessages": "{count, plural, one{A new message} other{New messages in {count} chats}}",
+  "@unreadMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unreadMessagesText": "Continue your conversations.",
+  "openChats": "Open the chats",
+  "weekTitle": "Your Connect Week",
+  "weekIdle": "Open Today to see your available introductions.",
+  "dayOf": "Day {day} of {days}",
+  "@dayOf": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "doneOf": "{done} of {total} done",
+  "@doneOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "openToday": "Open Today",
+  "stepDiscover": "Discover",
+  "stepReview": "Review",
+  "stepRequest": "One request",
+  "stepChat": "Chat",
+  "stepCoffee": "Coffee",
+  "reviewOpens": "Review opens {when}",
+  "@reviewOpens": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCloses": "Review closes {when}",
+  "@reviewCloses": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingUntil": "Waiting for their answer until {when}",
+  "@waitingUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "canReceive": "You can receive requests",
+  "canReceiveText": "Taking part in a Crush event unlocks daily discovery during the beta.",
+  "findEvent": "Find an event",
+  "almostReady": "Almost ready for today's suggestions",
+  "coachCallTitle": "A real-person call is open for you",
+  "coachCallText": "{coach} is waiting for you.",
+  "@coachCallText": {
+    "placeholders": {
+      "coach": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPickNew": "Your coach picked a match",
+  "coachPickAccepted": "Your coach is confirming interest",
+  "lobbyLive": "Event Lobby is live",
+  "lobbyRecap": "Event recap is ready",
+  "myMix": "How you appear in the mix",
+  "editConnectProfile": "Edit my Connect profile",
+  "peopleMet": "People I've met",
+  "pauseConnect": "Pause Crush Connect",
+  "noBrowsing": "No public browsing. No one can search for you.",
+  "todayText": "Your guesses stay private.",
+  "todayDone": "All done for today. Come back tomorrow.",
+  "todayExpires": "Unanswered cards expire at the end of each day.",
+  "todayEmpty": "No cards for today",
+  "todayEmptyText": "We didn't find anyone new to introduce you to today. Come back tomorrow.",
+  "cardToDo": "To do",
+  "cardDone": "Done",
+  "guessTitle": "Guess {name}'s answers from their photo",
+  "@guessTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guessHow": "Swipe right for yes, left for no.",
+  "guessCheck": "Your guesses",
+  "guessCheckText": "Tap one to change it.",
+  "guessSave": "Save my guesses",
+  "guessPrivate": "Your guesses stay private. They help you choose during the 24-hour review.",
+  "guessDone": "You've read {name} today.",
+  "@guessDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noQuestions": "This member hasn't set up their questions yet.",
+  "photoReviewed": "Coach-reviewed photo",
+  "photoOf": "Photo of {name}",
+  "@photoOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackTitle": "How was your Connect Week?",
+  "feedbackText": "Your answer is private and goes to the Crush.lu team only.",
+  "feedbackFit": "Did the daily profiles feel like a fit?",
+  "feedbackMore": "Anything else? (optional)",
+  "feedbackSend": "Send feedback",
+  "feedbackNever": "No thanks",
+  "feedbackThanks": "Thank you!",
+  "reviewTitle": "Your weekly review",
+  "reviewReady": "Your weekly review is ready",
+  "reviewReadyText": "You have 24 hours to send one request, or none.",
+  "reviewOpen": "Review your week",
+  "reviewText": "Everyone you completed a card for this week. Send exactly one request, or none.",
+  "reviewGuesses": "These are your guesses, not their answers.",
+  "reviewClosed": "This review has closed. Your next Connect Week starts fresh.",
+  "reviewEmpty": "No completed cards this week",
+  "reviewEmptyText": "Your next Connect Week starts fresh.",
+  "suggested": "Suggested connection",
+  "choose": "Choose {name}",
+  "@choose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseQuestion": "Send your one weekly request to {name}?",
+  "@chooseQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseText": "You cannot choose someone else this week after sending.",
+  "chooseSend": "Send request",
+  "requestSent": "Request sent",
+  "sentTo": "You asked to get to know {name}.",
+  "@sentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sentPending": "Waiting for their answer. They have 24 hours to respond.",
+  "sentAccepted": "It's mutual! Your chat is open.",
+  "sentDeclined": "They weren't able to connect right now.",
+  "sentExpired": "This request expired without a response.",
+  "openChat": "Open chat",
+  "requestTitle": "{name} chose you",
+  "@requestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestText": "After a full week of new encounters, they picked you. No pressure either way.",
+  "answerUntil": "Answer until {when}",
+  "@answerUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "requestYes": "Yes, let's chat",
+  "requestNo": "Decline request",
+  "requestNoQuestion": "Decline this request?",
+  "requestNoText": "You two won't be shown to each other in Connect Week again. This cannot be undone. {name} is not told.",
+  "@requestNoText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noRequests": "No requests right now",
+  "noRequestsText": "When someone completes their Connect Week and chooses you, it'll show up here.",
+  "noChats": "No chats yet",
+  "noChatsText": "When a weekly request becomes mutual, the chat opens here.",
+  "chatEnds": "Ends {when}",
+  "@chatEnds": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPlanned": "Coffee date planned",
+  "chatMet": "Met, chat closes soon",
+  "chatClosed": "Closed",
+  "you": "You: {text}",
+  "@you": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "sayHello": "No messages yet. Say hello!",
+  "typeMessage": "Type a message…",
+  "sendMessage": "Send message",
+  "sending": "Sending…",
+  "notSent": "Not sent. Tap to try again.",
+  "chatReconnecting": "Connection interrupted. Retrying…",
+  "newMessages": "New messages",
+  "chatEnded": "This conversation has ended.",
+  "chatNotFound": "This chat is not available any more.",
+  "planCoffee": "Plan a coffee",
+  "planTitle": "Coffee date plan",
+  "planWaiting": "Waiting for their response",
+  "planSuggested": "{name} suggests",
+  "@planSuggested": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planAgreed": "Both agreed. Enjoy your coffee!",
+  "planMet": "You both confirmed you met.",
+  "planAccept": "Accept",
+  "planDecline": "Not this one",
+  "planCancel": "Cancel this plan",
+  "planChange": "Change the plan",
+  "planWeMet": "We met",
+  "planYouConfirmed": "You confirmed you met. Waiting for them.",
+  "partnerVenue": "Partner venue",
+  "otherVenue": "Somewhere else",
+  "venueName": "Venue name",
+  "venueAddress": "Address (optional)",
+  "planTime": "Time (optional)",
+  "planSave": "Save plan",
+  "meetSafely": "Meeting safely",
+  "safety": "Safety options",
+  "report": "Report this member",
+  "reportDetails": "Anything we should know? (optional)",
+  "reportBlock": "Also block them",
+  "reportSend": "Submit report",
+  "reportThanks": "Thank you. Our team will look at it.",
+  "block": "Block this member",
+  "blockQuestion": "Block {name}?",
+  "@blockQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockText": "They won't be able to reach you, and you won't be matched again. An open chat closes. This can't be undone.",
+  "blockTellCoach": "Also let a Crush Coach know",
+  "blockYes": "Yes, block",
+  "blocked": "You blocked {name}.",
+  "@blocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinNow": "Join",
+  "liveTitle": "Your coach wants to show you who you could meet",
+  "phoneConfirmed": "Phone number confirmed",
+  "phoneNotConfirmed": "Phone number not confirmed",
+  "checksTitle": "Your verification checks",
+  "checksText": "You don’t need to complete all four checks. Each one is optional and adds trust.",
+  "checkDone": "Completed",
+  "checkOpen": "Not completed",
+  "founder": "Crush.lu founder",
+  "founderText": "You helped found Crush.lu. Thank you!",
+  "unlockTitle": "Unlock Crush Connect",
+  "unlockText": "Complete these steps to receive up to 2 new profiles each day.",
+  "unlocked": "Crush Connect unlocked",
+  "openConnect": "Open Connect",
+  "showSteps": "Show all steps",
+  "badgeTitle": "What other members see",
+  "badgePrivacy": "Other members only see your badge. They never see your dates, events, calls or which coach verified you.",
+  "myProfile": "My profile",
+  "myProfileText": "Photos, event identity, contact and region",
+  "editPhotos": "Edit photos",
+  "connectProfile": "Crush Connect Profile",
+  "connectProfileText": "Story, lifestyle, ideal match",
+  "privacy": "Privacy and visibility",
+  "privacyText": "Name visibility and age display",
+  "myData": "My data",
+  "myDataText": "Take a break, blocked members, download or delete your data",
+  "account": "Account and login",
+  "accountText": "Email, linked accounts, password, notifications",
+  "missingTitle": "Your profile is incomplete",
+  "missingText": "Please fill in the following required fields:",
+  "photos": "Photos",
+  "photosText": "Up to 3. Your main photo is shown first.",
+  "photosOnlyText": "You can change the rest of your profile once you are verified.",
+  "mainPhoto": "Main photo",
+  "photoNumber": "Photo {number}",
+  "@photoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAdd": "Add a photo",
+  "photoChange": "Change photo",
+  "remove": "Remove",
+  "photoRemove": "Remove photo",
+  "photoRemoveQuestion": "Remove this photo?",
+  "photoRemoveText": "Other members will no longer see it.",
+  "photoTake": "Take a photo",
+  "photoPick": "Choose from your photos",
+  "photoUploading": "Uploading…",
+  "cameraDenied": "Crush.lu may not use the camera. You can allow it in this phone's settings.",
+  "identity": "Your Event Identity",
+  "identityText": "This is what people will discover about you at our events. No long bio needed.",
+  "vibeTitle": "Your vibe",
+  "vibeText": "Pick up to 5 qualities and up to 5 things you own up to.",
+  "qualities": "My qualities",
+  "defects": "My defects",
+  "interests": "Your interests",
+  "interestsText": "Pick up to 8. They appear as chips at events.",
+  "askMe": "Ask me about…",
+  "askMeText": "Highlight up to 3 of your interests as conversation starters.",
+  "askMeEmpty": "Select some interests above first.",
+  "eventVibe": "My event vibe",
+  "eventVibeText": "Pick the one that sounds most like you at an event.",
+  "skipForNow": "Skip for now",
+  "languages": "How you'll talk at events",
+  "languagesText": "You can only sign up for events in the languages you pick here. Open Format events are for everyone.",
+  "pickedOf": "{count}/{max}",
+  "@pickedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "savesItself": "Changes are saved automatically.",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "notSaved": "Not saved yet: no connection.",
+  "contact": "Contact & location",
+  "region": "Your region",
+  "regionPick": "Select your region",
+  "phoneNumber": "Phone number",
+  "phoneLocked": "Verified phone numbers cannot be changed. Contact support if you need to update it.",
+  "phoneVerify": "Verify your phone number",
+  "birthDate": "Date of birth",
+  "gender": "Gender",
+  "detailsLocked": "These fields are locked after approval. Contact support to request changes.",
+  "fullName": "Show my full name",
+  "fullNameText": "Otherwise only your first name is shown",
+  "exactAge": "Show my exact age",
+  "checkAnswers": "Please check the marked answers.",
+  "moreOnEventPage": "More about this event",
+  "exactAgeText": "Otherwise show age range (e.g., 25-29)",
+  "liveQuiz": "Live Quiz",
+  "liveEvening": "Live evening",
+  "liveNow": "Live now",
+  "quizNotOpen": "The quiz is not open yet",
+  "quizNotOpenText": "It opens once your coach has checked you in at the event.",
+  "quizNotSent": "That didn't go through. Please try again.",
+  "quizReconnecting": "Reconnecting…",
+  "quizYourScore": "Your score",
+  "quizPoints": "{count, plural, =1{1 point} other{{count} points}}",
+  "@quizPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizPointsWon": "{count, plural, =1{+1 point!} other{+{count} points!}}",
+  "@quizPointsWon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quizTablemates": "Your tablemates",
+  "quizAnchor": "Anchor",
+  "quizRotator": "Rotator",
+  "quizAnchorText": "You stay at this table all evening.",
+  "quizRotatorText": "You change tables after each round.",
+  "quizGetReady": "Get ready",
+  "quizWaiting": "Waiting for the quiz to start…",
+  "quizWaitingText": "The host will launch the first question soon.",
+  "eveningWaiting": "The evening starts soon…",
+  "eveningWaitingText": "Say hello to your table. The first theme appears here in a moment.",
+  "quizBonus": "x2 bonus",
+  "quizGap": "gap",
+  "quizMedia": "Quiz media",
+  "quizMediaUnavailable": "Media unavailable",
+  "quizSubmit": "Submit answer",
+  "quizCorrect": "Correct!",
+  "quizWrong": "Wrong!",
+  "quizRightAnswer": "Correct answer: {answer}",
+  "@quizRightAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "quizIncorrect": "Incorrect",
+  "quizQuestionOver": "Question complete",
+  "quizWaitingNext": "Waiting for the next question…",
+  "quizRoundOver": "Round complete!",
+  "eveningThemeOver": "Theme complete!",
+  "quizNextSoon": "The next round starts soon.",
+  "quizNextMove": "Next round: you move to table {number}",
+  "@quizNextMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "quizNextStay": "Next round: you stay at your table",
+  "quizWaitForSignal": "Wait for the host's signal before you move.",
+  "quizNextRound": "Next round",
+  "quizRotate": "Time to rotate!",
+  "quizMove": "Move to table {number}!",
+  "@quizMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "quizMoveOn": "Please move to the next table.",
+  "quizStay": "Stay at your table!",
+  "quizStandings": "Leaderboard",
+  "quizTopPlayers": "Top players",
+  "quizResults": "Final results",
+  "quizFinished": "Quiz complete!",
+  "quizThanks": "Thanks for playing!",
+  "eveningOver": "That's a wrap",
+  "eveningThanks": "Thanks for joining the evening!",
+  "eveningThanksText": "Clicked with someone? You can connect with them from the event page.",
+  "backToEvent": "Back to the event",
+  "eveningTableAnswer": "Your table's answer",
+  "eveningTableAnswerHint": "Agree on one answer together…",
+  "eveningTableAnswerText": "One person sends it for the whole table. Anyone at the table can change it.",
+  "eveningSendAnswer": "Send our answer",
+  "eveningChangeAnswer": "Update our answer",
+  "eveningAnswerSent": "Sent to the coaches:",
+  "eveningAnswersShown": "The answers are on the screen now!",
+  "lobby": "Event Lobby",
+  "lobbyLiveLabel": "Live",
+  "lobbyEndsIn": "Ends in {time}",
+  "@lobbyEndsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyIntro": "Express interest in the room — quietly.",
+  "lobbyPreview": "Coach preview",
+  "lobbyPreviewText": "This is the lobby as tonight's members see it. You can watch the room fill up, but you cannot send signals.",
+  "lobbySignals": "Your signals for tonight",
+  "lobbySignalsText": "Spent ones don't come back.",
+  "lobbySignalsLeft": "Signals remaining: {left} / {all}",
+  "@lobbySignalsLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyInterested": "{count, plural, =1{1 person wants to meet you} other{{count} people want to meet you}}",
+  "@lobbyInterested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lobbyHello": "Go say hello",
+  "lobbyPeople": "People here now",
+  "lobbyMet": "You've already met",
+  "lobbySent": "Sent · waiting for mutual interest",
+  "lobbyTile": "Select participant photo",
+  "lobbyEmpty": "You're the first one here — new arrivals appear automatically.",
+  "lobbyPrivacy": "Only checked-in Crush Connect members see this grid. Signals are anonymous and cannot be undone — names are revealed only when you both choose each other.",
+  "lobbyEnded": "The live lobby has ended.",
+  "lobbyClosed": "This event's lobby is closed.",
+  "lobbyEndedText": "Who did you meet? You have 48 hours to confirm.",
+  "lobbyOpenRecap": "Open the recap",
+  "lobbyChoose": "Spend a signal on them?",
+  "lobbyChooseText": "It stays anonymous unless they pick you too. This cannot be undone.",
+  "lobbyLeaves": "This leaves you",
+  "lobbyReportPhoto": "Report this photo",
+  "lobbyChooseYes": "Spend a signal",
+  "lobbyArrived": "Someone new arrived.",
+  "lobbyJoined": "Someone new joined the Event Lobby.",
+  "lobbySignalSent": "Signal sent. They only find out if it becomes mutual.",
+  "lobbyDuplicate": "You already sent this person a signal.",
+  "lobbyNoSignals": "You have used all three signals for this event.",
+  "lobbyMutual": "You and {name} would like to meet. Say hello now.",
+  "@lobbyMutual": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lobbyAlreadyMet": "You have already met this person.",
+  "recap": "Event recap",
+  "recapTitle": "Who did you meet?",
+  "recapLeft": "{time} left to confirm",
+  "@recapLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recapInterested": "{count, plural, =1{1 person from the event believes you met.} other{{count} people from the event believe you met.}}",
+  "@recapInterested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapText": "Mark everyone you actually met. It stays anonymous — a name is revealed and added to People I've Met only when you both confirm.",
+  "recapTile": "Confirm you met this participant",
+  "recapEmpty": "No one else joined this lobby.",
+  "recapNames": "Tiles with a name are people you both wanted to meet at the event.",
+  "recapClosed": "The recap window has closed.",
+  "recapPeople": "See People I've Met",
+  "recapChoose": "Did you meet in person?",
+  "recapChooseText": "Are you sure? This cannot be undone. You'll only be added to each other's People I've Met if you both confirm.",
+  "recapChooseYes": "Yes, we met",
+  "recapSent": "Confirmed. They only find out if they confirm you too.",
+  "recapDuplicate": "You already confirmed you met this person.",
+  "recapMutual": "{name} was added to People I've Met.",
+  "@recapMutual": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voteTitle": "Activity vote",
+  "voteOpen": "Voting open",
+  "voteClosed": "Voting closed",
+  "voteSoon": "Voting starts soon",
+  "voteStartsIn": "Voting starts in",
+  "voteGetReady": "Get ready to choose your favorite activities!",
+  "voteLate": "Your coach opens the vote in a moment.",
+  "voteTimeLeft": "Time left to vote",
+  "voteCheckIn": "Check-in required",
+  "voteCheckInText": "You can vote once your coach has checked you in at the event.",
+  "voteCheckInMissed": "You were not checked in, so you could not take part in the vote.",
+  "voteWhat": "What you'll vote on",
+  "voteWhatText": "The most voted option in each category shapes the rest of the evening. You have {minutes} minutes to vote.",
+  "@voteWhatText": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "voteStyle": "Presentation style",
+  "voteStyleText": "How will everyone introduce themselves in 90 seconds?",
+  "voteTwist": "Speed dating twist",
+  "voteTwistText": "What fun twist will spice up the speed dating?",
+  "voteOrSkip": "or skip it entirely",
+  "voteChooseBoth": "Choose one in each category",
+  "voteSubmit": "Submit my votes",
+  "voteUpdate": "Update my votes",
+  "voteChange": "Change your vote",
+  "voteThanks": "You've voted in both categories!",
+  "voteCanChange": "You can change your votes at any time before voting closes.",
+  "voteSoFar": "Results so far",
+  "voteResults": "Voting results",
+  "voteCount": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "@voteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voteMost": "Most voted",
+  "voteYours": "Your vote",
+  "voteOver": "Voting has ended",
+  "voteNext": "Everyone presents with “{style}”, then speed dating begins with “{twist}”!",
+  "@voteNext": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "twist": {
+        "type": "String"
+      }
+    }
+  },
+  "voteMissed": "You did not vote, but you can still take part in the presentations.",
+  "voteSkipped": "The group voted to skip presentations!",
+  "voteSkippedText": "You're going straight to speed dating. Your coach will let you know when to start!",
+  "voteToPresentations": "Go to presentations",
+  "presentations": "Presentations",
+  "presentDone": "{done} of {total} done",
+  "@presentDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "presentWaiting": "Waiting for the presentations to begin…",
+  "presentWaitingText": "Your coach will start the round shortly.",
+  "presentBreak": "Who is next?",
+  "presentMe": "You're presenting!",
+  "presentMeText": "Take your time, be yourself, and have fun!",
+  "presentSeconds": "{count, plural, =1{1 second left} other{{count} seconds left}}",
+  "@presentSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presentTimeUp": "Time's up!",
+  "presentImpression": "First impression?",
+  "presentAnonymous": "Your choice is completely anonymous.",
+  "presentSaved": "Saved anonymously. You can still change it.",
+  "presentYes": "Yes!",
+  "presentPass": "Pass",
+  "presentNext": "Up next: {name}",
+  "@presentNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presentAllDone": "All presentations done!",
+  "presentAfter1": "Your first impressions have been recorded anonymously.",
+  "presentAfter2": "People are paired based on mutual positive impressions.",
+  "presentAfter3": "You'll discover your matches during the speed dating!",
+  "presentPrivate": "First impressions stay completely private. No one will ever see how you voted.",
+  "deckTitle": "Who caught your eye?",
+  "deckUntil": "Open until {when}",
+  "@deckUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "deckProgress": "{done} of {total} answered",
+  "@deckProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "like": "Like",
+  "pass": "Pass",
+  "likeName": "Like {name}",
+  "@likeName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passName": "Pass on {name}",
+  "@passName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckDone": "You've seen everyone",
+  "deckDoneText": "We'll let you know the moment someone you liked likes you back.",
+  "deckEmpty": "Nobody to show yet",
+  "deckEmptyText": "Check back later: people appear here once the coaches have marked them as attended.",
+  "deckHow": "How it works",
+  "deckHowText": "Say yes to the people you'd like to see again and no to the others. Nobody ever learns about a no. If you both say yes, it's a match and your chat opens right away.",
+  "deckMatches": "Your matches from this event",
+  "deckNoMatches": "No matches yet. Keep going!",
+  "deckNotThere": "This is for guests who were checked in at the event.",
+  "itsAMatch": "It's a match!",
+  "itsAMatchText": "You and {name} liked each other.",
+  "@itsAMatchText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sayHi": "Say hi",
+  "keepGoing": "Keep going",
+  "myMatches": "My matches",
+  "myMatchesText": "The people you connected with after an event",
+  "requestsReceived": "Requests you've received",
+  "requestAnswer": "Answer",
+  "activeMatches": "Active matches",
+  "requestsSent": "Requests you've sent",
+  "peopleMetText": "Real-world encounters you both confirmed.",
+  "noMatches": "Your first connection starts at an event",
+  "noMatchesText": "Meet someone, and if you both say yes afterwards, you're connected: sometimes straight away, sometimes through an introduction by your Crush Coach.",
+  "contactDetails": "Profile and contact details",
+  "contactOf": "Contact {name}",
+  "@contactOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yourContact": "Your contact details",
+  "shareEmail": "Share my email address with {name}",
+  "@shareEmail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharePhone": "Share my phone number with {name}",
+  "@sharePhone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "email": "Email",
+  "phone": "Phone",
+  "coachNamed": "Coach {name}",
+  "@coachNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachNoteFrom": "Message from Coach {name}",
+  "@coachNoteFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachNotePlain": "Message from your coach",
+  "joinConnect": "Join Crush Connect",
+  "joinConnectText": "Matches between Crush Connect members chat in Crush Connect, with venue ideas and a coffee date. Join to get that for your next match.",
+  "huntWaiting": "Waiting for the coach to start the hunt…",
+  "huntViewEvent": "View event",
+  "huntYourTeam": "Your team",
+  "huntJoinCode": "Join code",
+  "huntCopyCode": "Copy code",
+  "huntCopied": "Join code copied. Shout it or share it!",
+  "huntLeave": "Leave team",
+  "huntLeaveText": "You can join another team or this one again.",
+  "huntJoinTitle": "Join a team",
+  "huntTeamCode": "Team code",
+  "huntJoin": "Join",
+  "huntOrNew": "or start your own",
+  "huntTeamName": "New team name",
+  "huntCreate": "Create",
+  "huntHowTeam": "Team up",
+  "huntHowTeamText": "Join with a code or start your own",
+  "huntHowClues": "Follow the clues",
+  "huntHowCluesText": "Reach each station on foot",
+  "huntHowPoints": "Solve for points",
+  "huntHowPointsText": "Answer challenges, top the board",
+  "huntTeams": "Teams ({count})",
+  "@huntTeams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntStation": "Station {number} of {total}",
+  "@huntStation": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntPoints": "{count} pts",
+  "@huntPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntTeamPoints": "Team points: {count}",
+  "@huntTeamPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntReach": "Get to the location to unlock this station.",
+  "huntReachHidden": "Your clue is all you get. Your phone tells you as soon as you're there.",
+  "guideOn": "Turn on GPS and compass",
+  "guideOnHidden": "Turn on GPS",
+  "guideOff": "Stop sharing my location",
+  "guideText": "One phone per team is enough. While you're looking for a station, it tells Crush.lu where it is, and your coach can see the last position. It stays on for the next stations until you turn it off or leave this screen.",
+  "guideToGo": "to go",
+  "guideKilometres": "{count} km",
+  "@guideKilometres": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "guideMetres": "{count} m",
+  "@guideMetres": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guideAccuracy": "GPS accuracy: ±{metres} m",
+  "@guideAccuracy": {
+    "placeholders": {
+      "metres": {
+        "type": "int"
+      }
+    }
+  },
+  "guideSearching": "Waiting for GPS…",
+  "guideLost": "GPS signal lost. Searching…",
+  "guideWeak": "Your position is too vague. Step outdoors, and allow the precise location in this phone's settings.",
+  "guideDenied": "Without your location this phone can't lead the way. A teammate's phone can do it too.",
+  "guideBlocked": "Crush.lu may not use your location. You can allow it in this phone's settings, or let a teammate's phone lead the way.",
+  "guideDisabled": "Location is turned off on this phone.",
+  "openSettings": "Open settings",
+  "guideStraight": "The arrow points straight to the station. Follow pedestrian routes and stop to read the screen.",
+  "guideNorthUp": "North is up",
+  "compassPoints": "N E S W",
+  "mapStation": "Station",
+  "mapYou": "You",
+  "mapLarge": "Large map",
+  "mapMe": "Show where I am",
+  "huntArrived": "You've arrived!",
+  "huntFindCode": "Find the QR code and scan it.",
+  "huntCodeLater": "Reach the location first, then scan the QR code you find there.",
+  "huntScan": "Open scanner",
+  "scanTitle": "Scan station code",
+  "scanText": "Point your camera at the QR code you found at the station.",
+  "scanOther": "Not a Crush Cache QR code. Keep looking!",
+  "scanTyped": "Camera not working? Type the short code printed under the QR:",
+  "scanExample": "e.g. ABC234",
+  "scanSend": "Submit code",
+  "scanNoCamera": "The camera is not available. Please type the code.",
+  "flashOn": "Flash on",
+  "flashOff": "Flash off",
+  "huntQuestion": "Challenge {number} of {total}",
+  "@huntQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntAnswer": "Your answer",
+  "huntSend": "Submit answer",
+  "huntCorrect": "Correct!",
+  "huntWrong": "Not quite. {count, plural, =1{1 try} other{{count} tries}} so far. Keep going!",
+  "@huntWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntTries": "{count, plural, =1{1 try} other{{count} tries}} so far",
+  "@huntTries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHints": "Hints (cost points)",
+  "huntHint": "Hint {number} (−{cost} pts)",
+  "@huntHint": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHintQuestion": "Reveal for −{cost} pts?",
+  "@huntHintQuestion": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "huntHintReveal": "Reveal",
+  "huntStationDone": "Station complete!",
+  "huntDone": "Hunt complete!",
+  "huntTotal": "{count, plural, =1{1 point} other{{count} points}} in total",
+  "@huntTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "huntNext": "On to the next station",
+  "huntResults": "See results",
+  "huntRank": "Rank {rank} of {total}",
+  "@huntRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "huntOthers": "Other teams are still out hunting. The standings update as they play.",
+  "huntRanking": "Leaderboard",
+  "huntRoute": "Your route",
+  "huntNotDone": "not completed",
+  "huntBack": "Back to event",
+  "walkJoining": "Joining your group…",
+  "walkDenied": "You can't join this group right now",
+  "walkDeniedText": "Please check with your coach.",
+  "walkLetter": "Your letter",
+  "walkTimeLeft": "Time left",
+  "walkRound": "Round {number} of {total}",
+  "@walkRound": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walkNextPartner": "Find your partner",
+  "walkPartner": "Your partner",
+  "walkSolo": "Solo challenge",
+  "walkSoloText": "Stay with your group. This round is yours to play on your own.",
+  "walkArrived": "Your team has arrived!",
+  "walkArrivedText": "Stay together. You meet your partner as soon as both teams are here.",
+  "walkTeamsHere": "Teams here: {count} of 2",
+  "@walkTeamsHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walkTeamsMeet": "Both teams meet at Place de la Constitution. Stay together from now on.",
+  "walkHello": "Show your letter and say hello.",
+  "walkStartText": "Is everyone ready? One tap starts the five minutes for the whole group.",
+  "walkStart": "Start the round",
+  "walkLeave": "That was the last round here",
+  "walkLeaveText": "Take your time. When everyone is ready to walk, one tap shows the whole group the way.",
+  "walkLeaveNow": "Go to the next market",
+  "walkCard": "Card {number} of {total}",
+  "@walkCard": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "walkNextCard": "Next card",
+  "walkFirstCard": "Back to the first card",
+  "walkSkip": "You can skip any question. Everyone switches partners together.",
+  "walkFinale": "One last riddle for everyone",
+  "walkFinaleText": "Read your clue aloud, listen to the other team and agree on a single word.",
+  "walkWrong": "Try another word together.",
+  "walkOpen": "Open the cache",
+  "walkBlocked": "The group has changed",
+  "walkBlockedText": "Please contact your coach before continuing.",
+  "walkSolved": "You opened the cache together!",
+  "walkSolvedText": "What did you learn about someone tonight that made you smile?",
+  "huntOver": "This hunt has finished.",
+  "markAllRead": "Mark all read",
+  "unread": "Not read yet",
+  "noNotifications": "No notifications yet",
+  "noNotificationsText": "You're all caught up. New activity will appear here.",
+  "wantsToConnect": "{name} wants to connect",
+  "@wantsToConnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accept": "Accept",
+  "decline": "Decline",
+  "declineQuestion": "Decline this request?",
+  "declineText": "Are you sure you want to decline this connection request?",
+  "verificationCall": "Verification call",
+  "rescheduleQuestion": "Need to reschedule?",
+  "rescheduleText": "This cancels the call. Your coach will suggest new times.",
+  "rescheduleYes": "Ask for other times",
+  "otherCoach": "Different coach",
+  "speaks": "Speaks: {languages}",
+  "@speaks": {
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveQuestion": "Leave without saving?",
+  "leaveText": "Your answers on this page are lost.",
+  "leaveYes": "Leave",
+  "accountSettings": "Account settings",
+  "accountSettingsText": "Email, linked accounts, password",
+  "notificationSettingsText": "Emails, WhatsApp and alerts on this phone",
+  "support": "Help and contact",
+  "supportText": "Questions, privacy, safety",
+  "language": "Language",
+  "appearance": "Appearance",
+  "appearancePhone": "Like the phone",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
+  "signOutHere": "Only on this phone",
+  "dangerZone": "Break, data and deletion",
+  "dangerZoneText": "Take a break, download your data, delete your profile",
+  "appVersion": "Crush.lu app, version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAlertsOn": "Alerts are on for this phone.",
+  "phoneAlertsOff": "Alerts are off for this phone.",
+  "phoneAlertsSettings": "Open the phone's settings",
+  "showPassword": "Show the password",
+  "hidePassword": "Hide the password",
+  "photoFrom": "Photo from {account}",
+  "@photoFrom": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "playMedia": "Play",
+  "pauseMedia": "Pause",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "shareEvent": "Share this event"
+}

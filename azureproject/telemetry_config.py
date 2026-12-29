@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Exceptions to suppress from telemetry (fully qualified class names)
 SUPPRESSED_EXCEPTIONS = {
-    "psycopg2.errors.UniqueViolation",
+    "psycopg.errors.UniqueViolation",
     "django.db.utils.IntegrityError",
 }
 
@@ -346,7 +346,7 @@ def configure_azure_monitor_telemetry(environment="production"):
         resource = Resource.create({"service.name": service_name})
 
         # Configure Azure Monitor with our custom processors and sampling
-        # The SDK automatically instruments Django, requests, urllib, psycopg2
+        # The SDK automatically instruments Django, requests, urllib
         configure_azure_monitor(
             connection_string=connection_string,
             resource=resource,
@@ -367,6 +367,7 @@ def configure_azure_monitor_telemetry(environment="production"):
             # consuming ~1.13 GB/month (~$3/mo) that bypasses sampling.
             enable_performance_counters=False,
         )
+        instrument_database()
         # configure_azure_monitor() just put its own LoggingHandler on root.
         # Mask it before anything else logs through it.
         mask_pii_on_otel_handlers()
@@ -390,6 +391,21 @@ def configure_azure_monitor_telemetry(environment="production"):
         # Don't let telemetry configuration errors break the app
         logger.error(f"Failed to configure Azure Monitor telemetry: {e}")
         return False
+
+
+def instrument_database():
+    """Record database queries as dependencies.
+
+    configure_azure_monitor() only instruments psycopg2 and skips every other
+    database driver, so psycopg 3 is added here.
+    """
+    try:
+        from opentelemetry.instrumentation.psycopg import PsycopgInstrumentor
+
+        PsycopgInstrumentor().instrument()
+    except Exception as e:
+        # Losing query telemetry must not cost the rest of it.
+        logger.warning(f"Database queries will not reach App Insights: {e}")
 
 
 # Serialises the scan-then-attach below. Two callers finding no handler before

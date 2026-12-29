@@ -9,14 +9,14 @@ prefilling an edit).
 <form method="post" action="{% url 'crush_lu:connect_week_chat_venue' chat.pk %}" x-data="connectVenuePicker" class="space-y-3 mt-3">
     {% csrf_token %}
 
-    <div class="inline-flex rounded-lg overflow-hidden ring-1 ring-gray-200 dark:ring-slate-600 text-xs font-semibold">
-        <label class="cursor-pointer">
+    <div class="app-segment">
+        <label>
             <input type="radio" name="venue_mode" value="partner" {% if not coffee_date.custom_venue_name %}checked{% endif %} class="peer sr-only" @change="onModeChange">
-            <span class="block px-3 py-1.5 text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 peer-checked:bg-crush-purple/10 peer-checked:text-crush-purple">{% trans "Partner venue" %}</span>
+            <span>{% trans "Partner venue" %}</span>
         </label>
-        <label class="cursor-pointer border-l border-gray-200 dark:border-slate-600">
+        <label>
             <input type="radio" name="venue_mode" value="custom" {% if coffee_date.custom_venue_name %}checked{% endif %} class="peer sr-only" @change="onModeChange">
-            <span class="block px-3 py-1.5 text-gray-600 dark:text-gray-300 bg-white dark:bg-slate-800 peer-checked:bg-crush-purple/10 peer-checked:text-crush-purple">{% trans "Somewhere else" %}</span>
+            <span>{% trans "Somewhere else" %}</span>
         </label>
     </div>
 
@@ -47,5 +47,5 @@ prefilling an edit).
                value="{{ coffee_date.proposed_time_slot|default:'' }}" class="input-crush w-full min-w-0"></label>
     </div>
 
-    <button type="submit" class="btn-crush-solid btn-sm btn-block">{% trans "Save plan" %}</button>
+    <button type="submit" class="btn-crush-solid btn-block">{% trans "Save plan" %}</button>
 </form>

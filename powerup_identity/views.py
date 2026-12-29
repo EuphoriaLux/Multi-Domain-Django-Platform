@@ -17,13 +17,15 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, HttpResponse
+from django.middleware.csrf import rotate_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST, require_safe
 
-from crush_lu.models import CrushProfile, PlaygroundAccount
+from crush_lu.models import CrushProfile
 
+from .access import LIFETIME, VIEW_SESSION, eligible, verified, viewer
 from .routing import portal_for_request
 from .services import Platform, has_membership
 
@@ -56,24 +58,11 @@ def portal(view):
     return guarded
 
 
-def eligible(user):
-    return (
-        user.is_authenticated
-        and user.is_active
-        and not user.is_staff
-        and not user.is_superuser
-        and not PlaygroundAccount.objects.filter(user=user).exists()
-        and EmailAddress.objects.filter(
-            user=user, primary=True, verified=True, email__iexact=user.email
-        ).exists()
-    )
-
-
 class MemberLoginForm(LoginForm):
     def clean(self):
         data = super().clean()
         if self.user and (
-            not eligible(self.user) or data["login"].lower() != self.user.email.lower()
+            not verified(self.user) or data["login"].lower() != self.user.email.lower()
         ):
             raise forms.ValidationError("Check your verified email and password.")
         return data
@@ -82,7 +71,10 @@ class MemberLoginForm(LoginForm):
 def mark_entry(request, user):
     if request.user.is_authenticated and request.user.pk == user.pk:
         request.session[SESSION] = [user.pk, time.time()]
-        request.session.set_expiry(900)
+        request.session.set_expiry(LIFETIME)
+    elif VIEW_SESSION in request.session:
+        # LoginForm sets its remember-me expiry after the adapter returns.
+        request.session.set_expiry(LIFETIME)
 
 
 class SignIn(account.LoginView):
@@ -98,6 +90,8 @@ class SignIn(account.LoginView):
         return "/account/"
 
     def form_valid(self, form):
+        if form.cleaned_data.get("password"):
+            self.request.identity_login_owner = form.user.pk
         response = super().form_valid(form)
         mark_entry(self.request, form.user)
         return response
@@ -107,16 +101,19 @@ def fresh(request):
     owner, entered = request.session.get(SESSION, (None, 0))
     return (
         owner == request.user.pk
-        and 0 <= time.time() - entered < 900
+        and 0 <= time.time() - entered < LIFETIME
         and eligible(request.user)
     )
 
 
 @require_safe
 def dashboard(request):
-    if not fresh(request):
+    user = viewer(request)
+    read_only = user is not None
+    if not read_only and not fresh(request):
         return redirect("account_login")
-    user = request.user
+    if not read_only:
+        user = request.user
     crush = has_membership(user, Platform.CRUSH)
     looking = request.identity_portal.maxlooking_enabled and has_membership(
         user, Platform.MAXLOOKING
@@ -125,7 +122,7 @@ def dashboard(request):
         (
             pk,
             METHODS.get(provider, "LuxID" if provider == "luxid" else "Other provider"),
-            provider in METHODS,
+            not read_only and provider in METHODS,
         )
         for pk, provider in SocialAccount.objects.filter(user=user)
         .order_by("provider", "pk")
@@ -136,15 +133,26 @@ def dashboard(request):
         "powerup_identity/dashboard.html",
         {
             "account_page": True,
+            "read_only": read_only,
+            "member": {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "full_name": user.get_full_name(),
+                "email": user.email,
+            },
             "crush_url": f"https://{request.identity_portal.crush}/en/id/data/",
             "looking_url": f"https://{request.identity_portal.maxlooking}/profile/#membership",
             "crush": crush,
             "looking": looking,
             "connections": connections,
-            "addresses": EmailAddress.objects.filter(
-                user=user, verified=True, primary=False
+            "addresses": (
+                ()
+                if read_only
+                else EmailAddress.objects.filter(
+                    user=user, verified=True, primary=False
+                )
             ),
-            "editable": editable(user),
+            "editable": not read_only and editable(user),
         },
     )
 
@@ -231,11 +239,17 @@ def update(request, action, pk=None):
 
 @require_POST
 def sign_out(request):
-    logout(request)
+    if VIEW_SESSION in request.session and not request.user.is_authenticated:
+        request.session.flush()
+        rotate_token(request)
+    else:
+        logout(request)
     return redirect("account_login")
 
 
 def sign_in(request):
+    if viewer(request):
+        return redirect("dashboard")
     if request.user.is_authenticated:
         if fresh(request):
             return redirect("dashboard")

@@ -90,6 +90,8 @@ def crush_user_context(request):
         is_ios_device,
         is_ios_native_request,
         is_ios_tracking_suppressed,
+        is_member_app_request,
+        premium_hidden,
     )
     from .services.real_person_check import (
         real_person_badge_visible,
@@ -119,6 +121,7 @@ def crush_user_context(request):
         "suppress_ios_tracking": is_ios_tracking_suppressed(request),
         "is_android_native_app": is_android_native_app,
         "is_native_app": is_ios_native_app or is_android_native_app,
+        "is_member_app": is_member_app_request(request),
         "android_app_package": getattr(settings, "ANDROID_APP_PACKAGE", "lu.crush.app"),
         "is_ios_device": is_ios,
         "is_android_device": is_android,
@@ -127,6 +130,9 @@ def crush_user_context(request):
         "suppress_ios_commerce": is_ios_native_app and not ios_native_commerce_enabled,
         "suppress_android_commerce": is_android_native_app
         and not android_native_commerce_enabled,
+        # The iOS app does not know Premium at all (App Review 3.1.1): no
+        # mention, no upsell, nothing unlocked. See ios_app_utils.premium_hidden.
+        "premium_hidden": premium_hidden(request),
         "suppress_native_commerce": (
             (is_ios_native_app and not ios_native_commerce_enabled)
             or (is_android_native_app and not android_native_commerce_enabled)

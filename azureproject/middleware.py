@@ -99,8 +99,8 @@ def _safe_cache_set(key, value, timeout=300):
     the value.
 
     We use a broad exception catch with error message inspection because:
-    1. Django's IntegrityError doesn't always wrap psycopg2's UniqueViolation
-    2. The raw psycopg2 exception can propagate in edge cases (connection pooling,
+    1. Django's IntegrityError doesn't always wrap psycopg's UniqueViolation
+    2. The raw psycopg exception can propagate in edge cases (connection pooling,
        transaction states, etc.)
     3. Different database backends may raise different exception types
     """
@@ -363,10 +363,10 @@ class RuntimeLoggingCanaryMiddleware:
     A probe that runs in a different process phase from the traffic it vouches
     for certifies nothing. This one runs where the traffic runs.
 
-    Fires once per worker — gunicorn recycles each worker every ~1000 requests
+    Fires once per worker — gunicorn recycles each worker every ~5000 requests
     (``--max-requests`` in startup.sh), so it re-asserts periodically rather
     than once for the life of the instance, at a cost of one record per
-    thousand requests.
+    worker life.
 
     It does two things:
 
@@ -901,7 +901,9 @@ class SessionRenewalMiddleware:
     Must be placed AFTER SessionMiddleware and AuthenticationMiddleware.
     """
 
-    SKIP_PATHS = ("/static/", "/media/", "/healthz/", "/readyz/")
+    # /jsi18n/: reading the session would add "Vary: Cookie" to a file browsers
+    # are meant to keep.
+    SKIP_PATHS = ("/static/", "/media/", "/healthz/", "/readyz/", "/jsi18n/")
     STAMP_KEY = "_session_renewed_at"
 
     def __init__(self, get_response):

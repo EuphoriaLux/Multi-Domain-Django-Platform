@@ -325,6 +325,7 @@ class Command(BaseCommand):
         from allauth.socialaccount.models import SocialAccount
 
         from crush_lu.models import CrushProfile
+        from crush_lu.services.photo_publication import publish_photo
 
         verified = kind != "non_connect"
         profile, _ = CrushProfile.objects.update_or_create(
@@ -346,6 +347,8 @@ class Command(BaseCommand):
             profile.photo_1.save(
                 f"{user.pk}_lobby_demo.jpg", _demo_photo(color), save=True
             )
+        # What a coach does with a new photo; without it nobody gets in.
+        publish_photo(profile, "photo_1", profile.photo_1.name)
         if kind != "non_connect":
             SocialAccount.objects.get_or_create(
                 user=user,

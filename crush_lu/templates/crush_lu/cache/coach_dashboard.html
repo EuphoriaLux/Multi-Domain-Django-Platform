@@ -1,7 +1,7 @@
 {% extends "crush_lu/base.html" %}
 {% load static i18n %}
 
-{% block title %}{% trans "Crush Cache Control" %} - {{ event.title }}{% endblock %}
+{% block title %}{% blocktrans with game=hunt.game_name %}{{ game }} Control{% endblocktrans %} - {{ event.title }}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -24,7 +24,7 @@
 
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <p class="text-sm font-semibold uppercase tracking-wide text-purple-500">{% trans "Crush Cache Control" %}</p>
+                <p class="text-sm font-semibold uppercase tracking-wide text-purple-500">{% blocktrans with game=hunt.game_name %}{{ game }} Control{% endblocktrans %}</p>
                 <h1 class="text-2xl font-bold">{{ hunt.title }}</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ event.title }}</p>
             </div>
@@ -119,26 +119,52 @@
             {% if active_player_count == 7 %} · {% trans "With seven players, everyone gets one solo challenge." %}{% endif %}
         </p>
         {% endif %}
-        <p class="mb-4 text-sm">{% trans "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds." %}</p>
         {% else %}
-        <p class="mb-4 text-sm">{% trans "Eight players, seven rounds. Each market starts when both teams arrive. Allow five minutes per round and one minute to change partners." %}</p>
+        <p class="mb-2 text-sm">{% trans "Eight players, seven rounds." %}</p>
         {% endif %}
+        <p class="mb-4 text-sm">{% trans "A round starts when you or a player taps “Start the round”, and lasts five minutes. The group walks on when someone taps “Go to the next market”." %}</p>
         {% if hunt.is_live %}
         <div id="coach-rotation" class="mb-4 rounded-xl bg-purple-50 p-4 dark:bg-purple-950"
              data-round="{% trans 'Round' context 'cache rotations' %}"
-             data-change="{% trans 'Starts in' %}"
              data-arrivals="{% trans 'Teams here' %}"
              data-blocked="{% trans 'The group has changed' %}"
              data-solo="{% trans 'Solo challenge' %}"
+             data-leave="{% trans 'That was the last round here' %}"
              data-finale="{% trans 'One last riddle for everyone' %}">
             <p id="coach-rotation-title" class="font-semibold" role="status"></p>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="coach-rotation-pairs" class="font-bold"></span>
                 <span id="coach-rotation-timer" role="timer" class="text-xl tabular-nums"></span>
             </div>
+            {% if not cache_read_only %}
+            <form method="post" action="{% url 'crush_lu:cache_coach_go_on' event.id %}">
+                {% csrf_token %}
+                <button name="start_round" id="coach-rotation-start" class="btn-crush-solid mt-3" hidden>{% trans "Start the round" %}</button>
+                <button name="leave_station" id="coach-rotation-leave" class="btn-crush-solid mt-3" hidden>{% trans "Go to the next market" %}</button>
+            </form>
+            {% endif %}
         </div>
         {% endif %}
         {% endif %}
+        {# --- Teams still walking: the coach's word when GPS fails --- #}
+        {% if hunt.status == 'live' and not cache_read_only %}
+        {# cache-coach.js keeps these rows current; the last one is its template. #}
+        <section id="on-the-way" class="mb-6 rounded-2xl bg-white p-4 shadow-crush-sm dark:bg-gray-800 sm:p-6"
+                 aria-labelledby="on-the-way-title"{% if not on_the_way %} hidden{% endif %}
+                 data-msg-distance="{% trans '{n} m away' %}"
+                 data-msg-no-position="{% trans 'No GPS signal yet' %}"
+                 data-msg-confirm="{% trans 'Is {team} at {station}?' %}">
+            <h2 id="on-the-way-title" class="card-title">{% trans "On the way" %}</h2>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{% trans "Phones confirm the arrival by GPS. If that fails and you are with the team, confirm it here." %}</p>
+            <div id="on-the-way-rows" class="mt-3 space-y-3">
+                {% for team in on_the_way %}
+                {% include "crush_lu/cache/_on_the_way_row.html" %}
+                {% endfor %}
+            </div>
+            <template id="on-the-way-template">{% include "crush_lu/cache/_on_the_way_row.html" with team=None %}</template>
+        </section>
+        {% endif %}
+
         <div class="mb-6 flex flex-wrap gap-3">
             {% if not cache_read_only %}
             {% if hunt.status == 'draft' %}

@@ -17,6 +17,7 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -160,7 +161,7 @@ def coach_whatsapp_inbox(request):
             .select_related("user")
             .order_by("user__first_name")
         )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_whatsapp_inbox.html",
         {
@@ -190,7 +191,7 @@ def coach_whatsapp_thread(request, conversation_id):
 
     if not read_only:
         coach_whatsapp.mark_read(coach, conv.from_number)
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_whatsapp_thread.html",
         {
@@ -363,7 +364,7 @@ def _wrote_to_label(conv):
 @support_inbox_required
 @require_GET
 def support_whatsapp_inbox(request):
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_whatsapp_inbox.html",
         {
@@ -386,7 +387,7 @@ def support_whatsapp_thread(request, conversation_id):
         return _post_reply(request, coach_whatsapp.SUPPORT, conv, SUPPORT_URLS)
 
     coach_whatsapp.mark_read(coach_whatsapp.SUPPORT, conv.from_number)
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_whatsapp_thread.html",
         {

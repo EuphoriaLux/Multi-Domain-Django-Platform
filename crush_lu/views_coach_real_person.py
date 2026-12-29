@@ -29,7 +29,8 @@ from functools import wraps
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -561,7 +562,7 @@ def _render_check_page(request, check, *, status=200, **extra):
     really carries the call, never on the closed or blocked states.
     """
     context = _check_context(request, check, **extra)
-    response = render(
+    response = TemplateResponse(
         request, "crush_lu/coach_real_person_check.html", context, status=status
     )
     if context.get("video_call", {}).get("available"):
@@ -671,7 +672,7 @@ def coach_real_person_log(request, check_id):
         # htmx swaps nothing for a 4xx, so a refused attempt is answered with
         # the partial and its message (the screening-call endpoints do too).
         check = _owned_check(request, check_id)
-        return render(
+        return TemplateResponse(
             request,
             "crush_lu/coach_real_person_outreach.html",
             _check_context(request, check, log_errors=errors, notice=notice),

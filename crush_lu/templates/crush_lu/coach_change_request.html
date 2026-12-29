@@ -36,7 +36,7 @@
         </div>
         <button type="submit" class="btn-crush-solid">{% trans "Send request" %}</button>
     </form>
-    {% if not is_premium %}
+    {% if not is_premium and not premium_hidden %}
     <p class="text-sm text-gray-500 dark:text-gray-400 mt-4">{% trans "With Premium you choose your coach yourself." %} <a href="{% url 'crush_lu:premium_overview' %}" class="font-semibold text-crush-purple">{% trans "Discover Premium" %}</a></p>
     {% endif %}
     {% endif %}

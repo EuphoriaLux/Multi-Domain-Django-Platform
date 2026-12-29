@@ -408,7 +408,8 @@ class FacebookPixelConsentTests(SimpleTestCase):
     def _render(self, stored):
         request = RequestFactory().get("/")
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=stored
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=stored,
         ):
             return Template("{% load analytics %}{% analytics_body %}").render(
                 Context({"FACEBOOK_PIXEL_ID": "123456", "request": request})
@@ -456,7 +457,8 @@ class FacebookPixelConsentTests(SimpleTestCase):
         request.COOKIES.update(cookies)
         # The library sees nothing in its own format; only the banner's.
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             return Template("{% load analytics %}{% analytics_body %}").render(
                 Context({"FACEBOOK_PIXEL_ID": "123456", "request": request})
@@ -492,7 +494,8 @@ class FacebookPixelConsentTests(SimpleTestCase):
         request = RequestFactory().get("/")
         request.COOKIES["cookie_consent_marketing"] = "decline"
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=True
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=True,
         ):
             html = Template("{% load analytics %}{% analytics_body %}").render(
                 Context({"FACEBOOK_PIXEL_ID": "123456", "request": request})
@@ -517,7 +520,8 @@ class AppInsightsConsentTests(SimpleTestCase):
             request.COOKIES.update(cookies or {})
             context["request"] = request
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             return Template("{% load analytics %}{% appinsights_head %}").render(
                 Context(context)
@@ -602,7 +606,8 @@ class AppInsightsConsentTests(SimpleTestCase):
         request = RequestFactory().get("/")
         request.COOKIES.update(cookies)
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             return Template(
                 '{% load analytics %}{% appinsights_event "dashboard_viewed" %}'
@@ -890,7 +895,8 @@ class GoogleConsentDefaultsTests(SimpleTestCase):
             request.COOKIES.update(cookies or {})
             context["request"] = request
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=library
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=library,
         ):
             return Template("{% load analytics %}{% analytics_head %}").render(
                 Context(context)
@@ -1094,7 +1100,8 @@ class ConsentVersionTests(TestCase):
         request = RequestFactory().get("/")
         request.COOKIES.update(cookies)
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             return stored_cookie_choice(request, group)
 
@@ -1163,7 +1170,8 @@ class ConsentVersionTests(TestCase):
         request = RequestFactory().get("/")
         request.COOKIES.update(cookies)
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=library
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=library,
         ):
             return stored_cookie_choice(request, group)
 
@@ -1240,7 +1248,8 @@ class ConsentVersionTests(TestCase):
             {"cookie_consent_analytics": old, "cookie_consent_marketing": "accept:"}
         )
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             rendered = Template(
                 "{% load analytics %}{% cookie_consent_state %}"
@@ -1256,7 +1265,8 @@ class ConsentVersionTests(TestCase):
 
         request = RequestFactory().get("/")
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             rendered = Template(
                 "{% load analytics %}{% cookie_consent_state %}"
@@ -1284,7 +1294,8 @@ class ConsentStateTagTests(SimpleTestCase):
             request.COOKIES.update(cookies or {})
             context["request"] = request
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             rendered = Template(
                 "{% load analytics %}{% cookie_consent_state %}"
@@ -1356,7 +1367,7 @@ class ConsentStateTagTests(SimpleTestCase):
     def test_reflects_the_library_cookie(self):
         request = RequestFactory().get("/")
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request",
+            "azureproject.templatetags.analytics._library_cookie_choice",
             side_effect=lambda req, group: {"analytics": False, "marketing": True}[
                 group
             ],
@@ -1416,7 +1427,8 @@ class ConsentStateTagTests(SimpleTestCase):
         request = RequestFactory().get("/")
         request.COOKIES["cookie_consent"] = '{"analytics":false,"marketing":true}'
         with patch(
-            "cookie_consent.util.get_cookie_value_from_request", return_value=None
+            "azureproject.templatetags.analytics._library_cookie_choice",
+            return_value=None,
         ):
             rendered = render_to_string(BANNER_TEMPLATE, {"request": request})
         attribute = re.search(r'data-consent-state="([^"]*)"', rendered).group(1)
@@ -1806,7 +1818,7 @@ def test_server_side_choice_drives_the_banner_when_the_cookie_is_httponly(page):
         '{"essential":true,"analytics":false,"marketing":true}'
     )
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, return_value=""):
         html = render_to_string(
             BANNER_TEMPLATE, {"cookie_banner_variant": "crush", "request": request}
@@ -1873,7 +1885,7 @@ def test_one_stale_group_reopens_the_banner_and_keeps_the_other(page):
     request.COOKIES["cookie_consent_analytics"] = "accept:2026-01-01T00:00:00+00:00"
     request.COOKIES["cookie_consent_marketing"] = "accept:2026-01-01T00:00:00+00:00"
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, side_effect=versions.get):
         html = render_to_string(
             BANNER_TEMPLATE, {"cookie_banner_variant": "crush", "request": request}
@@ -1940,7 +1952,7 @@ def test_a_stale_acceptance_reopens_the_banner(page):
     request.COOKIES["cookie_consent_marketing"] = "accept:2026-01-01T00:00:00+00:00"
     current = "2026-06-01T00:00:00+00:00"
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, return_value=current):
         html = render_to_string(
             BANNER_TEMPLATE, {"cookie_banner_variant": "crush", "request": request}
@@ -2024,7 +2036,7 @@ def _cached_accepted_page():
         "cookie_banner_variant": "crush",
     }
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, return_value=""):
         head = Template(
             "{% load analytics %}{% analytics_head %}{% appinsights_head %}"
@@ -2155,7 +2167,7 @@ def test_back_forward_restore_applies_a_later_refusal(page):
     request.COOKIES["cookie_consent_analytics"] = "accept:"
     request.COOKIES["cookie_consent_marketing"] = "accept:"
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, return_value=""):
         html = render_to_string(
             BANNER_TEMPLATE, {"cookie_banner_variant": "crush", "request": request}
@@ -2242,7 +2254,7 @@ def test_back_forward_restore_revokes_a_tracker_on_a_page_still_asking(page):
         "cookie_banner_variant": "crush",
     }
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, side_effect=versions.get):
         body = Template("{% load analytics %}{% analytics_body %}").render(
             Context(context)
@@ -2300,7 +2312,7 @@ def _embedded_refusal_page():
     request.COOKIES["cookie_consent_analytics"] = "decline"
     request.COOKIES["cookie_consent_marketing"] = "decline"
     with patch(
-        "cookie_consent.util.get_cookie_value_from_request", return_value=None
+        "azureproject.templatetags.analytics._library_cookie_choice", return_value=None
     ), patch(VERSION_SEAM, return_value=""):
         html = render_to_string(
             BANNER_TEMPLATE, {"cookie_banner_variant": "crush", "request": request}

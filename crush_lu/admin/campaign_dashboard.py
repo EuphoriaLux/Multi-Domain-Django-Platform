@@ -130,9 +130,12 @@ def campaign_dashboard(request):
         .annotate(n=Count("id"))
         .values_list("reminder_type", "n")
     )
-    reminded_users = ProfileReminder.objects.values("user").distinct().count()
+    reminders = ProfileReminder.objects.exclude(
+        reminder_type__in=ProfileReminder.EVENT_TYPES
+    )
+    reminded_users = reminders.values("user").distinct().count()
     converted_users = (
-        ProfileReminder.objects.filter(
+        reminders.filter(
             user__crushprofile__verification_status="verified",
             user__crushprofile__approved_at__gt=F("sent_at"),
         )

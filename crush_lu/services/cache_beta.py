@@ -13,9 +13,9 @@ from .cache_access import production_scope
 from .cache_christmas import MARKETS, setup_christmas_hunt
 
 _TITLES = {
-    "fr": "Crush Cache · Les quatre marchés de Noël (BÊTA)",
-    "de": "Crush Cache · Vier Weihnachtsmärkte (BETA)",
-    "en": "Crush Cache · Four Christmas markets (BETA)",
+    "fr": "Crush Walk · Les quatre marchés de Noël (BÊTA)",
+    "de": "Crush Walk · Vier Weihnachtsmärkte (BETA)",
+    "en": "Crush Walk · Four Christmas markets (BETA)",
 }
 
 _COPY = {

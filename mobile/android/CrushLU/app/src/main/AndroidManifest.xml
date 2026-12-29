@@ -62,11 +62,62 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- The crush.lu links that open in the app. They are listed one by
+                 one, because Android before 15 cannot leave any out: signing in
+                 and signing up must stay in the browser they started in. The
+                 return address of Google, Facebook or LuxID opened here finds
+                 no sign-in to finish (401). "/../" stands for the language. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${appHost}" />
+                <data android:path="/" />
+                <data android:pathPattern="/../" />
+                <data android:pathPattern="/../account/.*" />
+                <data android:pathPattern="/../advent/.*" />
+                <data android:pathPattern="/../book/.*" />
+                <data android:pathPattern="/../cache/.*" />
+                <data android:pathPattern="/../coach/.*" />
+                <data android:pathPattern="/../coaching/.*" />
+                <data android:pathPattern="/../compatibility/.*" />
+                <data android:pathPattern="/../connections/.*" />
+                <data android:pathPattern="/../crush-connect/.*" />
+                <data android:pathPattern="/../dashboard/.*" />
+                <data android:pathPattern="/../event-alerts/.*" />
+                <data android:pathPattern="/../events/.*" />
+                <data android:pathPattern="/../founders/.*" />
+                <data android:pathPattern="/../id/.*" />
+                <data android:pathPattern="/../journey/.*" />
+                <data android:pathPattern="/../matches/.*" />
+                <data android:pathPattern="/../membership/.*" />
+                <data android:pathPattern="/../my-coach/.*" />
+                <data android:pathPattern="/../my-events/.*" />
+                <data android:pathPattern="/../notifications/.*" />
+                <data android:pathPattern="/../payments/.*" />
+                <data android:pathPattern="/../polls/.*" />
+                <data android:pathPattern="/../premium/.*" />
+                <data android:pathPattern="/../profile/.*" />
+                <data android:pathPattern="/../quiz/.*" />
+                <data android:pathPattern="/../quiz-night/.*" />
+                <data android:pathPattern="/../settings/.*" />
+                <data android:pathPattern="/../single-parents-night/.*" />
+                <data android:pathPattern="/../sparks/.*" />
+                <data android:pathPattern="/../special-welcome/.*" />
+                <data android:pathPattern="/../speed-dating/.*" />
+                <data android:pathPattern="/../themes/.*" />
+                <data android:pathPattern="/../verification/.*" />
+                <data android:pathPattern="/../video-call/.*" />
+                <data android:pathPattern="/../women-1-year/.*" />
+                <!-- Without a language: printed codes, the way back from paying,
+                     links in campaigns, and the two account links we send by
+                     email, which need no sign-in that began elsewhere. -->
+                <data android:pathPrefix="/accounts/confirm-email/" />
+                <data android:pathPrefix="/accounts/password/" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/cache/" />
+                <data android:pathPrefix="/events/" />
+                <data android:pathPrefix="/payments/" />
             </intent-filter>
 
             <intent-filter>
@@ -76,6 +127,24 @@
                 <data android:scheme="${authScheme}" android:host="auth" />
             </intent-filter>
         </activity>
+
+        <!-- Linking LuxID to the account begins on a page in the app, so there
+             the provider has to come back to the app. MainActivity turns this
+             on when such a link starts and off again when it is back, or when
+             a sign-in starts in the browser. -->
+        <activity-alias
+            android:name=".AccountLinkReturn"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${appHost}" />
+                <data android:pathPrefix="/accounts/" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".MyFirebaseMessagingService"

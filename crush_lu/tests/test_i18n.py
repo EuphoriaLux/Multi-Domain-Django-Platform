@@ -1269,6 +1269,53 @@ class JavaScriptCatalogLanguageTests(SiteTestMixin, TestCase):
                 response = self.client.get(f"/jsi18n/{bad}/")
                 self.assertEqual(response.status_code, 404)
 
+    def _signed_in(self):
+        from django.contrib.auth.models import User
+
+        self.client.force_login(
+            User.objects.create_user("catalog@example.com"),
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
+
+    def test_the_current_version_is_kept_by_the_browser(self):
+        """100 KB in German and French, asked for by every page."""
+        from crush_lu.views_language import LanguageScopedJavaScriptCatalog
+
+        self._signed_in()
+        for lang in ("en", "de", "fr"):
+            with self.subTest(lang=lang):
+                version = LanguageScopedJavaScriptCatalog.version(lang)
+                # No session, no member: nothing to look up, and no
+                # "Vary: Cookie", which would make browsers ask again.
+                with self.assertNumQueries(0):
+                    response = self.client.get(
+                        f"/jsi18n/{lang}/?v={version}", HTTP_HOST="crush.lu"
+                    )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("max-age=31536000", response["Cache-Control"])
+                self.assertIn("immutable", response["Cache-Control"])
+                self.assertNotIn("cookie", response["Vary"].lower())
+
+    def test_another_version_is_served_but_not_kept(self):
+        """During a release an old page can reach the new code."""
+        for query in ("", "?v=", "?v=000000000000"):
+            with self.subTest(query=query):
+                response = self.client.get(f"/jsi18n/fr/{query}")
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("Cache-Control", response)
+
+    def test_the_version_follows_the_content(self):
+        from crush_lu.views_language import LanguageScopedJavaScriptCatalog
+
+        versions = {
+            lang: LanguageScopedJavaScriptCatalog.version(lang)
+            for lang in ("en", "de", "fr")
+        }
+        self.assertEqual(len(set(versions.values())), 3)
+        self.assertEqual(LanguageScopedJavaScriptCatalog.version("xx"), "")
+        page = self.client.get("/fr/", HTTP_HOST="crush.lu").content.decode()
+        self.assertIn(f'/jsi18n/fr/?v={versions["fr"]}"', page)
+
     def test_base_template_requests_the_page_language(self):
         """base.html must pass LANGUAGE_CODE, not use the unprefixed route."""
         import os

@@ -69,7 +69,7 @@ android {
         // concurrency group so Play always sees increasing codes. The literal
         // fallback is only for local builds, which never upload.
         versionCode = providers.gradleProperty("CRUSH_VERSION_CODE").map { it.toInt() }.getOrElse(4)
-        versionName = "1.0.6" + if (isStaging) "-staging" else ""
+        versionName = "1.0.7" + if (isStaging) "-staging" else ""
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
         buildConfigField("String", "AUTH_SCHEME", "\"$authScheme\"")
 

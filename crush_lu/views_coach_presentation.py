@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -128,7 +129,7 @@ def coach_call(request, profile_id):
                 earliest=now,
                 latest=now + HORIZON,
             )
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_call.html",
         {
@@ -320,19 +321,25 @@ def coach_presentation_status(request, presentation_id):
 # --- Member side ---------------------------------------------------------
 
 
+def join_live(presentation, code):
+    """Join with the code the coach reads out. Returns why not, or None."""
+    if not presentation or not code or code != presentation.code:
+        return _("That code doesn't match. Ask your coach to read it again.")
+    if presentation.joined_at is None:
+        presentation.joined_at = timezone.now()
+        presentation.save(update_fields=["joined_at"])
+    return None
+
+
 @login_required
 def member_live(request):
     """The member's live view: join with the code, then follow the coach."""
     presentation = svc.live_presentation_for(request.user)
     error = None
     if request.method == "POST":
-        code = (request.POST.get("code") or "").strip()
-        if presentation and code and code == presentation.code:
-            if presentation.joined_at is None:
-                presentation.joined_at = timezone.now()
-                presentation.save(update_fields=["joined_at"])
+        error = join_live(presentation, (request.POST.get("code") or "").strip())
+        if error is None:
             return redirect("crush_lu:member_live")
-        error = _("That code doesn't match. Ask your coach to read it again.")
     joined = bool(presentation and presentation.joined_at)
     return render(
         request,

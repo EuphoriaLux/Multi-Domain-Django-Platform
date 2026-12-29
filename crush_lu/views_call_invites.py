@@ -33,27 +33,30 @@ def workspace_invite_context(request, profile_id, invite):
     return context
 
 
-def _submit(request, coach, profile_id, *, by_coach):
+def submit_invite(request, coach, profile_id, *, by_coach, data=None):
+    """``(what happened, error)``, one of them None."""
     try:
-        invite = update_invite(request, coach, profile_id, by_coach=by_coach)
+        invite = update_invite(request, coach, profile_id, by_coach=by_coach, data=data)
     except ValidationError as exc:
-        error = exc
+        return None, exc
     except IntegrityError:
-        error = ValidationError(
+        return None, ValidationError(
             _("This time is no longer available. Please choose another.")
         )
+    return {
+        "offered": _("Invitation posted on the member’s dashboard."),
+        "booked": _("Verification call confirmed"),
+        "requested": _("Your coach will suggest new times."),
+        "cancelled": _("Verification call cancelled"),
+    }[invite.status], None
+
+
+def _submit(request, coach, profile_id, *, by_coach):
+    done, error = submit_invite(request, coach, profile_id, by_coach=by_coach)
+    if error is None:
+        messages.success(request, done)
     else:
-        messages.success(
-            request,
-            {
-                "offered": _("Invitation posted on the member’s dashboard."),
-                "booked": _("Verification call confirmed"),
-                "requested": _("Your coach will suggest new times."),
-                "cancelled": _("Verification call cancelled"),
-            }[invite.status],
-        )
-        return None
-    messages.error(request, error.messages[0])
+        messages.error(request, error.messages[0])
     return error
 
 

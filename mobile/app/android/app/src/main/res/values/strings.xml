@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The channel of the app this one replaces: members keep their choice. -->
+    <string name="notification_channel" translatable="false">crush_notifications_v2</string>
+</resources>

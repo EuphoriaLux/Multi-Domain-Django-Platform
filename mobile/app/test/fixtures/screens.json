@@ -1,0 +1,2192 @@
+{
+ "firstLook": {
+  "path": "/en/crush-connect/",
+  "screen": {
+   "title": "Crush Connect",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Verified members · Luxembourg"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "Thoughtful connections, one step at a time.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Meet a small set of verified people during Connect Week, then make one deliberate request. Premium adds one introduction a week hand-picked by your coach. Curated, never swiped.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Your Crush Connect status",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Verify your identity to join Crush Connect",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Crush Connect requires verified identity to keep matching safe and authentic. Attend an event to get verified in person.",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Attend an Event",
+         "path": "/en/events/",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Not on the waitlist yet",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Join the Waitlist",
+         "send": "/api/app/v1/screens/crush-connect/",
+         "data": {
+          "join": true
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "fold",
+     "title": "How Connect works",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Make your card visible, discover eligible daily cards, send one weekly request, open a mutual chat, then plan a coffee.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach.",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "From verified to first date",
+     "isSmall": true
+    },
+    {
+     "kind": "stages",
+     "items": [
+      {
+       "title": "Verify",
+       "text": "Attend an in-person event — real people only.",
+       "isDone": false
+      },
+      {
+       "title": "Answer your 3 questions",
+       "text": "Your private truths become their guessing game — that's how people read you.",
+       "isDone": false
+      },
+      {
+       "title": "Complete Connect Week",
+       "text": "Meet a small set of verified people over five days, then choose one deliberate request.",
+       "isDone": false
+      },
+      {
+       "title": "Say yes",
+       "text": "When it's mutual, a private chat opens so you can plan a coffee together. Premium members also get their coach's weekly pick.",
+       "isDone": false
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "The three experiences",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Your Coach's Pick",
+       "path": "/en/crush-connect/experiences/coach-pick/",
+       "text": "One match a week, picked by a human.",
+       "icon": "coach"
+      },
+      {
+       "title": "Read the Photo",
+       "path": "/en/crush-connect/experiences/read-the-photo/",
+       "text": "No bios. Three questions. One photo.",
+       "icon": "question"
+      },
+      {
+       "title": "In the Mix — open beta",
+       "path": "/en/crush-connect/experiences/in-the-mix/",
+       "text": "Verified and discoverable during the open beta.",
+       "icon": "heart"
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "step": {
+  "path": "/en/id/connect/onboarding/2/",
+  "screen": {
+   "title": "Crush Connect",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Step 2 of 7 · Lifestyle",
+     "step": 2,
+     "of": 7
+    },
+    {
+     "kind": "heading",
+     "text": "How do you live?",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "These help us find someone whose rhythm matches yours.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "lifestyle_energy",
+         "kind": "choice",
+         "label": "Your energy",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "homebody",
+           "label": "🏠 Homebody"
+          },
+          {
+           "value": "mix",
+           "label": "⚖️ Mix of both"
+          },
+          {
+           "value": "adventurer",
+           "label": "🧗 Adventurer"
+          }
+         ]
+        },
+        {
+         "name": "lifestyle_social",
+         "kind": "choice",
+         "label": "Your social style",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "intimate",
+           "label": "💬 Deep 1:1s"
+          },
+          {
+           "value": "flexible",
+           "label": "🎭 Depends on mood"
+          },
+          {
+           "value": "social",
+           "label": "🎉 Group energy"
+          }
+         ]
+        },
+        {
+         "name": "lifestyle_pace",
+         "kind": "choice",
+         "label": "Your rhythm",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "structured",
+           "label": "📅 Structured"
+          },
+          {
+           "value": "balanced",
+           "label": "☯️ Balanced"
+          },
+          {
+           "value": "spontaneous",
+           "label": "🌪️ Spontaneous"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "qualities",
+         "kind": "choices",
+         "label": "Your top qualities",
+         "value": [],
+         "error": null,
+         "options": [
+          {
+           "value": "1",
+           "label": "Patient",
+           "group": null
+          },
+          {
+           "value": "2",
+           "label": "Funny",
+           "group": null
+          },
+          {
+           "value": "3",
+           "label": "Ambitious",
+           "group": null
+          },
+          {
+           "value": "4",
+           "label": "Generous",
+           "group": null
+          },
+          {
+           "value": "5",
+           "label": "Adventurous",
+           "group": null
+          },
+          {
+           "value": "6",
+           "label": "Creative",
+           "group": null
+          },
+          {
+           "value": "7",
+           "label": "Independent",
+           "group": null
+          },
+          {
+           "value": "8",
+           "label": "Kind-hearted",
+           "group": null
+          },
+          {
+           "value": "9",
+           "label": "Curious",
+           "group": null
+          },
+          {
+           "value": "10",
+           "label": "Loyal",
+           "group": null
+          },
+          {
+           "value": "11",
+           "label": "Calm",
+           "group": null
+          },
+          {
+           "value": "12",
+           "label": "Optimistic",
+           "group": null
+          },
+          {
+           "value": "13",
+           "label": "Sociable",
+           "group": null
+          },
+          {
+           "value": "14",
+           "label": "Honest",
+           "group": null
+          },
+          {
+           "value": "15",
+           "label": "Caring",
+           "group": null
+          },
+          {
+           "value": "16",
+           "label": "Organized",
+           "group": null
+          },
+          {
+           "value": "17",
+           "label": "Spontaneous",
+           "group": null
+          },
+          {
+           "value": "18",
+           "label": "Empathetic",
+           "group": null
+          },
+          {
+           "value": "19",
+           "label": "Confident",
+           "group": null
+          },
+          {
+           "value": "20",
+           "label": "Romantic",
+           "group": null
+          }
+         ],
+         "max": 5,
+         "help": "Choose 1–5"
+        },
+        {
+         "name": "defects",
+         "kind": "choices",
+         "label": "Your honest flaws",
+         "value": [],
+         "error": null,
+         "options": [
+          {
+           "value": "21",
+           "label": "Stubborn",
+           "group": null
+          },
+          {
+           "value": "22",
+           "label": "Messy",
+           "group": null
+          },
+          {
+           "value": "23",
+           "label": "Impatient",
+           "group": null
+          },
+          {
+           "value": "24",
+           "label": "Jealous",
+           "group": null
+          },
+          {
+           "value": "25",
+           "label": "Absent-minded",
+           "group": null
+          },
+          {
+           "value": "26",
+           "label": "Perfectionist",
+           "group": null
+          },
+          {
+           "value": "27",
+           "label": "Anxious",
+           "group": null
+          },
+          {
+           "value": "28",
+           "label": "Sensitive",
+           "group": null
+          },
+          {
+           "value": "29",
+           "label": "Homebody",
+           "group": null
+          },
+          {
+           "value": "30",
+           "label": "Talkative",
+           "group": null
+          },
+          {
+           "value": "31",
+           "label": "Reserved",
+           "group": null
+          },
+          {
+           "value": "32",
+           "label": "Indecisive",
+           "group": null
+          },
+          {
+           "value": "33",
+           "label": "Sarcastic",
+           "group": null
+          },
+          {
+           "value": "34",
+           "label": "Workaholic",
+           "group": null
+          },
+          {
+           "value": "35",
+           "label": "Possessive",
+           "group": null
+          },
+          {
+           "value": "36",
+           "label": "Clumsy",
+           "group": null
+          },
+          {
+           "value": "37",
+           "label": "Cynical",
+           "group": null
+          },
+          {
+           "value": "38",
+           "label": "Spender",
+           "group": null
+          },
+          {
+           "value": "39",
+           "label": "Bossy",
+           "group": null
+          },
+          {
+           "value": "40",
+           "label": "Always late",
+           "group": null
+          }
+         ],
+         "max": 5,
+         "help": "Choose 1–5"
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Continue",
+      "send": "/api/app/v1/screens/id/connect/onboarding/2/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back",
+       "path": "/en/id/connect/onboarding/1/",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Your full name and exact age are never shown to other members. Your card appears only in eligible Connect Week rounds and private coach curation — never a public feed.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Crush Connect",
+     "blocks": [
+      {
+       "kind": "steps",
+       "label": "Step 2 of 7 · Lifestyle",
+       "step": 2,
+       "of": 7
+      },
+      {
+       "kind": "heading",
+       "text": "How do you live?",
+       "isSmall": false
+      },
+      {
+       "kind": "text",
+       "text": "These help us find someone whose rhythm matches yours.",
+       "isQuiet": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "lifestyle_energy",
+           "kind": "choice",
+           "label": "Your energy",
+           "value": "mix",
+           "error": null,
+           "options": [
+            {
+             "value": "homebody",
+             "label": "🏠 Homebody"
+            },
+            {
+             "value": "mix",
+             "label": "⚖️ Mix of both"
+            },
+            {
+             "value": "adventurer",
+             "label": "🧗 Adventurer"
+            }
+           ]
+          },
+          {
+           "name": "lifestyle_social",
+           "kind": "choice",
+           "label": "Your social style",
+           "value": "flexible",
+           "error": null,
+           "options": [
+            {
+             "value": "intimate",
+             "label": "💬 Deep 1:1s"
+            },
+            {
+             "value": "flexible",
+             "label": "🎭 Depends on mood"
+            },
+            {
+             "value": "social",
+             "label": "🎉 Group energy"
+            }
+           ]
+          },
+          {
+           "name": "lifestyle_pace",
+           "kind": "choice",
+           "label": "Your rhythm",
+           "value": "balanced",
+           "error": null,
+           "options": [
+            {
+             "value": "structured",
+             "label": "📅 Structured"
+            },
+            {
+             "value": "balanced",
+             "label": "☯️ Balanced"
+            },
+            {
+             "value": "spontaneous",
+             "label": "🌪️ Spontaneous"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "qualities",
+           "kind": "choices",
+           "label": "Your top qualities",
+           "value": [],
+           "error": "This field is required.",
+           "options": [
+            {
+             "value": "1",
+             "label": "Patient",
+             "group": null
+            },
+            {
+             "value": "2",
+             "label": "Funny",
+             "group": null
+            },
+            {
+             "value": "3",
+             "label": "Ambitious",
+             "group": null
+            },
+            {
+             "value": "4",
+             "label": "Generous",
+             "group": null
+            },
+            {
+             "value": "5",
+             "label": "Adventurous",
+             "group": null
+            },
+            {
+             "value": "6",
+             "label": "Creative",
+             "group": null
+            },
+            {
+             "value": "7",
+             "label": "Independent",
+             "group": null
+            },
+            {
+             "value": "8",
+             "label": "Kind-hearted",
+             "group": null
+            },
+            {
+             "value": "9",
+             "label": "Curious",
+             "group": null
+            },
+            {
+             "value": "10",
+             "label": "Loyal",
+             "group": null
+            },
+            {
+             "value": "11",
+             "label": "Calm",
+             "group": null
+            },
+            {
+             "value": "12",
+             "label": "Optimistic",
+             "group": null
+            },
+            {
+             "value": "13",
+             "label": "Sociable",
+             "group": null
+            },
+            {
+             "value": "14",
+             "label": "Honest",
+             "group": null
+            },
+            {
+             "value": "15",
+             "label": "Caring",
+             "group": null
+            },
+            {
+             "value": "16",
+             "label": "Organized",
+             "group": null
+            },
+            {
+             "value": "17",
+             "label": "Spontaneous",
+             "group": null
+            },
+            {
+             "value": "18",
+             "label": "Empathetic",
+             "group": null
+            },
+            {
+             "value": "19",
+             "label": "Confident",
+             "group": null
+            },
+            {
+             "value": "20",
+             "label": "Romantic",
+             "group": null
+            }
+           ],
+           "max": 5,
+           "help": "Choose 1–5"
+          },
+          {
+           "name": "defects",
+           "kind": "choices",
+           "label": "Your honest flaws",
+           "value": [
+            "21",
+            "22"
+           ],
+           "error": null,
+           "options": [
+            {
+             "value": "21",
+             "label": "Stubborn",
+             "group": null
+            },
+            {
+             "value": "22",
+             "label": "Messy",
+             "group": null
+            },
+            {
+             "value": "23",
+             "label": "Impatient",
+             "group": null
+            },
+            {
+             "value": "24",
+             "label": "Jealous",
+             "group": null
+            },
+            {
+             "value": "25",
+             "label": "Absent-minded",
+             "group": null
+            },
+            {
+             "value": "26",
+             "label": "Perfectionist",
+             "group": null
+            },
+            {
+             "value": "27",
+             "label": "Anxious",
+             "group": null
+            },
+            {
+             "value": "28",
+             "label": "Sensitive",
+             "group": null
+            },
+            {
+             "value": "29",
+             "label": "Homebody",
+             "group": null
+            },
+            {
+             "value": "30",
+             "label": "Talkative",
+             "group": null
+            },
+            {
+             "value": "31",
+             "label": "Reserved",
+             "group": null
+            },
+            {
+             "value": "32",
+             "label": "Indecisive",
+             "group": null
+            },
+            {
+             "value": "33",
+             "label": "Sarcastic",
+             "group": null
+            },
+            {
+             "value": "34",
+             "label": "Workaholic",
+             "group": null
+            },
+            {
+             "value": "35",
+             "label": "Possessive",
+             "group": null
+            },
+            {
+             "value": "36",
+             "label": "Clumsy",
+             "group": null
+            },
+            {
+             "value": "37",
+             "label": "Cynical",
+             "group": null
+            },
+            {
+             "value": "38",
+             "label": "Spender",
+             "group": null
+            },
+            {
+             "value": "39",
+             "label": "Bossy",
+             "group": null
+            },
+            {
+             "value": "40",
+             "label": "Always late",
+             "group": null
+            }
+           ],
+           "max": 5,
+           "help": "Choose 1–5"
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Continue",
+        "send": "/api/app/v1/screens/id/connect/onboarding/2/",
+        "data": {},
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Back",
+         "path": "/en/id/connect/onboarding/1/",
+         "look": "second",
+         "instead": true,
+         "browser": false
+        }
+       ]
+      },
+      {
+       "kind": "text",
+       "text": "Your full name and exact age are never shown to other members. Your card appears only in eligible Connect Week rounds and private coach curation — never a public feed.",
+       "isQuiet": true
+      }
+     ],
+     "refresh": null
+    }
+   },
+   {
+    "message": null,
+    "path": "/en/id/connect/onboarding/3/",
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "questions": {
+  "path": "/en/id/connect/onboarding/7/",
+  "screen": {
+   "title": "Crush Connect",
+   "blocks": [
+    {
+     "kind": "steps",
+     "label": "Step 7 of 7 · Your 3 questions",
+     "step": 7,
+     "of": 7
+    },
+    {
+     "kind": "heading",
+     "text": "Your 3 questions",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Choose three questions for your card and answer honestly. Other members can guess but cannot see your answers. Coaches can see your answers to curate introductions.",
+     "isQuiet": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "This week's questions",
+       "text": "Choose exactly 3 questions. Tap Skip to remove one.",
+       "fields": [
+        {
+         "name": "q_2",
+         "kind": "choice",
+         "label": "Do I have a creative job?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_5",
+         "kind": "choice",
+         "label": "Am I more of a saver than a spender?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_24",
+         "kind": "choice",
+         "label": "Would I text first after a great date?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_26",
+         "kind": "choice",
+         "label": "Would I cook on a first date?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_27",
+         "kind": "choice",
+         "label": "Do I believe in love at first sight?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_7",
+         "kind": "choice",
+         "label": "Am I a dog person?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_9",
+         "kind": "choice",
+         "label": "Am I an early riser?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_11",
+         "kind": "choice",
+         "label": "Can I not function without my morning coffee?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_12",
+         "kind": "choice",
+         "label": "Have I visited more than ten countries?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_18",
+         "kind": "choice",
+         "label": "Am I more introvert than extrovert?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_19",
+         "kind": "choice",
+         "label": "Am I very competitive?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        },
+        {
+         "name": "q_20",
+         "kind": "choice",
+         "label": "Am I a hopeless romantic?",
+         "value": "",
+         "error": null,
+         "options": [
+          {
+           "value": "",
+           "label": "Skip"
+          },
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        }
+       ],
+       "count": 3
+      },
+      {
+       "title": "Photo sharing",
+       "text": "",
+       "fields": [
+        {
+         "name": "photo_share_consent",
+         "kind": "check",
+         "label": "I agree my clear photo is shown to the few people matched to me each day so they can guess my questions.",
+         "value": true,
+         "error": null
+        },
+        {
+         "name": "confirm_terms",
+         "kind": "check",
+         "label": "I understand my photo, first name, age range and the 3 questions I chose appear on my card to the members matched with me, and I can be removed from Crush Connect at any time.",
+         "value": false,
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Finish & join Crush Connect",
+      "send": "/api/app/v1/screens/id/connect/onboarding/7/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back",
+       "path": "/en/id/connect/onboarding/6/",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Your full name and exact age are never shown to other members. Your card appears only in eligible Connect Week rounds and private coach curation — never a public feed.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "profile": {
+  "path": "/en/id/connect/profile/",
+  "screen": {
+   "title": "Your Connect profile",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Active in Connect"
+     ],
+     "tone": "success"
+    },
+    {
+     "kind": "fold",
+     "title": "Preview your discovery card",
+     "blocks": [
+      {
+       "kind": "member",
+       "member": {
+        "id": 1,
+        "name": "Lea",
+        "ageRange": "30-34",
+        "photos": [
+         {
+          "url": "http://testserver/en/media/profile/1/photo_1/",
+          "focus": null
+         }
+        ],
+        "photoReviewed": true,
+        "badge": {
+         "kind": "identity",
+         "label": "Identity verified",
+         "text": "This member verified their identity with LuxID.",
+         "more": []
+        },
+        "languages": [
+         "English",
+         "Lëtzebuergesch"
+        ],
+        "interests": []
+       },
+       "source": null,
+       "sourceId": null,
+       "rows": []
+      },
+      {
+       "kind": "text",
+       "text": "Your discovery card never shows your full name or exact age.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Your three questions are visible to other members; your answers are not.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Coaches can see your answers, life details and family plans.",
+       "isQuiet": false
+      },
+      {
+       "kind": "points",
+       "items": [
+        "Do I have a creative job?",
+        "Am I more of a saver than a spender?",
+        "Would I text first after a great date?"
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "heading",
+     "text": "On your discovery card",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Languages & interests",
+       "path": "/en/id/connect/profile/?section=languages",
+       "text": "English · Lëtzebuergesch",
+       "icon": "edit"
+      },
+      {
+       "title": "Your 3 questions",
+       "path": "/en/id/connect/profile/?section=questions",
+       "text": "Answers hidden from members\nDo I have a creative job?\nAm I more of a saver than a spender?\nWould I text first after a great date?",
+       "icon": "edit"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Also visible in Coach's Pick",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Intention",
+       "path": "/en/id/connect/profile/?section=intention",
+       "text": "Looking for something serious",
+       "icon": "edit"
+      },
+      {
+       "title": "Lifestyle",
+       "path": "/en/id/connect/profile/?section=lifestyle",
+       "text": "Not set yet",
+       "icon": "edit"
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "text": "Hidden from members",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Life basics",
+       "path": "/en/id/connect/profile/?section=life",
+       "text": "Not set yet",
+       "icon": "edit"
+      },
+      {
+       "title": "Family & future",
+       "path": "/en/id/connect/profile/?section=family",
+       "text": "Not set yet",
+       "icon": "edit"
+      },
+      {
+       "title": "Ideal match",
+       "path": "/en/id/connect/profile/?section=ideal_match",
+       "text": "Male · ages 18–99",
+       "icon": "edit"
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Pause profile",
+       "path": "/en/crush-connect/pause/",
+       "look": "quiet",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "mix": {
+  "path": "/en/crush-connect/catalogue/",
+  "screen": {
+   "title": "Crush Connect",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "You're in"
+     ],
+     "tone": "success"
+    },
+    {
+     "kind": "heading",
+     "text": "You're in the mix.",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Your LuxID is verified and your card is visible to eligible members. You can receive requests and be considered for private coach curation.",
+     "isQuiet": false
+    },
+    {
+     "kind": "fold",
+     "title": "How Connect works",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Make your card visible, discover eligible daily cards, send one weekly request, open a mutual chat, then plan a coffee.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach.",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "View requests",
+       "path": "/en/crush-connect/week/inbox/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      },
+      {
+       "button": "Find an event",
+       "path": "/en/events/",
+       "look": "second",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "Ready for Crush Connect",
+      "Identity verified",
+      "Questions live"
+     ],
+     "tone": "success"
+    },
+    {
+     "kind": "panel",
+     "title": "How people read you",
+     "blocks": [
+      {
+       "kind": "bar",
+       "title": "Do I have a creative job?",
+       "text": "No guesses yet — you'll see how people read you here.",
+       "share": null
+      },
+      {
+       "kind": "bar",
+       "title": "Am I more of a saver than a spender?",
+       "text": "No guesses yet — you'll see how people read you here.",
+       "share": null
+      },
+      {
+       "kind": "bar",
+       "title": "Would I text first after a great date?",
+       "text": "No guesses yet — you'll see how people read you here.",
+       "share": null
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "English",
+      "Lëtzebuergesch"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "panel",
+     "title": "Premium is in closed beta.",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Coaches can already match others with you. Premium — your own coach picking one thoughtful match a week — is opening to a small group first.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "Not on the waitlist yet",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Join the Waitlist",
+         "send": "/api/app/v1/screens/crush-connect/catalogue/",
+         "data": {
+          "join": true
+         },
+         "look": null,
+         "question": null
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "My verification details",
+       "path": "/en/id/",
+       "text": null,
+       "icon": "verified"
+      },
+      {
+       "title": "Edit your Connect profile",
+       "path": "/en/id/connect/profile/",
+       "text": null,
+       "icon": "edit"
+      },
+      {
+       "title": "Pause Crush Connect anytime.",
+       "path": "/en/crush-connect/pause/",
+       "text": null,
+       "icon": "pause"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Your full name and exact age are never shown.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "explainer": {
+  "path": "/en/crush-connect/experiences/in-the-mix/",
+  "screen": {
+   "title": "In the Mix",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Verified, discoverable, free — forever.",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "In the Mix is Crush Connect's free track. Verify once with LuxID or in-person event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue. No subscription — identity verification keeps Crush Connect for real people only.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "How it works",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Verify your identity with LuxID or in-person event attendance — free, confirms you're a real person.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "Complete the short Connect onboarding and pick your 3 questions — that's your card done.",
+         "text": "",
+         "isDone": false
+        },
+        {
+         "title": "You're in the mix. Connect Week members can see your card, and you see only anonymous totals for your questions.",
+         "text": "",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "See your status",
+       "path": "/en/crush-connect/catalogue/",
+       "look": null,
+       "instead": false,
+       "browser": false
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "First name and age range only — and you can leave anytime from settings.",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "More Crush Connect experiences",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Your Coach's Pick",
+       "path": "/en/crush-connect/experiences/coach-pick/",
+       "text": "One match a week, picked by a human.",
+       "icon": "coach"
+      },
+      {
+       "title": "Read the Photo",
+       "path": "/en/crush-connect/experiences/read-the-photo/",
+       "text": "No bios. Three questions. One photo.",
+       "icon": "question"
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "pick": {
+  "path": "/en/crush-connect/coach-pick/",
+  "screen": {
+   "title": "Your Coach's Pick",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Premium · Human-curated"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "One person chosen personally by your coach, with a note explaining why.",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Why  picked them for you",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "“You both love hiking.”",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "member",
+     "member": {
+      "id": 8,
+      "name": "Anna",
+      "ageRange": "30-34",
+      "photos": [
+       {
+        "url": "http://testserver/en/media/profile/8/photo_1/",
+        "focus": null
+       }
+      ],
+      "photoReviewed": true,
+      "badge": {
+       "kind": "identity",
+       "label": "Identity verified",
+       "text": "This member verified their identity with LuxID.",
+       "more": []
+      },
+      "languages": [],
+      "interests": []
+     },
+     "source": "coach_pick",
+     "sourceId": null,
+     "rows": [
+      {
+       "label": "Looking for",
+       "text": "Open to see where it goes"
+      },
+      {
+       "label": "Lifestyle",
+       "text": "Mix of both"
+      }
+     ]
+    },
+    {
+     "kind": "points",
+     "items": [
+      "“Do I have a creative job?”",
+      "“Am I more of a saver than a spender?”",
+      "“Would I text first after a great date?”"
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "I'm interested",
+       "send": "/api/app/v1/screens/crush-connect/coach-pick/",
+       "data": {
+        "pick": 1,
+        "accept": true
+       },
+       "look": null,
+       "question": null
+      },
+      {
+       "button": "Not for me",
+       "send": "/api/app/v1/screens/crush-connect/coach-pick/",
+       "data": {
+        "pick": 1,
+        "accept": false
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "Your coach will check their interest. A date is arranged only if you both agree.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "people": {
+  "path": "/en/crush-connect/people-ive-met/",
+  "screen": {
+   "title": "People I've Met",
+   "blocks": [
+    {
+     "kind": "people",
+     "items": [
+      {
+       "member": {
+        "id": 4,
+        "name": "Marc",
+        "photos": [
+         {
+          "url": "http://testserver/en/crush-connect/people-ive-met/4/photo/",
+          "focus": null
+         }
+        ]
+       },
+       "text": "",
+       "path": "/en/crush-connect/people-ive-met/4/",
+       "actions": []
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "person": {
+  "path": "/en/crush-connect/people-ive-met/4/",
+  "screen": {
+   "title": "Marc",
+   "blocks": [
+    {
+     "kind": "member",
+     "member": {
+      "id": 4,
+      "name": "Marc",
+      "photos": [
+       {
+        "url": "http://testserver/en/crush-connect/people-ive-met/4/photo/",
+        "focus": null
+       }
+      ],
+      "languages": [
+       "Français"
+      ]
+     },
+     "source": "event_lobby",
+     "sourceId": null,
+     "rows": [
+      {
+       "label": "Looking for",
+       "text": "Open to see where it goes"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "You met at a Crush.lu event.",
+     "isQuiet": false
+    },
+    {
+     "kind": "fold",
+     "title": "Hide or remove this person",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "They will disappear from People I've Met immediately. Your reason and details are private and reviewed only by Support.",
+       "isQuiet": false
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "reason",
+           "kind": "select",
+           "label": "Reason",
+           "value": "",
+           "hint": "Select a reason",
+           "options": [
+            {
+             "value": "safety",
+             "label": "I feel unsafe or uncomfortable"
+            },
+            {
+             "value": "privacy",
+             "label": "Privacy concern"
+            },
+            {
+             "value": "mistaken_identity",
+             "label": "We did not actually meet"
+            },
+            {
+             "value": "no_longer_visible",
+             "label": "I no longer want this person visible"
+            },
+            {
+             "value": "other",
+             "label": "Another reason"
+            }
+           ]
+          },
+          {
+           "name": "details",
+           "kind": "text",
+           "label": "Private details (optional)",
+           "value": "",
+           "hint": "Tell Support anything they should know.",
+           "max": 500
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Hide person and request review",
+        "send": "/api/app/v1/screens/crush-connect/people-ive-met/4/",
+        "data": {},
+        "look": "danger",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null,
+     "isOpen": false
+    },
+    {
+     "kind": "text",
+     "text": "A permanent record of a real-world meeting. Say hi next time you see them.",
+     "isQuiet": true
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "This person is now hidden. Support will review your private request.",
+    "path": null,
+    "back": true,
+    "screen": null
+   }
+  ]
+ },
+ "liveCode": {
+  "path": "/en/id/live/",
+  "screen": {
+   "title": "Live with your coach",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Your coach wants to show you who you could meet",
+     "isSmall": false
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "Enter the 4-digit code your coach reads out.",
+       "fields": [
+        {
+         "name": "code",
+         "kind": "code",
+         "label": "",
+         "value": "",
+         "max": 4
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Join",
+      "send": "/api/app/v1/screens/id/live/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "code": "wrong_code",
+    "message": "That code doesn't match. Ask your coach to read it again."
+   },
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "live": {
+  "path": "/en/id/live/",
+  "screen": {
+   "title": "Live with your coach",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Live with Cora. Your coach picks who you see; talk it through together.",
+     "isQuiet": false
+    },
+    {
+     "kind": "member",
+     "member": {
+      "id": 1,
+      "name": "Lea",
+      "ageRange": "31",
+      "photos": [
+       {
+        "url": "http://testserver/en/media/profile/1/photo_1/",
+        "focus": null
+       }
+      ],
+      "languages": [
+       "EN",
+       "LU"
+      ]
+     },
+     "source": null,
+     "sourceId": null,
+     "rows": []
+    },
+    {
+     "kind": "text",
+     "text": "1 of 1 · Nothing stays on your phone after the call",
+     "isQuiet": true
+    }
+   ],
+   "refresh": 3
+  },
+  "answers": []
+ },
+ "match": {
+  "path": "/en/connections/1/",
+  "screen": {
+   "title": "Tim",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Coach Approved"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "text",
+     "text": "Lobby Test Event",
+     "isQuiet": true
+    },
+    {
+     "kind": "member",
+     "member": {
+      "id": 6,
+      "name": "Tim",
+      "ageRange": "31",
+      "photos": [],
+      "badge": null,
+      "city": "Luxembourg City",
+      "languages": []
+     },
+     "source": "connection",
+     "sourceId": 1,
+     "rows": []
+    },
+    {
+     "kind": "text",
+     "text": "Photo visible after contact is shared",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Consent Required",
+     "isSmall": true
+    },
+    {
+     "kind": "text",
+     "text": "Your Crush Coach has approved this connection! Before your profile details and photos are shared with Tim, we need your explicit consent.",
+     "isQuiet": false
+    },
+    {
+     "kind": "points",
+     "items": [
+      "Profile details and photos",
+      "Your email address and phone number are only shared if you tick them below.",
+      "Nothing is shared until you both consent."
+     ]
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "agree",
+         "kind": "check",
+         "label": "I consent to share my profile details and photos with Tim",
+         "value": false
+        },
+        {
+         "name": "share_email",
+         "kind": "check",
+         "label": "Also share my email address with Tim",
+         "value": false
+        },
+        {
+         "name": "share_phone",
+         "kind": "check",
+         "label": "Also share my phone number with Tim",
+         "value": false
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Give Consent",
+      "send": "/api/app/v1/screens/connections/1/",
+      "data": {
+       "consent": true
+      },
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Not now",
+       "send": "/api/app/v1/screens/connections/1/",
+       "data": {
+        "consent": false
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "\"Not now\" closes this quietly — the other person is not notified.",
+     "isQuiet": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "Messages",
+       "path": "/en/connections/1/messages/",
+       "text": null,
+       "icon": "chat"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "Connection Progress",
+     "blocks": [
+      {
+       "kind": "stages",
+       "items": [
+        {
+         "title": "Connection Requested",
+         "text": "Dec. 28, 2026, 5:44 p.m.\n\"We talked about sailing.\"",
+         "isDone": true
+        },
+        {
+         "title": "Mutual Interest Confirmed",
+         "text": "Accepted",
+         "isDone": true
+        },
+        {
+         "title": "Coach Facilitation",
+         "text": "Pending coach assignment...",
+         "isDone": true
+        },
+        {
+         "title": "Consent to Share Contacts",
+         "text": "You: ⏳ Pending\nTim: ✅ Accepted",
+         "isDone": true
+        },
+        {
+         "title": "Profiles Shared!",
+         "text": "Waiting for consents...",
+         "isDone": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "code": "not_agreed",
+    "message": "I consent to share my profile details and photos with Tim"
+   },
+   {
+    "message": "The details you each chose to share are now visible!",
+    "path": "/en/connections/1/",
+    "back": false,
+    "screen": null
+   }
+  ],
+  "chat": {
+   "id": 1,
+   "event": "Lobby Test Event",
+   "partner": {
+    "id": 6,
+    "name": "Tim",
+    "ageRange": "31",
+    "photos": [],
+    "badge": null,
+    "city": "Luxembourg City",
+    "languages": []
+   },
+   "contact": null,
+   "coachNote": null,
+   "joinConnectPath": null,
+   "maxLength": 500,
+   "safetyPath": "/en/support/#safety",
+   "is_open": true,
+   "messages": [],
+   "has_older": false,
+   "has_more": false
+  }
+ }
+}

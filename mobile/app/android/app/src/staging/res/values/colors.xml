@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The private test app looks different, so nobody mixes the two up. -->
+    <color name="crush_background">#004853</color>
+    <color name="crush_primary">#FFDB50</color>
+</resources>

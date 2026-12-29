@@ -13,10 +13,11 @@ django-cors-headers==4.9.0
 django-htmx==1.29.0  # HTMX server-side integration
 
 # Database
-psycopg2-binary==2.9.13  # Updated from 2.9.10 (security & bug fixes)
+psycopg[binary,pool]==3.3.11  # psycopg 3; the pool extra is for azureproject/db_pool.py
+psycopg-pool==3.3.4
 
 # Authentication
-django-allauth==65.23.2  # Updated from 65.1.0 (latest stable)
+django-allauth==65.23.3  # Updated from 65.1.0 (latest stable)
 PyJWT==2.15.1  # Updated from 2.11.0 (CVE-2026-32597: crit header bypass)
 cryptography>=51.0.1  # Required for JWT token verification with RSA keys (CVE-2026-26007, OpenSSL fixes)
 google-auth==2.63.7  # Required for Google Wallet API authentication
@@ -59,7 +60,7 @@ whitenoise==6.12.0  # Updated from 6.7.0 (security fix for autorefresh mode)
 requests==2.34.2
 httpx[http2]==0.29.0
 qrcode[pil]==8.3.1  # QR code generation for Journey Gifts
-reportlab==5.1.3  # Printable QR sheets (Advent + Crush Cache)
+reportlab==5.2.0  # Printable QR sheets (Advent + Crush Cache)
 
 
 # Push Notifications
@@ -69,6 +70,10 @@ pywebpush==2.5.0
 # Azure Application Insights - SDK-based for exception filtering
 # IMPORTANT: Set ApplicationInsightsAgent_EXTENSION_VERSION=disabled in Azure App Service
 azure-monitor-opentelemetry==1.8.13
+# The distro only instruments psycopg2. Unpinned on purpose: this package needs
+# the exact opentelemetry-instrumentation version the distro above pins, so pip
+# picks the matching release and a distro bump needs no second edit here.
+opentelemetry-instrumentation-psycopg
 
 # Cookie Consent (GDPR/ePrivacy)
 django-cookie-consent==2.0.1
@@ -82,4 +87,4 @@ pytest==9.1.1
 pytest-django==4.14.0
 pytest-playwright==0.10.0
 pytest-mock==3.17.0  # Provides 'mocker' fixture for mocking
-playwright==1.66.0
+playwright==1.66.1

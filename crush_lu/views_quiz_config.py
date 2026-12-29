@@ -2,7 +2,8 @@ import json
 
 from django.contrib import messages
 from django.db.models import Max
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -124,7 +125,7 @@ def coach_quiz_config(request, event_id):
 
     readiness = quiz.readiness_check() if quiz else []
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_config.html",
         {
@@ -213,7 +214,7 @@ def coach_quiz_round_add(request, event_id):
             messages.error(
                 request, _("Round title is required in at least one language.")
             )
-            return render(
+            return TemplateResponse(
                 request,
                 "crush_lu/coach_quiz_round_form.html",
                 {"event": event, "quiz": quiz, "coach": request.coach},
@@ -236,7 +237,7 @@ def coach_quiz_round_add(request, event_id):
         messages.success(request, _("Round added."))
         return redirect("crush_lu:coach_quiz_config", event_id=event.id)
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_round_form.html",
         {"event": event, "quiz": quiz, "coach": request.coach},
@@ -257,7 +258,7 @@ def coach_quiz_round_edit(request, event_id, round_id):
             messages.error(
                 request, _("Round title is required in at least one language.")
             )
-            return render(
+            return TemplateResponse(
                 request,
                 "crush_lu/coach_quiz_round_form.html",
                 {
@@ -282,7 +283,7 @@ def coach_quiz_round_edit(request, event_id, round_id):
         messages.success(request, _("Round updated."))
         return redirect("crush_lu:coach_quiz_config", event_id=event.id)
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_round_form.html",
         {
@@ -326,7 +327,7 @@ def coach_quiz_question_add(request, event_id, round_id):
     if request.method == "POST":
         return _save_question(request, event, quiz_round, question=None)
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_question_form.html",
         {
@@ -358,7 +359,7 @@ def coach_quiz_question_edit(request, event_id, question_id):
             _choices_for_alpine(lang_choices) if lang_choices else "[]"
         )
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_question_form.html",
         {
@@ -424,6 +425,10 @@ def _save_question(request, event, quiz_round, question=None):
         for lang in LANGUAGES:
             choices_raw = request.POST.get(f"choices_json_{lang}", "[]")
             parsed = _parse_choices_json(choices_raw, question_type)
+            if parsed and not any(c["text"] for c in parsed):
+                # The form always sends all languages. One that was left empty
+                # must not show guests answers without words.
+                parsed = []
             if parsed is not None and len(parsed) >= 2:
                 if not any(c["is_correct"] for c in parsed):
                     messages.error(
@@ -434,7 +439,8 @@ def _save_question(request, event, quiz_round, question=None):
 
         # At least one language must have valid choices
         if not any(
-            v for v in choices_by_lang.values() if v is not None and len(v) >= 2
+            v and len(v) >= 2 and all(c["text"] for c in v)
+            for v in choices_by_lang.values()
         ):
             messages.error(
                 request, _("Please provide answer choices in at least one language.")
@@ -601,7 +607,7 @@ def _render_question_form(request, event, quiz_round, question):
     for lang in LANGUAGES:
         choices_by_lang[lang] = request.POST.get(f"choices_json_{lang}", "[]")
 
-    return render(
+    return TemplateResponse(
         request,
         "crush_lu/coach_quiz_question_form.html",
         {

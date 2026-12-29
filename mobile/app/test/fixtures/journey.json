@@ -1,0 +1,1513 @@
+{
+ "journeyMap": {
+  "path": "/en/journey/wonderland/",
+  "screen": {
+   "title": "The Wonderland of You",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "The Wonderland of You",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "✨ Your personalized adventure awaits ✨",
+     "isQuiet": false
+    },
+    {
+     "kind": "bar",
+     "title": "Completion",
+     "text": "33%",
+     "share": 0.33
+    },
+    {
+     "kind": "facts",
+     "rows": [
+      {
+       "label": "Current Chapter",
+       "text": "1"
+      },
+      {
+       "label": "Total Points",
+       "text": "0"
+      }
+     ]
+    },
+    {
+     "kind": "panel",
+     "title": "1. Down the Rabbit Hole",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 Mystery & Curiosity",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Easy",
+        "~10 min",
+        "0 points earned"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Revisit Chapter 💕",
+         "path": "/en/journey/chapter/1/",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "2. The Garden of Rare Flowers",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 Appreciation & Uniqueness",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Easy",
+        "~15 min",
+        "0 points earned"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Revisit Chapter 💕",
+         "path": "/en/journey/chapter/2/",
+         "look": "second",
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "3. The Gallery of Moments",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 Shared Memories",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Medium",
+        "~20 min"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Start Chapter ✨",
+         "path": "/en/journey/chapter/3/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "4. The Carnival of Courage",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 Vulnerability & Truth",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Medium",
+        "~15 min",
+        "🔒 Locked"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "5. The Starlit Observatory",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 Dreams & Future",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Medium",
+        "~20 min",
+        "🔒 Locked"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "6. The Door to Tomorrow",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "💫 The Reveal & Next Step",
+       "isQuiet": false
+      },
+      {
+       "kind": "chips",
+       "items": [
+        "Easy",
+        "~15 min",
+        "🔒 Locked"
+       ],
+       "tone": "info"
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "chapter": {
+  "path": "/en/journey/chapter/1/",
+  "screen": {
+   "title": "Down the Rabbit Hole",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Chapter 1 of 6",
+     "isQuiet": true
+    },
+    {
+     "kind": "heading",
+     "text": "Down the Rabbit Hole",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Mystery & Curiosity",
+     "isQuiet": false
+    },
+    {
+     "kind": "panel",
+     "title": "Story Introduction",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Once upon a time, in a world full of ordinary connections, something extraordinary happened. On February 14, 2024, a doorway opened to a wonderland I never knew existed. But this wonderland isn't about talking cats or mad hatters - it's about discovering someone who makes every moment feel like magic. Are you ready to follow the white rabbit and see where this journey leads? Your first challenge awaits...",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "heading",
+     "text": "Completed Challenges ✅",
+     "isSmall": true
+    },
+    {
+     "kind": "panel",
+     "title": "Riddle",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "100 points"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "I am the moment when two paths crossed, When a stranger's smile made the world feel lost. I happened on a February day so bright, What date marks this moment …",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Start Challenge",
+         "path": "/en/journey/chapter/1/challenge/1/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "panel",
+     "title": "Word Scramble",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "50 points"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "text",
+       "text": "Unscramble these letters to reveal what captured my attention:",
+       "isQuiet": false
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Start Challenge",
+         "path": "/en/journey/chapter/1/challenge/2/",
+         "look": null,
+         "instead": false,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "card",
+     "title": "🎉 Chapter Complete!",
+     "text": "You found the door! Just like that day when I first saw you, something clicked. I didn't know it then, but that smile of yours would become my favorite sight in the world. Let's continue deeper into our wonderland...",
+     "tone": "success",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "✨ Rewards Unlocked ✨",
+     "isSmall": true
+    },
+    {
+     "kind": "links",
+     "items": [
+      {
+       "title": "📷 The Smile That Started It All",
+       "path": "/en/journey/reward/1/",
+       "text": "View Reward",
+       "icon": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Next Chapter",
+       "path": "/en/journey/chapter/2/",
+       "look": null,
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Back to Journey Map",
+       "path": "/en/journey/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "riddle": {
+  "path": "/en/journey/chapter/1/challenge/1/",
+  "screen": {
+   "title": "Riddle Challenge",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Riddle Challenge",
+      "💎 100 Points"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "I am the moment when two paths crossed,\nWhen a stranger's smile made the world feel lost.\nI happened on a February day so bright,\nWhat date marks this moment of pure light?",
+     "isSmall": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "answer",
+         "kind": "text",
+         "label": "Your answer",
+         "value": "",
+         "error": null,
+         "max": 200,
+         "hint": "Type your answer here..."
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Answer",
+      "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Need help? Use hints (costs points)",
+     "isSmall": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "💡 Hint 1 (-20 pts)",
+       "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+       "data": {
+        "hint_number": 1
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "💡 Hint 2 (-50 pts)",
+       "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+       "data": {
+        "hint_number": 2
+       },
+       "look": "second",
+       "question": null
+      },
+      {
+       "button": "💡 Hint 3 (-80 pts)",
+       "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+       "data": {
+        "hint_number": 3
+       },
+       "look": "second",
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back to Chapter",
+       "path": "/en/journey/chapter/1/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Riddle Challenge",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Riddle Challenge",
+        "💎 100 Points"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "heading",
+       "text": "I am the moment when two paths crossed,\nWhen a stranger's smile made the world feel lost.\nI happened on a February day so bright,\nWhat date marks this moment of pure light?",
+       "isSmall": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "answer",
+           "kind": "text",
+           "label": "Your answer",
+           "value": "x",
+           "error": "Not quite right. Try again! 💪",
+           "max": 200,
+           "hint": "Type your answer here..."
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Submit Answer",
+        "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+        "data": {},
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "heading",
+       "text": "Need help? Use hints (costs points)",
+       "isSmall": true
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "💡 Hint 1 (-20 pts)",
+         "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+         "data": {
+          "hint_number": 1
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "💡 Hint 2 (-50 pts)",
+         "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+         "data": {
+          "hint_number": 2
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "💡 Hint 3 (-80 pts)",
+         "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+         "data": {
+          "hint_number": 3
+         },
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Back to Chapter",
+         "path": "/en/journey/chapter/1/",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   },
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Riddle Challenge",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Riddle Challenge",
+        "💎 80 Points"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "heading",
+       "text": "I am the moment when two paths crossed,\nWhen a stranger's smile made the world feel lost.\nI happened on a February day so bright,\nWhat date marks this moment of pure light?",
+       "isSmall": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "answer",
+           "kind": "text",
+           "label": "Your answer",
+           "value": "",
+           "error": null,
+           "max": 200,
+           "hint": "Type your answer here..."
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Submit Answer",
+        "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+        "data": {},
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "heading",
+       "text": "Need help? Use hints (costs points)",
+       "isSmall": true
+      },
+      {
+       "kind": "card",
+       "title": "💡 Hint 1",
+       "text": "Think back to the season when leaves were sparkling...",
+       "tone": "info",
+       "actions": []
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "💡 Hint 2 (-50 pts)",
+         "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+         "data": {
+          "hint_number": 2
+         },
+         "look": "second",
+         "question": null
+        },
+        {
+         "button": "💡 Hint 3 (-80 pts)",
+         "send": "/api/app/v1/screens/journey/chapter/1/challenge/1/",
+         "data": {
+          "hint_number": 3
+         },
+         "look": "second",
+         "question": null
+        }
+       ]
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Back to Chapter",
+         "path": "/en/journey/chapter/1/",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ },
+ "choice": {
+  "path": "/en/journey/chapter/2/challenge/3/",
+  "screen": {
+   "title": "Multiple Choice",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Multiple Choice",
+      "💎 80 Points"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "What's your secret superpower that most people don't see?",
+     "isSmall": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "answer",
+         "kind": "choice",
+         "label": "",
+         "value": "",
+         "error": null,
+         "isLarge": true,
+         "options": [
+          {
+           "value": "A",
+           "label": "Making people laugh even on their worst days",
+           "badges": [
+            "A"
+           ]
+          },
+          {
+           "value": "B",
+           "label": "Finding beauty in the smallest moments",
+           "badges": [
+            "B"
+           ]
+          },
+          {
+           "value": "C",
+           "label": "Staying calm when everything is chaos",
+           "badges": [
+            "C"
+           ]
+          },
+          {
+           "value": "D",
+           "label": "Remembering tiny details about people",
+           "badges": [
+            "D"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Answer",
+      "send": "/api/app/v1/screens/journey/chapter/2/challenge/3/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back to Chapter",
+       "path": "/en/journey/chapter/2/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Thank you for sharing!",
+     "blocks": [
+      {
+       "kind": "notice",
+       "title": "Thank you for sharing!",
+       "text": "Yes! I noticed this about you from the very beginning. It's one of the things that makes you extraordinary.",
+       "actions": []
+      },
+      {
+       "kind": "card",
+       "title": "🏆 Points Earned: 80",
+       "text": "",
+       "tone": "success",
+       "actions": []
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Continue",
+         "path": "/en/journey/chapter/2/",
+         "look": null,
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ },
+ "timeline": {
+  "path": "/en/journey/chapter/3/challenge/7/",
+  "screen": {
+   "title": "Timeline Challenge",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Timeline Challenge",
+      "💎 300 Points"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "heading",
+     "text": "Arrange these moments in the order they happened:",
+     "isSmall": true
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "",
+       "fields": [
+        {
+         "name": "answer",
+         "kind": "order",
+         "label": "Touch and drag the events, or use the up and down buttons, to arrange them in chronological order",
+         "value": [
+          "2",
+          "0",
+          "4",
+          "1",
+          "3"
+         ],
+         "error": null,
+         "options": [
+          {
+           "value": "0",
+           "label": "The day we first met at Luxembourg City"
+          },
+          {
+           "value": "1",
+           "label": "That conversation that lasted until midnight"
+          },
+          {
+           "value": "2",
+           "label": "When you shared something personal with me"
+          },
+          {
+           "value": "3",
+           "label": "The moment I realized you were special"
+          },
+          {
+           "value": "4",
+           "label": "Today - as you journey through this wonderland"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Submit Timeline",
+      "send": "/api/app/v1/screens/journey/chapter/3/challenge/7/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "actions": []
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Back to Chapter",
+       "path": "/en/journey/chapter/3/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Timeline Challenge",
+     "blocks": [
+      {
+       "kind": "chips",
+       "items": [
+        "Timeline Challenge",
+        "💎 300 Points"
+       ],
+       "tone": "info"
+      },
+      {
+       "kind": "heading",
+       "text": "Arrange these moments in the order they happened:",
+       "isSmall": true
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "",
+         "fields": [
+          {
+           "name": "answer",
+           "kind": "order",
+           "label": "Touch and drag the events, or use the up and down buttons, to arrange them in chronological order",
+           "value": [
+            "4",
+            "3",
+            "2",
+            "1",
+            "0"
+           ],
+           "error": "Not quite right. Try rearranging the events!",
+           "options": [
+            {
+             "value": "0",
+             "label": "The day we first met at Luxembourg City"
+            },
+            {
+             "value": "1",
+             "label": "That conversation that lasted until midnight"
+            },
+            {
+             "value": "2",
+             "label": "When you shared something personal with me"
+            },
+            {
+             "value": "3",
+             "label": "The moment I realized you were special"
+            },
+            {
+             "value": "4",
+             "label": "Today - as you journey through this wonderland"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Submit Timeline",
+        "send": "/api/app/v1/screens/journey/chapter/3/challenge/7/",
+        "data": {},
+        "look": null,
+        "question": null
+       },
+       "actions": []
+      },
+      {
+       "kind": "buttons",
+       "actions": [
+        {
+         "button": "Back to Chapter",
+         "path": "/en/journey/chapter/3/",
+         "look": "quiet",
+         "instead": true,
+         "browser": false
+        }
+       ]
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ },
+ "puzzle": {
+  "path": "/en/journey/reward/6/",
+  "screen": {
+   "title": "A reward",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "🧩 A reward",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Some words.\nAnd more.",
+     "isQuiet": false
+    },
+    {
+     "kind": "text",
+     "text": "Click on pieces to unlock them! Each piece costs 50 points 💎",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "100 Points"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "bar",
+     "title": "🧩",
+     "text": "0%",
+     "share": 0.0
+    },
+    {
+     "kind": "puzzle",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/daff7fbabd094021b63d09a7c9b2b761.jpg",
+     "pieces": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+     ],
+     "action": {
+      "button": "",
+      "send": "/api/app/v1/screens/journey/reward/6/",
+      "data": {},
+      "look": null,
+      "question": null
+     },
+     "piece": "Puzzle piece: locked, click to unlock for 50 points",
+     "openPiece": "Puzzle piece: unlocked"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Continue Your Journey",
+       "path": "/en/journey/chapter/1/",
+       "look": null,
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Back to Chapter",
+       "path": "/en/journey/chapter/1/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": "Piece unlocked! -50 points",
+    "path": null,
+    "back": false,
+    "screen": null
+   }
+  ]
+ },
+ "letter": {
+  "path": "/en/journey/reward/7/",
+  "screen": {
+   "title": "A reward",
+   "blocks": [
+    {
+     "kind": "panel",
+     "title": "💌 A reward",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Dec. 5, 2024",
+       "isQuiet": true
+      },
+      {
+       "kind": "text",
+       "text": "Some words.\nAnd more.",
+       "isQuiet": false
+      },
+      {
+       "kind": "text",
+       "text": "With love, 💜",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "text",
+     "text": "P.S. I've included something special for you below...",
+     "isQuiet": false
+    },
+    {
+     "kind": "picture",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/photos/c0ac64cda980415eba73117fbd8107fd.jpg",
+     "text": "Special Memory"
+    },
+    {
+     "kind": "text",
+     "text": "Music for this letter...",
+     "isQuiet": false
+    },
+    {
+     "kind": "media",
+     "type": "audio",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/audio/c083e6a121f645e3b5fc5dd8bf24019f.mp3",
+     "text": ""
+    },
+    {
+     "kind": "text",
+     "text": "A special video message for you...",
+     "isQuiet": false
+    },
+    {
+     "kind": "media",
+     "type": "video",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/users/3/journey_rewards/video/3bae54003af04f12b23c86bc1a1f3235.mp4",
+     "text": ""
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Continue Your Journey",
+       "path": "/en/journey/chapter/1/",
+       "look": null,
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Back to Chapter",
+       "path": "/en/journey/chapter/1/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "gift": {
+  "path": "/en/journey/gift/WOY-6PG4G8DN/claim/",
+  "screen": {
+   "title": "Claim Your Journey",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Claim Your Wonderland Journey",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Lea created this journey for Lea",
+     "isQuiet": false
+    },
+    {
+     "kind": "chips",
+     "items": [
+      "verified Crush.lu member"
+     ],
+     "tone": "success"
+    },
+    {
+     "kind": "panel",
+     "title": "A message for you:",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "\"For you.\"",
+       "isQuiet": false
+      }
+     ],
+     "photo": null,
+     "isPerson": false,
+     "path": null
+    },
+    {
+     "kind": "text",
+     "text": "Ready to begin your adventure? Once you claim this gift, your personalized 6-chapter Wonderland journey will be created.",
+     "isQuiet": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Claim Your Journey",
+       "send": "/api/app/v1/screens/journey/gift/WOY-6PG4G8DN/claim/",
+       "data": {
+        "claim": true
+       },
+       "look": null,
+       "question": null
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "By claiming this gift, you'll unlock 6 chapters of puzzles, secrets, and messages.",
+     "isQuiet": true
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "This isn't for me / Report",
+       "send": "/api/app/v1/screens/journey/gift/WOY-6PG4G8DN/claim/",
+       "data": {
+        "report": true
+       },
+       "look": "quiet",
+       "question": {
+        "title": "This isn't for me / Report",
+        "text": "Close this gift and let the Crush.lu team know? The link will stop working.",
+        "yes": "Close and report"
+       }
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "advent": {
+  "path": "/en/advent/",
+  "screen": {
+   "title": "Your Advent Calendar",
+   "blocks": [
+    {
+     "kind": "heading",
+     "text": "Your Advent Calendar",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "December 2024",
+     "isQuiet": false
+    },
+    {
+     "kind": "bar",
+     "title": "1/24 doors opened · Day 5",
+     "text": "",
+     "share": 0.04
+    },
+    {
+     "kind": "tiles",
+     "items": [
+      {
+       "title": "1",
+       "text": "✓",
+       "path": "/en/advent/door/1/",
+       "tone": "done",
+       "label": ""
+      },
+      {
+       "title": "2",
+       "text": "A little something sweet",
+       "path": "/en/advent/door/2/",
+       "tone": "open",
+       "label": "Door 2, ready to open"
+      },
+      {
+       "title": "3",
+       "text": "🎄",
+       "path": "/en/advent/door/3/",
+       "tone": "open",
+       "label": "Door 3, ready to open"
+      },
+      {
+       "title": "4",
+       "text": "🔒",
+       "path": "/en/advent/qr-scanner/",
+       "tone": "locked",
+       "label": "4, Scan QR to unlock"
+      },
+      {
+       "title": "5",
+       "text": "🎄",
+       "path": "/en/advent/door/5/",
+       "tone": "open",
+       "label": "Door 5, ready to open"
+      },
+      {
+       "title": "6",
+       "text": "❄️",
+       "path": null,
+       "tone": "locked",
+       "label": ""
+      },
+      {
+       "title": "7",
+       "text": "❄️",
+       "path": null,
+       "tone": "locked",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "text": "🔒 Doors with a lock open when you scan the QR code on your physical gift.",
+     "isQuiet": false
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Open the QR scanner",
+       "path": "/en/advent/qr-scanner/",
+       "look": "second",
+       "instead": false,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "door": {
+  "path": "/en/advent/door/2/",
+  "screen": {
+   "title": "Your Advent Calendar",
+   "blocks": [
+    {
+     "kind": "chips",
+     "items": [
+      "Day 2"
+     ],
+     "tone": "info"
+    },
+    {
+     "kind": "card",
+     "title": "✨ Congratulations!",
+     "text": "You've opened Door 2!",
+     "tone": "success",
+     "actions": []
+    },
+    {
+     "kind": "heading",
+     "text": "Behind the door",
+     "isSmall": false
+    },
+    {
+     "kind": "text",
+     "text": "Some words.",
+     "isQuiet": false
+    },
+    {
+     "kind": "picture",
+     "url": "https://teststorageaccount.blob.core.windows.net/shared-media/advent_doors/one_HemtmmB.jpg",
+     "text": "Behind the door"
+    },
+    {
+     "kind": "buttons",
+     "actions": [
+      {
+       "button": "Next",
+       "path": "/en/advent/door/3/",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Previous",
+       "path": "/en/advent/door/1/",
+       "look": "second",
+       "instead": true,
+       "browser": false
+      },
+      {
+       "button": "Calendar",
+       "path": "/en/advent/",
+       "look": "quiet",
+       "instead": true,
+       "browser": false
+      }
+     ]
+    }
+   ],
+   "refresh": null
+  },
+  "answers": []
+ },
+ "scanner": {
+  "path": "/en/advent/qr-scanner/",
+  "screen": {
+   "title": "Scan QR Code",
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "Point your camera at the QR code on your physical gift to unlock bonus content!",
+     "isQuiet": false
+    },
+    {
+     "kind": "scanner",
+     "action": {
+      "button": "",
+      "send": "/api/app/v1/screens/advent/qr-scanner/",
+      "data": {},
+      "look": null,
+      "question": null
+     }
+    },
+    {
+     "kind": "form",
+     "sections": [
+      {
+       "title": "",
+       "text": "Camera not working? Enter the code manually:",
+       "fields": [
+        {
+         "name": "code",
+         "kind": "text",
+         "label": "Enter code from QR",
+         "value": "",
+         "error": null
+        }
+       ]
+      }
+     ],
+     "error": null,
+     "submit": {
+      "button": "Continue",
+      "send": "/api/app/v1/screens/advent/qr-scanner/",
+      "data": {},
+      "look": "second",
+      "question": null
+     },
+     "actions": []
+    }
+   ],
+   "refresh": null
+  },
+  "answers": [
+   {
+    "message": null,
+    "path": null,
+    "back": false,
+    "screen": {
+     "title": "Scan QR Code",
+     "blocks": [
+      {
+       "kind": "text",
+       "text": "Point your camera at the QR code on your physical gift to unlock bonus content!",
+       "isQuiet": false
+      },
+      {
+       "kind": "scanner",
+       "action": {
+        "button": "",
+        "send": "/api/app/v1/screens/advent/qr-scanner/",
+        "data": {},
+        "look": null,
+        "question": null
+       }
+      },
+      {
+       "kind": "form",
+       "sections": [
+        {
+         "title": "",
+         "text": "Camera not working? Enter the code manually:",
+         "fields": [
+          {
+           "name": "code",
+           "kind": "text",
+           "label": "Enter code from QR",
+           "value": "x",
+           "error": "Invalid QR code."
+          }
+         ]
+        }
+       ],
+       "error": null,
+       "submit": {
+        "button": "Continue",
+        "send": "/api/app/v1/screens/advent/qr-scanner/",
+        "data": {},
+        "look": "second",
+        "question": null
+       },
+       "actions": []
+      }
+     ],
+     "refresh": null
+    }
+   }
+  ]
+ }
+}

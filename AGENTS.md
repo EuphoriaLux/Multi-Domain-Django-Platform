@@ -25,7 +25,7 @@ python scripts/build_assets.py       # build the generated crush.lu assets (see 
 npm run build:css                   # Tailwind for crush.lu only; build:css:all for every platform
 ```
 
-`pytest.ini` sets `addopts = -x -n auto --dist worksteal -m "not playwright" --reuse-db`: tests stop at the **first failure**, run in **parallel**, **reuse the test DB**, and **skip Playwright** unless you ask for it. Locally the test DB is file-based (`test_db.sqlite3_gw*`), so `--reuse-db` really skips the migration replay — run `pytest --create-db` once after pulling new migrations or after a `-m playwright` run. Tests hash passwords with MD5 (set in `conftest.py`) — never assert on hash algorithm or timing. `testpaths` lists the collected test dirs (`crush_lu/tests`, `hub/tests`, `power_up/tests`, `power_up/finops/tests`, `power_up/atmos/tests`, `arborist/tests`, …) — other apps' tests aren't collected by default (`entreprinder/tests.py` exists but doesn't match `python_files = test_*.py`, and has drifted/failing tests — repair before wiring it in).
+`pytest.ini` sets `addopts = -x -n auto --dist worksteal -m "not playwright" --reuse-db`: tests stop at the **first failure**, run in **parallel**, **reuse the test DB**, and **skip Playwright** unless you ask for it. Locally the test DB is file-based (`test_db.sqlite3_gw*`), so `--reuse-db` really skips the migration replay — run `pytest --create-db` once after pulling new migrations or after a `-m playwright` run. Tests hash passwords with MD5 (set in `conftest.py`) — never assert on hash algorithm or timing. `testpaths` lists the collected test dirs (`crush_lu/tests`, `hub/tests`, `power_up/tests`, `power_up/atmos/tests`, `arborist/tests`, …) — other apps' tests aren't collected by default (`entreprinder/tests.py` exists but doesn't match `python_files = test_*.py`, and has drifted/failing tests — repair before wiring it in).
 
 ### Generated assets are not committed
 
@@ -63,7 +63,7 @@ In `settings.py`, `MIDDLEWARE` ordering is commented per-line because it matters
 
 ### Storage: platform-namespaced, public vs private
 
-`STORAGES` defines named backends per platform (`crush_media`, `crush_private`, `entreprinder_media`, `powerup_media`, `powerup_finops`, `shared_media`). Models pass an explicit `storage=` — **don't rely on `default`**. Three-tier selection: Azurite emulator (`USE_AZURITE=true`) → Azure Blob (`AZURE_ACCOUNT_NAME` set) → local filesystem. `crush_private` (profile photos) is a separate container from public media.
+`STORAGES` defines named backends per platform (`crush_media`, `crush_private`, `entreprinder_media`, `powerup_media`, `shared_media`). Models pass an explicit `storage=` — **don't rely on `default`**. Three-tier selection: Azurite emulator (`USE_AZURITE=true`) → Azure Blob (`AZURE_ACCOUNT_NAME` set) → local filesystem. `crush_private` (profile photos) is a separate container from public media.
 
 ### Auth (django-allauth, multi-domain)
 
@@ -111,7 +111,7 @@ EN/DE/FR via `i18n_patterns` (language-prefixed URLs like `/fr/…`) **plus** `d
 
 ## App layout
 
-`crush_lu` is by far the largest app and uses **split-by-feature files**: `models/` and `admin/` are packages, and views/api/forms are sharded (`views_<feature>.py`, `api_<feature>.py`). When adding a feature, follow this convention rather than growing a monolithic `views.py`. Other apps (`vinsdelux`, `arborist`, `tableau` are mostly static; `entreprinder`, `power_up`, `delegations`, `hub` are full apps). `power_up` contains submodules `crm/`, `onboarding/`, `finops/` registered as separate apps.
+`crush_lu` is by far the largest app and uses **split-by-feature files**: `models/` and `admin/` are packages, and views/api/forms are sharded (`views_<feature>.py`, `api_<feature>.py`). When adding a feature, follow this convention rather than growing a monolithic `views.py`. Other apps (`vinsdelux`, `arborist`, `tableau` are mostly static; `entreprinder`, `power_up`, `delegations`, `hub` are full apps). `power_up` contains submodules `crm/`, `onboarding/`, `atmos/`, `restophone/` registered as separate apps.
 
 ## Crush.lu conventions (scoped to crush_lu only)
 

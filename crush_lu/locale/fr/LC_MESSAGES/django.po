@@ -8057,6 +8057,11 @@ msgstr "Ouvrez vos connexions pour commencer à discuter."
 msgid "It's a mutual match"
 msgstr "C’est un match réciproque"
 
+#: member_app_push.py:75
+#, python-format
+msgid "%(name)s said yes. Your chat is open."
+msgstr "%(name)s a dit oui. Votre conversation est ouverte."
+
 #: notification_service.py:364
 msgid "You both said yes — say hi."
 msgstr "Vous avez tous les deux dit oui — dites bonjour."
@@ -8854,6 +8859,14 @@ msgstr "Ce lien de confirmation a expiré ou n'est pas valide."
 #: templates/account/email_confirm_neutral.html:28
 msgid "Request a New Link"
 msgstr "Demander un nouveau lien"
+
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Go back to the app"
+msgstr "Retournez dans l'application"
+
+#: crush_lu/templates/crush_lu/payments/back_to_app.html
+msgid "Your event in the Crush.lu app shows whether your payment has arrived."
+msgstr "Votre événement dans l'application Crush.lu indique si votre paiement est arrivé."
 
 #: templates/account/email_confirm_crush.html:71
 #: templates/account/verification_sent_crush.html:40
@@ -39029,14 +39042,8 @@ msgstr ""
 msgid "%(amount)s EUR, valid until %(expiry)s"
 msgstr "%(amount)s EUR, valable jusqu’au %(expiry)s"
 
-msgid ""
-"Because Crush.lu cancelled the event, you may ask for a cash refund instead."
-" Reply to this email and we will arrange it. If you spend any of the credit,"
-" the cash option closes."
-msgstr ""
-"Comme Crush.lu a annulé l’événement, vous pouvez demander un remboursement à"
-" la place. Répondez à cet e-mail afin que nous l’organisions. Si vous "
-"utilisez une partie du crédit, l’option de remboursement prend fin."
+msgid "Because Crush.lu cancelled the event, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:"
+msgstr "Comme Crush.lu a annulé l’événement, vous pouvez demander un remboursement à la place. Si vous utilisez une partie du crédit, l’option de remboursement prend fin. Pour demander le remboursement, écrivez-nous :"
 
 msgid ""
 "This booking was paid with Crush Credit, so its original value has been "
@@ -40258,8 +40265,8 @@ msgstr "Lorsque votre paiement pour <strong>%(title)s</strong> a été finalisé
 msgid "We've immediately returned %(amount)s EUR in Crush Credit to your account."
 msgstr "Nous avons immédiatement restitué %(amount)s EUR sous forme de Crush Credit sur votre compte."
 
-msgid "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. Reply to this email and we will arrange it. If you spend any of the credit, the cash option closes."
-msgstr "Comme nous n’avons pas pu fournir la place sélectionnée que vous avez payée, vous pouvez demander un remboursement à la place. Répondez à cet e-mail afin que nous l’organisions. Si vous utilisez une partie du crédit, l’option de remboursement prend fin."
+msgid "Because we could not provide the selected place you paid for, you may ask for a cash refund instead. If you spend any of the credit, the cash option closes. To ask for the refund, write to us:"
+msgstr "Comme nous n’avons pas pu fournir la place sélectionnée que vous avez payée, vous pouvez demander un remboursement à la place. Si vous utilisez une partie du crédit, l’option de remboursement prend fin. Pour demander le remboursement, écrivez-nous :"
 
 msgid "The cash-refund option has closed because some or all of this credit has already been used."
 msgstr "L’option de remboursement est fermée, car une partie ou la totalité de ce crédit a déjà été utilisée."
@@ -40267,8 +40274,8 @@ msgstr "L’option de remboursement est fermée, car une partie ou la totalité 
 msgid "This booking was paid with Crush Credit, so its original value has been restored on its original expiry dates."
 msgstr "Cette réservation a été payée avec du Crush Credit ; sa valeur d’origine a donc été rétablie avec ses dates d’expiration d’origine."
 
-msgid "The full value was returned as Crush Credit. Reply to this email if you need us to review the original payment method."
-msgstr "La valeur totale a été restituée sous forme de Crush Credit. Répondez à cet e-mail si vous souhaitez que nous vérifiions le mode de paiement d’origine."
+msgid "The full value was returned as Crush Credit. If you need us to review the original payment method, write to us:"
+msgstr "La valeur totale a été restituée sous forme de Crush Credit. Si vous souhaitez que nous vérifiions le mode de paiement d’origine, écrivez-nous :"
 
 msgid "Your application remains in the pool. We will contact you if a new viable group is selected; you will not be charged again automatically."
 msgstr "Votre candidature reste dans le pool. Nous vous contacterons si un nouveau groupe viable est sélectionné ; aucun nouveau montant ne vous sera facturé automatiquement."
@@ -43232,6 +43239,23 @@ msgstr ""
 
 msgid "Your guess:"
 msgstr "Votre supposition :"
+
+#: crush_lu/templates/crush_lu/crush_connect/week_chats.html
+#, python-format
+msgid "You: %(text)s"
+msgstr "Vous : %(text)s"
+
+#: crush_lu/templates/crush_lu/crush_connect/chat_detail.html
+msgid "Plan a coffee"
+msgstr "Prévoir un café"
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Swipe right for yes, left for no."
+msgstr "Glissez à droite pour oui, à gauche pour non."
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Tap one to change it."
+msgstr "Touchez-en une pour la modifier."
 
 msgid "These are your guesses, not their answers. Their answers stay private."
 msgstr ""
@@ -48699,8 +48723,8 @@ msgstr "Votre paiement est désormais du Crush Credit"
 msgid "Your payment for <strong>%(title)s</strong> arrived after we had released your unpaid seat, and the event filled up in the meantime."
 msgstr "Votre paiement pour <strong>%(title)s</strong> est arrivé après que nous avons libéré votre place non payée, et l'événement est complet entre-temps."
 
-msgid "Would you rather have your money back? Reply to this email and we will refund it to the payment method you used."
-msgstr "Vous préférez être remboursé ? Répondez à cet e-mail et nous vous rembourserons sur le moyen de paiement utilisé."
+msgid "Would you rather have your money back? Write to us and we will refund it to the payment method you used:"
+msgstr "Vous préférez être remboursé ? Écrivez-nous et nous vous rembourserons sur le moyen de paiement utilisé :"
 
 msgid "Paid after the unpaid seat was released"
 msgstr "Payé après la libération de la place non payée"
@@ -52429,8 +52453,8 @@ msgctxt "cache rotations"
 msgid "Lobby"
 msgstr "Accueil du jeu"
 
-msgid "Enable JavaScript to play Crush Cache."
-msgstr "Activez JavaScript pour jouer à Crush Cache."
+msgid "Enable JavaScript to play %(game)s."
+msgstr "Activez JavaScript pour jouer à %(game)s."
 
 msgid "Reconnecting to your group… Wait for the next update."
 msgstr "Reconnexion à votre groupe… Attendez la prochaine mise à jour."
@@ -52446,9 +52470,6 @@ msgstr "Votre lettre"
 msgid "Time left"
 msgstr "Temps restant"
 
-msgid "Starts in"
-msgstr "Début dans"
-
 msgid "Joining your group…"
 msgstr "Connexion à votre groupe…"
 
@@ -52458,9 +52479,6 @@ msgstr "Étape"
 msgctxt "cache rotations"
 msgid "Round"
 msgstr "Tour"
-
-msgid "Find your next partner"
-msgstr "Retrouvez votre prochain binôme"
 
 msgid "Your partner"
 msgstr "Votre binôme"
@@ -52520,11 +52538,6 @@ msgstr "Activer le GPS et la boussole"
 msgid "Stop sharing location"
 msgstr "Ne plus partager ma position"
 
-msgid "Stay together. Your round starts automatically when both teams arrive."
-msgstr ""
-"Restez ensemble. Le tour commence automatiquement dès que les deux équipes "
-"sont arrivées."
-
 msgid "Teams here"
 msgstr "Équipes arrivées"
 
@@ -52534,13 +52547,6 @@ msgid ""
 msgstr ""
 "Les deux équipes se retrouvent place de la Constitution. À partir de "
 "maintenant, restez tous les huit ensemble."
-
-msgid ""
-"Show your letter and say hello. Your next challenge will appear when the "
-"timer ends."
-msgstr ""
-"Montrez votre lettre et dites bonjour. Le prochain défi apparaîtra à la fin "
-"du compte à rebours."
 
 msgid "Card"
 msgstr "Carte"
@@ -52607,19 +52613,6 @@ msgstr "Je passe d’un visage à l’autre sans faire un seul pas."
 
 msgid "People often say cheese to bring me out in a photo."
 msgstr "Pour me faire apparaître sur une photo, on dit souvent « cheese »."
-
-msgid "Keep this page open. Your partner changes automatically every round."
-msgstr ""
-"Gardez cette page ouverte. Vous changez automatiquement de partenaire à "
-"chaque tour."
-
-msgid ""
-"Eight players, seven rounds. Each market starts when both teams arrive. "
-"Allow five minutes per round and one minute to change partners."
-msgstr ""
-"Huit participants, sept tours. À chaque marché, le jeu démarre quand les "
-"deux équipes sont arrivées. Comptez cinq minutes par tour et une minute pour"
-" changer de partenaire."
 
 msgid "Assign the eight players"
 msgstr "Répartir les huit participants"
@@ -54523,9 +54516,6 @@ msgstr "À sept, chacun relève un défi en solo à tour de rôle."
 msgid "Teams form automatically at the start. Only checked-in players can play. No one can join later."
 msgstr "Les équipes se forment automatiquement au départ avec les joueurs pointés à l’accueil. Personne ne peut rejoindre la partie ensuite."
 
-msgid "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds."
-msgstr "Les défis commencent à chaque marché dès l’arrivée des deux équipes. Comptez cinq minutes par tour et une minute entre les tours."
-
 msgid "Solo challenge"
 msgstr "Défi en solo"
 
@@ -54552,9 +54542,6 @@ msgstr "Reste avec ton groupe. Ce tour se joue en solo."
 
 msgid "Both teams meet at Place de la Constitution. Stay together from now on."
 msgstr "Les deux équipes se retrouvent place de la Constitution. Restez ensemble à partir de maintenant."
-
-msgid "Your solo challenge will appear when the timer ends."
-msgstr "Ton défi en solo apparaîtra à la fin du compte à rebours."
 
 msgid "%(count)d checked in. Start with 6, 7 or 8 players."
 msgstr "Présences enregistrées : %(count)d. Départ possible à 6, 7 ou 8."
@@ -54913,3 +54900,412 @@ msgid "%(counter)s member, most recently verified first"
 msgid_plural "%(counter)s members, most recently verified first"
 msgstr[0] "%(counter)s membre, vérifications les plus récentes en premier"
 msgstr[1] "%(counter)s membres, vérifications les plus récentes en premier"
+
+msgid "A coach called and got no answer"
+msgstr "Un coach a appelé sans obtenir de réponse"
+
+msgid "A coach calls you."
+msgstr "Un coach vous appelle."
+
+msgid "After that you can join our events and meet people in real life."
+msgstr "Ensuite, vous pouvez participer à nos événements et rencontrer des gens dans la vraie vie."
+
+msgid "Check the country code in front of your number, for example +352 for Luxembourg."
+msgstr "Vérifiez l'indicatif du pays devant votre numéro, par exemple +352 pour le Luxembourg."
+
+msgid "Coming up"
+msgstr "Prochainement"
+
+msgid "Continue my profile"
+msgstr "Continuer mon profil"
+
+msgid "Don't want to wait for the call?"
+msgstr "Vous ne voulez pas attendre l'appel ?"
+
+msgid "Everything we need is there. Look it over once more and submit it: then only the verification is left."
+msgstr "Tout ce qu'il nous faut est là. Relisez-le une dernière fois et envoyez-le : il ne restera plus que la vérification."
+
+msgid "If you'd like to continue, the next step is your phone number. It takes about a minute, with a code or with LuxID."
+msgstr "Si vous souhaitez continuer, la prochaine étape est votre numéro de téléphone. Cela prend environ une minute, avec un code ou avec LuxID."
+
+msgid "If you'd like to continue, the next step is your profile. What you've filled in so far is saved."
+msgstr "Si vous souhaitez continuer, la prochaine étape est votre profil. Ce que vous avez déjà rempli est enregistré."
+
+msgid "If you'd like to continue, there is one thing left to do: submit your profile."
+msgstr "Si vous souhaitez continuer, il ne reste qu'une chose à faire : envoyer votre profil."
+
+msgid "It takes about 8 minutes. You can stop and continue later."
+msgstr "Cela prend environ 8 minutes. Vous pouvez vous arrêter et reprendre plus tard."
+
+msgid "It's a short, friendly call to say hello and verify your profile. The call can come from a number you don't know, so please pick up."
+msgstr "Un court appel sympathique pour faire connaissance et vérifier votre profil. L'appel peut venir d'un numéro que vous ne connaissez pas : pensez à décrocher."
+
+msgid "It's good to have you here. This is what happens next:"
+msgstr "Nous sommes heureux de vous accueillir. Voici la suite :"
+
+msgid "LuxID confirmed that it's you. A coach may still call you to say hello, from a number you may not know."
+msgstr "LuxID a confirmé que c'est bien vous. Un coach peut tout de même vous appeler pour faire connaissance, peut-être d'un numéro que vous ne connaissez pas."
+
+msgid "Need a hand?"
+msgstr "Besoin d'un coup de main ?"
+
+msgid "Next step: verify your phone number"
+msgstr "Prochaine étape : vérifier votre numéro de téléphone"
+
+msgid "Next step: your Crush.lu profile"
+msgstr "Prochaine étape : votre profil Crush.lu"
+
+msgid "Next step: your phone number"
+msgstr "Prochaine étape : votre numéro de téléphone"
+
+msgid "Next step: your profile"
+msgstr "Prochaine étape : votre profil"
+
+#, python-format
+msgid "No answer from %(name)s logged. We emailed them that you tried to call."
+msgstr "Pas de réponse de %(name)s, c'est enregistré. Le membre a reçu un e-mail indiquant que vous avez essayé d'appeler."
+
+msgid "No code yet? Here's how to continue"
+msgstr "Pas encore de code ? Voici comment continuer"
+
+msgid "Not sure about sharing your number? Only our team sees it. Other members never do."
+msgstr "Vous hésitez à donner votre numéro ? Seule notre équipe le voit, jamais les autres membres."
+
+msgid "Once you've submitted your profile, a coach verifies you on a short call. With LuxID it works without one."
+msgstr "Une fois votre profil envoyé, un coach vous vérifie lors d'un court appel. Avec LuxID, cela se fait sans appel."
+
+msgid "One of our coaches tried to call you to say hello and verify your profile, but couldn't reach you. No problem, it happens to all of us."
+msgstr "L'un de nos coachs a essayé de vous appeler pour faire connaissance et vérifier votre profil, sans réussir à vous joindre. Pas de souci, cela arrive à tout le monde."
+
+msgid "One step left: submit your Crush.lu profile"
+msgstr "Plus qu'une étape : envoyez votre profil Crush.lu"
+
+msgid "Our last reminder"
+msgstr "Notre dernier rappel"
+
+msgid "Our last reminder about your Crush.lu profile"
+msgstr "Notre dernier rappel concernant votre profil Crush.lu"
+
+msgid "Profile submitted: what happens next"
+msgstr "Profil envoyé : la suite"
+
+msgid "Questions? Write to us:"
+msgstr "Des questions ? Écrivez-nous :"
+
+msgid "Start my profile"
+msgstr "Commencer mon profil"
+
+msgid "Still nothing? Write to us and we'll sort it out together:"
+msgstr "Toujours rien ? Écrivez-nous et nous trouverons une solution ensemble :"
+
+msgid "Still want to talk to a coach? Ask for a new call on your profile page, or write to us with a day and time that suits you:"
+msgstr "Vous souhaitez toujours parler à un coach ? Demandez un nouvel appel sur votre page de profil, ou écrivez-nous un jour et une heure qui vous conviennent :"
+
+msgid "Still want to talk to a coach? Write to us with a day and time that suits you:"
+msgstr "Vous souhaitez toujours parler à un coach ? Écrivez-nous un jour et une heure qui vous conviennent :"
+
+msgid "Stuck, or a question? Write to us:"
+msgstr "Un blocage ou une question ? Écrivez-nous :"
+
+msgid "Submit my profile"
+msgstr "Envoyer mon profil"
+
+msgid "Thank you, we have your profile. One step is left: get verified, so other members know you're real."
+msgstr "Merci, nous avons bien reçu votre profil. Il reste une étape : faites-vous vérifier, pour que les autres membres sachent que vous êtes bien réel·le."
+
+msgid "Thank you, we have your profile. The last step is a short call: one of our coaches rings you to say hello and verify your profile. It's a friendly chat of about 15 minutes, not an interview."
+msgstr "Merci, nous avons bien reçu votre profil. La dernière étape est un court appel : l'un de nos coachs vous téléphone pour faire connaissance et vérifier votre profil. C'est une conversation sympathique d'environ 15 minutes, pas un entretien."
+
+msgid "This is the last time we remind you about your profile. If now isn't the right moment, that's fine: your account stays, and you can continue whenever you like."
+msgstr "C'est la dernière fois que nous vous écrivons au sujet de votre profil. Si ce n'est pas le bon moment, aucun problème : votre compte reste ouvert et vous pouvez continuer quand vous le souhaitez."
+
+msgid "Use LuxID instead. It confirms your number without a code, in Luxembourg or abroad."
+msgstr "Utilisez plutôt LuxID. Votre numéro est confirmé sans code, au Luxembourg ou à l'étranger."
+
+msgid "Verify my number"
+msgstr "Vérifier mon numéro"
+
+msgid "We tried to call you"
+msgstr "Nous avons essayé de vous appeler"
+
+#, python-format
+msgid "We'll call you on %(phone_hint)s. Is that number wrong? Write to us:"
+msgstr "Nous vous appellerons au %(phone_hint)s. Ce numéro n'est pas le bon ? Écrivez-nous :"
+
+msgid "Welcome to Crush.lu: here's what happens next"
+msgstr "Bienvenue sur Crush.lu : voici la suite"
+
+msgid "Why we ask for it"
+msgstr "Pourquoi nous le demandons"
+
+msgid "With LuxID you're verified as soon as you submit your profile. You can also meet a coach at one of our events."
+msgstr "Avec LuxID, vous êtes vérifié·e dès l'envoi de votre profil. Vous pouvez aussi rencontrer un coach lors d'un de nos événements."
+
+msgid "With a code or with LuxID, in about a minute."
+msgstr "Avec un code ou avec LuxID, en une minute environ."
+
+msgid "You can also get verified without a call:"
+msgstr "Vous pouvez aussi vous faire vérifier sans appel :"
+
+msgid "You can join these events as soon as you've submitted your profile. A coach verifies you there."
+msgstr "Vous pouvez participer à ces événements dès que vous avez envoyé votre profil. Un coach vous vérifie sur place."
+
+msgid "You decide what others see. For example, you can show only your first name."
+msgstr "Vous décidez de ce que les autres voient. Vous pouvez par exemple montrer seulement votre prénom."
+
+msgid "You fill in your profile."
+msgstr "Vous remplissez votre profil."
+
+msgid "You verify your phone number."
+msgstr "Vous vérifiez votre numéro de téléphone."
+
+msgid "You're signed up for Crush.lu. To continue, verify your phone number with a code or with LuxID. It takes about a minute."
+msgstr "Votre compte Crush.lu est créé. Pour continuer, vérifiez votre numéro de téléphone avec un code ou avec LuxID. Cela prend environ une minute."
+
+msgid "You're verified!"
+msgstr "Vous êtes vérifié·e !"
+
+msgid "You're verified."
+msgstr "Vous êtes vérifié·e."
+
+msgid "You're verified. Welcome to Crush.lu!"
+msgstr "Vous êtes vérifié·e. Bienvenue sur Crush.lu !"
+
+msgid "Your Crush.lu account is ready, but your phone number isn't verified yet. If the code didn't arrive, this usually helps:"
+msgstr "Votre compte Crush.lu est prêt, mais votre numéro de téléphone n'est pas encore vérifié. Si le code n'est pas arrivé, voici ce qui aide le plus souvent :"
+
+msgid "Your Crush.lu profile is ready to submit"
+msgstr "Votre profil Crush.lu est prêt à être envoyé"
+
+msgid "Your LuxID is connected, so that happens as soon as you submit your profile. A coach may still call you to say hello."
+msgstr "Votre LuxID est connecté : cela se fait dès l'envoi de votre profil. Un coach peut tout de même vous appeler pour faire connaissance."
+
+msgid "Your coach verified you in person at our event. Thank you for coming."
+msgstr "Votre coach vous a vérifié·e en personne lors de notre événement. Merci d'être venu·e."
+
+msgid "Your coach verified you on the phone. Thank you for taking the call."
+msgstr "Votre coach vous a vérifié·e au téléphone. Merci pour cet échange."
+
+msgid "Your next step"
+msgstr "Votre prochaine étape"
+
+msgid "Your phone number is verified, so the next step is your profile. It takes about 8 minutes, and what you've filled in so far is saved."
+msgstr "Votre numéro de téléphone est vérifié : la prochaine étape est votre profil. Cela prend environ 8 minutes, et ce que vous avez déjà rempli est enregistré."
+
+msgid "Your profile doesn't have to be perfect"
+msgstr "Votre profil n'a pas besoin d'être parfait"
+
+msgid "Your profile doesn't have to be perfect. Two honest sentences and one clear photo are plenty to start with, and you can change both later."
+msgstr "Votre profil n'a pas besoin d'être parfait. Deux phrases sincères et une photo nette suffisent largement pour commencer, et vous pourrez changer les deux plus tard."
+
+msgid "Your profile is filled in"
+msgstr "Votre profil est rempli"
+
+msgid "Your profile is filled in, you just haven't submitted it yet. Other members can't see it until you do and get verified."
+msgstr "Votre profil est rempli, il ne vous reste qu'à l'envoyer. Les autres membres ne le voient qu'une fois votre profil envoyé et vérifié."
+
+msgid "Your profile is ready"
+msgstr "Votre profil est prêt"
+
+msgid "Your profile is ready. One step left."
+msgstr "Votre profil est prêt. Plus qu'une étape."
+
+msgid "Your profile isn't finished yet. You can already continue with it:"
+msgstr "Votre profil n'est pas encore terminé. Vous pouvez déjà le continuer :"
+
+msgid "New time for my coach call"
+msgstr "Nouveau créneau pour l'appel de mon coach"
+
+#, python-format
+msgid "My payment for %(title)s"
+msgstr "Mon paiement pour %(title)s"
+
+msgid "This coach welcomed you at an event and is your contact for questions about Crush.lu."
+msgstr "Ce coach vous a accueilli lors d'un événement et reste votre contact pour toute question sur Crush.lu."
+
+msgid "This coach is your contact for questions about Crush.lu."
+msgstr "Ce coach est votre contact pour toute question sur Crush.lu."
+
+msgid "Crush Connect: deliberate weekly discovery — join the mix free."
+msgstr "Crush Connect : découverte hebdomadaire intentionnelle — rejoignez gratuitement le Mix."
+
+msgid "When it's mutual, a private chat opens so you can plan a coffee together."
+msgstr "Si c'est réciproque, une discussion privée s'ouvre pour organiser un café ensemble."
+
+msgid "Crush Connect is live across Luxembourg. Join free with verified identity."
+msgstr "Crush Connect est disponible dans tout le Luxembourg. Rejoignez gratuitement avec une identité vérifiée."
+
+msgid "Your first photo needs coach approval before discovery. You can complete your Connect preferences, questions and consent alongside verification."
+msgstr "Votre première photo doit être approuvée par un coach avant la découverte. Vous pouvez compléter vos préférences, questions et consentements Connect en parallèle."
+
+msgid "Your answers, preferences and event access stay unchanged."
+msgstr "Vos réponses, préférences et accès aux événements restent inchangés."
+
+msgid "You are hidden from new Connect Week cards, requests, and Event Lobbies. Your Crush.lu account, events, profile answers, and existing chats are unchanged."
+msgstr "Vous êtes masqué des nouvelles cartes Connect Week, demandes et Event Lobbies. Votre compte Crush.lu, vos événements, vos réponses et vos conversations existantes restent inchangés."
+
+msgid "Verify once with LuxID or event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue."
+msgstr "Vérifiez votre identité une seule fois avec LuxID ou en participant à un événement, répondez à vos 3 questions et devenez visible dans Connect Week et le catalogue sélectionné par les coachs."
+
+msgid "Verify once through event attendance, answer your 3 questions, and you're discoverable in Connect Week and the coach-curated catalogue."
+msgstr "Vérifiez votre identité une seule fois en participant à un événement, répondez à vos 3 questions et devenez visible dans Connect Week et le catalogue sélectionné par les coachs."
+
+msgid "The two experiences"
+msgstr "Les deux expériences"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+#, python-format
+msgid "%(game)s Control"
+msgstr "Tableau de bord %(game)s"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "On the way"
+msgstr "En route"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Phones confirm the arrival by GPS. If that fails and you are with the team, confirm it here."
+msgstr "Les téléphones confirment l'arrivée par GPS. En cas d'échec, si vous êtes avec l'équipe, confirmez-la ici."
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "{n} m away"
+msgstr "à {n} m"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+#, python-format
+msgid "%(n)s m away"
+msgstr "à %(n)s m"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+msgid "No GPS signal yet"
+msgstr "Pas encore de signal GPS"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Is {team} at {station}?"
+msgstr "L'équipe {team} est-elle à l'étape « {station} » ?"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+#, python-format
+msgid "Is %(team)s at %(station)s?"
+msgstr "L'équipe %(team)s est-elle à l'étape « %(station)s » ?"
+
+#: crush_lu/templates/crush_lu/cache/_on_the_way_row.html
+msgid "Mark as arrived"
+msgstr "Confirmer l'arrivée"
+
+#: crush_lu/views_crush_cache.py
+#, python-format
+msgid "%(team)s is marked as arrived."
+msgstr "L'arrivée de l'équipe %(team)s est confirmée."
+
+#: crush_lu/views_crush_cache.py
+msgid "This team has already arrived or moved on."
+msgstr "Cette équipe est déjà arrivée ou a déjà continué."
+
+#: crush_lu/views_crush_cache.py
+msgid "You can't join this team. Please ask your coach."
+msgstr "Vous ne pouvez pas rejoindre cette équipe. Demandez à votre coach."
+
+#: crush_lu/models/crush_cache.py
+msgid "Arrival zones"
+msgstr "Zones d'arrivée"
+
+#: crush_lu/models/crush_cache.py
+#, python-format
+msgid "%(station)s: only %(radius)d m"
+msgstr "%(station)s : seulement %(radius)d m"
+
+#: crush_lu/models/crush_cache.py
+#, python-format
+msgid "%(station)s: reaches back to %(previous)s"
+msgstr "%(station)s : la zone s'étend jusqu'à %(previous)s"
+
+#: crush_lu/models/crush_cache.py
+msgid "Wide enough for phones, and none overlaps the stop before"
+msgstr "Assez larges pour les téléphones, sans toucher l'étape précédente"
+
+#: crush_lu/admin/crush_cache.py
+msgid "Select exactly one hunt to open."
+msgstr "Sélectionnez exactement une chasse à ouvrir."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Only a team hunt on a Crush Cache event can be opened."
+msgstr "Seule une chasse par équipes liée à un événement Crush Cache peut être ouverte."
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "Fix these first: %(issues)s"
+msgstr "Corrigez d'abord ces points : %(issues)s"
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "'%(hunt)s' is open. Players see it once the event is published."
+msgstr "« %(hunt)s » est ouverte. Les participants la verront dès que l'événement sera publié."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Open team hunt on crush.lu"
+msgstr "Ouvrir la chasse par équipes sur crush.lu"
+
+#: crush_lu/admin/crush_cache.py
+#, python-format
+msgid "'%(hunt)s' is closed."
+msgstr "« %(hunt)s » est fermée."
+
+#: crush_lu/admin/crush_cache.py
+msgid "Close team hunt on crush.lu"
+msgstr "Fermer la chasse par équipes sur crush.lu"
+
+#: crush_lu/api_member_app_screens_coach_stage.py
+msgid "Advance to the next presenter?"
+msgstr "Passer à la présentation suivante ?"
+
+#: crush_lu/api_member_app_screens_coach_door.py
+msgid "This QR code is not a Crush.lu ticket."
+msgstr "Ce code QR n'est pas un billet Crush.lu."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Find your partner"
+msgstr "Retrouvez votre binôme"
+
+#: crush_lu/templates/crush_lu/cache/lobby.html
+msgid "Keep this page open. It shows you a new partner in every round."
+msgstr "Gardez cette page ouverte. Elle vous montre un nouveau binôme à chaque tour."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Stay together. You meet your partner as soon as both teams are here."
+msgstr "Restez ensemble. Vous découvrirez votre binôme dès que les deux équipes seront là."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Show your letter and say hello."
+msgstr "Montrez votre lettre et dites bonjour."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Is everyone ready? One tap starts the five minutes for the whole group."
+msgstr "Tout le monde est prêt ? Un seul appui lance les cinq minutes pour tout le groupe."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Start the round"
+msgstr "Lancer le tour"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "That was the last round here"
+msgstr "C'était le dernier tour ici"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Take your time. When everyone is ready to walk, one tap shows the whole group the way."
+msgstr "Prenez votre temps. Quand tout le monde est prêt à partir, un seul appui montre le chemin à tout le groupe."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Go to the next market"
+msgstr "Aller au prochain marché"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Eight players, seven rounds."
+msgstr "Huit participants, sept tours."
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "A round starts when you or a player taps “Start the round”, and lasts five minutes. The group walks on when someone taps “Go to the next market”."
+msgstr "Un tour commence quand vous ou un participant appuyez sur « Lancer le tour », et dure cinq minutes. Le groupe repart quand quelqu'un appuie sur « Aller au prochain marché »."
+
+#: crush_lu/views_crush_cache.py
+msgid "The group has already moved on."
+msgstr "Le groupe a déjà continué."

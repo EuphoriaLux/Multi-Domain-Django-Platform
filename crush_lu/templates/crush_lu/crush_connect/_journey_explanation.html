@@ -1,5 +1,6 @@
 {% load i18n %}
-<details class="rounded-xl bg-white dark:bg-slate-800 p-4 mb-4"><summary class="font-semibold">{% trans "How Connect works" %}</summary>
-<p>{% trans "Make your card visible, discover eligible daily cards, send one weekly request, open a mutual chat, then plan a coffee." %}</p>
-<p>{% trans "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach." %}</p>
+<details class="connect-explain app-card py-0 sm:py-0 mb-4">
+    <summary class="app-title flex items-center justify-between gap-3">{% trans "How Connect works" %}{% include "shared/icons/chevron-down.html" with class="w-5 h-5 text-muted-fg shrink-0" %}</summary>
+    <p class="text-[15px] text-muted-fg">{% trans "Make your card visible, discover eligible daily cards, send one weekly request, open a mutual chat, then plan a coffee." %}</p>
+    {% if not premium_hidden %}<p class="text-[15px] text-muted-fg">{% trans "Connect participation is free. During the beta, event verification unlocks daily discovery. Premium adds personal introductions chosen by your coach." %}</p>{% endif %}
 </details>
