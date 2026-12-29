@@ -241,9 +241,9 @@ def manifest_view(request):
             },
         ],
         "categories": ["social", "lifestyle"],
-        # Chrome on Android does not offer the web app to someone who has this
-        # app installed. Everyone else still gets the offer ("prefer" is off).
-        "prefer_related_applications": False,
+        # Chrome on Android offers this app from the Play Store instead of the
+        # web app. The manifest stays for the web apps already installed.
+        "prefer_related_applications": True,
         "related_applications": [
             {"platform": "play", "id": settings.ANDROID_APP_PACKAGE}
         ],

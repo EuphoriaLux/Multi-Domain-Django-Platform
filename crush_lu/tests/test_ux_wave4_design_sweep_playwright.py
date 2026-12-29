@@ -16,6 +16,8 @@ import pytest
 
 pytest.importorskip("playwright")
 
+from crush_lu.tests.test_prompt_queue import ANDROID
+
 pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
 
 PHONE = {"width": 390, "height": 844}
@@ -65,7 +67,7 @@ def _overlap(a, b):
 
 
 def _log_in_member(page, live_server):
-    """An approved member: install-card eligible, and the bottom tab bar shows."""
+    """An approved member: eligible for the store app offer, and the bottom tab bar shows."""
     from allauth.account.models import EmailAddress
     from django.contrib.auth import get_user_model
     from django.test import Client
@@ -126,24 +128,25 @@ def test_pill_is_visible_with_no_prompt(page, live_server):
     assert page.locator("a.legal-back-to-contents").is_visible()
 
 
-def test_pill_not_covered_by_install_banner(page, live_server):
+def test_pill_not_covered_by_store_app_banner(page, live_server):
+    page.set_extra_http_headers({"User-Agent": ANDROID["HTTP_USER_AGENT"]})
     page.set_viewport_size(PHONE)
     _log_in_member(page, live_server)
     _goto(page, live_server, "/en/privacy-policy/", sessions=3)
     page.evaluate(
-        "() => window.dispatchEvent(new CustomEvent('pwa-show-install',"
-        " {detail: {platform: 'other'}}))"
+        "() => window.dispatchEvent(new CustomEvent('store-app-offer',"
+        " {detail: {place: 'browser'}}))"
     )
-    page.wait_for_selector("#pwa-install-banner", state="visible")
-    banner = page.evaluate(RECT_JS, "#pwa-install-banner")
+    page.wait_for_selector("#store-app-banner", state="visible")
+    banner = page.evaluate(RECT_JS, "#store-app-banner")
     pill = page.evaluate(RECT_JS, "a.legal-back-to-contents")
     assert banner["width"] > 0, banner
     assert pill["display"] == "none" or not _overlap(pill, banner), (pill, banner)
     assert not page.locator("a.legal-back-to-contents").is_visible()
 
     # Dismissing the prompt gives the pill back.
-    page.evaluate("() => window.dispatchEvent(new CustomEvent('pwa-hide-install'))")
-    page.wait_for_selector("#pwa-install-banner", state="hidden")
+    page.locator("#store-app-dismiss").click()
+    page.wait_for_selector("#store-app-banner", state="hidden")
     assert page.locator("a.legal-back-to-contents").is_visible()
 
 

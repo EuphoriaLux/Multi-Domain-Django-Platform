@@ -331,6 +331,7 @@ class NotificationService:
             try:
                 from .ios_push import eligible_devices
                 from .models import AndroidAppDevice, PushSubscription
+                from .push_notifications import without_web_push_to
 
                 push_filter = {f"notify_{preference_key}": True}
                 push_subscriptions = PushSubscription.objects.filter(
@@ -349,18 +350,9 @@ class NotificationService:
                 ):
                     result.push_attempted = True
 
-                if push_subscriptions.exists() and not deadline_passed("web push"):
-                    try:
-                        push_result = NotificationService._send_push(
-                            user, notification_type, context
-                        )
-                        result.push_success_count += push_result.get("success", 0)
-                        result.push_failed_count += push_result.get("failed", 0)
-                    except Exception as e:
-                        logger.error(f"Error sending push to {user.username}: {e}")
-                        result.errors.append(f"Push error: {e}")
-                        result.push_failed_count += 1
-
+                # The apps first: a member who has the Flutter app needs no
+                # second copy from the browser on the same phone.
+                served_by_app = False
                 if ios_devices.exists() and not deadline_passed("iOS push"):
                     try:
                         ios_result = NotificationService._send_ios_push(
@@ -380,11 +372,25 @@ class NotificationService:
                         )
                         result.push_success_count += android_result.get("success", 0)
                         result.push_failed_count += android_result.get("failed", 0)
+                        served_by_app = android_result.get("member_app_success", 0) > 0
                     except Exception as e:
                         logger.error(
                             f"Error sending Android push to {user.username}: {e}"
                         )
                         result.errors.append(f"Android push error: {e}")
+                        result.push_failed_count += 1
+
+                if push_subscriptions.exists() and not deadline_passed("web push"):
+                    try:
+                        with without_web_push_to("Android" if served_by_app else ""):
+                            push_result = NotificationService._send_push(
+                                user, notification_type, context
+                            )
+                        result.push_success_count += push_result.get("success", 0)
+                        result.push_failed_count += push_result.get("failed", 0)
+                    except Exception as e:
+                        logger.error(f"Error sending push to {user.username}: {e}")
+                        result.errors.append(f"Push error: {e}")
                         result.push_failed_count += 1
             except Exception as e:
                 logger.error(f"Error checking push subscriptions: {e}")

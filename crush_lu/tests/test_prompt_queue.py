@@ -1,12 +1,11 @@
 """UX review Wave 2 · WP8: one prompt at a time, above the tab bar.
 
-* 8-01 — the install banner, cookie sheet, push prompt and flash messages
+* 8-01 — the store app offer, cookie sheet, push prompt and flash messages
   are coordinated by ``Alpine.store("prompts")`` (cookie > messages >
   install > push); bottom-anchored prompts clear the mobile tab bar
-  (``.prompt-above-nav``) and the install banner is a fixed overlay.
-* 8-02 — no install banner (nor push prompt) inside the native app shells;
-  the install button has an accessible name, the dismiss button is 44px and
-  the banner title is no longer an ``<h6>``.
+  (``.prompt-above-nav``) and the offer is a fixed overlay.
+* 8-02 — no store app offer (nor push prompt) inside the native app shells;
+  its dismiss button is 44px.
 * 8-09 — the push settings cards give up "Checking…" after 3 s with a
   Try Again state, and native shells say notifications are managed in the app.
 
@@ -25,6 +24,10 @@ from crush_lu.tests.test_ux_wave3_dashboard import _make_event
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NATIVE = {"HTTP_X_CRUSH_CLIENT": "ios-app"}
+ANDROID = {
+    "HTTP_USER_AGENT": "Mozilla/5.0 (Linux; Android 14; Pixel 8) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"
+}
 
 
 def _start_tag(html, element_id):
@@ -45,7 +48,7 @@ def _start_tag(html, element_id):
 
 def _make_eligible_member(username):
     """An approved member with a first confirmed booking: since UX Wave 4 ·
-    WP13a (decision I) only such a member is offered the install card and
+    WP13a (decision I) only such a member is offered the store app and
     the push prompt, so the markup under test renders at all."""
     user = _make_member(username)
     EventRegistration.objects.create(
@@ -54,15 +57,10 @@ def _make_eligible_member(username):
     return user
 
 
-def _install_banner(html):
-    start = html.index('id="pwa-install-banner"')
-    return html[start : html.index('id="pwa-install-success"', start)]
-
-
-class InstallBannerMarkupTests(TestCase):
+class StoreAppBannerMarkupTests(TestCase):
     def setUp(self):
         cache.clear()
-        self.client = Client(HTTP_HOST="crush.lu")
+        self.client = Client(HTTP_HOST="crush.lu", **ANDROID)
         self.client.force_login(_make_eligible_member("install@example.com"))
 
     def _get(self, path="/en/events/", **extra):
@@ -70,52 +68,35 @@ class InstallBannerMarkupTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
-    def test_install_button_has_accessible_name_and_44px_dismiss(self):
+    def test_store_link_and_44px_dismiss(self):
         html = self._get()
-        button = _start_tag(html, "pwa-install-button")
-        self.assertEqual(button["tag"], "button")
-        self.assertEqual(button["aria-label"], "Install Crush.lu App")
-        dismiss = _start_tag(html, "pwa-dismiss-button")
+        link = _start_tag(html, "store-app-link")
+        self.assertEqual(link["tag"], "a")
+        self.assertEqual(
+            link["href"], "https://play.google.com/store/apps/details?id=lu.crush.app"
+        )
+        self.assertIn("min-h-11", link["class"].split())
+        dismiss = _start_tag(html, "store-app-dismiss")
         self.assertEqual(dismiss["tag"], "button")
+        self.assertEqual(dismiss["aria-label"], "Dismiss")
         self.assertIn("w-11", dismiss["class"].split())
         self.assertIn("h-11", dismiss["class"].split())
 
-    def test_banner_title_is_not_a_heading(self):
-        html = self._get()
-        banner = html[html.index('x-data="pwaInstallBanner"') :]
-        banner = banner[: banner.index('id="pwa-install-success"')]
-        self.assertNotIn("<h6", banner)
-        self.assertIn(">Install Crush.lu App</p>", banner)
-
     def test_banner_is_a_fixed_overlay_queued_by_the_store(self):
-        html = self._get()
-        tag = html[html.rindex("<div", 0, html.index('id="pwa-install-banner"')) :]
-        tag = tag[: tag.index(">")]
-        self.assertIn('x-show="visible"', tag)
-        self.assertIn("fixed", tag.split())
-        self.assertIn("prompt-above-nav", tag)
+        banner = _start_tag(self._get(), "store-app-banner")
+        self.assertEqual(banner["x-show"], "visible")
+        self.assertIn("x-cloak", banner)
+        self.assertIn("fixed", banner["class"].split())
+        self.assertIn("prompt-above-nav", banner["class"].split())
 
-    def test_ios_guide_is_cloaked_until_alpine_boots(self):
-        html = self._get()
-        start = html.index('x-show="showGuide"')
-        tag = html[html.rindex("<div", 0, start) : html.index(">", start)]
-        self.assertIn("x-cloak", tag.split())
-
-    def test_fr_install_label_has_no_emoji(self):
-        html = self._get("/fr/events/")
-        button = _start_tag(html, "pwa-install-button")
-        self.assertEqual(button["aria-label"], "Installer l'app Crush.lu")
-        self.assertNotIn("📲", _install_banner(html))
-
-    def test_native_shell_gets_no_install_banner(self):
+    def test_native_shell_gets_no_banner(self):
         html = self._get(**NATIVE)
-        self.assertNotIn('id="pwa-install-banner"', html)
-        self.assertNotIn('x-data="pwaInstallBanner"', html)
+        self.assertNotIn('id="store-app-banner"', html)
         self.assertRegex(html, r"<html [^>]*data-native-app")
 
-    def test_browser_keeps_the_install_banner(self):
+    def test_browser_gets_the_banner(self):
         html = self._get()
-        self.assertIn('id="pwa-install-banner"', html)
+        self.assertIn('id="store-app-banner"', html)
         self.assertNotRegex(html, r"<html [^>]*data-native-app")
 
 

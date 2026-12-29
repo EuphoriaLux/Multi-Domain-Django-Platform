@@ -68,7 +68,7 @@
 .connect-composer button { flex-shrink: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; color: var(--app-accent); cursor: pointer; }
 .connect-composer button:hover { background: var(--app-tint); }
 .connect-composer button:disabled { opacity: .5; cursor: default; }
-body.connect-chat #pwa-install-banner { display: none !important; }
+body.connect-chat #store-app-banner { display: none !important; }
 @media (max-width: 1023px) {
   body.connect-chat main.mobile-main.has-bottom-nav { max-width: none; padding: 0; }
   body.connect-chat .connect-shell { max-width: none; }

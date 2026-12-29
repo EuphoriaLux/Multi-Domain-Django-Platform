@@ -4,8 +4,6 @@
 * Without <dialog> support, confirm-sheet.js still offers the
   "Also let a Crush Coach know" option through a second native confirm(),
   so the chat block files the coach report.
-* The dashboard install card drops its Install button (and frees the
-  prompts queue) once the browser's install prompt is dismissed.
 * No colour-contrast nodes on the account drill-down (incl. the WhatsApp
   notice in the notifications sub-section) or on the photo section that
   Connect onboarding redirects a photo-less member to, light and dark.
@@ -161,50 +159,7 @@ def test_block_without_dialog_support_still_asks_about_the_coach(
     assert reports.count() == (1 if escalate else 0)
 
 
-# --- 3. dashboard install card after a dismissed prompt ---------------------
-
-RETURNING_VISITOR_JS = """
-if (!sessionStorage.getItem("a11y-seeded")) {
-    sessionStorage.setItem("a11y-seeded", "1");
-    localStorage.setItem("crush-pwa-sessions", "1");
-}
-"""
-FAKE_INSTALL_PROMPT_JS = """
-() => {
-    const e = new Event("beforeinstallprompt", {cancelable: true});
-    e.prompt = () => { window.__promptShown = true; };
-    e.userChoice = Promise.resolve({outcome: "dismissed", platform: "web"});
-    window.dispatchEvent(e);
-}
-"""
-
-
-def test_dismissed_install_prompt_removes_the_dashboard_install_button(
-    browser, live_server
-):
-    from crush_lu.tests.test_prompt_queue import _make_eligible_member
-
-    cache.clear()
-    page = _page(browser, live_server, _make_eligible_member("pwa-dismiss@example.com"))
-    page.context.add_init_script(RETURNING_VISITOR_JS)
-    response = page.goto(f"{live_server.url}/en/dashboard/")
-    assert response is not None and response.ok
-    page.wait_for_function(
-        "() => window.Alpine && Alpine.store('prompts') && Alpine.store('prompts').ready"
-    )
-    page.evaluate(FAKE_INSTALL_PROMPT_JS)
-
-    button = page.get_by_role("button", name="Install App")
-    expect(button).to_be_visible()
-    assert page.evaluate("() => Alpine.store('prompts').install") is True
-
-    button.click()
-    expect(button).to_be_hidden()
-    assert page.evaluate("() => window.__promptShown") is True
-    page.wait_for_function("() => Alpine.store('prompts').install === false")
-
-
-# --- 4. colour contrast: account drill-down and Connect onboarding photos ---
+# --- 3. colour contrast: account drill-down and Connect onboarding photos ---
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

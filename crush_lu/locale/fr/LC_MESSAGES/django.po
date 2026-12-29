@@ -22132,45 +22132,6 @@ msgstr "Voir le billet"
 msgid "You haven't registered for any events yet."
 msgstr "Vous n'êtes encore inscrit à aucun événement."
 
-#: templates/crush_lu/dashboard.html:245
-msgid "📲 Crush.lu App"
-msgstr "📲 Application Crush.lu"
-
-#: templates/crush_lu/dashboard.html:248
-msgid "App installed!"
-msgstr "Application installée !"
-
-#: templates/crush_lu/dashboard.html:250
-msgid "Notification Settings"
-msgstr "Paramètres de notification"
-
-#: templates/crush_lu/dashboard.html:253 templates/crush_lu/dashboard.html:258
-#: templates/crush_lu/dashboard.html:266
-msgid "📲 Install Crush.lu"
-msgstr "📲 Installer Crush.lu"
-
-#: templates/crush_lu/dashboard.html:254
-msgid ""
-"Install our app to get push notifications about events, messages, and "
-"connections!"
-msgstr ""
-"Installez notre application pour recevoir des notifications push sur les "
-"événements, les messages et les connexions !"
-
-#: templates/crush_lu/dashboard.html:255
-msgid "Install App"
-msgstr "Installer l'application"
-
-#: templates/crush_lu/dashboard.html:261
-msgid "How to install"
-msgstr "Comment installer"
-
-#: templates/crush_lu/dashboard.html:262
-msgid "Tap the Share button, then select 'Add to Home Screen'."
-msgstr ""
-"Appuyez sur le bouton de partage, puis sélectionnez « Sur l’écran d’accueil "
-"»."
-
 #: templates/crush_lu/dashboard.html:267
 msgid "Open crush.lu in Chrome or Safari for the best install experience."
 msgstr "Pour faciliter l’installation, ouvrez crush.lu dans Chrome ou Safari."
@@ -30603,32 +30564,45 @@ msgstr "Montrez plus de vous"
 msgid "Add variety"
 msgstr "Ajoutez de la variété"
 
-#: templates/crush_lu/partials/pwa_install_banner.html:24
-msgid "Install Crush.lu App"
-msgstr "Installer l'app Crush.lu"
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Get the Crush.lu app"
+msgstr "Installez l'app Crush.lu"
 
-#: templates/crush_lu/partials/pwa_install_banner.html:25
-msgid "Quick access & offline features"
-msgstr "Accès rapide & fonctionnalités hors ligne"
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Free in the App Store"
+msgstr "Gratuite sur l'App Store"
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Free on Google Play"
+msgstr "Gratuite sur Google Play"
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "You already have the Crush.lu app"
+msgstr "Vous avez déjà l'app Crush.lu"
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "You can remove this old version now: press and hold its icon on your home screen."
+msgstr "Vous pouvez maintenant supprimer cette ancienne version : appuyez longuement sur son icône sur votre écran d'accueil."
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Crush.lu is now in the App Store"
+msgstr "Crush.lu est maintenant sur l'App Store"
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Crush.lu is now on Google Play"
+msgstr "Crush.lu est maintenant sur Google Play"
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Get the app and sign in there. Then remove this old version: press and hold its icon on your home screen."
+msgstr "Installez l'app et connectez-vous. Supprimez ensuite cette ancienne version : appuyez longuement sur son icône sur votre écran d'accueil."
+
+#: templates/crush_lu/partials/store_app_banner.html
+msgid "Get the app"
+msgstr "Installer l'app"
 
 #: templates/crush_lu/partials/pwa_install_banner.html:35
 msgid "Install"
 msgstr "Installer"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:64
-#: templates/crush_lu/partials/pwa_install_banner.html:123
-msgid "Add to Home Screen"
-msgstr "Sur l'écran d'accueil"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:92
-msgid "Step 1: Tap Share"
-msgstr "Étape 1 : Appuyer sur Partager"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:93
-msgid "Tap the Share button in Safari's toolbar at the bottom of the screen."
-msgstr ""
-"Appuyez sur le bouton de partage dans la barre d’outils de Safari, au bas de"
-" l’écran."
 
 #: templates/crush_lu/partials/pwa_install_banner.html:96
 msgid "Look for"
@@ -30637,39 +30611,6 @@ msgstr "Cherche"
 #: templates/crush_lu/partials/pwa_install_banner.html:100
 msgid "at the bottom"
 msgstr "en bas"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:114
-msgid "Step 2: Add to Home Screen"
-msgstr "Étape 2 : Sur l'écran d'accueil"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:115
-msgid "Scroll down in the share menu and tap 'Add to Home Screen'."
-msgstr ""
-"Faites défiler le menu de partage et appuyez sur « Sur l’écran d’accueil »."
-
-#: templates/crush_lu/partials/pwa_install_banner.html:136
-msgid "Step 3: Tap Add"
-msgstr "Étape 3 : Appuyer sur Ajouter"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:137
-msgid ""
-"Tap 'Add' in the top right corner. Crush.lu will appear on your home screen!"
-msgstr ""
-"Appuyez sur « Ajouter » en haut à droite. Crush.lu apparaîtra sur votre "
-"écran d'accueil !"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:140
-msgid "You'll get the full app experience with push notifications!"
-msgstr ""
-"Vous profiterez de l'expérience complète avec les notifications push !"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:161
-msgid "Got it!"
-msgstr "Compris !"
-
-#: templates/crush_lu/partials/pwa_install_banner.html:183
-msgid "Crush.lu installed! Access it from your home screen."
-msgstr "Crush.lu installé ! Accédez-y depuis votre écran d'accueil."
 
 #: templates/crush_lu/partials/top_bar_mobile.html:46
 msgid "Open menu"

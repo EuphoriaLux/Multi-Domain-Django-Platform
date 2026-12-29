@@ -2,15 +2,11 @@
 
 - the Connect chat's block confirmation sheet shows an optional, unticked
   "Also let a Crush Coach know" checkbox, and ticking it files the chat
-  block's existing ConnectReport escalation;
-- the dashboard install card is the prompts store's "install" prompt and
-  never shows on a first visit.
+  block's existing ConnectReport escalation.
 
 Run with:
     pytest crush_lu/tests/test_ux_wave4_followups_connect_dashboard_playwright.py -m playwright
 """
-
-import time
 
 import pytest
 
@@ -27,15 +23,10 @@ from crush_lu.tests.test_connect_review_choice_playwright import (  # noqa: E402
     _log_in,
 )
 from crush_lu.tests.test_crush_connect import _grant_consent  # noqa: E402
-from crush_lu.tests.test_ux_wave3_dashboard import _make_member  # noqa: E402
 
 pytestmark = [pytest.mark.playwright, pytest.mark.django_db(transaction=True)]
 
 MOBILE_VIEWPORT = {"width": 390, "height": 844}
-IPHONE_UA = (
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
-    "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
-)
 
 
 def _open_block_sheet(page, live_server, chat):
@@ -83,39 +74,3 @@ def test_other_confirmations_do_not_show_the_checkbox(page, live_server):
     page.evaluate("() => { window.crushConfirm('Sure?'); }")
     expect(sheet).to_be_visible()
     expect(sheet.locator("[data-confirm-option]")).to_be_hidden()
-
-
-def _dashboard(page, live_server):
-    response = page.goto(f"{live_server.url}/en/dashboard/")
-    assert response is not None and response.ok
-    page.wait_for_load_state("load")
-    page.wait_for_function("() => Alpine.store('prompts').ready")
-
-
-def test_dashboard_install_card_is_queued_and_skips_the_first_visit(
-    browser, live_server
-):
-    context = browser.new_context(user_agent=IPHONE_UA, viewport=MOBILE_VIEWPORT)
-    page = context.new_page()
-    me = _make_member("wp13a-pw@example.com", verified=True)
-    _log_in(page, live_server, me)
-
-    # First visit: pwa-install.js counts session 1, so no install prompt.
-    _dashboard(page, live_server)
-    card = page.locator('[x-show="showInstructionsVisible"]')
-    expect(card).to_be_hidden()
-    assert page.evaluate("Alpine.store('prompts').active") is None
-    assert page.locator("#pwa-install-banner").count() == 0
-
-    # A later session (last page view > 30 min ago) is a returning visit.
-    stale = int((time.time() - 31 * 60) * 1000)
-    page.evaluate(
-        f"localStorage.setItem('crush-pwa-last-seen', '{stale}');"
-        "localStorage.setItem('crush-pwa-sessions', '1');"
-    )
-    _dashboard(page, live_server)
-    expect(card).to_be_visible()
-    assert page.evaluate("Alpine.store('prompts').active") == "install"
-    # The global banner never renders on the dashboard: one install offer.
-    assert page.locator("#pwa-install-banner").count() == 0
-    context.close()

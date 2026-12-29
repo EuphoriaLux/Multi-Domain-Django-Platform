@@ -7,7 +7,7 @@
  * - Network status detection (online/offline)
  * - Server unreachable banner with auto-reconnect (exponential backoff)
  *
- * Note: Update handling is in pwa-update.js, install prompts in pwa-install.js.
+ * Note: Update handling is in pwa-update.js, the store app offer in store-app.js.
  */
 
 (function () {

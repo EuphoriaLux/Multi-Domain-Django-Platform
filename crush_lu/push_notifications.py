@@ -7,6 +7,7 @@ import json
 import logging
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from django.conf import settings
 from django.urls import reverse
 from django.utils.translation import override, gettext as _
@@ -74,6 +75,26 @@ def get_user_language_url(user, url_name, **kwargs):
         return reverse(url_name, **kwargs)
 
 
+# Part of the user agent of the web subscriptions that the app on the member's
+# phone has already served, see without_web_push_to.
+_served_by_app = ContextVar("web_push_served_by_app", default="")
+
+
+@contextmanager
+def without_web_push_to(phone):
+    """Leave out the browsers and web apps on this kind of phone ("Android").
+
+    A member with the store app and the old web app would get every
+    notification twice, also after removing the web app: its subscription
+    belongs to the browser. An empty ``phone`` leaves out nothing.
+    """
+    token = _served_by_app.set(phone)
+    try:
+        yield
+    finally:
+        _served_by_app.reset(token)
+
+
 def send_push_notification(
     user,
     title,
@@ -127,6 +148,8 @@ def send_push_notification(
     subscriptions = PushSubscription.objects.filter(user=user, enabled=True)
     if preference_key:
         subscriptions = subscriptions.filter(**{f"notify_{preference_key}": True})
+    if served := _served_by_app.get():
+        subscriptions = subscriptions.exclude(user_agent__contains=served)
 
     total = subscriptions.count()
     if not total:

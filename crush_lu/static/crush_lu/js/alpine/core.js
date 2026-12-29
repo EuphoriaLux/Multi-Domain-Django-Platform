@@ -227,12 +227,12 @@ document.addEventListener("alpine:init", function () {
     });
 
     // Prompt queue (crush_lu/STYLE.md §8): at most one of the cookie sheet,
-    // flash messages, the install card and the push prompt at a time, in
+    // flash messages, the store app offer and the push prompt at a time, in
     // that order. The cookie sheet (shared core partial, no Alpine) reports
     // itself via `cookie-banner-toggle`; flash messages are never hidden,
     // they only hold install/push back until dismissed or auto-hidden.
     // Install/push wait for DOMContentLoaded, when the sheet has decided,
-    // and never show on a first visit: pwa-install.js (deferred, so it has
+    // and never show on a first visit: store-app.js (deferred, so it has
     // run by then) counts visits in localStorage "crush-pwa-sessions".
     var PROMPT_ORDER = ["cookie", "messages", "install", "push"];
     Alpine.store("prompts", {
@@ -280,11 +280,11 @@ document.addEventListener("alpine:init", function () {
         set(name, on) {
             this[name] = !!on;
         },
-        // The banner and dashboard share one dismissal timestamp. A failed
-        // storage read suppresses an unsolicited offer, like sessionCount().
+        // A failed storage read suppresses an unsolicited offer, like
+        // sessionCount() in store-app.js.
         installCooldownActive() {
             try {
-                var dismissed = localStorage.getItem("crush-pwa-install-dismissed");
+                var dismissed = localStorage.getItem("crush-store-app-dismissed");
                 if (dismissed === null) return false;
                 var dismissedAt = Number(dismissed);
                 var now = Date.now();
@@ -298,7 +298,7 @@ document.addEventListener("alpine:init", function () {
                     return true;
                 }
                 // Expired, future, malformed or legacy "true" values.
-                localStorage.removeItem("crush-pwa-install-dismissed");
+                localStorage.removeItem("crush-store-app-dismissed");
                 return false;
             } catch (e) {
                 return true;
@@ -306,7 +306,7 @@ document.addEventListener("alpine:init", function () {
         },
         dismissInstall() {
             try {
-                localStorage.setItem("crush-pwa-install-dismissed", String(Date.now()));
+                localStorage.setItem("crush-store-app-dismissed", String(Date.now()));
             } catch (e) {
                 // Still hide this visit's offer when storage is unavailable.
             }
@@ -321,7 +321,7 @@ document.addEventListener("alpine:init", function () {
     });
 
     // Legal pages' floating "Back to contents" pill. It sits in the corner the
-    // bottom prompts (cookie sheet, install card, push prompt) occupy, so it
+    // bottom prompts (cookie sheet, store app offer, push prompt) occupy, so it
     // steps aside while one of them is the active prompt. Flash messages are
     // not bottom-anchored and never hide it.
     Alpine.data("legalBackToContents", function () {
@@ -7610,291 +7610,36 @@ document.addEventListener("alpine:init", function () {
         };
     });
 
-    // PWA Install Button component for membership page
-    // CSP-compatible with computed getters
-    Alpine.data("pwaInstallButton", function () {
+    // The offer of the app in the phone's store (partials/store_app_banner.html).
+    // store-app.js says when, and whether the page is open in the phone's
+    // browser or in the web app that a member once installed.
+    Alpine.data("storeAppBanner", function () {
         return {
-            deferredPrompt: null,
-            canInstall: false,
-            isInstalled: false,
-            showInstructions: false,
-            showFallback: false,
-            instructions: "",
-
-            // Computed getters for CSP compatibility
-            get isInstalledVisible() {
-                return this.isInstalled;
-            },
-            get showFallbackVisible() {
-                return this.showFallback;
-            },
-            // The install offer is the "install" prompt (STYLE.md §8): queued
-            // behind the cookie sheet and flash messages, and one at a time
-            // with the push prompt. base.html leaves the global install
-            // banner out on the dashboard, so this card is the only offer.
-            get installOffered() {
-                return this.canInstall || this.showInstructions;
-            },
-            get installQueued() {
-                return Alpine.store("prompts").isActive("install");
-            },
-            get canInstallVisible() {
-                return this.canInstall && this.installQueued;
-            },
-            get showInstructionsVisible() {
-                return this.showInstructions && this.installQueued;
-            },
-            // Whether the dashboard card has anything worth showing at all.
-            // Deliberately excludes showFallback: that state (desktop
-            // Firefox and other non-Chromium browsers with no install path)
-            // used to render an "Open crush.lu in Chrome or Safari" card
-            // after a 2s timer — a card that was blank until then and only
-            // ever offered advice nobody there could act on. The card just
-            // doesn't render for that visitor now; the sibling Membership
-            // card expands to the full row instead, through
-            // membershipSpanClass below.
-            get cardVisible() {
-                return this.isInstalled || (this.installOffered && this.installQueued);
-            },
-            // Bound as a bare name on the Membership card: the CSP build
-            // can't evaluate an object literal with an inline negation.
-            get membershipSpanClass() {
-                return this.cardVisible ? "" : "md:col-span-2";
-            },
-
-            init: function () {
-                var self = this;
-                this.$watch("installOffered", function (on) {
-                    Alpine.store("prompts").set("install", on);
-                });
-
-                if (document.documentElement.hasAttribute("data-native-app")) return;
-
-                // Check if already installed (standalone mode)
-                if (
-                    window.matchMedia("(display-mode: standalone)").matches ||
-                    window.navigator.standalone === true
-                ) {
-                    self.isInstalled = true;
-                    return;
-                }
-
-                // Check CrushPWA if available
-                if (window.CrushPWA && window.CrushPWA.isStandalone) {
-                    self.isInstalled = true;
-                    return;
-                }
-
-                window.addEventListener("pwa-hide-install", function () {
-                    self.canInstall = false;
-                    self.showInstructions = false;
-                    self.showFallback = false;
-                    self.deferredPrompt = null;
-                    Alpine.store("prompts").set("install", false);
-                });
-
-                // Installed status remains visible above; only the offer and
-                // iOS instructions obey the shared 30-day cooldown.
-                if (Alpine.store("prompts").installCooldownActive()) return;
-
-                // iOS-specific instructions (no beforeinstallprompt on iOS).
-                // iPadOS Safari reports a desktop "Macintosh" UA, so detect it
-                // the way pwa-install.js does (MacIntel + touch points).
-                var isIOS =
-                    (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) ||
-                    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-                if (isIOS) {
-                    self.showInstructions = true;
-                    self.instructions = 'Tap Share, then "Add to Home Screen"';
-                    return;
-                }
-
-                // Listen for beforeinstallprompt event (Chrome, Edge, Samsung)
-                window.addEventListener("beforeinstallprompt", function (e) {
-                    e.preventDefault();
-                    if (Alpine.store("prompts").installCooldownActive()) return;
-                    self.deferredPrompt = e;
-                    self.canInstall = true;
-                    self.showFallback = false;
-                });
-
-                // Listen for appinstalled event
-                window.addEventListener("appinstalled", function () {
-                    self.isInstalled = true;
-                    self.canInstall = false;
-                    self.showFallback = false;
-                    self.deferredPrompt = null;
-                });
-
-                // Show fallback after 2s if no beforeinstallprompt fires
-                // (covers desktop Firefox, non-Chromium browsers)
-                setTimeout(function () {
-                    if (
-                        !self.canInstall &&
-                        !self.isInstalled &&
-                        !self.showInstructions
-                    ) {
-                        self.showFallback = true;
-                    }
-                }, 2000);
-            },
-
-            install: function () {
-                var self = this;
-                if (!self.deferredPrompt) return;
-
-                self.deferredPrompt.prompt();
-                self.deferredPrompt.userChoice.then(function (result) {
-                    if (result.outcome === "accepted") {
-                        self.isInstalled = true;
-                    } else if (result.outcome === "dismissed") {
-                        Alpine.store("prompts").dismissInstall();
-                        window.dispatchEvent(new CustomEvent("pwa-hide-install"));
-                    }
-                    // A used prompt can't be shown again, so a dismissed
-                    // one must not leave a dead Install button behind. The
-                    // installOffered watcher then frees the prompts queue.
-                    self.canInstall = false;
-                    self.deferredPrompt = null;
-                });
-            },
-        };
-    });
-
-    // PWA Install Banner component
-    // Listens for custom events from pwa-install.js
-    Alpine.data("pwaInstallBanner", function () {
-        return {
-            show: false,
-            platform: "other",
-            showGuide: false,
-            guideStep: 1,
-
-            get isIos() {
-                return this.platform === "ios";
-            },
+            place: "",
 
             // Queued behind the cookie sheet and flash messages.
             get visible() {
-                return this.show && Alpine.store("prompts").isActive("install");
+                return this.place !== "" && Alpine.store("prompts").isActive("install");
             },
-
-            get isStepOne() {
-                return this.guideStep === 1;
+            get inBrowser() {
+                return this.place === "browser";
             },
-
-            get isStepTwo() {
-                return this.guideStep === 2;
-            },
-
-            get isStepThree() {
-                return this.guideStep === 3;
-            },
-
-            get isFirstStep() {
-                return this.guideStep === 1;
-            },
-
-            get isLastStep() {
-                return this.guideStep === 3;
-            },
-
-            get hasPrevStep() {
-                return this.guideStep > 1;
-            },
-
-            get hasNextStep() {
-                return this.guideStep < 3;
-            },
-
-            get stepTwoIndicatorClass() {
-                return this.guideStep >= 2
-                    ? "bg-purple-500 w-8"
-                    : "bg-gray-200 dark:bg-slate-600 w-4";
-            },
-
-            get stepThreeIndicatorClass() {
-                return this.guideStep >= 3
-                    ? "bg-purple-500 w-8"
-                    : "bg-gray-200 dark:bg-slate-600 w-4";
+            get inWebApp() {
+                return this.place === "web-app";
             },
 
             init: function () {
                 var self = this;
-                // Listen for show/hide events from pwa-install.js
-                this.$watch("show", function (on) {
-                    Alpine.store("prompts").set("install", on);
-                });
-                window.addEventListener("pwa-show-install", function (e) {
-                    self.show = true;
-                    if (e.detail && e.detail.platform) {
-                        self.platform = e.detail.platform;
-                    }
-                });
-                window.addEventListener("pwa-hide-install", function () {
-                    self.show = false;
-                });
-                // iOS guide modal
-                window.addEventListener("pwa-show-ios-guide", function () {
-                    self.showGuide = true;
-                    self.guideStep = 1;
+                window.addEventListener("store-app-offer", function (e) {
+                    if (Alpine.store("prompts").installCooldownActive()) return;
+                    self.place = e.detail.place;
+                    Alpine.store("prompts").set("install", true);
                 });
             },
 
             dismiss: function () {
-                this.show = false;
-                // Trigger the dismiss handler in pwa-install.js
-                window.dispatchEvent(new CustomEvent("pwa-dismiss-install"));
-            },
-
-            openGuide: function () {
-                this.showGuide = true;
-                this.guideStep = 1;
-            },
-
-            closeGuide: function () {
-                this.showGuide = false;
-                this.guideStep = 1;
-            },
-
-            nextStep: function () {
-                if (this.guideStep < 3) {
-                    this.guideStep++;
-                }
-            },
-
-            prevStep: function () {
-                if (this.guideStep > 1) {
-                    this.guideStep--;
-                }
-            },
-        };
-    });
-
-    // PWA Success Toast component
-    // Shows success message after PWA install, auto-hides after 5 seconds
-    Alpine.data("pwaSuccessToast", function () {
-        return {
-            show: false,
-
-            init: function () {
-                var self = this;
-                window.addEventListener("pwa-install-success", function () {
-                    self.showToast();
-                });
-            },
-
-            showToast: function () {
-                var self = this;
-                this.show = true;
-                // Auto-hide after 5 seconds
-                setTimeout(function () {
-                    self.show = false;
-                }, 5000);
-            },
-
-            close: function () {
-                this.show = false;
+                this.place = "";
+                Alpine.store("prompts").dismissInstall();
             },
         };
     });

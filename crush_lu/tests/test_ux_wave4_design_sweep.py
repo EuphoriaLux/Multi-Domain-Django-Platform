@@ -121,7 +121,7 @@ class EventFlowButtonBase(TestCase):
 
     def assertNoGradientButtons(self, items):
         for b in items:
-            if b.get("id") == "pwa-install-button":
+            if b.get("id") == "store-app-link":
                 continue  # base-template chrome, not part of the event flow
             classes = b.get("class") or ""
             for marker in GRADIENT_MARKERS:

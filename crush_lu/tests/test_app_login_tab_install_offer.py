@@ -1,4 +1,4 @@
-"""No offer of the web app to someone who is signing in from an app.
+"""No offer of an app to someone who is signing in from an app.
 
 The apps sign in through a tab of the phone's browser, opened at
 ``/api/mobile/<platform>/auth/handoff/``. Chrome offers to install the web app
@@ -13,7 +13,7 @@ from allauth.socialaccount.models import SocialApp
 from django.contrib.sites.models import Site
 
 from crush_lu.mobile_auth import SESSION_KEY
-from crush_lu.tests.test_prompt_queue import _make_eligible_member
+from crush_lu.tests.test_prompt_queue import ANDROID, _make_eligible_member
 
 pytestmark = [
     pytest.mark.django_db,
@@ -36,7 +36,7 @@ def crush_client(client, settings):
     settings.IOS_AUTH_REDIRECT_URIS = ["crushlu://auth"]
     settings.ANDROID_AUTH_REDIRECT_URIS = ["crushlu://auth"]
     settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "crush.lu"]
-    client.defaults["HTTP_HOST"] = "crush.lu"
+    client.defaults.update(ANDROID, HTTP_HOST="crush.lu")
     app = SocialApp.objects.create(
         provider="google", name="Google", client_id="test-id", secret="test-secret"
     )
@@ -66,7 +66,7 @@ def test_pages_of_the_login_tab_link_no_manifest(crush_client, app):
 
 
 @pytest.mark.parametrize("app", APPS)
-def test_member_in_the_login_tab_sees_no_install_card(crush_client, app):
+def test_member_in_the_login_tab_sees_no_store_app_offer(crush_client, app):
     _open_login_tab(crush_client, app)
     flag = crush_client.session[SESSION_KEY]
     crush_client.force_login(_make_eligible_member("tab@example.com"))
@@ -75,8 +75,8 @@ def test_member_in_the_login_tab_sees_no_install_card(crush_client, app):
     session.save()
     html = _html(crush_client.get("/en/events/"))
     assert MANIFEST_LINK not in html
-    assert 'id="pwa-install-banner"' not in html
-    assert "js/pwa-install" not in html
+    assert 'id="store-app-banner"' not in html
+    assert "apple-itunes-app" not in html
 
 
 def test_website_visitor_keeps_the_offer(crush_client):
@@ -84,7 +84,7 @@ def test_website_visitor_keeps_the_offer(crush_client):
     crush_client.force_login(_make_eligible_member("web@example.com"))
     html = _html(crush_client.get("/en/events/"))
     assert MANIFEST_LINK in html
-    assert 'id="pwa-install-banner"' in html
+    assert 'id="store-app-banner"' in html
 
 
 def test_offer_returns_after_an_abandoned_login_tab(crush_client):
@@ -102,15 +102,15 @@ def test_offer_returns_once_the_sign_in_is_done(crush_client):
     assert back["Location"].startswith("crushlu://auth?")
     html = _html(crush_client.get("/en/events/"))
     assert MANIFEST_LINK in html
-    assert 'id="pwa-install-banner"' in html
+    assert 'id="store-app-banner"' in html
 
 
 def test_manifest_names_the_android_app(crush_client, settings):
-    """Chrome then makes no offer on any page while that app is installed."""
+    """Chrome then offers that app instead of the web app, or nothing if the
+    phone has it already."""
     settings.ANDROID_APP_PACKAGE = "lu.crush.app.staging"
     manifest = crush_client.get("/manifest.json").json()
     assert manifest["related_applications"] == [
         {"platform": "play", "id": "lu.crush.app.staging"}
     ]
-    # Whoever has no app is still offered the web app.
-    assert manifest["prefer_related_applications"] is False
+    assert manifest["prefer_related_applications"] is True

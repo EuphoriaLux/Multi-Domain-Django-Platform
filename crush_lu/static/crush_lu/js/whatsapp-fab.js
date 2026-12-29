@@ -18,7 +18,7 @@
 
     // Buttons the FAB must never obstruct: every canonical crush button
     // variant (primary/solid/outline/danger + modifiers), full-width blocks,
-    // the wallet badge, and the bottom prompts (install card, push prompt)
+    // the wallet badge, and the bottom prompts (store app offer, push prompt)
     // whose controls sit in the FAB's corner. Matched by substring so new
     // variants are covered.
     const CTA_SELECTOR =

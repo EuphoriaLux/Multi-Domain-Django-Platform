@@ -60,7 +60,7 @@ document.addEventListener('alpine:init', () => {
         shouldShowPrompt: false,
         isEnabling: false,
         get notEnabling() { return !this.isEnabling; },
-        // Last in Alpine.store('prompts'): waits for cookie sheet, messages, install card.
+        // Last in Alpine.store('prompts'): waits for cookie sheet, messages, store app offer.
         get visible() { return this.shouldShowPrompt && Alpine.store('prompts').isActive('push'); },
         isPwaUser: false,
         hasPushEnabled: false,
