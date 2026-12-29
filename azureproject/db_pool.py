@@ -17,9 +17,15 @@ connection per request, without a deploy.
 Code that touches the ORM outside a request (a ``threading.Thread``) must call
 ``connections.close_all()`` when it is done. Without a pool a forgotten
 connection died with its thread; with one it stays checked out for good.
+
+The event loop's own helper threads are covered by ``HelperThreadExecutor``.
+Django builds every 404, 403 and 500 page there, and those pages ask the
+database.
 """
 
+import asyncio
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_MAX_SIZE = 10
 # Kept open while idle, so two parallel requests per worker never wait.
@@ -63,3 +69,31 @@ def database_options():
             "reconnect_timeout": RECONNECT_TIMEOUT,
         }
     return options
+
+
+class HelperThreadExecutor(ThreadPoolExecutor):
+    """The event loop's helper threads, handing back their connection.
+
+    ``sync_to_async(..., thread_sensitive=False)`` runs here, and Django uses
+    it to turn an exception into an error page. ``request_finished`` fires in
+    the request's own thread, so it never sees a connection taken here: a
+    handful of missing pages emptied a worker's pool for good.
+    """
+
+    def submit(self, fn, /, *args, **kwargs):
+        from django.db import close_old_connections
+
+        def run():
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                close_old_connections()
+
+        return super().submit(run)
+
+
+def install_helper_threads():
+    """Use ``HelperThreadExecutor`` in the running event loop."""
+    asyncio.get_running_loop().set_default_executor(
+        HelperThreadExecutor(thread_name_prefix="helper")
+    )

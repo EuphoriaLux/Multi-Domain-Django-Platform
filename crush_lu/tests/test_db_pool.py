@@ -4,6 +4,7 @@ The settings are checked everywhere; how the pool behaves needs a real server
 and runs in the CI "PostgreSQL race tests" job.
 """
 
+import asyncio
 import json
 import os
 import subprocess
@@ -14,9 +15,13 @@ from unittest import mock
 
 import pytest
 from django.core.management import call_command
-from django.db import connection
+from django.db import connection, connections
 
-from azureproject.db_pool import DEFAULT_MAX_SIZE, database_options
+from azureproject.db_pool import (
+    DEFAULT_MAX_SIZE,
+    HelperThreadExecutor,
+    database_options,
+)
 
 _DUMP_SETTINGS = textwrap.dedent("""
     import importlib, json, logging, logging.config, sys
@@ -106,6 +111,56 @@ def test_database_queries_reach_app_insights():
         instrumentor.uninstrument()
 
 
+class TestHelperThreads:
+    """Django builds error pages in the event loop's helper threads."""
+
+    @pytest.mark.parametrize("fails", [False, True])
+    def test_a_job_ends_by_handing_back_its_connection(self, fails):
+        closed_in = []
+
+        def job():
+            if fails:
+                raise ValueError("job failed")
+            return threading.get_ident()
+
+        with (
+            mock.patch(
+                "django.db.close_old_connections",
+                side_effect=lambda: closed_in.append(threading.get_ident()),
+            ),
+            HelperThreadExecutor(max_workers=1) as executor,
+        ):
+            future = executor.submit(job)
+            if fails:
+                with pytest.raises(ValueError):
+                    future.result()
+            else:
+                assert closed_in == [future.result()]
+        assert len(closed_in) == 1
+        assert closed_in[0] != threading.get_ident()
+
+    def test_the_server_uses_them_from_its_start(self):
+        from azureproject.asgi import application
+
+        async def start():
+            messages = iter([{"type": "lifespan.startup"}])
+            sent = []
+
+            async def receive():
+                return next(messages, {"type": "lifespan.shutdown"})
+
+            async def send(message):
+                sent.append(message["type"])
+
+            await application({"type": "lifespan"}, receive, send)
+            thread = await asyncio.to_thread(threading.current_thread)
+            return sent, thread.name
+
+        sent, thread_name = asyncio.run(start())
+        assert sent == ["lifespan.startup.complete", "lifespan.shutdown.complete"]
+        assert thread_name.startswith("helper")
+
+
 @pytest.fixture
 def new_wrapper(db):
     """Build the per-thread connection object Django builds for each request,
@@ -168,6 +223,25 @@ class TestPoolOnPostgres:
 
         assert _request(new_wrapper()) not in dropped
         assert pool.get_stats()["pool_available"] >= 1
+
+    def test_error_pages_do_not_empty_the_pool(self, new_wrapper):
+        """More helper threads than connections. All of them stay alive, as they
+        do between two missing pages, so the last ones only get an answer when
+        the first ones have handed their connection back."""
+        helpers = database_options()["pool"]["max_size"] + 2
+        started = threading.Barrier(helpers)
+
+        def error_page():
+            # Per thread, so the test's own connection stays as it is.
+            connections["default"] = new_wrapper()
+            started.wait(timeout=30)
+            with connections["default"].cursor() as cursor:
+                cursor.execute("SELECT 1")
+                return cursor.fetchone()[0]
+
+        with HelperThreadExecutor(max_workers=helpers) as executor:
+            pages = [executor.submit(error_page) for _ in range(helpers)]
+            assert [page.result(timeout=30) for page in pages] == [1] * helpers
 
     def test_analytics_role_command_works_with_psycopg_3(self, db, settings):
         """It reads catalog types and builds the password verifier through the
