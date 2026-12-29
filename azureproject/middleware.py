@@ -99,8 +99,8 @@ def _safe_cache_set(key, value, timeout=300):
     the value.
 
     We use a broad exception catch with error message inspection because:
-    1. Django's IntegrityError doesn't always wrap psycopg's UniqueViolation
-    2. The raw psycopg exception can propagate in edge cases (connection pooling,
+    1. Django's IntegrityError doesn't always wrap psycopg2's UniqueViolation
+    2. The raw psycopg2 exception can propagate in edge cases (connection pooling,
        transaction states, etc.)
     3. Different database backends may raise different exception types
     """
