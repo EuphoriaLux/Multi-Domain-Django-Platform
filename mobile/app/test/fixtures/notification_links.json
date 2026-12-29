@@ -1,0 +1,28 @@
+{
+  "app": [
+    "/connections/",
+    "/crush-connect/week/inbox/",
+    "/dashboard/",
+    "/dashboard/?welcome=verified",
+    "/en/crush-connect/week/",
+    "/en/verification/call/",
+    "/id/profile/",
+    "/id/profile/?section=photos"
+  ],
+  "server": [
+    "/coach/events/7/?status=groups",
+    "/crush-connect/sparks/",
+    "/crush-connect/verification/",
+    "/en/coach/connect/member/7/",
+    "/en/coach/real-person-checks/7/",
+    "/en/coach/verify/7/",
+    "/en/coach/whatsapp/7/",
+    "/en/coach/whatsapp/support/7/",
+    "/en/crush-connect/coach-pick/",
+    "/en/crush-connect/people-ive-met/",
+    "/en/crush-connect/real-person-check/7/contact/",
+    "/en/id/verify/",
+    "/events/7/",
+    "/my-connections/"
+  ]
+}
