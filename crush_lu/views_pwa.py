@@ -241,8 +241,12 @@ def manifest_view(request):
             },
         ],
         "categories": ["social", "lifestyle"],
+        # Chrome on Android does not offer the web app to someone who has this
+        # app installed. Everyone else still gets the offer ("prefer" is off).
         "prefer_related_applications": False,
-        "related_applications": [],
+        "related_applications": [
+            {"platform": "play", "id": settings.ANDROID_APP_PACKAGE}
+        ],
         "shortcuts": [
             {
                 "name": "Browse Events",

@@ -87,6 +87,7 @@ def crush_user_context(request):
         ios_cache_suppressed,
         is_android_device,
         is_android_native_request,
+        is_app_login_sheet,
         is_ios_device,
         is_ios_native_request,
         is_ios_tracking_suppressed,
@@ -102,6 +103,7 @@ def crush_user_context(request):
     is_android_native_app = is_android_native_request(request)
     is_ios = is_ios_device(request)
     is_android = is_android_device(request)
+    app_login_sheet = is_app_login_sheet(request)
     ios_native_commerce_enabled = getattr(
         settings, "IOS_NATIVE_COMMERCE_ENABLED", False
     )
@@ -122,6 +124,10 @@ def crush_user_context(request):
         "is_android_native_app": is_android_native_app,
         "is_native_app": is_ios_native_app or is_android_native_app,
         "is_member_app": is_member_app_request(request),
+        # The browser tab an app signs in through: never offer the web app
+        # there. base.html leaves the manifest out, because Chrome makes its
+        # own install offer on any page that links one.
+        "is_app_login_sheet": app_login_sheet,
         "android_app_package": getattr(settings, "ANDROID_APP_PACKAGE", "lu.crush.app"),
         "is_ios_device": is_ios,
         "is_android_device": is_android,
@@ -293,8 +299,8 @@ def crush_user_context(request):
         # booking, so members who booked cost no extra query.
         has_booked = member_data.has_booked
         context["prompt_push_eligible"] = has_booked or member_data.connect_onboarded
-        context["prompt_install_eligible"] = has_booked or bool(
-            profile and profile.is_approved
+        context["prompt_install_eligible"] = not app_login_sheet and (
+            has_booked or bool(profile and profile.is_approved)
         )
 
         context["upcoming_events"] = upcoming_registrations
