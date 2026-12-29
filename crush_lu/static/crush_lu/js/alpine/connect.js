@@ -1158,30 +1158,152 @@ document.addEventListener("alpine:init", function () {
     // "Read-the-Photo" answer gate on a Drop card / compose page: enable the
     // submit button only once all 3 questions have a Yes/No guess. Radios work
     // without JS; the view also enforces "all three answered" server-side.
+    //
+    // The questions come one by one, as cards to swipe right for yes and left
+    // for no (or two buttons), like the app's SwipeCard
+    // (mobile/app/lib/src/swipe_deck.dart). Every answer checks the radio of
+    // the plain form below, which then shows all of them before saving. The
+    // form alone works too: without this component it is all there is.
     Alpine.data("connectGateCard", function () {
         return {
+            step: 0,
+            questions: [],
+            _drag: null,
+            _leaving: false,
+
             init: function () {
+                this.questions = Array.from(
+                    this.$root.querySelectorAll("[data-gate-text]"),
+                    function (text) {
+                        return text.textContent.trim();
+                    },
+                );
+                // The browser can restore answers on a reload: go on from there.
+                this.step = Math.min(this._answered(), this.questions.length);
                 this._sync();
             },
+
+            get deckOpen() {
+                return this.step < this.questions.length;
+            },
+            get listOpen() {
+                return !this.deckOpen;
+            },
+            get checking() {
+                return this.questions.length > 0 && !this.deckOpen;
+            },
+            get frontText() {
+                return this.questions[this.step] || "";
+            },
+            get nextText() {
+                return this.questions[this.step + 1] || "";
+            },
+            get position() {
+                return this.step + 1 + "/" + this.questions.length;
+            },
+            get atStart() {
+                return this.step === 0;
+            },
+
+            answerYes: function () {
+                this._answer(true);
+            },
+            answerNo: function () {
+                this._answer(false);
+            },
+            stepBack: function () {
+                if (this.step > 0 && !this._leaving) this.step -= 1;
+            },
+
+            dragStart: function (event) {
+                if (this._leaving || event.button) return;
+                this._drag = { x: event.clientX, at: event.timeStamp };
+                event.currentTarget.setPointerCapture(event.pointerId);
+            },
+            dragMove: function (event) {
+                if (this._drag) this._lean(event.clientX - this._drag.x);
+            },
+            dragEnd: function (event) {
+                if (!this._drag) return;
+                var moved = event.clientX - this._drag.x;
+                var speed = Math.abs(moved) / Math.max(event.timeStamp - this._drag.at, 1);
+                this._drag = null;
+                var far = Math.abs(moved) > this.$refs.front.offsetWidth * 0.28;
+                var flung = Math.abs(moved) > 40 && speed > 0.7;
+                if (far || flung) this._answer(moved > 0);
+                else this._lean(0);
+            },
+            dragCancel: function () {
+                this._drag = null;
+                this._lean(0);
+            },
+
             onPick: function () {
                 this._sync();
+            },
+
+            // How far the card is from the middle, in pixels. The stylesheet
+            // turns it into the tilt and the green or red tint.
+            _lean: function (offset) {
+                var card = this.$refs.front;
+                card.style.setProperty("--offset", offset + "px");
+                card.style.setProperty("--tilt", offset / 24 + "deg");
+                card.style.setProperty(
+                    "--strength",
+                    Math.min(Math.abs(offset) / 120, 1) * 100 + "%",
+                );
+                card.classList.toggle("is-no", offset < 0);
+                card.classList.toggle("is-held", !!this._drag);
+            },
+            _answer: function (yes) {
+                if (this._leaving || !this.deckOpen) return;
+                var radios = this.$root.querySelectorAll(
+                    'input[data-gate][value="' + (yes ? "yes" : "no") + '"]',
+                );
+                radios[this.step].checked = true;
+                if (navigator.vibrate) navigator.vibrate(10);
+                this._leaving = true;
+                var self = this;
+                var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (!still) this._lean((yes ? 1.3 : -1.3) * window.innerWidth);
+                window.setTimeout(
+                    function () {
+                        self.step += 1;
+                        self._leaving = false;
+                        self._sync();
+                        // The next question is there at once, without a slide
+                        // back: reading offsetWidth applies the still card.
+                        var card = self.$refs.front;
+                        self._lean(0);
+                        card.classList.add("is-held");
+                        void card.offsetWidth;
+                        card.classList.remove("is-held");
+                        if (!self.deckOpen) {
+                            self.$nextTick(function () {
+                                self.$refs.list.focus({ preventScroll: true });
+                            });
+                        }
+                    },
+                    still ? 0 : 220,
+                );
+            },
+            _answered: function () {
+                return this.$root.querySelectorAll('input[type="radio"][data-gate]:checked')
+                    .length;
             },
             _sync: function () {
                 // $root, not $el: invoked via @change on child radios, where
                 // $el is the radio itself and the queries find nothing.
-                var radios = this.$root.querySelectorAll('input[type="radio"][data-gate]');
-                var answered = {};
-                radios.forEach(function (r) {
-                    if (r.checked) answered[r.name] = true;
-                });
-                var names = {};
-                radios.forEach(function (r) {
-                    names[r.name] = true;
-                });
-                var total = Object.keys(names).length;
-                var done = Object.keys(answered).length;
+                var names = new Set(
+                    Array.from(
+                        this.$root.querySelectorAll('input[type="radio"][data-gate]'),
+                        function (radio) {
+                            return radio.name;
+                        },
+                    ),
+                );
                 var submit = this.$root.querySelector("[data-gate-submit]");
-                if (submit) submit.disabled = total === 0 || done < total;
+                if (submit) submit.disabled = names.size === 0 || this._answered() < names.size;
             },
         };
     });
@@ -1208,6 +1330,25 @@ document.addEventListener("alpine:init", function () {
                 var customFields = this.$root.querySelector("[data-venue-custom-fields]");
                 if (partnerFields) partnerFields.classList.toggle("hidden", mode !== "partner");
                 if (customFields) customFields.classList.toggle("hidden", mode !== "custom");
+            },
+        };
+    });
+
+    // The coffee-date form of a chat, in a native <dialog> sheet. Without
+    // showModal (old WebViews) the form still opens, in place.
+    Alpine.data("connectPlanSheet", function () {
+        return {
+            openSheet: function () {
+                var sheet = this.$refs.sheet;
+                if (!sheet) return;
+                if (typeof sheet.showModal === "function") sheet.showModal();
+                else sheet.setAttribute("open", "");
+            },
+            closeSheet: function () {
+                var sheet = this.$refs.sheet;
+                if (!sheet) return;
+                if (typeof sheet.close === "function") sheet.close();
+                else sheet.removeAttribute("open");
             },
         };
     });

@@ -63,13 +63,13 @@
         {% with missing_fields=profile.get_missing_fields %}
         {% if missing_fields %}
         {% if not profile.is_approved or missing_fields|length > 1 or missing_fields.0.field != 'photo_1' %}
-        <div class="bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-500 dark:border-amber-400 p-4 mb-6 rounded-r-lg">
+        <div class="bg-amber-50 dark:bg-amber-900/20 p-4 mb-6 rounded-xl">
             <div class="flex items-start gap-3">
                 <div class="flex-shrink-0 text-amber-500 dark:text-amber-400">
                     {% include "shared/icons/exclamation-triangle.html" with class="w-6 h-6" %}
                 </div>
                 <div class="flex-1">
-                    <h3 class="text-amber-800 dark:text-amber-200 font-semibold">{% trans "Your profile is incomplete" %}</h3>
+                    <h3 class="app-section-title mb-0 text-amber-900 dark:text-amber-200">{% trans "Your profile is incomplete" %}</h3>
                     <p class="text-amber-700 dark:text-amber-300 text-sm mt-1">{% trans "Please fill in the following required fields:" %}</p>
                     <ul class="mt-2 space-y-1">
                         {% for field in missing_fields %}
@@ -104,21 +104,21 @@
         {% endif %}
         {% endwith %}
 
-        <div class="text-center mb-6">
-            <h1 class="max-lg:sr-only text-2xl font-bold mb-2 dark:text-white">{% trans "Edit Your Profile" %}</h1>
-            <p class="text-gray-500 dark:text-gray-400">{% trans "Tap a section to edit" %}</p>
+        <div class="text-center mb-4 sm:mb-6">
+            <h1 class="app-headline max-lg:sr-only mb-2">{% trans "Edit Your Profile" %}</h1>
+            <p class="text-gray-600 dark:text-gray-300 mb-0">{% trans "Tap a section to edit" %}</p>
             {% if profile.is_approved %}
-                <span class="badge badge-success mt-2">{% trans "Profile Approved" %}</span>
+                <span class="app-pill app-pill-success mt-2">{% trans "Profile Approved" %}</span>
             {% endif %}
         </div>
 
         {# Section cards — iOS Settings style #}
-        <div class="sm:space-y-3">
+        <div class="app-list">
             {# Photos #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=photos"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">
+                    <div class="section-edit-card-icon">
                         {% include "shared/icons/photo.html" with class="w-5 h-5" %}
                     </div>
                     <div>
@@ -137,9 +137,9 @@
 
             {# Your Event Identity — merges About You / Your Personality / Event Preferences #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=event_identity"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                    <div class="section-edit-card-icon">
                         {% include "shared/icons/sparkles.html" with class="w-5 h-5" %}
                     </div>
                     <div>
@@ -154,9 +154,9 @@
 
             {# Contact & Location #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=contact"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                    <div class="section-edit-card-icon">
                         {% include "shared/icons/map-pin.html" with class="w-5 h-5" %}
                     </div>
                     <div>
@@ -171,9 +171,9 @@
 
             {# Privacy Settings #}
             <a href="{% url 'crush_lu:edit_profile' %}?section=privacy"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+                    <div class="section-edit-card-icon">
                         {% include "shared/icons/shield-check.html" with class="w-5 h-5" %}
                     </div>
                     <div>
@@ -191,9 +191,9 @@
             {% if user|crush_connect_visible %}
             {% if connect_onboarded %}
             <a href="{% url 'crush_lu:crush_connect_profile_edit' %}"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400">
+                    <div class="section-edit-card-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 0 1-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 0 0 6.16-12.12A14.98 14.98 0 0 0 9.631 8.41m5.96 5.96a14.926 14.926 0 0 1-5.841 2.58m-.119-8.54a6 6 0 0 0-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 0 0-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 0 1-2.448-2.448 14.9 14.9 0 0 1 .06-.312m-2.24 2.39a4.493 4.493 0 0 0-1.757 4.306 4.493 4.493 0 0 0 4.306-1.758M16.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>
                     </div>
                     <div>
@@ -207,9 +207,9 @@
             </a>
             {% else %}
             <a href="{% url 'crush_lu:crush_connect_teaser' %}"
-               class="mobile-row section-edit-card card-tappable">
+               class="section-edit-card card-tappable">
                 <div class="flex items-center gap-3">
-                    <div class="section-edit-card-icon bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500">
+                    <div class="section-edit-card-icon text-gray-400 dark:text-gray-500">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 0 1-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 0 0 6.16-12.12A14.98 14.98 0 0 0 9.631 8.41m5.96 5.96a14.926 14.926 0 0 1-5.841 2.58m-.119-8.54a6 6 0 0 0-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 0 0-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 0 1-2.448-2.448 14.9 14.9 0 0 1 .06-.312m-2.24 2.39a4.493 4.493 0 0 0-1.757 4.306 4.493 4.493 0 0 0 4.306-1.758M16.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>
                     </div>
                     <div>

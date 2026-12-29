@@ -1,6 +1,6 @@
 {% load i18n crush_media %}
 {# Its photos open full screen as one gallery (crush_connect/_photo_viewer.html). #}
-<div class="space-y-3" data-photo-viewer-group>
+<div class="flex flex-col gap-3" data-photo-viewer-group>
     <div class="relative">
         {% profile_photo target_profile 'photo_1' css_class='w-full rounded-xl object-cover max-h-80' alt_text=target.first_name zoomable=True public_view=public_view %}
         {% if target_profile.is_photo_review_approved %}
@@ -8,7 +8,7 @@
         {% endif %}
     </div>
     {% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=target_profile allow_gallery=True %}
-    <p>{{ target.first_name|default:_("A member") }} · {{ target_profile.age_range }}</p>
+    <p class="app-title mb-0">{{ target.first_name|default:_("A member") }}, {{ target_profile.age_range }}</p>
     {% with verification=target_profile.public_verification %}
     {% include "crush_lu/components/coach_verified_badge.html" with profile=target_profile variant="inline" %}
     {% include "crush_lu/components/event_verification_detail.html" with profile=target_profile %}

@@ -688,7 +688,7 @@ def test_chats_list_shows_the_same_label_for_blocked_and_closed_chats(client):
 
 
 # ---------------------------------------------------------------------------
-# Discoverability: "Your chats" entry point back into an open chat
+# Discoverability: the Chats tab as entry point back into an open chat
 # ---------------------------------------------------------------------------
 
 
@@ -713,7 +713,7 @@ def test_week_home_links_to_chats_when_one_is_open(client, settings):
 
     resp = client.get(WEEK_HOME_URL)
 
-    assert "Your chats" in resp.content.decode()
+    assert f'<a href="{CHATS_URL}"' in resp.content.decode()
 
 
 @pytest.mark.django_db
@@ -730,9 +730,9 @@ def test_week_home_has_no_chats_link_without_an_open_chat(client, settings):
 @pytest.mark.django_db
 def test_week_inbox_links_to_chats_for_a_luxid_only_recipient(client, settings):
     """A LuxID-only recipient can accept and chat (see week_inbox's own
-    docstring) but never has cycle_access_open, so connect_week_home's
-    "Your chats" link is unreachable to them — the inbox must carry its own
-    entry point back into an already-open chat."""
+    docstring) but never has cycle_access_open, so connect_week_home is
+    unreachable to them — the inbox must carry its own entry point back into
+    an already-open chat."""
     settings.CRUSH_CONNECT_CANDIDATE_OPEN = True
     me = _make_cycle_user("me2")
     recipient = _make_user(username="luxid_only2", premium=False)
@@ -743,7 +743,7 @@ def test_week_inbox_links_to_chats_for_a_luxid_only_recipient(client, settings):
 
     resp = client.get(WEEK_INBOX_URL)
 
-    assert "Your chats" in resp.content.decode()
+    assert f'<a href="{CHATS_URL}"' in resp.content.decode()
 
 
 @pytest.mark.django_db

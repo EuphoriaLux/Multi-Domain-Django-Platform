@@ -1,183 +1,178 @@
 {% extends 'crush_lu/crush_connect/_base_connect.html' %}
-{% load i18n crush_media moderation_tags static %}
+{% load i18n tz crush_media moderation_tags static chat_dates %}
 {% block extra_js %}{{ block.super }}<script src="{% static 'crush_lu/js/connect-live-chat.js' %}" defer></script>{% endblock %}
 
 {% block title %}{{ partner.first_name|default:_("Chat") }}{% endblock %}
-{% block mobile_page_title %}{% trans "Chat" %}{% endblock %}
+{# The app's chat: who it is with in the top bar, and no tab bar below. #}
+{% block mobile_page_title %}{{ partner.first_name|default:_("Chat") }}{% endblock %}
+{% block mobile_page_photo %}{% if not partner_photo_hidden and partner.crushprofile|has_public_photo:'photo_1' %}{% profile_photo_url partner.crushprofile 'photo_1' %}{% endif %}{% endblock %}
+{% block bottom_nav %}{% endblock %}
 
 {% comment %}
-UX Wave 3 · WP12 (6-08): a dedicated, full-height chat layout. The Connect
-subnav is hidden (see connect_navigation block below) and the PWA install
-banner is hidden via body_class (see connect-mobile.css's body.connect-chat
-rules) so the thread can claim most of the viewport.
+A full-height chat (connect-mobile.css, body.connect-chat): the bar with the
+coffee plan, the messages, and the line to write in fill the screen between
+them. The Connect subnav is hidden (see the connect_navigation block below) and
+so is the PWA install banner. The date form is a sheet of its own, so it never
+pushes the conversation off the screen.
 {% endcomment %}
 {% block body_class %}connect-chat{% endblock %}
 {% block connect_navigation %}{% endblock %}
 
 {% block connect_content %}
-<div class="connect-chat max-w-2xl mx-auto px-4 py-4 pb-24 lg:pb-10" data-photo-viewer-group data-connect-chat data-messages-url="{% url 'crush_lu:connect_chat_messages' chat.pk %}" data-read-url="{% url 'crush_lu:connect_chat_read' chat.pk %}" data-sending="{% trans 'Sending…' %}" data-failed="{% trans 'Could not send. Your draft is saved here; try again.' %}" data-retrying="{% trans 'Connection interrupted. Retrying…' %}" data-closed="{% trans 'This conversation has ended.' %}">
+{% get_current_timezone as TIME_ZONE %}
+<div class="connect-chat" data-photo-viewer-group data-connect-chat data-messages-url="{% url 'crush_lu:connect_chat_messages' chat.pk %}" data-read-url="{% url 'crush_lu:connect_chat_read' chat.pk %}" data-timezone="{{ TIME_ZONE }}" data-today="{% trans 'Today' %}" data-sending="{% trans 'Sending…' %}" data-failed="{% trans 'Could not send. Your draft is saved here; try again.' %}" data-retrying="{% trans 'Connection interrupted. Retrying…' %}" data-closed="{% trans 'This conversation has ended.' %}">
 
-    <header class="flex items-center gap-4 mb-4">
-        <a href="{% url 'crush_lu:connect_week_chats' %}" data-mobile-back aria-label="{% trans 'All chats' %}" class="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full text-gray-500 dark:text-gray-400 hover:text-crush-purple no-underline">
-            {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
-        </a>
-        <div class="w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-crush-purple to-crush-pink">
-            {% profile_photo partner.crushprofile 'photo_1' css_class='w-full h-full object-cover' alt_text=partner.first_name hide_photo=partner_photo_hidden zoomable=True %}
-        </div>
-        {# flex-wrap, not a single non-wrapping row: at a narrow viewport the fixed chrome around it leaves little room, and the (longer in FR/DE) expiry chip would otherwise squeeze the name away instead of wrapping below it. #}
-        <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 class="lg:font-display text-lg font-semibold tracking-tight text-gray-900 dark:text-white truncate mb-0 min-w-0">
-                {{ partner.first_name|default:_("A member") }}
-            </h1>
-            {% if partner.crushprofile.is_photo_review_approved %}
-            <span class="text-[10px] font-semibold text-crush-purple dark:text-crush-pink">{% trans "Coach-reviewed photo" %}</span>
-            {% endif %}
-            {# Not next to a placeholder avatar: the badge vouches for a person and photo this viewer may not see. #}
-            {% if not partner_photo_hidden %}
-            {% include "crush_lu/components/coach_verified_badge.html" with profile=partner.crushprofile variant="inline" %}
-            {% endif %}
+    <div class="connect-chat-bar">
+        <header class="flex items-start gap-2 lg:gap-3">
+            <a href="{% url 'crush_lu:connect_week_chats' %}" data-mobile-back aria-label="{% trans 'All chats' %}" class="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full text-muted-fg hover:text-(--app-accent) no-underline">
+                {% include "shared/icons/arrow-left.html" with class="w-5 h-5" %}
+            </a>
+            {# On phones the top bar shows the photo and the name. #}
+            <div class="max-lg:hidden w-11 h-11 shrink-0 rounded-full overflow-hidden">
+                {% profile_photo partner.crushprofile 'photo_1' css_class='w-full h-full object-cover' alt_text=partner.first_name hide_photo=partner_photo_hidden zoomable=True %}
+            </div>
+            {# flex-wrap: the FR/DE labels are longer, and wrap below the name instead of squeezing it away. #}
+            <div class="flex-1 min-w-0 min-h-11 flex flex-wrap items-center gap-x-1 gap-y-1.5">
+                <h1 class="max-lg:sr-only text-lg font-semibold text-crush-dark dark:text-white truncate mb-0 mr-1.5 min-w-0">
+                    {{ partner.first_name|default:_("A member") }}
+                </h1>
+                {# Not next to a placeholder avatar: the badge vouches for a person and photo this viewer may not see. #}
+                {% if not partner_photo_hidden %}
+                {% include "crush_lu/components/coach_verified_badge.html" with profile=partner.crushprofile variant="inline" %}
+                {% endif %}
+                {% if partner.crushprofile.is_photo_review_approved %}
+                {# On phones only the icon, the one the review cards explain: three FR/DE labels would take a second line from the messages. #}
+                <span class="app-pill app-pill-muted max-lg:px-1.5" title="{% trans 'A Crush Coach reviewed this specific photo' %}">
+                    {% include "shared/icons/check-badge.html" with class="w-4 h-4 shrink-0" %}
+                    <span class="max-lg:sr-only">{% trans "Coach-reviewed photo" %}</span>
+                </span>
+                {% endif %}
+                {% if is_open %}
+                <span data-expiry-chip class="connect-chat-expiry-chip app-pill app-pill-muted">
+                    {# Sends roll chat.expires_at 7 days forward (either participant's) — connect-live-chat.js rewrites this text from the send/poll response so the chip never shows a stale deadline. #}
+                    <span data-expiry-text>{% blocktrans with when=chat.expires_at|date:"D H:i" %}Closes {{ when }}{% endblocktrans %}</span>
+                </span>
+                {% endif %}
+            </div>
             {% if is_open %}
-            <span data-expiry-chip class="connect-chat-expiry-chip shrink-0 inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-gray-600 dark:text-gray-300">
-                {% include "shared/icons/clock.html" with class="w-3 h-3" %}
-                {# Sends roll chat.expires_at 7 days forward (either participant's) — connect-live-chat.js rewrites this text from the send/poll response so the chip never shows a stale deadline. #}
-                <span data-expiry-text>{% blocktrans with when=chat.expires_at|date:"D H:i" %}Closes {{ when }}{% endblocktrans %}</span>
-            </span>
-            {% endif %}
-        </div>
-        {% if is_open %}
-        {# Report + block, the same menu as every other Connect surface; the plain block uses the chat endpoint so it also closes this chat. #}
-        <div class="shrink-0 self-start">
+            {# Report + block, the same menu as every other Connect surface; the plain block uses the chat endpoint so it also closes this chat. #}
             {% url 'crush_lu:connect_week_chat_block' chat.pk as chat_block_url %}
             {% block_report_menu partner source="connect_chat" source_id=chat.pk variant="icon" block_url=chat_block_url %}
-        </div>
+            {% endif %}
+        </header>
+        {% if not partner_photo_hidden %}
+        {# Not shown here: they are the next photos when the partner's photo is opened full screen. #}
+        <div hidden>{% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=partner.crushprofile %}</div>
         {% endif %}
-    </header>
-    {% if not is_open %}
-    <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">{% trans "This conversation has ended." %}</p>
-    {% endif %}
-    {% if not partner_photo_hidden %}
-        {% include "crush_lu/crush_connect/_reviewed_secondary_photos.html" with profile=partner.crushprofile %}
-    {% endif %}
 
-    {# --- Coffee date plan: pinned above the thread, never a closed <details> for the primary status --- #}
-    <section class="mobile-flat rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-gray-200/60 dark:ring-slate-700/60 shadow-crush-sm p-4 mb-4">
-        <h2 class="flex items-center gap-2 text-sm sm:text-xs font-bold sm:uppercase sm:tracking-wide text-muted-fg mb-2">
-            {% include "shared/icons/calendar-check.html" with class="w-4 h-4" %}
-            {% trans "Coffee date plan" %}
-        </h2>
+        {# --- Coffee date plan: always above the messages, with the form in a sheet --- #}
+        {% if is_open or coffee_date and coffee_date.status != "cancelled" %}
+        {% url 'crush_lu:support' as support_url %}
+        {% with safety_url=support_url|add:"#safety" %}
+        <section x-data="connectPlanSheet" aria-labelledby="coffee-plan-heading">
+            <h2 id="coffee-plan-heading" class="sr-only">{% trans "Coffee date plan" %}</h2>
 
-        {% if coffee_date and coffee_date.status != "cancelled" %}
-            <div class="mobile-flat rounded-xl bg-gray-50 dark:bg-slate-900/40 p-3 mb-2 max-sm:[overflow-wrap:anywhere]">
-                <p class="font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-1.5">
-                    {% include "shared/icons/map-pin.html" with class="w-4 h-4 text-crush-purple shrink-0" %}
-                    {% if coffee_date.venue_location %}
-                        {{ coffee_date.venue_location.name }}
-                        <span class="font-normal text-gray-500 dark:text-gray-400">&middot; {{ coffee_date.venue_location.city }}</span>
-                    {% else %}
-                        {{ coffee_date.custom_venue_name }}
-                    {% endif %}
-                </p>
-                {% if not coffee_date.venue_location and coffee_date.custom_venue_address %}
-                <p class="text-sm sm:text-xs text-muted-fg mb-1 ml-6">{{ coffee_date.custom_venue_address }}</p>
-                {% elif coffee_date.venue_location.address %}
-                <p class="text-sm sm:text-xs text-muted-fg mb-1 ml-6">{{ coffee_date.venue_location.address }}</p>
+            {% if coffee_date and coffee_date.status != "cancelled" %}
+            <div class="flex items-center justify-between gap-3">
+            <p class="mb-0 py-1.5 text-[13px] font-semibold {% if coffee_date.status == 'confirmed_by_both' %}text-green-800 dark:text-green-300{% else %}text-(--app-accent){% endif %}">
+                {% if coffee_date.status == "proposed" or coffee_date.status == "rescheduled" %}{% if is_proposer %}{% trans "Waiting for their response" %}{% else %}{% trans "Your response needed" %}{% endif %}
+                {% elif coffee_date.status == "accepted" %}{% trans "Both agreed — enjoy your coffee!" %}
+                {% elif coffee_date.status == "confirmed_by_both" %}{% trans "You both confirmed you met." %}
                 {% endif %}
-                <p class="text-sm text-gray-700 dark:text-gray-200 mb-0 flex items-center gap-1.5">
-                    {% include "shared/icons/clock.html" with class="w-4 h-4 text-gray-400 shrink-0" %}
+            </p>
+            {% if is_open %}<a href="{{ safety_url }}" data-meeting-safely class="app-link -my-2 -mr-3 text-right text-[13px]">{% trans "Meeting safely" %}</a>{% endif %}
+            </div>
+            <div class="app-line [overflow-wrap:anywhere]">
+                {% include "shared/icons/cup.html" %}
+                <p class="mb-0">
+                    <span class="font-semibold text-crush-dark dark:text-white">{% if coffee_date.venue_location %}{{ coffee_date.venue_location.name }}{% else %}{{ coffee_date.custom_venue_name }}{% endif %}</span>{% if coffee_date.venue_location %} &middot; {{ coffee_date.venue_location.city }}{% endif %}{% if not coffee_date.venue_location and coffee_date.custom_venue_address %} &middot; {{ coffee_date.custom_venue_address }}{% elif coffee_date.venue_location.address %} &middot; {{ coffee_date.venue_location.address }}{% endif %}<br>
                     {{ coffee_date.proposed_date|date:"l, j F" }}{% if coffee_date.proposed_time_slot %} &middot; {{ coffee_date.proposed_time_slot }}{% endif %}
                 </p>
-
-                <p class="text-sm sm:text-xs font-semibold mt-2 mb-0
-                    {% if coffee_date.status == 'confirmed_by_both' %}text-emerald-800 sm:text-emerald-600 dark:text-emerald-400
-                    {% elif coffee_date.status == 'accepted' %}text-crush-purple-dark sm:text-crush-purple dark:text-crush-pink
-                    {% else %}text-amber-800 sm:text-amber-600 dark:text-amber-400{% endif %}">
-                    {% if coffee_date.status == "proposed" %}{% if is_proposer %}{% trans "Waiting for their response" %}{% else %}{% trans "Your response needed" %}{% endif %}
-                    {% elif coffee_date.status == "rescheduled" %}{% if is_proposer %}{% trans "Waiting for their response" %}{% else %}{% trans "Your response needed" %}{% endif %}
-                    {% elif coffee_date.status == "accepted" %}{% trans "Both agreed — enjoy your coffee!" %}
-                    {% elif coffee_date.status == "confirmed_by_both" %}{% trans "You both confirmed you met." %}
-                    {% endif %}
-                </p>
             </div>
+            {% if my_confirmed_at and coffee_date.status == "accepted" %}
+            <p class="mt-1 mb-0 text-[13px] text-muted-fg">{% trans "You confirmed you met — waiting for them." %}</p>
+            {% endif %}
+            {% endif %}
 
             {% if is_open %}
+            <div class="connect-chat-actions">
                 {% if coffee_date.status == "proposed" or coffee_date.status == "rescheduled" %}
-                    {% if not is_proposer %}
-                    <form method="post" action="{% url 'crush_lu:connect_week_chat_venue_respond' chat.pk %}" class="flex gap-2 mb-2">
-                        {% csrf_token %}
-                        <button type="submit" name="action" value="accept" class="btn-crush-solid btn-sm flex-1">{% trans "Accept plan" %}</button>
-                        <button type="submit" name="action" value="cancel" class="btn-crush-outline btn-sm flex-1">{% trans "Not this one" %}</button>
-                    </form>
+                <form method="post" action="{% url 'crush_lu:connect_week_chat_venue_respond' chat.pk %}" class="contents">
+                    {% csrf_token %}
+                    {% if is_proposer %}
+                    <button type="submit" name="action" value="cancel" class="app-link">{% trans "Cancel this plan" %}</button>
                     {% else %}
-                    <form method="post" action="{% url 'crush_lu:connect_week_chat_venue_respond' chat.pk %}" class="mb-2">
-                        {% csrf_token %}
-                        <button type="submit" name="action" value="cancel" class="btn-crush-outline btn-sm">{% trans "Cancel this plan" %}</button>
-                    </form>
+                    <button type="submit" name="action" value="accept" class="app-link">{% trans "Accept plan" %}</button>
+                    <button type="submit" name="action" value="cancel" class="app-link">{% trans "Not this one" %}</button>
                     {% endif %}
-                {% elif coffee_date.status == "accepted" %}
-                    <form method="post" action="{% url 'crush_lu:connect_week_chat_confirm' chat.pk %}" class="mb-2">
-                        {% csrf_token %}
-                        {% if my_confirmed_at %}
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-0">{% trans "You confirmed you met — waiting for them." %}</p>
-                        {% else %}
-                        <button type="submit" class="btn-crush-solid btn-sm">
-                            {% include "shared/icons/check-circle.html" with class="w-4 h-4" %}
-                            {% trans "We met — confirm" %}
+                </form>
+                {% elif coffee_date.status == "accepted" and not my_confirmed_at %}
+                <form method="post" action="{% url 'crush_lu:connect_week_chat_confirm' chat.pk %}" class="contents">
+                    {% csrf_token %}
+                    <button type="submit" class="app-link">{% trans "We met — confirm" %}</button>
+                </form>
+                {% endif %}
+                {% if not coffee_date or coffee_date.status == "cancelled" %}
+                <button type="button" class="app-link" @click="openSheet">
+                    {% include "shared/icons/cup.html" with class="w-4.5 h-4.5" %}
+                    {% trans "Plan a coffee" %}
+                </button>
+                <a href="{{ safety_url }}" data-meeting-safely class="app-link">{% trans "Meeting safely" %}</a>
+                {% elif coffee_date.status != "confirmed_by_both" %}
+                <button type="button" class="app-link" @click="openSheet">{% trans "Change the plan" %}</button>
+                {% endif %}
+            </div>
+            {% if coffee_date.status != "confirmed_by_both" %}
+            <dialog x-ref="sheet" class="crush-confirm bg-surface-card dark:bg-slate-800 text-crush-dark dark:text-white" aria-labelledby="coffee-sheet-heading" @click.self="closeSheet">
+                <div class="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                    <div class="flex items-center justify-between gap-3">
+                        <p id="coffee-sheet-heading" class="app-title">{% trans "Coffee date plan" %}</p>
+                        <button type="button" class="shrink-0 inline-flex items-center justify-center w-11 h-11 -mr-2 rounded-full text-muted-fg" @click="closeSheet" aria-label="{% trans 'Close' %}">
+                            {% include "shared/icons/x-mark.html" with class="w-5 h-5" %}
                         </button>
-                        {% endif %}
-                    </form>
-                {% endif %}
-
-                {% if coffee_date.status != "confirmed_by_both" %}
-                <details class="text-xs">
-                    <summary class="cursor-pointer text-muted-fg hover:text-crush-purple select-none">{% trans "Change the plan" %}</summary>
+                    </div>
                     {% include "crush_lu/crush_connect/_venue_picker.html" %}
-                </details>
-                {% endif %}
+                </div>
+            </dialog>
             {% endif %}
-        {% elif is_open %}
-            {% include "crush_lu/crush_connect/_venue_picker.html" %}
-        {% else %}
-            <p class="text-xs text-gray-400 dark:text-gray-500 mb-0">{% trans "No plan was made." %}</p>
+            {% endif %}
+        </section>
+        {% endwith %}
         {% endif %}
-        {% if is_open %}
-        <p class="text-xs mt-2 mb-0">
-            <a href="{% url 'crush_lu:support' %}#safety" data-meeting-safely class="font-semibold text-crush-purple-dark dark:text-crush-pink hover:underline">{% trans "Meeting safely" %} <span aria-hidden="true">&rarr;</span></a>
-        </p>
-        {% endif %}
-    </section>
+    </div>
 
-    <hr class="sm:hidden mb-4 border-gray-200 dark:border-slate-700">
     {# --- Messages -------------------------------------------------------- #}
-    <section class="connect-chat-thread-wrap flex flex-col">
-        <button type="button" data-older {% if not has_older %}hidden{% endif %} class="btn-crush-outline btn-block mb-2">{% trans "Load older messages" %}</button>
-        <div data-thread tabindex="0" aria-label="{% trans 'Conversation messages' %}" class="connect-thread flex flex-col gap-2 overflow-y-auto mb-4 pr-1">
+    <section class="connect-chat-thread-wrap">
+        <div data-thread tabindex="0" aria-label="{% trans 'Conversation messages' %}" class="connect-thread">
+            <button type="button" data-older {% if not has_older %}hidden{% endif %} class="app-link self-center">{% trans "Load older messages" %}</button>
             {% for msg in chat_messages %}
-                <div data-message-id="{{ msg.pk }}" data-mine="{% if msg.sender_id == user.id %}true{% else %}false{% endif %}" class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm
-                    {% if msg.sender_id == user.id %}self-end bg-gradient-to-br from-crush-purple to-crush-pink text-white
-                    {% else %}self-start bg-gray-100 dark:bg-slate-700 text-gray-800 dark:text-gray-100{% endif %}">
-                    <p class="mb-0 whitespace-pre-wrap break-words">{{ msg.message }}</p><time class="block text-xs opacity-80" datetime="{{ msg.sent_at|date:'c' }}">{{ msg.sent_at|date:'SHORT_DATETIME_FORMAT' }}</time>
+                {% ifchanged msg.sent_at|date:"Y-m-d" %}<p data-day class="connect-chat-day">{{ msg.sent_at|chat_day }}</p>{% endifchanged %}
+                <div data-message-id="{{ msg.pk }}" data-mine="{% if msg.sender_id == user.id %}true{% else %}false{% endif %}" class="connect-bubble">
+                    <p>{{ msg.message }}</p><time datetime="{{ msg.sent_at|date:'c' }}">{{ msg.sent_at|date:'H:i' }}</time>
                 </div>
             {% empty %}
-                <p data-empty class="text-sm text-gray-400 dark:text-gray-500 text-center py-6 mb-0">{% trans "No messages yet — say hello!" %}</p>
+                <p data-empty class="my-auto text-sm text-muted-fg text-center py-6">{% trans "No messages yet — say hello!" %}</p>
             {% endfor %}
         </div>
-
-        <button type="button" data-new hidden class="btn-crush-outline btn-block">{% trans "New messages" %}</button>
-        <p data-poll-status role="status" class="text-sm"></p>
-        {% if is_open %}
-        <form data-composer method="post" action="{% url 'crush_lu:connect_week_chat_send' chat.pk %}" class="connect-composer flex gap-2">
-            {% csrf_token %}
-            <textarea name="message" rows="1" maxlength="{{ message_max_length }}" required
-                      aria-label="{% trans 'Message' %}" placeholder="{% trans 'Type a message…' %}"
-                      class="input-crush flex-1 resize-none"></textarea>
-            <button type="submit" aria-label="{% trans 'Send message' %}" class="btn-crush-solid btn-sm shrink-0">
-                {% include "shared/icons/paper-airplane.html" with class="w-4 h-4" %}
-            </button>
-        </form>
-        <p data-send-status role="status" class="text-sm"></p>
-        {% endif %}
+        <button type="button" data-new hidden class="connect-chat-new btn-crush-solid btn-sm">{% trans "New messages" %}</button>
     </section>
 
-    {# Block/report now lives in the header via block_report_menu above — the bespoke panel this used to be is gone. #}
+    {# --- The line to write in -------------------------------------------- #}
+    <div class="connect-chat-foot">
+        <p data-poll-status role="status" class="text-sm text-muted-fg text-center"></p>
+        {% if is_open %}
+        <p data-send-status role="status" class="text-sm text-muted-fg text-center"></p>
+        <form data-composer method="post" action="{% url 'crush_lu:connect_week_chat_send' chat.pk %}" class="connect-composer">
+            {% csrf_token %}
+            <textarea name="message" rows="1" maxlength="{{ message_max_length }}" required
+                      aria-label="{% trans 'Message' %}" placeholder="{% trans 'Type a message…' %}"></textarea>
+            <button type="submit" aria-label="{% trans 'Send message' %}">
+                {% include "shared/icons/paper-airplane.html" with class="w-6 h-6" %}
+            </button>
+        </form>
+        {% else %}
+        <p class="py-3 text-sm text-muted-fg text-center">{% trans "This conversation has ended." %}</p>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

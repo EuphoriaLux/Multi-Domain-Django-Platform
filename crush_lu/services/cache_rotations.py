@@ -1,6 +1,12 @@
-"""One shared clock per market, independent of workers, sockets and phone clocks."""
+"""One shared round for the whole group, started by a tap and timed by the server.
+
+Five minutes run from the tap that started a round. Nothing else happens by
+itself: the group decides when the next round starts and when it walks on, so
+the game can never be ahead of the people playing it.
+"""
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
@@ -9,6 +15,7 @@ from django.utils.translation import gettext as _
 
 from crush_lu.models.crush_cache import (
     CacheHunt,
+    CacheStation,
     CacheStationAttempt,
     CacheTeamMember,
     CacheTeamProgress,
@@ -19,7 +26,6 @@ from . import cache_attendance
 from .cache_christmas import MARKETS, round_content, solo_content, station_hint
 
 ROUND_SECONDS = 300
-CHANGE_SECONDS = 60
 SEATS = "ABCDEFGH"
 ROUNDS = (
     ("AB", "CD", "EF", "GH"),
@@ -272,23 +278,87 @@ def _ms(timestamp):
     return int(timestamp.timestamp() * 1000)
 
 
-def _phase(start, timestamp, numbers):
-    """Deadlines are anchored to the last team arrival, never to a poll."""
-    cursor = start
-    for number in numbers:
-        if timestamp < cursor:
-            return "change", number, cursor
-        deadline = cursor + timedelta(seconds=ROUND_SECONDS)
-        if timestamp < deadline:
-            return "round", number, deadline
-        cursor = deadline + timedelta(seconds=CHANGE_SECONDS)
-    return "complete", numbers[-1], deadline
+@dataclass
+class _Standing:
+    """Where the whole group is. Both teams are always on the same leg."""
+
+    seats: list
+    progress: list
+    stations: list
+    station: CacheStation
+    arrivals: dict
+
+    @property
+    def size(self):
+        return len(self.seats)
+
+    @property
+    def markets(self):
+        return SIX_BY_MARKET if self.size == 6 else BY_MARKET
+
+    @property
+    def next_station(self):
+        """The market after this one, None at the last."""
+        return next((s for s in self.stations if s.order > self.station.order), None)
 
 
-def _advance(progress, station, target, timestamp):
-    team_ids = [p.team_id for p in progress]
+def _standing(hunt, *, lock=False):
+    """None when the coach has to sort something out first."""
+    if (
+        not hunt.rotation_roster
+        or hunt.event.is_cancelled
+        or roster(hunt) != hunt.rotation_roster
+    ):
+        return None
+    seats = hunt.rotation_roster
+    team_ids = [seats[0][0], seats[-1][0]]
+    progress = CacheTeamProgress.objects.filter(
+        team_id__in=team_ids, is_finished=False
+    ).order_by("team_id")
+    progress = list(progress.select_for_update() if lock else progress)
+    stations = list(hunt.stations.order_by("order"))
+    if (
+        len(progress) != 2
+        or progress[0].current_station_id != progress[1].current_station_id
+        or [s.order for s in stations] != [1, 2, 3, 4]
+        or any(s.unlock_mode != "gps" for s in stations)
+    ):
+        return None
+    station = next(
+        (s for s in stations if s.pk == progress[0].current_station_id), None
+    )
+    if not station:
+        return None
+    arrivals = dict(
+        CacheStationAttempt.objects.filter(
+            station=station, team_id__in=team_ids, arrived_at__isnull=False
+        ).values_list("team_id", "arrived_at")
+    )
+    return _Standing(seats, progress, stations, station, arrivals)
+
+
+def _phase(hunt, standing, timestamp):
+    """``(phase, round, deadline)`` once both teams are at a market.
+
+    Only ``round`` has a deadline. ``change`` waits for a tap to start the round
+    it names, ``leave`` for a tap to walk to the next market.
+    """
+    numbers = standing.markets[standing.station.order - 1]
+    number = hunt.rotation_round
+    if number not in numbers:
+        return "change", numbers[0], None
+    deadline = hunt.rotation_round_started_at + timedelta(seconds=ROUND_SECONDS)
+    if timestamp < deadline:
+        return "round", number, deadline
+    if number != numbers[-1]:
+        return "change", number + 1, None
+    return ("leave" if standing.next_station else "finale"), None, None
+
+
+def _advance(standing, target, timestamp):
+    team_ids = [p.team_id for p in standing.progress]
     CacheStationAttempt.objects.filter(
-        team_id__in=team_ids, station=station, completed_at__isnull=True
+        team_id__in=team_ids, station=standing.station, completed_at__isnull=True
     ).update(completed_at=timestamp)
     CacheTeamProgress.objects.filter(team_id__in=team_ids).update(
         current_station=target,
@@ -298,70 +368,70 @@ def _advance(progress, station, target, timestamp):
 
 
 def coach_snapshot(hunt):
-    """Read the same deadlines as the phones without advancing anyone via GET."""
-    blocked = {"phase": "blocked"}
-    if (
-        not hunt.rotation_roster
-        or hunt.event.is_cancelled
-        or roster(hunt) != hunt.rotation_roster
-    ):
-        return blocked
-    stations = list(
-        CacheTeamProgress.objects.filter(
-            team__hunt=hunt, is_finished=False
-        ).values_list("current_station__order", "current_station_id")
-    )
-    if (
-        len(stations) != 2
-        or stations[0] != stations[1]
-        or stations[0][0] not in range(1, 5)
-    ):
-        return blocked
-    order, station_id = stations[0]
-    arrivals = list(
-        CacheStationAttempt.objects.filter(
-            team__hunt=hunt,
-            station__hunt=hunt,
-            station__order=order,
-            arrived_at__isnull=False,
-        ).values_list("arrived_at", flat=True)
-    )
-    if len(arrivals) < 2:
+    """What the phones see, for the coach. A GET never moves anyone."""
+    standing = _standing(hunt)
+    if standing is None:
+        return {"phase": "blocked"}
+    if len(standing.arrivals) < 2:
         return {
             "phase": "navigate",
-            "arrived_teams": len(arrivals),
-            "station_id": station_id,
+            "arrived_teams": len(standing.arrivals),
+            "station_id": standing.station.pk,
         }
     timestamp = now()
-    size = len(hunt.rotation_roster)
-    markets = SIX_BY_MARKET if size == 6 else BY_MARKET
-    phase, number, deadline = _phase(max(arrivals), timestamp, markets[order - 1])
-    if phase == "complete":
-        return (
-            {"phase": "finale"}
-            if order == 4
-            else {"phase": "navigate", "arrived_teams": 0}
-        )
-    pairs, solo = _round(number, size)
+    phase, number, deadline = _phase(hunt, standing, timestamp)
+    if phase == "finale":
+        return {"phase": phase}
+    if phase == "leave":
+        return {"phase": phase, "station_id": standing.station.pk}
+    pairs, solo = _round(number, standing.size)
     return {
         "phase": phase,
         "round": number,
-        "player_count": size,
-        "total_rounds": markets[-1][-1],
+        "player_count": standing.size,
+        "total_rounds": standing.markets[-1][-1],
         "pairs": pairs,
         "solo": solo,
-        "title": _card(number, size)["title"],
-        "remaining_ms": _ms(deadline) - _ms(timestamp),
+        "title": _card(number, standing.size)["title"],
+        "remaining_ms": _ms(deadline) - _ms(timestamp) if deadline else None,
     }
 
 
 @transaction.atomic
-def synchronize(hunt, member, answer=None):
-    """POST-only. Serialize the two shared progress writes across all workers.
+def go_on(hunt, *, start_round=None, leave_station=None):
+    """Someone tapped: start a round, or send both teams to the next market.
 
-    The clock keeps running offline. Crossing a market boundary advances both
-    teams atomically, then waits for fresh location fixes for the new market.
-    Only the requesting player's current partner is ever returned.
+    A tap names what its screen offered. When the group has moved on since, by
+    another phone's tap or while this one was on its way, it changes nothing.
+    Returns whether it did.
+    """
+    hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
+    if not hunt.rotation_mode or not hunt.is_live:
+        return False
+    standing = _standing(hunt, lock=True)
+    if standing is None or len(standing.arrivals) < 2:
+        return False
+    timestamp = now()
+    phase, number, _deadline = _phase(hunt, standing, timestamp)
+    if phase == "change" and start_round == number:
+        hunt.rotation_round = number
+        hunt.rotation_round_started_at = timestamp
+        hunt.save(
+            update_fields=["rotation_round", "rotation_round_started_at", "updated_at"]
+        )
+        return True
+    if phase == "leave" and leave_station == standing.station.pk:
+        _advance(standing, standing.next_station, timestamp)
+        return True
+    return False
+
+
+@transaction.atomic
+def synchronize(hunt, member, answer=None):
+    """What this player's phone shows now. POST-only.
+
+    Serialized with the taps and arrivals across all workers. Only the
+    requesting player's current partner is ever returned.
     """
     hunt = CacheHunt.objects.select_for_update().get(pk=hunt.pk)
     timestamp = now()
@@ -390,68 +460,45 @@ def synchronize(hunt, member, answer=None):
             == 2,
         )
         return data
-    seats = roster(hunt)
-    if not seats or seats != hunt.rotation_roster:
-        return data
+    standing = _standing(hunt, lock=True)
     seat_key = [
         member.team_id,
         member.pk,
         member.registration_id,
         member.registration.user_id,
     ]
-    if seat_key not in seats:
+    if standing is None or seat_key not in standing.seats:
         return data
+    seats, size, station = standing.seats, standing.size, standing.station
     seat = SEATS[seats.index(seat_key)]
-    size = len(seats)
-    markets = SIX_BY_MARKET if size == 6 else BY_MARKET
-    team_ids = [seats[0][0], seats[-1][0]]
-    progress = list(
-        CacheTeamProgress.objects.select_for_update()
-        .filter(team_id__in=team_ids, is_finished=False)
-        .order_by("team_id")
-    )
-    stations = list(hunt.stations.order_by("order"))
-    if (
-        len(progress) != 2
-        or progress[0].current_station_id != progress[1].current_station_id
-        or [s.order for s in stations] != [1, 2, 3, 4]
-        or any(s.unlock_mode != "gps" for s in stations)
-    ):
-        return data
-    station = next(
-        (s for s in stations if s.pk == progress[0].current_station_id), None
-    )
-    if not station:
-        return data
-    arrivals = dict(
-        CacheStationAttempt.objects.filter(
-            station=station, team_id__in=team_ids, arrived_at__isnull=False
-        ).values_list("team_id", "arrived_at")
-    )
     data.update(
         seat=seat,
         player_count=size,
-        total_rounds=markets[-1][-1],
+        total_rounds=standing.markets[-1][-1],
         station=station.order,
         station_name=station.name,
         station_id=station.pk,
         hint=_hint(station, size),
-        arrived_teams=len(arrivals),
+        arrived_teams=len(standing.arrivals),
     )
-    if len(arrivals) < 2:
-        data["phase"] = "waiting" if member.team_id in arrivals else "navigate"
+    if len(standing.arrivals) < 2:
+        data["phase"] = "waiting" if member.team_id in standing.arrivals else "navigate"
         return data
 
-    phase, number, deadline = _phase(
-        max(arrivals.values()), timestamp, markets[station.order - 1]
-    )
-    if phase != "complete":
+    phase, number, deadline = _phase(hunt, standing, timestamp)
+    if phase == "leave":
+        data["phase"] = phase
+        return data
+    if phase != "finale":
+        shared = {
+            "phase": phase,
+            "round": number,
+            "ends_ms": _ms(deadline) if deadline else None,
+        }
         other = partner_for(number, seat, size)
         if other is None:
             data.update(
-                phase=phase,
-                round=number,
-                ends_ms=_ms(deadline),
+                shared,
                 solo=True,
                 challenge=solo_content(number) if phase == "round" else None,
             )
@@ -470,25 +517,9 @@ def synchronize(hunt, member, answer=None):
         if first_name is None:
             return data
         data.update(
-            phase=phase,
-            round=number,
-            ends_ms=_ms(deadline),
+            shared,
             partner={"seat": other, "name": first_name.strip() or _("Attendee")},
             challenge=_card(number, size) if phase == "round" else None,
-        )
-        return data
-
-    if station.order < 4:
-        target = stations[station.order]
-        _advance(progress, station, target, deadline)
-        data.update(
-            just_advanced=True,
-            phase="navigate",
-            station=target.order,
-            station_id=target.pk,
-            station_name=target.name,
-            hint=_hint(target, size),
-            arrived_teams=0,
         )
         return data
 
@@ -496,7 +527,7 @@ def synchronize(hunt, member, answer=None):
         phase="finale",
         clue=(
             _("I travel from face to face without taking a single step.")
-            if member.team_id == team_ids[0]
+            if member.team_id == seats[0][0]
             else _("People often say cheese to bring me out in a photo.")
         ),
     )
@@ -516,7 +547,7 @@ def synchronize(hunt, member, answer=None):
     }:
         data["incorrect"] = True
         return data
-    _advance(progress, station, None, timestamp)
+    _advance(standing, None, timestamp)
     hunt.status = "finished"
     hunt.finished_at = timestamp
     hunt.rotation_roster = None

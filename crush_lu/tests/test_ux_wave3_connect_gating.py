@@ -188,7 +188,7 @@ def test_hub_premium_line_names_and_links_the_coach(client, settings):
 
 
 @pytest.mark.django_db
-def test_hub_card_headings_use_card_title_not_bare_h2(client, settings):
+def test_hub_card_headings_use_app_title_not_bare_h2(client, settings):
     """Finding 6-12: the Connect Week card heading must not render at the
     browser-default (bare) h2 size, which dwarfs the styled h1 above it."""
     settings.CRUSH_CONNECT_LAUNCHED = True
@@ -200,7 +200,7 @@ def test_hub_card_headings_use_card_title_not_bare_h2(client, settings):
     content = response.content.decode()
 
     assert response.status_code == 200
-    assert '<h2 class="card-title">' in content
+    assert '<h2 class="app-title">' in content
     assert "<h2>" not in content
 
 

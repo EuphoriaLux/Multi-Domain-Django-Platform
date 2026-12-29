@@ -559,7 +559,7 @@ void main() {
 
   testWidgets('the walk through the Christmas markets', (tester) async {
     final fake = await openHunt(tester, walk['lobby']!);
-    expect(find.textContaining('Your partner changes'), findsOneWidget);
+    expect(find.textContaining('a new partner in every round'), findsOneWidget);
     expect(find.text('Copy code'), findsNothing);
 
     fake.server.serve('${huntPath}walk/', walk['navigate']!);
@@ -579,15 +579,27 @@ void main() {
     expect(native, ['arrived']);
     expect(phone.isListening, isFalse);
 
-    fake.server.serve('${huntPath}walk/', walk['round']!);
+    // Both teams are there: nothing starts before someone taps.
+    fake.server.serve('${huntPath}walk/', {
+      ...walk['change']!,
+      'partner': walk['round']!['partner'],
+      'round': 1,
+    });
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
+    expect(find.text('Find your partner'), findsOneWidget);
+    expect(find.text('Time left'), findsNothing);
+    fake.server.serve('${huntPath}walk/', walk['round']!);
+    await tap(tester, find.text('Start the round'));
+    expect(sent(fake, 'walk'), {'start_round': 1});
     expect(find.text('Your partner'), findsOneWidget);
+    expect(find.text('Time left'), findsOneWidget);
     expect(find.text('Player B'), findsOneWidget);
     expect(find.text('Round 1 of 7'), findsOneWidget);
     int secondsShown() => int.parse(
       tester.widget<Text>(find.textContaining('04:5')).data!.substring(3),
     );
+    await tester.pump(const Duration(seconds: 3));
     final left = secondsShown();
     await tester.pump(const Duration(seconds: 1));
     expect(secondsShown(), left - 1);
@@ -603,9 +615,9 @@ void main() {
     fake.server.serve('${huntPath}walk/', walk['change']!);
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
-    expect(find.text('Find your next partner'), findsOneWidget);
+    expect(find.text('Find your partner'), findsOneWidget);
     expect(find.text('Player C'), findsOneWidget);
-    expect(find.text('Starts in'), findsOneWidget);
+    expect(find.text('Show your letter and say hello.'), findsOneWidget);
 
     fake.server.serve('${huntPath}walk/', {
       ...walk['change']!,
@@ -618,6 +630,17 @@ void main() {
     await tester.pump();
     expect(find.text('Solo challenge'), findsOneWidget);
     expect(find.textContaining('Both teams meet'), findsOneWidget);
+    expect(find.text('Show your letter and say hello.'), findsNothing);
+    expect(find.text('Start the round'), findsOneWidget);
+
+    fake.server.serve('${huntPath}walk/', walk['leave']!);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(find.text('That was the last round here'), findsOneWidget);
+    fake.server.serve('${huntPath}walk/', walk['navigate']!);
+    await tap(tester, find.text('Go to the next market'));
+    expect(sent(fake, 'walk'), {'leave_station': walk['leave']!['stationId']});
+    expect(find.text(walk['navigate']!['hint'] as String), findsOneWidget);
 
     fake.server.serve('${huntPath}walk/', walk['finale']!);
     await tester.pump(const Duration(seconds: 5));
@@ -681,7 +704,14 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
-      for (final name in ['navigate', 'waiting', 'round', 'change', 'finale']) {
+      for (final name in [
+        'navigate',
+        'waiting',
+        'change',
+        'round',
+        'leave',
+        'finale',
+      ]) {
         fake.server
           ..serve(huntPath, walk['live']!)
           ..serve('${huntPath}walk/', walk[name]!);

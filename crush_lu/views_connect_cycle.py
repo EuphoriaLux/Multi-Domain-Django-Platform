@@ -15,6 +15,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.db.models import prefetch_related_objects
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -288,6 +289,10 @@ def week_review_state(user):
         return None
 
     cards = get_review_cards(session)
+    # Every card lists its member's interests.
+    prefetch_related_objects(
+        cards, "target_user__crush_connect_membership__interests"
+    )
     refresh_compatibility_highlight(session, cards)
 
     # Resolve display text from the STORED guesses (answers_json), never from

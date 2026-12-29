@@ -12,6 +12,7 @@ import re
 
 import pytest
 from django.utils import timezone
+from django.utils.html import escape
 
 from crush_lu.models.crush_connect_cycle import ConnectChatMessage, ConnectWeekSession
 from crush_lu.services.connect_cycle import CYCLE_LENGTH_DAYS, week_timeline_state
@@ -282,10 +283,9 @@ def test_review_card_photo_is_not_behind_a_details_disclosure(client, settings):
 
 @pytest.mark.django_db
 def test_review_card_answers_wrap_instead_of_truncating(client, settings):
-    """A single truncated line reduces a typical gate-question to an
-    ellipsis on this card's narrow half-width grid cell, so the member can
-    no longer tell which question their displayed Yes/No answer belongs
-    to — line-clamp (2 lines) plus a title= fallback replaces it."""
+    """A question cut to an ellipsis leaves the member unable to tell which
+    one their displayed Yes/No answer belongs to: the card shows every
+    question in full, with the guess beside it."""
     from crush_lu.tests.test_connect_week_experience import _set_gate_questions
 
     settings.CRUSH_CONNECT_CANDIDATE_OPEN = True
@@ -298,8 +298,11 @@ def test_review_card_answers_wrap_instead_of_truncating(client, settings):
 
     body = client.get(WEEK_REVIEW_URL).content.decode()
 
-    assert '<li class="line-clamp-2"' in body
-    assert 'class="truncate">' not in body.split("<article", 1)[1]
+    cards = body.split("<article", 1)[1].split("</article>", 1)[0]
+    assert "line-clamp" not in cards
+    assert "truncate" not in cards
+    for gate in target.crush_connect_membership.active_gate_questions:
+        assert f'<span class="min-w-0">{escape(gate.question.text)}</span>' in cards
 
 
 @pytest.mark.django_db
@@ -370,9 +373,9 @@ def test_chat_header_name_and_chip_share_a_wrapping_row(client):
 
     body = client.get(f"/en/crush-connect/week/chats/{chat.pk}/").content.decode()
 
-    header_start = body.index('<header class="flex items-center gap-4')
+    header_start = body.index('<header class="flex items-start gap-2')
     header = body[header_start : body.index("</header>", header_start)]
-    wrap_start = header.index("flex-1 min-w-0 flex flex-wrap")
+    wrap_start = header.index("flex-1 min-w-0 min-h-11 flex flex-wrap")
     wrap = header[wrap_start : header.index("</div>", wrap_start)]
     assert "<h1" in wrap
     assert "connect-chat-expiry-chip" in wrap
@@ -488,22 +491,15 @@ def test_chat_detail_hides_connect_subnav(client):
     assert "connect-local-nav" not in body
 
 
-def test_connect_thread_height_is_a_bounded_clamp_not_a_fixed_offset():
-    """A static ``calc(100dvh - Npx)`` assumes constant chrome above the
-    thread, but the pinned coffee section (or the full venue-picker form
-    when no plan exists yet) varies in height — a guessed offset either
-    wastes space or pushes the composer below the fold.
+def test_chat_fills_the_screen_and_still_grows_past_it():
+    """The bar, the messages and the composer share one screen, as in the app,
+    and only the messages scroll.
 
-    A ``flex:1; min-height:0`` chain through every ancestor (main, the
-    connect-shell, the page's own .connect-chat wrapper, the thread's
-    wrap) was tried and reverted: when the venue-picker form alone is
-    taller than the viewport, browsers do not reliably grow the page's
-    own scrollable area to match a flex child's unmet ``min-height``
-    floor — verified in the mobile emulator, the composer painted
-    outside its flex box, invisible and unreachable, not merely below a
-    scrollable fold. The thread instead keeps an always-bounded height
-    clamp regardless of what's above it, so the page around it stays in
-    normal flow and can scroll like any other page."""
+    The height is a MINIMUM: when the bar is taller than expected (large text,
+    a phone on its side), a fixed height once painted the composer outside its
+    box, invisible and unreachable. With a minimum the page grows and scrolls,
+    and the composer sticks to the bottom edge. The venue form is no part of
+    this height any more: it opens in a sheet."""
     from pathlib import Path
 
     import crush_lu
@@ -517,9 +513,10 @@ def test_connect_thread_height_is_a_bounded_clamp_not_a_fixed_offset():
     )
     css = css_path.read_text(encoding="utf-8")
 
-    assert "calc(100dvh" not in css
-    assert "body.connect-chat #main-content" not in css
-    assert "body.connect-chat .connect-thread { height: clamp(" in css
+    assert "div.connect-chat { min-height: calc(100dvh - 48px" in css
+    assert not re.search(r"connect-chat \{[^}]*[ ;{]height:", css)
+    assert re.search(r"\.connect-chat-thread-wrap \{[^}]*min-height: 180px", css)
+    assert re.search(r"\.connect-chat-foot \{ position: sticky", css)
 
 
 @pytest.mark.django_db

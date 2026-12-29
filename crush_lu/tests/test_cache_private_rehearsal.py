@@ -182,10 +182,14 @@ def test_only_host_can_simulate_arrivals_without_changing_gps_or_clock(
 
     client.force_login(player)
     sync = _url("rotation_sync", full)
-    assert client.post(sync).json()["round"] == 1
-    start = max(arrivals.values())
-    monkeypatch.setattr(cache_rotations, "now", lambda: start + timedelta(minutes=11))
-    assert client.post(sync).json()["station_id"] == second.pk
+    current = max(arrivals.values())
+    monkeypatch.setattr(cache_rotations, "now", lambda: current)
+    for number in (1, 2):
+        assert client.post(sync, {"start_round": number}).json()["round"] == number
+        current += timedelta(minutes=5)
+    assert (
+        client.post(sync, {"leave_station": first.pk}).json()["station_id"] == second.pk
+    )
     client.force_login(coach)
     client.post(arrive, payload)
     assert not second.attempts.filter(arrived_at__isnull=False).exists()

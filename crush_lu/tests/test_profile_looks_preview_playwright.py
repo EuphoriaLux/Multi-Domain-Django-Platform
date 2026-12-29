@@ -90,18 +90,20 @@ def test_phone_preview(
         assert slides.first.bounding_box()["y"] >= 48
     expect(advance).to_be_visible()
     expect(slides).to_have_count(2)
+    # On the dashboard the preview sits inside a member card (STYLE.md 2c).
+    inset = 32 if surface == "dashboard" else 16
     for width in (320, 430, 390):
         page.set_viewport_size({"width": width, "height": 844})
         photo = slides.first.bounding_box()
-        assert photo["x"] == 16 and photo["width"] == width - 32
+        assert photo["x"] == inset and photo["width"] == width - 2 * inset
         assert photo["height"] == pytest.approx(photo["width"] * 1.25, abs=1)
-        assert preview.locator("h3").bounding_box()["x"] == 16
+        assert preview.locator("h3").bounding_box()["x"] == inset
         assert preview.evaluate("el => el.scrollWidth <= el.clientWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     advance.click()
     expect(advance).to_contain_text("2 / 2")
-    assert slides.last.bounding_box()["x"] == 16
+    assert slides.last.bounding_box()["x"] == inset
     advance.press("Enter")
     expect(advance).to_contain_text("1 / 2")
 

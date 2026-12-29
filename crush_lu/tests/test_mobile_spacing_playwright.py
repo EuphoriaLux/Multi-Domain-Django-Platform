@@ -103,10 +103,10 @@ def test_privacy_switches_still_autosave(page, member_site):
     expect(switch).to_be_checked(checked=not was_checked)
 
 
-def test_crush_id_uses_one_inset_until_desktop_cards_return(page, member_site):
+def test_crush_id_steps_have_no_box_inside_their_card_on_a_phone(page, member_site):
     assert page.goto(f"{member_site}/en/id/").ok
+    _check_inset(page, page.locator("#unlock-connect"))
     step = page.locator("[data-readiness-step]").first
-    _check_inset(page, step)
     expect(step).to_have_css("padding-left", "0px")
     page.set_viewport_size({"width": 640, "height": 844})
     expect(step).to_have_css("padding-left", "12px")

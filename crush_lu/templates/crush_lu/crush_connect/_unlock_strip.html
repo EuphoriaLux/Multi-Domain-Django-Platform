@@ -4,7 +4,7 @@ Short "Unlock Crush Connect" strip for the Connect hub. The full path lives
 in Crush ID (crush_id/_unlock_connect.html); this shows the progress, the one
 next step and a link there. Hidden once every step is done.
 {% endcomment %}
-<section class="mobile-flat{% if not connect_summary.cycle_access and not connect_summary.is_visible and not funnel and not real_person_call %} max-sm:order-first{% endif %} rounded-2xl bg-white dark:bg-slate-800 ring-1 ring-amber-200 dark:ring-amber-800/60 shadow-crush-sm p-4 mb-4"
+<section class="app-card mb-4{% if not connect_summary.cycle_access and not connect_summary.is_visible and not funnel and not real_person_call %} max-sm:order-first{% endif %}"
          aria-labelledby="unlock-strip-title" data-unlock-strip>
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p id="unlock-strip-title" class="shrink-0 font-semibold text-gray-900 dark:text-white mb-0 flex items-center gap-2">

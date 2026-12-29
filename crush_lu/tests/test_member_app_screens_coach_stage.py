@@ -257,12 +257,19 @@ def markets(walk):  # noqa: F811
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-@pytest.mark.parametrize("state", ["draft", "navigate", "round"])
+@pytest.mark.parametrize("state", ["draft", "navigate", "change", "leave"])
 def test_the_words_of_the_walk_control(markets, state, language):
     if state != "draft":
         markets.start()
     script = _names_on_map(_hunt_screen(markets))
-    if state == "round":
+    if state == "leave":
+        markets.play_market()
+        script += [
+            "That was the last round here",
+            "Das war die letzte Runde hier",
+            "C'était le dernier tour ici",
+        ]
+    elif state == "change":
         for seat in "AE":
             markets.arrive(seat)
         # The page's script puts these together.
@@ -286,14 +293,24 @@ def test_follow_the_rounds(markets):
     assert "Teams here 0 / 2" in _text(_hunt_screen(markets))
     for seat in "AE":
         markets.arrive(seat)
+    for number in (1, 2):
+        screen = _hunt_screen(markets)
+        assert screen["refresh"] == 4
+        assert f"Round {number} / 7" in _text(screen)
+        assert _kind(screen, "clock") == []
+        _tap(markets.app, screen, "Start the round")
+        running = _hunt_screen(markets)
+        assert "Start the round" not in _buttons(running)
+        [left] = _kind(running, "clock")
+        assert (left["text"], left["seconds"]) == ("", 300)
+        # A player was faster.
+        answer = _tap(markets.app, screen, "Start the round")
+        assert answer["message"] == "The group has already moved on."
+        markets.wait(300)
     screen = _hunt_screen(markets)
-    assert screen["refresh"] == 4
-    assert "Round 1 / 7" in _text(screen)
-    [left] = _kind(screen, "clock")
-    assert (left["text"], left["seconds"]) == ("", 300)
-    markets.wait(310)
-    [left] = _kind(_hunt_screen(markets), "clock")
-    assert left == {"kind": "clock", "text": "Starts in", "seconds": 50}
+    assert "That was the last round here" in _text(screen)
+    _tap(markets.app, screen, "Go to the next market")
+    assert "Teams here 0 / 2" in _text(_hunt_screen(markets))
 
 
 def test_start_with_who_is_there(markets):
@@ -342,6 +359,8 @@ def test_the_screens_the_app_is_tested_with_look_like_real_ones(stage, city, mar
     markets.start()
     for seat in "AE":
         markets.arrive(seat)
+    current["walkWaits"] = {"path": markets.path, "screen": _hunt_screen(markets)}
+    markets.state("A", start_round=1)
     current["walkOn"] = {"path": markets.path, "screen": _hunt_screen(markets)}
     fixture = APP_FIXTURES / "coach_stage.json"
     if os.environ.get("WRITE_APP_FIXTURES"):

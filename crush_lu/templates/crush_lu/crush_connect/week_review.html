@@ -2,56 +2,43 @@
 {% load i18n %}
 
 {% block title %}{% trans "Your weekly review" %}{% endblock %}
+{% block mobile_tab_root %}1{% endblock %}
 
 {% block connect_content %}
-<div class="max-w-3xl mx-auto px-4 py-8 pb-24 lg:pb-10">
+<div class="max-w-2xl mx-auto pb-24 lg:pt-8 lg:pb-10">
 
-    <header class="mb-7">
-        <p class="text-xs font-bold uppercase tracking-[0.12em] text-crush-purple dark:text-crush-pink mb-1.5">
-            {% trans "24-hour review" %}
-        </p>
-        <h1 class="font-display text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 dark:text-white mb-2">
-            {% trans "Your weekly review" %}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-300 max-w-md">
+    <header class="mb-5">
+        <p class="mb-1 text-sm font-semibold text-(--app-accent)">{% trans "24-hour review" %}</p>
+        <h1 class="app-headline mb-1.5">{% trans "Your weekly review" %}</h1>
+        <p class="text-muted-fg mb-2">
             {% blocktrans count count=review_items|length %}Everyone you completed a card for this week — {{ count }} in total. Send exactly one request, or send none.{% plural %}Everyone you completed a card for this week — {{ count }} in total. Send exactly one request, or send none.{% endblocktrans %}
         </p>
         {% if review_items %}
-        <p class="text-sm text-gray-500 dark:text-gray-400 max-w-md mt-1">{% trans "These are your guesses, not their answers. Their answers stay private." %}</p>
-        {# The legend for the cards' corner icon: half-width cards have no room for the text pill (_review_card.html). #}
-        <p class="mt-2 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400 max-w-md">
-            <span class="inline-flex items-center gap-1.5">
-                <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/30" aria-hidden="true">
-                    {% include "shared/icons/check-badge.html" with class="w-3.5 h-3.5" %}
-                </span>
-                {% trans "Coach-reviewed photo" %}
-            </span>
-            <span>{% trans "Tap a photo to view it full screen." %}</span>
-        </p>
+        <p class="text-sm text-muted-fg mb-2">{% trans "These are your guesses, not their answers. Their answers stay private." %} {% trans "Tap a photo to view it full screen." %}</p>
         {% endif %}
         {% if review_active and session.review_expires_at %}
-        <p class="mt-2 text-xs font-medium text-crush-purple dark:text-crush-pink">
-            {% blocktrans with when=session.review_expires_at|date:"DATETIME_FORMAT" %}This review closes {{ when }}.{% endblocktrans %}
+        <p class="app-line app-line-date mb-0">
+            {% include "shared/icons/clock.html" %}
+            <span>{% blocktrans with when=session.review_expires_at|date:"DATETIME_FORMAT" %}This review closes {{ when }}.{% endblocktrans %}</span>
         </p>
         {% elif not review_active %}
-        <p class="mt-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-            {% trans "This review has closed. Your next Connect Week starts fresh." %}
+        <p class="app-line mb-0">
+            {% include "shared/icons/clock.html" %}
+            <span>{% trans "This review has closed. Your next Connect Week starts fresh." %}</span>
         </p>
         {% endif %}
     </header>
 
     {% if sent_request %}
-    <div class="mb-6 rounded-2xl bg-gradient-to-br from-crush-purple/10 to-crush-pink/10 ring-1 ring-crush-purple/30 p-4">
-        <p class="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-            {% include "shared/icons/heart.html" with class="w-4 h-4 inline text-crush-pink" %}
+    <section class="app-card mb-4">
+        <h2 class="app-title mb-1">
             {% blocktrans with name=sent_request.recipient.first_name|default:_("them") %}You asked to get to know {{ name }}.{% endblocktrans %}
-        </p>
-        <p class="text-xs text-gray-600 dark:text-gray-300 mb-0">
+        </h2>
+        <p class="text-sm text-muted-fg mb-0">
             {% if sent_request.status == "pending" %}
                 {% trans "Waiting for their answer — they have 24 hours to respond." %}
             {% elif sent_request.status == "accepted" %}
                 {% trans "It's mutual! Your chat is open." %}
-                <a href="{% url 'crush_lu:connect_week_chat_detail' sent_request.chat.pk %}" class="ml-1 font-semibold text-crush-purple dark:text-crush-pink hover:underline">{% trans "Open chat" %}</a>
             {% elif sent_request.status == "declined" %}
                 {% trans "They weren't able to connect right now." %}
             {% elif sent_request.status == "expired" %}
@@ -60,21 +47,23 @@
                 {{ sent_request.get_status_display }}
             {% endif %}
         </p>
-    </div>
+        {% if sent_request.status == "accepted" %}
+        <a href="{% url 'crush_lu:connect_week_chat_detail' sent_request.chat.pk %}" class="btn-crush-solid mt-4 max-lg:w-full lg:min-w-72">{% trans "Open chat" %}</a>
+        {% endif %}
+    </section>
     {% endif %}
 
     {% if review_items %}
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {% for item in review_items %}
-                {% include "crush_lu/crush_connect/_review_card.html" with card=item.card target=item.target target_profile=item.target.crushprofile answers=item.answers highlight_user_id=highlight_user_id review_active=review_active sent_request=sent_request %}
+                {% include "crush_lu/crush_connect/_review_card.html" with card=item.card target=item.target target_profile=item.target.crushprofile target_membership=item.target.crush_connect_membership answers=item.answers highlight_user_id=highlight_user_id review_active=review_active sent_request=sent_request %}
             {% endfor %}
         </div>
     {% else %}
-        <div class="text-center py-16 px-6 rounded-2xl bg-gradient-to-br from-crush-purple/5 to-crush-pink/5 ring-1 ring-gray-200 dark:ring-slate-700">
-            <h2 class="font-display text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                {% trans "No completed cards this week." %}
-            </h2>
-            <p class="text-sm text-gray-700 dark:text-gray-200 max-w-md mx-auto mb-0">
+        <div class="text-center px-4 py-8">
+            {% include "crush_lu/includes/ghost-logo.html" with class="w-28 h-28 mx-auto mb-3" %}
+            <h2 class="app-title mb-1">{% trans "No completed cards this week." %}</h2>
+            <p class="text-sm text-muted-fg max-w-md mx-auto mb-0">
                 {% trans "You didn't answer any cards this cycle, so there's no one to review. Your next Connect Week starts fresh." %}
             </p>
         </div>

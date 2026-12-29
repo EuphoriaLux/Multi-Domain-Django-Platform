@@ -151,7 +151,7 @@ class EventDetailButtonTests(EventFlowButtonBase):
         self.assertEqual(primaries[0].get("data-payment-method"), "card")
         self.assertNoGradientButtons(buttons(html, "event-cta-panel"))
 
-    def test_registered_ticket_solid_and_cancel_danger_without_primary(self):
+    def test_registered_ticket_solid_and_cancel_quiet_without_primary(self):
         self.register(status="confirmed", paid=True)
         html = self.detail()
         panel = buttons(html, "event-cta-panel")
@@ -161,7 +161,8 @@ class EventDetailButtonTests(EventFlowButtonBase):
         self.assertIn("btn-crush-solid", ticket[0]["class"].split())
         cancel = href_ends(panel, "/cancel")
         self.assertEqual(len(cancel), 1, cancel)
-        self.assertIn("btn-danger", cancel[0]["class"].split())
+        # A quiet red link under the ticket; the confirm page has the red button.
+        self.assertIn("app-link-danger", cancel[0]["class"].split())
         toggles = [
             b
             for b in buttons(html)
@@ -196,12 +197,12 @@ class EventRegisterFormButtonTests(EventFlowButtonBase):
 
 
 class EventTicketButtonTests(EventFlowButtonBase):
-    def test_ticket_page_has_no_primary_and_outline_back_link(self):
+    def test_ticket_page_has_no_primary_and_a_quiet_back_link(self):
         self.register(status="confirmed", paid=True)
         items = buttons(self.get(f"/en/events/{self.event.id}/ticket/"))
         self.assertEqual(with_class(items, "btn-crush-primary"), [])
         back = href_ends(items, f"/events/{self.event.id}")
-        self.assertTrue(with_class(back, "btn-crush-outline"), back)
+        self.assertTrue(with_class(back, "app-link"), back)
 
 
 class RegistrationSuccessButtonTests(EventFlowButtonBase):

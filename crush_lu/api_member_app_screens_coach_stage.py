@@ -39,6 +39,7 @@ coach_forms(
     "cache_coach_start",
     "cache_coach_finish",
     "cache_coach_mark_arrived",
+    "cache_coach_go_on",
     "cache_coach_auto_teams",
     "cache_rehearsal_arrive",
 )
@@ -209,7 +210,7 @@ def hunt_control(request, shown, event_id):
         *_only_a_look(shown),
         *_who_is_here(shown),
         *_market_rules(shown),
-        *_round_now(now),
+        *_round_now(request, shown, now),
         *_on_the_way(request, shown),
         *_hunt_buttons(request, shown, now),
         *_readiness(shown),
@@ -309,42 +310,49 @@ def _market_rules(shown):
     hunt = shown["hunt"]
     if not hunt.rotation_mode:
         return
-    if not (hunt.production_beta and shown["event"].cache_balanced_teams):
-        yield text(
-            _(
-                "Eight players, seven rounds. Each market starts when both teams "
-                "arrive. Allow five minutes per round and one minute to change "
-                "partners."
-            ),
-            quiet=True,
-        )
-        return
-    players = shown["active_player_count"]
-    if players:
-        yield text(f"{_('Checked in')} · {players}")
-    if players == 7:
-        yield text(_("With seven players, everyone gets one solo challenge."))
+    if hunt.production_beta and shown["event"].cache_balanced_teams:
+        players = shown["active_player_count"]
+        if players:
+            yield text(f"{_('Checked in')} · {players}")
+        if players == 7:
+            yield text(_("With seven players, everyone gets one solo challenge."))
+    else:
+        yield text(_("Eight players, seven rounds."), quiet=True)
     yield text(
         _(
-            "Each market starts when both teams arrive. Allow five minutes per round "
-            "and one minute between rounds."
+            "A round starts when you or a player taps “Start the round”, and lasts "
+            "five minutes. The group walks on when someone taps “Go to the next "
+            "market”."
         ),
         quiet=True,
     )
 
 
-def _round_now(now):
+def _round_now(request, shown, now):
     """What the page's script writes, from the same facts."""
     if not now:
         return
+    phase = now["phase"]
+    where = address("cache_coach_go_on", shown["event"].pk)
+    may_tap = not shown["cache_read_only"]
     if "round" not in now:
         words = {
             "blocked": _("The group has changed"),
+            "leave": _("That was the last round here"),
             "finale": _("One last riddle for everyone"),
-        }.get(now["phase"])
+        }.get(phase)
         yield heading(
             words or f"{_('Teams here')} {now['arrived_teams']} / 2", small=True
         )
+        if phase == "leave" and may_tap:
+            yield buttons(
+                tell(
+                    request,
+                    _("Go to the next market"),
+                    where,
+                    leave_station=now["station_id"],
+                )
+            )
         return
     word = pgettext("cache rotations", "Round")
     yield heading(
@@ -354,10 +362,12 @@ def _round_now(now):
     if now["solo"]:
         groups.append(f"{_('Solo challenge')} {now['solo']}")
     yield text(" · ".join(groups))
-    yield clock(
-        _("Starts in") if now["phase"] == "change" else "",
-        round(now["remaining_ms"] / 1000),
-    )
+    if phase == "round":
+        yield clock("", round(now["remaining_ms"] / 1000))
+    elif may_tap:
+        yield buttons(
+            tell(request, _("Start the round"), where, start_round=now["round"])
+        )
 
 
 def _on_the_way(request, shown):
@@ -413,7 +423,7 @@ def _hunt_buttons(request, shown, now):
             shown.get("private_rehearsal")
             and shown["viewer_is_coach"]
             and now
-            and now.get("station_id")
+            and now["phase"] == "navigate"
             and tell(
                 request,
                 _("Simulate both teams arriving"),

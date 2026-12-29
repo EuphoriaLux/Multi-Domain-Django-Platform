@@ -43098,6 +43098,23 @@ msgstr "Connect-Week-Karte für %(name)s"
 msgid "Your guess:"
 msgstr "Dein Tipp:"
 
+#: crush_lu/templates/crush_lu/crush_connect/week_chats.html
+#, python-format
+msgid "You: %(text)s"
+msgstr "Du: %(text)s"
+
+#: crush_lu/templates/crush_lu/crush_connect/chat_detail.html
+msgid "Plan a coffee"
+msgstr "Kaffee-Date planen"
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Swipe right for yes, left for no."
+msgstr "Wische nach rechts für Ja, nach links für Nein."
+
+#: crush_lu/templates/crush_lu/crush_connect/_cycle_card.html
+msgid "Tap one to change it."
+msgstr "Tippe auf einen, um ihn zu ändern."
+
 msgid "These are your guesses, not their answers. Their answers stay private."
 msgstr ""
 "Das sind deine Tipps, nicht ihre Antworten. Ihre Antworten bleiben privat."
@@ -52294,9 +52311,6 @@ msgstr "Dein Buchstabe"
 msgid "Time left"
 msgstr "Restzeit"
 
-msgid "Starts in"
-msgstr "Start in"
-
 msgid "Joining your group…"
 msgstr "Verbindung zur Gruppe wird hergestellt …"
 
@@ -52306,9 +52320,6 @@ msgstr "Station"
 msgctxt "cache rotations"
 msgid "Round"
 msgstr "Runde"
-
-msgid "Find your next partner"
-msgstr "Finde dein nächstes Gegenüber"
 
 msgid "Your partner"
 msgstr "Dein Gegenüber"
@@ -52369,10 +52380,6 @@ msgstr "GPS und Kompass aktivieren"
 msgid "Stop sharing location"
 msgstr "Standortfreigabe beenden"
 
-msgid "Stay together. Your round starts automatically when both teams arrive."
-msgstr ""
-"Bleibt zusammen. Die Runde beginnt automatisch, sobald beide Teams da sind."
-
 msgid "Teams here"
 msgstr "Teams vor Ort"
 
@@ -52382,13 +52389,6 @@ msgid ""
 msgstr ""
 "Beide Teams treffen sich auf der Place de la Constitution. Bleibt ab jetzt "
 "zu acht zusammen."
-
-msgid ""
-"Show your letter and say hello. Your next challenge will appear when the "
-"timer ends."
-msgstr ""
-"Zeig deinen Buchstaben und sag Hallo. Sobald der Countdown endet, erscheint "
-"die nächste Aufgabe."
 
 msgid "Card"
 msgstr "Karte"
@@ -52458,18 +52458,6 @@ msgstr "Ich wandere von Gesicht zu Gesicht, ohne einen Schritt zu machen."
 
 msgid "People often say cheese to bring me out in a photo."
 msgstr "Damit ich auf einem Foto erscheine, sagt man oft „Cheese“."
-
-msgid "Keep this page open. Your partner changes automatically every round."
-msgstr ""
-"Lasst diese Seite geöffnet. Die Paare wechseln in jeder Runde automatisch."
-
-msgid ""
-"Eight players, seven rounds. Each market starts when both teams arrive. "
-"Allow five minutes per round and one minute to change partners."
-msgstr ""
-"Acht Personen, sieben Runden. An jedem Markt beginnt das Spiel, sobald beide"
-" Teams da sind. Pro Runde gibt es fünf Minuten und eine Minute für den "
-"Wechsel."
 
 msgid "Assign the eight players"
 msgstr "Die acht Personen aufteilen"
@@ -54368,9 +54356,6 @@ msgstr "Bei sieben Personen bekommt jeder einmal eine Soloaufgabe."
 msgid "Teams form automatically at the start. Only checked-in players can play. No one can join later."
 msgstr "Die Teams werden beim Start aus den eingecheckten Personen gebildet. Danach kann niemand mehr dazukommen."
 
-msgid "Each market starts when both teams arrive. Allow five minutes per round and one minute between rounds."
-msgstr "An jedem Markt geht es los, sobald beide Teams da sind. Plant fünf Minuten pro Runde und eine Minute für den Wechsel ein."
-
 msgid "Solo challenge"
 msgstr "Soloaufgabe"
 
@@ -54397,9 +54382,6 @@ msgstr "Bleib bei deiner Gruppe. In dieser Runde spielst du allein."
 
 msgid "Both teams meet at Place de la Constitution. Stay together from now on."
 msgstr "Beide Teams treffen sich auf der Place de la Constitution. Bleibt ab jetzt zusammen."
-
-msgid "Your solo challenge will appear when the timer ends."
-msgstr "Deine Soloaufgabe erscheint nach dem Countdown."
 
 msgid "%(count)d checked in. Start with 6, 7 or 8 players."
 msgstr "%(count)d eingecheckt. Start mit 6, 7 oder 8 Personen."
@@ -55121,3 +55103,51 @@ msgstr "Zur nächsten Vorstellung wechseln?"
 #: crush_lu/api_member_app_screens_coach_door.py
 msgid "This QR code is not a Crush.lu ticket."
 msgstr "Dieser QR-Code ist kein Crush.lu-Ticket."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Find your partner"
+msgstr "Finde dein Gegenüber"
+
+#: crush_lu/templates/crush_lu/cache/lobby.html
+msgid "Keep this page open. It shows you a new partner in every round."
+msgstr "Lass diese Seite geöffnet. Sie zeigt dir in jeder Runde ein neues Gegenüber."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Stay together. You meet your partner as soon as both teams are here."
+msgstr "Bleibt zusammen. Sobald beide Teams da sind, siehst du dein Gegenüber."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Show your letter and say hello."
+msgstr "Zeig deinen Buchstaben und sag Hallo."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Is everyone ready? One tap starts the five minutes for the whole group."
+msgstr "Sind alle bereit? Einmal tippen startet die fünf Minuten für die ganze Gruppe."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Start the round"
+msgstr "Runde starten"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "That was the last round here"
+msgstr "Das war die letzte Runde hier"
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Take your time. When everyone is ready to walk, one tap shows the whole group the way."
+msgstr "Lasst euch Zeit. Wenn alle loswollen, zeigt einmal Tippen der ganzen Gruppe den Weg."
+
+#: crush_lu/templates/crush_lu/cache/rotations.html
+msgid "Go to the next market"
+msgstr "Zum nächsten Markt"
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "Eight players, seven rounds."
+msgstr "Acht Personen, sieben Runden."
+
+#: crush_lu/templates/crush_lu/cache/coach_dashboard.html
+msgid "A round starts when you or a player taps “Start the round”, and lasts five minutes. The group walks on when someone taps “Go to the next market”."
+msgstr "Eine Runde beginnt, wenn du oder jemand aus der Gruppe auf „Runde starten“ tippt, und dauert fünf Minuten. Die Gruppe geht weiter, wenn jemand auf „Zum nächsten Markt“ tippt."
+
+#: crush_lu/views_crush_cache.py
+msgid "The group has already moved on."
+msgstr "Die Gruppe ist schon weiter."
