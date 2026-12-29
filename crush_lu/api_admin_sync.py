@@ -8,6 +8,7 @@ Secured with Bearer token authentication
 import logging
 import threading
 from django.conf import settings
+from django.db import connections
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_exempt
@@ -104,9 +105,7 @@ def sync_contacts_endpoint(request):
     # Run sync in background thread to avoid App Service request timeout (230s)
     def _run_sync():
         try:
-            import django
-
-            django.db.connections.close_all()
+            connections.close_all()
             logger.info(
                 "Starting scheduled Outlook contact sync via admin API (background)"
             )
@@ -119,6 +118,9 @@ def sync_contacts_endpoint(request):
             )
         except Exception as e:
             logger.error(f"Error during scheduled contact sync: {e}", exc_info=True)
+        finally:
+            # A thread's connection only returns to the pool when it is closed.
+            connections.close_all()
 
     thread = threading.Thread(target=_run_sync, daemon=True)
     thread.start()
@@ -216,9 +218,7 @@ def delete_all_contacts_endpoint(request):
 
     def _run_delete():
         try:
-            import django
-
-            django.db.connections.close_all()
+            connections.close_all()
             logger.warning(
                 f"Deleting Outlook contacts via admin API (including orphaned; "
                 f"include_foreign={include_foreign})"
@@ -233,6 +233,9 @@ def delete_all_contacts_endpoint(request):
             )
         except Exception as e:
             logger.error(f"Error during contact deletion: {e}", exc_info=True)
+        finally:
+            # A thread's connection only returns to the pool when it is closed.
+            connections.close_all()
 
     thread = threading.Thread(target=_run_delete, daemon=True)
     thread.start()
