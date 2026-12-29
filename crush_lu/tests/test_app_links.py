@@ -46,6 +46,8 @@ BROWSER = {
     "facebook",
     "how-it-works",
     "members",
+    # Only leads on to /connections/, which the app opens.
+    "my-connections",
     "privacy-policy",
     "quiz-night",
     "single-parents-night",
