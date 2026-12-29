@@ -287,8 +287,6 @@ VAPID_ADMIN_EMAIL = os.getenv("VAPID_ADMIN_EMAIL", "noreply@crush.lu")
 # Uses the Connection Strings section in Azure App Service configuration
 from django.core.exceptions import ImproperlyConfigured
 
-from azureproject.db_pool import database_options
-
 try:
     # Get Connection String (POSTGRESQLCONNSTR_ prefix from Azure Connection Strings section)
     # Azure automatically prefixes connection strings with type (POSTGRESQLCONNSTR_, SQLCONNSTR_, etc.)
@@ -318,11 +316,8 @@ DATABASES = {
         "HOST": conn_str_params["host"],
         "USER": conn_str_params["user"],
         "PASSWORD": conn_str_params["password"],
-        # Hand the connection back after each request. Django refuses any other
-        # value together with a pool, and ASGI workers would leak connections.
-        "CONN_MAX_AGE": 0,
-        "CONN_HEALTH_CHECKS": True,  # Test a pooled connection before using it
-        "OPTIONS": database_options(),
+        "CONN_MAX_AGE": 0,  # Close after each request - prevents pool exhaustion with ASGI workers
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -350,7 +345,7 @@ if _analytics_db_user == "crush_analytics_ro" and _analytics_db_password:
         "HOST": conn_str_params["host"],
         "USER": _analytics_db_user,
         "PASSWORD": _analytics_db_password,
-        "CONN_MAX_AGE": 0,  # No pool: rare calls, and the login allows 6 sessions
+        "CONN_MAX_AGE": 0,
         "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {
             "sslmode": "require",
@@ -493,8 +488,7 @@ SECURE_SSL_REDIRECT = False
 # Auto-instrumentation MUST be disabled for SDK to work correctly.
 #
 # SDK provides:
-# - Automatic request/dependency tracking (Django, requests, urllib)
-# - Database queries (psycopg 3, instrumented in telemetry_config.py)
+# - Automatic request/dependency tracking (Django, requests, urllib, psycopg2)
 # - Exception logging with filtering (cache race conditions suppressed)
 # - Logs sent to Application Insights 'traces' table
 #
@@ -563,8 +557,6 @@ LOGGING = {
     "loggers": {
         # httpx INFO request lines include /3/device/<private APNs token>.
         "httpx": {"handlers": [], "level": "WARNING", "propagate": True},
-        # The connection pool logs several INFO lines per request.
-        "psycopg.pool": {"handlers": [], "level": "WARNING", "propagate": True},
         # =================================================================
         # Django Core Loggers - Minimal console output
         # =================================================================
@@ -679,8 +671,7 @@ if "WEBSITE_HOSTNAME" in os.environ:
 # IMPORTANT: Disable auto-instrumentation in Azure App Service:
 #   ApplicationInsightsAgent_EXTENSION_VERSION=disabled
 #
-# The SDK automatically instruments: Django, requests, urllib. The psycopg 3
-# instrumentation is added by configure_azure_monitor_telemetry().
+# The SDK automatically instruments: Django, requests, urllib, psycopg2
 from azureproject.telemetry_config import configure_azure_monitor_telemetry
 
 telemetry_ok = configure_azure_monitor_telemetry(environment=DJANGO_ENV)
