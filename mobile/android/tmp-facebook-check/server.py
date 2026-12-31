@@ -67,7 +67,12 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/callback":
             self.to(f"{CRUSH}/complete")
         elif url.path == "/complete":
-            self.to("crushlutest://auth?code=1")
+            self.page(
+                "<!doctype html><meta name=viewport content='width=device-width'>"
+                "<a id=b href='crushlutest://auth?code=1' style='position:fixed;"
+                "inset:0;font-size:40px'>Back to the app</a>"
+                "<script>location.href = document.getElementById('b').href</script>"
+            )
         else:
             self.send_error(404)
 
@@ -82,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         target = TARGETS[q["t"]]
         how, _, package = q["v"].partition("-")
-        package = {"self": "com.android.chrome", "none": "lu.crush.browser"}.get(package)
+        package = {"ours": "lu.crush.app", "installed": "com.android.settings"}.get(package)
         if how == "plain":
             self.to(target)
         elif how == "redirect":

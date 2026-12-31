@@ -24,16 +24,21 @@ run() { # tab|custom variant target
   if [ "$3" = facebook ]; then sleep 9
   elif [ "$3" = auto ]; then sleep 6
   else wait_for /m-dialog && { sleep 3; adb shell input tap $x $y; }; sleep 6; fi
+  top() { adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z.]+/[A-Za-z0-9_.]+"; }
+  local note="by itself"
   adb exec-out screencap -p > "$out/$1-$2-$3.png"
-  local top opened
-  top=$(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z.]+/[A-Za-z0-9_.]+")
+  if [ "$3" != facebook ] && [[ $(top) == com.android.chrome/* ]]; then
+    note="after a tap on the button"; adb shell input tap $x $y; sleep 4
+  fi
+  local opened now
+  now=$(top)
   opened=$(adb logcat -d | tr -d '\r' | grep "START u0" | grep -oE "dat=[^ ]+|cmp=[^ }]+" | paste -sd' ')
-  printf '%-7s %-14s %-9s top=%s\n' "$1" "$2" "$3" "$top"
+  printf '%-7s %-14s %-9s top=%s (%s)\n' "$1" "$2" "$3" "$now" "$note"
   echo "      opened: $opened"
   echo "      server: $(tail -n +"$from" "$out/server.log" | awk '{print $1, $2, $3}' | sed 's/10.0.2.2:8000/crush/; s/\?.*//' | paste -sd'>')"
 }
 for tab in custom tab; do
-  for v in plain redirect-none redirect-self page-none page-self; do
+  for v in plain redirect-ours redirect-installed; do
     for t in facebook consent auto hop; do run $tab $v $t; done
   done
 done
