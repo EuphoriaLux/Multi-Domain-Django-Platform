@@ -92,7 +92,7 @@ def _come_back(client, page):
     with patch.object(
         FacebookOAuth2Adapter, "get_access_token_data", lambda *a, **k: dict(token)
     ), patch.object(FacebookOAuth2Adapter, "complete_login", complete_login), patch(
-        "crush_lu.signals.get_high_res_facebook_photo_url", return_value=None
+        "crush_lu.social_photos.refresh_social_photo_cache"
     ):
         response = client.get(
             f"{LOGIN}callback/",
