@@ -22,7 +22,7 @@ pytestmark = [
 ]
 
 LOGIN = "/accounts/facebook/login/"
-FACEBOOK = "https://www.facebook.com/"
+FACEBOOK = "www.facebook.com"
 WEBKIT = "AppleWebKit/537.36 (KHTML, like Gecko)"
 ANDROID = f"Mozilla/5.0 (Linux; Android 10; K) {WEBKIT}"
 CHROME = f"{ANDROID} Chrome/159.0.0.0 Mobile Safari/537.36"
@@ -63,7 +63,7 @@ def member(crush_client):
 
 def _facebook_page(location):
     """The page of Facebook that an ``intent:`` address opens in Chrome."""
-    assert location.startswith("intent://www.facebook.com/")
+    assert urlsplit(location)[:2] == ("intent", FACEBOOK)
     address, rest = location.split("#Intent;")
     parts = dict(p.split("=", 1) for p in rest.removesuffix(";end").split(";"))
     page = unquote(parts["S.browser_fallback_url"])
@@ -113,14 +113,15 @@ def _handoff(client, **query):
 def test_android_chrome_opens_facebooks_page_itself(crush_client, member):
     page = _facebook_page(_continue(crush_client, LOGIN, CHROME))
     query = parse_qs(urlsplit(page).query)
-    assert page.startswith(FACEBOOK)
+    assert urlsplit(page)[:2] == ("https", FACEBOOK)
     assert query["client_id"] == ["test-id"]
     assert query["redirect_uri"][0].endswith(f"crush.lu{LOGIN}callback/")
 
 
 @pytest.mark.parametrize("agent", OTHERS.values(), ids=OTHERS)
 def test_other_browsers_are_redirected_as_before(crush_client, member, agent):
-    assert _continue(crush_client, LOGIN, agent).startswith(FACEBOOK)
+    location = _continue(crush_client, LOGIN, agent)
+    assert urlsplit(location)[:2] == ("https", FACEBOOK)
 
 
 @pytest.mark.parametrize(
