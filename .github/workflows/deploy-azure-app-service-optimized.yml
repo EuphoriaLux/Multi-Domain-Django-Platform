@@ -219,9 +219,9 @@ jobs:
           echo "✅ Deployment package built locally (with antenv.tar.gz)"
 
       - name: Login to Azure
-        uses: azure/login@v3
+        uses: ./.github/actions/azure-login
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          credentials: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Deploy to Staging Slot
         id: deploy

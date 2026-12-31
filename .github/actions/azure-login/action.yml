@@ -1,0 +1,31 @@
+name: Azure login
+description: >-
+  Signs in with the deployment credentials and selects the subscription that
+  crush.lu runs in. azure/login always selects the subscriptionId stored in the
+  credentials. That is the former partner subscription, where the new resource
+  names do not exist, and sign-in would fail once that subscription is gone.
+
+inputs:
+  credentials:
+    description: The AZURE_CREDENTIALS secret (JSON with clientId, clientSecret and tenantId)
+    required: true
+  subscription-id:
+    description: Subscription to deploy to
+    default: 6aefd184-8398-4585-85f3-8d37b443d93d
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CREDENTIALS: ${{ inputs.credentials }}
+        SUBSCRIPTION_ID: ${{ inputs.subscription-id }}
+      run: |
+        read_field() { jq -er --arg k "$1" '.[$k]' <<< "$CREDENTIALS"; }
+        client_secret=$(read_field clientSecret)
+        echo "::add-mask::$client_secret"
+        client_id=$(read_field clientId)
+        tenant_id=$(read_field tenantId)
+        az login --service-principal --username="$client_id" --password="$client_secret" --tenant="$tenant_id" --output none
+        az account set --subscription "$SUBSCRIPTION_ID"
+        echo "Signed in to subscription: $(az account show --query name --output tsv)"
