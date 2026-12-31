@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.standin">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+  <!-- No code of its own: an empty screen that claims addresses, as the
+       Facebook app claims all of facebook.com. -->
+  <application android:hasCode="false" android:label="Stand-in">
+    <activity android:name="android.app.Activity" android:exported="true">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="http" />
+        <data android:scheme="https" />
+        <data android:host="www.facebook.com" />
+        <data android:host="m.facebook.com" />
+        <data android:host="localhost" />
+        <data android:host="127.0.0.1" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="crushlutest" android:host="auth" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,0 +1,50 @@
+# Temporary: removed again before this pull request is ready.
+name: Temporary Facebook app check
+
+on:
+  push:
+    branches: [claude/project-thread-l8p2j9]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the stand-in app
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          platform=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)
+          cd "$RUNNER_TEMP"
+          "$tools/aapt2" link -I "$platform/android.jar" \
+            --manifest "$GITHUB_WORKSPACE/mobile/android/tmp-facebook-check/AndroidManifest.xml" -o raw.apk
+          "$tools/zipalign" 4 raw.apk standin.apk
+          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias a \
+            -keyalg RSA -dname CN=test -validity 30
+          "$tools/apksigner" sign --ks k.jks --ks-pass pass:android standin.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/android/tmp-facebook-check/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.api }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
