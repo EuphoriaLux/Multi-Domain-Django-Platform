@@ -1,0 +1,48 @@
+name: Azure login
+description: >-
+  Signs in as the deployment login and selects the subscription that crush.lu
+  runs in. Tries GitHub's own identity token first (no secret, needs
+  "id-token: write" in the job) and falls back to the client secret, which
+  expires on 3 January 2027. azure/login is not used because it always selects
+  the subscriptionId stored in the credentials, which is the former partner
+  subscription.
+
+inputs:
+  credentials:
+    description: The AZURE_CREDENTIALS secret (JSON with clientId, clientSecret and tenantId)
+    required: true
+  subscription-id:
+    description: Subscription to deploy to
+    default: 6aefd184-8398-4585-85f3-8d37b443d93d
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CREDENTIALS: ${{ inputs.credentials }}
+        SUBSCRIPTION_ID: ${{ inputs.subscription-id }}
+      run: |
+        read_field() { jq -er --arg k "$1" '.[$k]' <<< "$CREDENTIALS"; }
+        client_id=$(read_field clientId)
+        tenant_id=$(read_field tenantId)
+
+        login_without_secret() {
+          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || return 1
+          local token
+          token=$(curl -sSf --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -er .value) || return 1
+          echo "::add-mask::$token"
+          az login --service-principal --username="$client_id" --tenant="$tenant_id" --federated-token="$token" --output none
+        }
+
+        if login_without_secret; then
+          echo "Signed in without a secret"
+        else
+          echo "::warning::Sign-in without a secret did not work, using the client secret (expires on 3 January 2027)"
+          client_secret=$(read_field clientSecret)
+          echo "::add-mask::$client_secret"
+          az login --service-principal --username="$client_id" --password="$client_secret" --tenant="$tenant_id" --output none
+        fi
+        az account set --subscription "$SUBSCRIPTION_ID"
+        echo "Subscription: $(az account show --query name --output tsv)"
