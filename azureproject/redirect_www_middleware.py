@@ -9,9 +9,16 @@ This module handles:
 - Staging subdomain (test.*) noindex headers
 """
 
-from django.http import HttpResponsePermanentRedirect
+from django.conf import settings
+from django.http import HttpResponsePermanentRedirect, HttpResponseRedirect
 
-from .domains import DOMAINS, PRODUCTION_DEFAULT, get_moved_target, get_redirect_target
+from .domains import (
+    DOMAINS,
+    MEDIA_DOMAINS,
+    PRODUCTION_DEFAULT,
+    get_moved_target,
+    get_redirect_target,
+)
 
 
 def is_staging_subdomain(host):
@@ -69,11 +76,13 @@ class RedirectWWWToRootDomainMiddleware:
     Redirects:
     - moonlightdating.lu -> power-up.lu/solutions/ (REDIRECT_DOMAINS, redirect-only domains)
     - arborist.lu -> treleidir.lu, except its admin (MOVED_DOMAINS, sites that moved away)
+    - cdn.crush.lu -> the same file in the blob storage (MEDIA_DOMAINS, former CDN names)
     - www.crush.lu -> crush.lu
     - www.power-up.lu -> power-up.lu
     - *.azurewebsites.net -> crush.lu (PRODUCTION_DEFAULT)
 
-    All redirects are HTTP 301 (permanent) for SEO purposes.
+    All redirects are HTTP 301 (permanent) for SEO purposes, except the ones to
+    the blob storage: a CDN can come back, so those are HTTP 302.
     """
 
     def __init__(self, get_response):
@@ -111,6 +120,13 @@ class RedirectWWWToRootDomainMiddleware:
         target = get_moved_target(host, request.path)
         if target:
             return HttpResponsePermanentRedirect(target)
+
+        # Pictures in old emails and posts still point to the former CDN name.
+        if host in MEDIA_DOMAINS:
+            storage = f"https://{settings.AZURE_ACCOUNT_NAME}.blob.core.windows.net"
+            response = HttpResponseRedirect(f"{storage}{request.get_full_path()}")
+            response["Cache-Control"] = "public, max-age=86400"
+            return response
 
         # Redirect Azure App Service hostname to production default
         if host.endswith(".azurewebsites.net"):

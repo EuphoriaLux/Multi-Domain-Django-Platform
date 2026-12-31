@@ -90,6 +90,7 @@ _PROBE = textwrap.dedent("""
         request("moved-admin", "arborist.lu", path="/arborist-admin/")
         request("moved-www-admin", "www.arborist.lu", path="/arborist-admin/")
         request("moved-staging", "test.arborist.lu")
+        request("media", "cdn.crush.lu", path="/crush-lu-media/a.jpg?sig=a%2Bb")
         for host in ("test.crush.lu", "test-portal.powerup.lu", "extra-staging.example.com"):
             request("staging:" + host, host)
         request("azure", "a2-app.azurewebsites.net")
@@ -256,6 +257,7 @@ def production_hosts():
             "ALLOWED_HOSTS_ENV": "a2-app-staging.azurewebsites.net",
             "POSTGRESQLCONNSTR_pythonappConnection": "dbname=test host=localhost user=test password=test",
             "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
+            "AZURE_ACCOUNT_NAME": "mediaaccount",
             "REDIS_URL": "",
             "AZURE_REDIS_CONNECTIONSTRING": "",
         }
@@ -326,6 +328,15 @@ def test_configured_sites_and_staging_hosts_keep_their_routes(production_hosts):
     }
     assert responses["internal-transport-www"]["status"] == 301
     assert responses["internal-transport-www"]["location"] == "https://crush.lu/en/"
+
+
+def test_former_cdn_name_redirects_to_the_storage(production_hosts):
+    response = production_hosts["responses"]["media"]
+    assert response["status"] == 302
+    assert (
+        response["location"]
+        == "https://mediaaccount.blob.core.windows.net/crush-lu-media/a.jpg?sig=a%2Bb"
+    )
 
 
 def test_moved_sites_redirect_except_on_the_paths_they_keep(production_hosts):

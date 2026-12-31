@@ -143,6 +143,15 @@ MOVED_DOMAINS = {
 }
 
 
+# Names that used to belong to the CDN (Azure Front Door, dropped with the move
+# to the new subscription on 31 December 2026). The site itself links straight
+# to the blob storage, but emails, event listings and social posts sent before
+# that still load their pictures from here. The path and query (which can hold
+# a signature) are the same on both, so RedirectWWWToRootDomainMiddleware
+# answers with a 302 to the same file in the storage account.
+MEDIA_DOMAINS = ("cdn.crush.lu",)
+
+
 def get_domain_config(host):
     """
     Get configuration for a domain, checking both primary domains and aliases.
@@ -228,6 +237,7 @@ def get_all_hosts():
     for config in DOMAINS.values():
         hosts.extend(config.get("aliases", []))
     hosts.extend(REDIRECT_DOMAINS)
+    hosts.extend(MEDIA_DOMAINS)
     hosts.extend(DEV_HOSTS)
     # Add dev domain mappings (*.localhost)
     hosts.extend(DEV_DOMAIN_MAPPINGS.keys())
