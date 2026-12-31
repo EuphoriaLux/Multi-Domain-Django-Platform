@@ -8,6 +8,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
+import requests
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialApp
 from allauth.socialaccount.providers.facebook.views import FacebookOAuth2Adapter
@@ -92,7 +93,7 @@ def _come_back(client, page):
     with patch.object(
         FacebookOAuth2Adapter, "get_access_token_data", lambda *a, **k: dict(token)
     ), patch.object(FacebookOAuth2Adapter, "complete_login", complete_login), patch(
-        "crush_lu.social_photos.refresh_social_photo_cache"
+        "requests.get", side_effect=requests.ConnectionError  # the profile photo
     ):
         response = client.get(
             f"{LOGIN}callback/",
