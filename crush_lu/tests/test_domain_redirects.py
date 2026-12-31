@@ -10,8 +10,8 @@ and both are easy to break independently:
   * the redirect must fire before DomainURLRoutingMiddleware picks a urlconf,
     or the parked domain quietly serves the PRODUCTION_DEFAULT site instead.
 
-The same middleware also redirects moved sites (MOVED_DOMAINS), which are
-tested at the bottom of this module.
+The same middleware also redirects moved sites (MOVED_DOMAINS) and former CDN
+names (MEDIA_DOMAINS), which are tested at the bottom of this module.
 """
 
 from urllib.parse import urlsplit
@@ -21,6 +21,7 @@ from django.http import HttpResponse
 from django.test import Client, RequestFactory
 
 from azureproject.domains import (
+    MEDIA_DOMAINS,
     MOVED_DOMAINS,
     REDIRECT_DOMAINS,
     get_all_hosts,
@@ -222,3 +223,39 @@ def test_get_moved_target_normalises_the_host():
     assert get_moved_target("Arborist.LU:443", "/") == TRELEIDIR
     assert get_moved_target("arborist.lu.", "/") == TRELEIDIR
     assert get_moved_target("crush.lu", "/") is None
+
+
+# --- Former CDN names (MEDIA_DOMAINS) ---
+
+
+@pytest.mark.parametrize("host", MEDIA_DOMAINS)
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/crush-lu-media/marketing/crushlu-spot.mp4",
+        "/crush-lu-media/events/Caf%C3%A9%20Saga.jpg",
+        # A signed address: one changed character makes the storage refuse it.
+        "/crush-lu-private/users/1/a.jpg?se=2027-01-01T00%3A00%3A00Z&sp=r&sig=a%2Bb%2Fc%3D",
+    ],
+)
+def test_media_domain_hands_over_the_same_file(host, path, settings):
+    settings.AZURE_ACCOUNT_NAME = "mediaaccount"
+
+    response = _get(path, host)
+
+    assert response.status_code == 302
+    assert response["Location"] == f"https://mediaaccount.blob.core.windows.net{path}"
+
+
+@pytest.mark.parametrize("path", ["//attacker.invalid/x", "/@attacker.invalid/x"])
+def test_media_domain_never_leaves_the_storage_account(path, settings):
+    settings.AZURE_ACCOUNT_NAME = "mediaaccount"
+
+    response = _get(path, MEDIA_DOMAINS[0])
+
+    assert urlsplit(response["Location"]).netloc == "mediaaccount.blob.core.windows.net"
+
+
+def test_media_domains_are_allowed_hosts():
+    assert set(MEDIA_DOMAINS) <= set(get_all_hosts())
+    assert not any(get_domain_config(host) for host in MEDIA_DOMAINS)
