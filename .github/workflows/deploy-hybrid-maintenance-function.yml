@@ -8,6 +8,10 @@ on:
       - '.github/workflows/deploy-hybrid-maintenance-function.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write  # sign-in to Azure without a secret
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
