@@ -227,8 +227,8 @@ jobs:
         id: deploy
         run: |
           az webapp deploy \
-            --name django-app-ajfffwjb5ie3s-app-service \
-            --resource-group django-app-rg \
+            --name crush-lu-prod \
+            --resource-group crush-prod-rg \
             --slot staging \
             --src-path deploy.zip \
             --type zip \

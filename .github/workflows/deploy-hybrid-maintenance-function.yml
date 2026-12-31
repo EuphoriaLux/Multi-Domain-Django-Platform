@@ -51,7 +51,7 @@ jobs:
       - name: Deploy to Azure Functions
         run: |
           cd azure-functions/hybrid-maintenance
-          func azure functionapp publish crush-hybrid-maintenance --python --build local
+          func azure functionapp publish crush-lu-maintenance --python --build local
 
       # On this Linux Premium (P0v3) plan the publish above does not refresh the
       # host's trigger list: from 2026-11-21 every newly added timer
@@ -61,11 +61,11 @@ jobs:
       # and the check below fails the run if any timer is still missing.
       - name: Sync triggers and verify every timer is registered
         run: |
-          APP_ID=$(az functionapp show -g django-app-rg -n crush-hybrid-maintenance --query id -o tsv)
+          APP_ID=$(az functionapp show -g crush-prod-rg -n crush-lu-maintenance --query id -o tsv)
           az rest --method post --url "https://management.azure.com${APP_ID}/syncfunctiontriggers?api-version=2022-03-01"
           expected=$(grep -oP '@app\.function_name\(name="\K[^"]+' azure-functions/hybrid-maintenance/function_app.py | sort)
           for attempt in 1 2 3 4 5 6; do
-            registered=$(az functionapp function list -g django-app-rg -n crush-hybrid-maintenance --query "[].name" -o tsv | sed 's#.*/##' | sort)
+            registered=$(az functionapp function list -g crush-prod-rg -n crush-lu-maintenance --query "[].name" -o tsv | sed 's#.*/##' | sort)
             missing=$(comm -23 <(echo "$expected") <(echo "$registered"))
             [ -z "$missing" ] && echo "All timers registered:" && echo "$registered" && exit 0
             echo "Waiting for: $missing"; sleep 20
@@ -77,8 +77,8 @@ jobs:
         run: |
           echo "### Deployment Complete" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Function App**: crush-hybrid-maintenance" >> $GITHUB_STEP_SUMMARY
-          echo "**Resource Group**: django-app-rg" >> $GITHUB_STEP_SUMMARY
+          echo "**Function App**: crush-lu-maintenance" >> $GITHUB_STEP_SUMMARY
+          echo "**Resource Group**: crush-prod-rg" >> $GITHUB_STEP_SUMMARY
           echo "**Region**: West Europe" >> $GITHUB_STEP_SUMMARY
           echo "**Timers**:" >> $GITHUB_STEP_SUMMARY
           echo "- PreScreeningInvites — every 10 minutes" >> $GITHUB_STEP_SUMMARY
@@ -86,5 +86,5 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Monitor logs with:" >> $GITHUB_STEP_SUMMARY
           echo '```bash' >> $GITHUB_STEP_SUMMARY
-          echo "az functionapp log tail --name crush-hybrid-maintenance --resource-group django-app-rg" >> $GITHUB_STEP_SUMMARY
+          echo "az functionapp log tail --name crush-lu-maintenance --resource-group crush-prod-rg" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY

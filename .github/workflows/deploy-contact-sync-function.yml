@@ -54,18 +54,18 @@ jobs:
       - name: Deploy to Azure Functions
         run: |
           cd azure-functions/contact-sync
-          func azure functionapp publish crush-contact-sync --python --build local
+          func azure functionapp publish crush-lu-contact-sync --python --build local
 
       - name: Deployment summary
         run: |
           echo "### Deployment Complete 🚀" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Function App**: crush-contact-sync" >> $GITHUB_STEP_SUMMARY
-          echo "**Resource Group**: django-app-rg" >> $GITHUB_STEP_SUMMARY
+          echo "**Function App**: crush-lu-contact-sync" >> $GITHUB_STEP_SUMMARY
+          echo "**Resource Group**: crush-prod-rg" >> $GITHUB_STEP_SUMMARY
           echo "**Region**: West Europe" >> $GITHUB_STEP_SUMMARY
           echo "**Schedule**: Daily at 3:00 AM UTC" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Monitor logs with:" >> $GITHUB_STEP_SUMMARY
           echo '```bash' >> $GITHUB_STEP_SUMMARY
-          echo "az webapp log tail --name crush-contact-sync --resource-group django-app-rg" >> $GITHUB_STEP_SUMMARY
+          echo "az webapp log tail --name crush-lu-contact-sync --resource-group crush-prod-rg" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
