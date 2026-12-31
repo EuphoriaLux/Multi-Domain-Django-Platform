@@ -33,6 +33,7 @@ from crush_lu import (
     views_profile_draft,
     views_event_polls,
 )
+from crush_lu.facebook_sign_in import facebook_login
 from crush_lu.views_language import LanguageScopedJavaScriptCatalog
 from crush_lu.admin.poll_analytics import (
     poll_analytics_dashboard,
@@ -153,6 +154,8 @@ urlpatterns = (
         # Redirect allauth's generic signup to the crush.lu signup view so GDPR
         # consent (crushlu_consent / marketing_consent) is always captured
         path("accounts/signup/", lambda req: redirect("/signup/")),
+        # allauth's view, but Android keeps Facebook's page in the browser
+        path("accounts/facebook/login/", facebook_login),
     ]
     + base_patterns
     + api_patterns

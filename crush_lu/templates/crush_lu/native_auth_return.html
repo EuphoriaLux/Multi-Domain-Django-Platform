@@ -1,0 +1,18 @@
+{% extends "crush_lu/native_auth_failed.html" %}
+{% load i18n %}
+{% comment %}
+The way back to the Android app after a sign-in with Facebook. Opens the app by
+itself where Chrome allows it (facebook_sign_in.py); the button always works.
+{% endcomment %}
+{% block title %}{% trans "Go back to the app" %}{% endblock %}
+{% block main %}
+  <h1>{% trans "Go back to the app" %}</h1>
+  <div class="actions">
+    <a class="btn-crush-primary" id="back-to-app" href="{{ app_url }}">{% trans "Continue" %}</a>
+  </div>
+{% endblock %}
+{% block after %}
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+    location.href = document.getElementById("back-to-app").href;
+</script>
+{% endblock %}

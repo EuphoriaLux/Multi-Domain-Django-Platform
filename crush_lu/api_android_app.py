@@ -6,11 +6,14 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponseRedirect, JsonResponse
+from django.shortcuts import render
+from django.utils.cache import add_never_cache_headers
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from . import android_staging
 from .decorators import ratelimit
+from .facebook_sign_in import stayed_in_browser
 from .mobile_auth import (
     clear_mobile_handoff,
     is_code_challenge,
@@ -100,6 +103,15 @@ def android_app_config(request):
     )
 
 
+def _back_to_app(request, url):
+    if not stayed_in_browser(request):
+        return AndroidAppRedirect(url)
+    # Chrome may refuse to open the app without a tap: facebook_sign_in.
+    response = render(request, "crush_lu/native_auth_return.html", {"app_url": url})
+    add_never_cache_headers(response)
+    return response
+
+
 @require_http_methods(["GET"])
 def android_auth_handoff(request):
     """Issue a one-time code that the Android shell can redeem in WebView."""
@@ -138,7 +150,7 @@ def android_auth_handoff(request):
     if code_challenge:
         # Redeemed at /api/app/v1/auth/exchange/ with the verifier; the
         # complete URL below would refuse it.
-        return AndroidAppRedirect(_append_query(redirect_uri, {"code": code}))
+        return _back_to_app(request, _append_query(redirect_uri, {"code": code}))
     # The redirect_uri rides along so the failure page can restart the handoff
     # on the flavor that started it: the local and staging builds call back on
     # crushlulocal:// and crushlustaging://, and a code that no longer has a row
@@ -147,14 +159,15 @@ def android_auth_handoff(request):
         request.build_absolute_uri(f"/api/mobile/android/auth/complete/{code}/"),
         {"redirect_uri": redirect_uri},
     )
-    return AndroidAppRedirect(
+    return _back_to_app(
+        request,
         _append_query(
             redirect_uri,
             {
                 "code": code,
                 "complete_url": complete_url,
             },
-        )
+        ),
     )
 
 

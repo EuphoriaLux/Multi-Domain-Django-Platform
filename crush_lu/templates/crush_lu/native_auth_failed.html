@@ -25,13 +25,15 @@ stylesheet itself fails to load, which on this page is a real possibility.
 The one job here is the retry link: it restarts the handoff rather than
 re-requesting the spent code, which is what pull-to-refresh on the old page
 did.
+
+native_auth_return.html fills the same page for the opposite case.
 {% endcomment %}
 <html lang="{{ LANGUAGE_CODE|default:'en' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{% trans "Sign-in didn't complete" %} – Crush.lu</title>
+<title>{% block title %}{% trans "Sign-in didn't complete" %}{% endblock %} – Crush.lu</title>
 
 {% comment %}
 Linked for its design tokens, not its utilities. Same origin, and already in
@@ -127,6 +129,7 @@ the WebView's cache from every other page in the app.
 </head>
 <body>
 <main>
+{% block main %}
   <h1>{% trans "Let's try that sign-in again" %}</h1>
   <p>
     {% trans "This sign-in link is no longer valid. It may have timed out, or it may already have been used — in which case you could already be signed in on another screen. Tap below to start again." %}
@@ -135,6 +138,8 @@ the WebView's cache from every other page in the app.
     <a class="btn-crush-primary" href="{{ retry_url }}">{% trans "Try signing in again" %}</a>
     <a class="btn-crush-outline" href="/">{% trans "Back to Crush.lu" %}</a>
   </div>
+{% endblock %}
 </main>
+{% block after %}{% endblock %}
 </body>
 </html>
