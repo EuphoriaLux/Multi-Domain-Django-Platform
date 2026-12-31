@@ -43,44 +43,44 @@ Environment Variables Required:
       so while this is unset it logs a WARNING and returns. Deliberately NOT in
       provision.sh / provision.ps1 — set it BY HAND, and only after the slot
       swap that puts the route on production; set earlier, the timer 404s:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_SUMUP_RECONCILIATION_URL=https://crush.lu/api/admin/sumup-reconciliation/)
     - DJANGO_PREMIUM_LAPSE_SWEEP_URL: e.g. https://crush.lu/api/admin/premium-lapse-sweep/
       (ships dormant like SumUpReconciliation, and for the same reason: set it
       BY HAND after the slot swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_PREMIUM_LAPSE_SWEEP_URL=https://crush.lu/api/admin/premium-lapse-sweep/)
     - DJANGO_SWIPE_CAMPAIGN_URL: e.g. https://crush.lu/api/admin/swipe-campaign/dispatch/
       (ships dormant like PremiumLapseSweep: set it BY HAND after the slot
       swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_SWIPE_CAMPAIGN_URL=https://crush.lu/api/admin/swipe-campaign/dispatch/)
     - DJANGO_ABANDONED_CHECKOUT_SWEEP_URL: e.g. https://crush.lu/api/admin/abandoned-checkout-sweep/
       (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
       after the slot swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_ABANDONED_CHECKOUT_SWEEP_URL=https://crush.lu/api/admin/abandoned-checkout-sweep/)
     - DJANGO_BOOKING_NOTICE_DISPATCH_URL: e.g. https://crush.lu/api/admin/booking-notices/dispatch/
       (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
       after the slot swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_BOOKING_NOTICE_DISPATCH_URL=https://crush.lu/api/admin/booking-notices/dispatch/)
     - DJANGO_GBP_SYNC_URL: e.g. https://crush.lu/api/admin/gbp-sync/
       (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
       after the slot swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_GBP_SYNC_URL=https://crush.lu/api/admin/gbp-sync/)
     - DJANGO_EVENTBRITE_SYNC_URL: e.g. https://crush.lu/api/admin/eventbrite-sync/
       (ships dormant like PremiumLapseSweep, for the same reason: set it BY HAND
       after the slot swap that puts the route on production:
-        az functionapp config appsettings set -g django-app-rg
-          -n crush-hybrid-maintenance --settings
+        az functionapp config appsettings set -g crush-prod-rg
+          -n crush-lu-maintenance --settings
           DJANGO_EVENTBRITE_SYNC_URL=https://crush.lu/api/admin/eventbrite-sync/)
     - ADMIN_API_KEY: Bearer token shared with the Django ADMIN_API_KEY setting
     - HYBRID_MAINTENANCE_ENABLED: Should be 'true' in production; anything
@@ -89,7 +89,7 @@ Environment Variables Required:
 
 Deployment:
     - Automated via GitHub Actions (.github/workflows/deploy-hybrid-maintenance-function.yml)
-    - Azure resource name: crush-hybrid-maintenance (django-app-rg, westeurope)
+    - Azure resource name: crush-lu-maintenance (crush-prod-rg, westeurope)
 """
 
 import logging
@@ -161,7 +161,7 @@ def _call_admin_endpoint(
             f"{name}: {url_env_var} is not configured on this Function App "
             f"(HYBRID_MAINTENANCE_ENABLED is true, so this timer is expected "
             f"to do work). Set it with: az functionapp config appsettings set "
-            f"-g django-app-rg -n crush-hybrid-maintenance --settings "
+            f"-g crush-prod-rg -n crush-lu-maintenance --settings "
             f"{url_env_var}=https://crush.lu/api/admin/..."
         )
     if not api_key:
