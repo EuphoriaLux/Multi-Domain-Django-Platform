@@ -542,6 +542,7 @@ ACCOUNT_EXPORT_EMAIL_PREF_EXCLUDED = {
     "updated_at": "audit timestamp",
 }
 ACCOUNT_EXPORT_COACH_EXCLUDED = {
+    "microsoft_photo_key": "upload bookkeeping; microsoft_account is exported",
     "id": "internal key",
     "user": "the account block already exports the account",
     "photo": "binary media; has_photo reports presence",
@@ -636,6 +637,8 @@ ACCOUNT_ERASURE_COACH_RESET = (
     "phone_number",
     # Unmapping the number sends its chats back to the shared admin inbox.
     "whatsapp_phone_number_id",
+    "microsoft_account",
+    "microsoft_photo_key",
     "photo",
     "availability_windows",
     "is_active",
@@ -925,6 +928,8 @@ def _anonymize_coach_record(user):
         **resets,
         phone_number="",
         whatsapp_phone_number_id="",
+        microsoft_account="",
+        microsoft_photo_key="",
         photo="",
         spoken_languages=[],
         availability_windows=[],
@@ -3866,6 +3871,7 @@ def _export_account(user):
             "spoken_languages": coach.spoken_languages,
             "phone_number": coach.phone_number or None,
             "whatsapp_phone_number_id": coach.whatsapp_phone_number_id or None,
+            "microsoft_account": coach.microsoft_account or None,
             "has_photo": bool(coach.photo),
             "is_active": coach.is_active,
             "max_active_reviews": coach.max_active_reviews,
