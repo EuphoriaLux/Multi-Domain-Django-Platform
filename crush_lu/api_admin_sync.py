@@ -15,6 +15,7 @@ from django.views.decorators.csrf import csrf_exempt
 from crush_lu.api_admin_auth import (
     authenticate_admin_request as _authenticate_admin_request,
 )
+from crush_lu.services.coach_microsoft_photo import sync_all_coach_photos
 from crush_lu.services.graph_contacts import GraphContactsService, is_sync_enabled
 
 logger = logging.getLogger(__name__)
@@ -118,6 +119,12 @@ def sync_contacts_endpoint(request):
             )
         except Exception as e:
             logger.error(f"Error during scheduled contact sync: {e}", exc_info=True)
+        # Separate try: a failed contact sync must not cost the coach photos.
+        try:
+            photo_stats = sync_all_coach_photos(service=service)
+            logger.info(f"Scheduled coach photo sync completed: {photo_stats}")
+        except Exception as e:
+            logger.error(f"Error during coach photo sync: {e}", exc_info=True)
         finally:
             # A thread's connection only returns to the pool when it is closed.
             connections.close_all()

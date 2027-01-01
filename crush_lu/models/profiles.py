@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 
 from django.db import models, transaction
+from django.db.models.functions import Lower
 from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
 from django.utils import timezone
@@ -310,6 +311,22 @@ class CrushCoach(models.Model):
             "blank while the coach still uses the WhatsApp app."
         ),
     )
+    # Admin-only: whoever sets it decides whose Microsoft photo gets replaced.
+    # db_default on both: code from before these columns still inserts coaches.
+    microsoft_account = models.EmailField(
+        blank=True,
+        default="",
+        db_default="",
+        help_text=(
+            "Sign-in address of this coach's Microsoft 365 account, e.g. "
+            "Alex@crush.lu. Their coach photo is then used as the Microsoft "
+            "profile photo too. Leave blank for no sync."
+        ),
+    )
+    # Which account and photo were uploaded last (services/coach_microsoft_photo).
+    microsoft_photo_key = models.CharField(
+        max_length=400, blank=True, default="", db_default="", editable=False
+    )
     is_active = models.BooleanField(default=True)
     max_active_reviews = models.PositiveIntegerField(
         default=10,
@@ -371,7 +388,15 @@ class CrushCoach(models.Model):
                 fields=["whatsapp_phone_number_id"],
                 condition=~models.Q(whatsapp_phone_number_id=""),
                 name="crushcoach_unique_whatsapp_phone_number_id",
-            )
+            ),
+            models.UniqueConstraint(
+                Lower("microsoft_account"),
+                condition=~models.Q(microsoft_account=""),
+                name="crushcoach_unique_microsoft_account",
+                violation_error_message=(
+                    "Another coach already uses this Microsoft account."
+                ),
+            ),
         ]
 
     LANGUAGE_DISPLAY = {
