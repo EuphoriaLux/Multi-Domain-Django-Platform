@@ -53,8 +53,9 @@ Facebook app instead of the browser (`FacebookSignIn.kt`,
 settings > Advanced), a setting that stays with the production slot. There, under
 App settings > Basic > Android, Meta also has to know the package `lu.crush.app`
 and the key hash of the certificate that Google Play signs with (Play Console > App
-integrity), or the Facebook app refuses. "Log in-app events automatically" must be off on that
-page: the switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
+integrity), or the Facebook app refuses. "Single Sign On" has to be on (Facebook Login
+> Quickstart > Android) and the automatic logging of events and purchases off: the
+switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
 
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
@@ -239,8 +240,7 @@ For the Play Store, run "Android Release Build" on `main` and choose `flutter`. 
 builds the app for crush.lu with the key of the store app, checks it and uploads it to
 Google's internal testing. From there it goes to members in the Play Console, by hand.
 The version is the one in `pubspec.yaml`; what is new stands in
-`distribution/whatsnew/`. The app replaces the web shell, and members sign in once
-more. crush.lu must have `MEMBER_APP_API_ENABLED` on before anybody gets it.
+`distribution/whatsnew/`. crush.lu must have `MEMBER_APP_API_ENABLED` on before anybody gets it.
 
 There is no way back for a phone that has a version: a mistake needs a newer one.
 `MEMBER_APP_MIN_SUPPORTED_VERSION` makes older ones ask for it.
