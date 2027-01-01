@@ -24,10 +24,16 @@ const scopeNode = () => document.querySelector("[data-phone-scope]");
 
 // A followed sign-in redirect can look like a successful 200 to fetch().
 // JSON 403s and provider errors still belong to their original handlers.
-function phoneSessionExpired(response) {
-    return response.redirected || response.status === 401 ||
-        ((response.status === 403 || response.ok) &&
-            response.headers?.get?.("content-type")?.toLowerCase().includes("text/html"));
+async function phoneSessionExpired(response) {
+    if (response.redirected || response.status === 401) return true;
+    const type = response.headers?.get?.("content-type")?.toLowerCase() || "";
+    if (response.status === 403 && type.startsWith("text/plain")) {
+        // azureproject.middleware.csrf_failure_view can reject a stale tab
+        // before the JSON endpoint runs. Never display or log its reason.
+        const body = await response.text().catch(() => "");
+        return body.startsWith("CSRF verification failed.");
+    }
+    return (response.status === 403 || response.ok) && type.includes("text/html");
 }
 
 // Match Firebase Authentication > SMS region policy. WhatsApp has its own
@@ -6863,7 +6869,7 @@ document.addEventListener("alpine:init", function () {
                     credentials: "same-origin",
                     body: JSON.stringify({ phone_number: phoneNumber }),
                 })
-                    .then(function (response) {
+                    .then(async function (response) {
                         if (response.status === 429) {
                             trackPhone("blocked", "sms", "rate_limit");
                             return response
@@ -6880,7 +6886,7 @@ document.addEventListener("alpine:init", function () {
                                     return null;
                                 });
                         }
-                        if (phoneSessionExpired(response)) {
+                        if (await phoneSessionExpired(response)) {
                             forgetChallenge();
                             trackPhone("blocked", "sms", "session_expired");
                             self.errorMessage = gettext("Your session has expired. Reload the page and sign in again to continue.");
@@ -6996,7 +7002,7 @@ document.addEventListener("alpine:init", function () {
                 error: gettext("Too many attempts. Please wait a few minutes before trying again."),
             };
         }
-        if (phoneSessionExpired(response)) return { error_code: "session_expired" };
+        if (await phoneSessionExpired(response)) return { error_code: "session_expired" };
         const data = await response.json().catch(() => null);
         if (data && typeof data === "object" && !Array.isArray(data)) return data;
         return {

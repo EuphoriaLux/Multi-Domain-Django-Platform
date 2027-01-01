@@ -137,6 +137,27 @@ test("login HTML without a visible redirect also invalidates a restored challeng
     assert.equal(storage.has(pending), false);
 });
 
+test("the plain-text CSRF failure clears a stale challenge without disclosing details", async () => {
+    const { modal, storage, events } = fixture(new Response(
+        "CSRF verification failed. Reason: synthetic detail. Please refresh the page and try again.",
+        { status: 403, headers: { "content-type": "text/plain" } },
+    ));
+    modal.verifyCode();
+    await settle();
+    assert.equal(modal.sessionExpired, true);
+    assert.equal(storage.has(pending), false);
+    assert.equal(events.at(-1).reason, "session_expired");
+    assert.doesNotMatch(JSON.stringify(events) + modal.error, /synthetic detail/);
+});
+
+test("other plain-text 403 errors do not end a challenge", async () => {
+    const { modal, storage } = fixture(new Response("Forbidden", { status: 403 }));
+    modal.verifyCode();
+    await settle();
+    assert.equal(modal.sessionExpired, false);
+    assert.equal(storage.has(pending), true);
+});
+
 test("JSON rejections stay retryable and rotate CSRF tokens", async () => {
     const { modal, provider, storage } = fixture(Response.json({
         error_code: "otp_invalid", error: "Try a different code", csrfToken: "refreshed",

@@ -176,7 +176,8 @@ def phone_tab(browser, live_server, settings):
         page.context.close()
 
 
-def test_prefill_region_and_expired_availability_check(phone_tab):
+@pytest.mark.parametrize("stale_csrf", [False, True])
+def test_prefill_region_and_expired_availability_check(phone_tab, stale_csrf):
     from crush_lu.tests.test_prompt_queue_playwright import _open
 
     page, url, _ = phone_tab
@@ -190,12 +191,21 @@ def test_prefill_region_and_expired_availability_check(phone_tab):
     expect(whatsapp).to_be_hidden()
     sms = page.get_by_role("button", name="Get my code by SMS")
     expect(sms).to_be_enabled()
-    page.route(
-        "**/api/phone/check-available/",
-        lambda route: route.fulfill(
-            content_type="text/html", body="<html>Login</html>"
-        ),
-    )
+    if stale_csrf:
+        # Send an invalid token to the real, local middleware, never to Firebase.
+        page.route(
+            "**/api/phone/check-available/",
+            lambda route: route.continue_(
+                headers={**route.request.headers, "x-csrftoken": "invalid"}
+            ),
+        )
+    else:
+        page.route(
+            "**/api/phone/check-available/",
+            lambda route: route.fulfill(
+                content_type="text/html", body="<html>Login</html>"
+            ),
+        )
     sms.click()
     expect(page.get_by_text("Your session has expired.", exact=False)).to_be_visible()
     expect(page.get_by_role("dialog")).to_have_count(0)
