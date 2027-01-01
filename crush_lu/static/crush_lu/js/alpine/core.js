@@ -6840,8 +6840,9 @@ document.addEventListener("alpine:init", function () {
                 return phone;
             },
 
-            startVerification: function () {
+            startVerification: function (event) {
                 var self = this;
+                const opener = event?.currentTarget;
                 if (this.checkingNumber || this.verified) return;
                 trackPhone("selected", "sms");
                 const phoneNumber = this.checkedDestination("sms");
@@ -6898,7 +6899,7 @@ document.addEventListener("alpine:init", function () {
                             return;
                         }
                         // Phone is available - open modal and send SMS
-                        self._doStartVerification(phoneNumber);
+                        self._doStartVerification(phoneNumber, opener);
                     })
                     .catch(function () {
                         trackPhone("blocked", "sms", "network");
@@ -6909,25 +6910,27 @@ document.addEventListener("alpine:init", function () {
                     });
             },
 
-            _doStartVerification: function (phoneNumber) {
-                window.dispatchEvent(new CustomEvent("open-phone-modal", { detail: phoneNumber }));
+            _doStartVerification: function (phoneNumber, opener) {
+                (opener || window).dispatchEvent(
+                    new CustomEvent("open-phone-modal", { bubbles: true, detail: phoneNumber }),
+                );
             },
 
             // WhatsApp channel: hand the number to the OTP modal, which owns the
             // send/verify against the api/phone/whatsapp/ endpoints. Unlike SMS
             // there is no Firebase pre-flight or reCAPTCHA — the backend send
             // already rejects in-use numbers (409), so no check-available call.
-            startWhatsAppVerification: function () {
+            startWhatsAppVerification: function (event) {
                 if (!this.whatsAppAllowed) {
-                    this.startVerification();
+                    this.startVerification(event);
                     return;
                 }
                 trackPhone("selected", "whatsapp");
                 const phoneNumber = this.checkedDestination("whatsapp");
                 if (!phoneNumber) return;
 
-                window.dispatchEvent(
-                    new CustomEvent("open-whatsapp-modal", { detail: phoneNumber }),
+                (event?.currentTarget || window).dispatchEvent(
+                    new CustomEvent("open-whatsapp-modal", { bubbles: true, detail: phoneNumber }),
                 );
             },
 
@@ -7127,7 +7130,7 @@ document.addEventListener("alpine:init", function () {
                 });
                 this.openSmsHandler = function (event) {
                     self.channel = "sms";
-                    self.open();
+                    self.open(false, event.target);
                     if (event.detail) self.sendSms(event.detail);
                 };
                 window.addEventListener("open-phone-modal", this.openSmsHandler);
@@ -7135,7 +7138,7 @@ document.addEventListener("alpine:init", function () {
                 // WhatsApp: open the modal and immediately kick off the send.
                 this.openWhatsAppHandler = function (e) {
                     self.channel = "whatsapp";
-                    self.open();
+                    self.open(false, e.target);
                     self.sendWhatsApp(e.detail);
                 };
                 window.addEventListener("open-whatsapp-modal", this.openWhatsAppHandler);
@@ -7202,6 +7205,8 @@ document.addEventListener("alpine:init", function () {
                 var target = this.$refs.closeButton;
                 if (this.step === "code") {
                     target = this.$refs.otp0;
+                } else if (this.step === "fallback" && this.sessionExpired) {
+                    target = this.$refs.reload;
                 } else if (this.step === "fallback" && this.canFallbackToSms) {
                     target = this.$refs.smsFallback;
                 } else if (this.step === "fallback" && this.canFallbackToWhatsApp) {
@@ -7318,13 +7323,13 @@ document.addEventListener("alpine:init", function () {
                     if (candidate && candidate.isConnected && !candidate.disabled &&
                         candidate.getClientRects().length && !candidate.closest("[inert]")) {
                         candidate.focus();
-                        break;
+                        if (document.activeElement === candidate) break;
                     }
                 }
                 this.opener = null;
             },
 
-            open: function (restoring) {
+            open: function (restoring, opener) {
                 if (!restoring) {
                     forgetChallenge();
                     window.phoneVerification?.reset?.();
@@ -7335,7 +7340,9 @@ document.addEventListener("alpine:init", function () {
                 // A repeated event must not replace the real opener with a
                 // digit/close control that already has focus inside the dialog.
                 if (!this.isOpen) {
-                    this.opener = document.activeElement;
+                    // Mobile WebKit may not focus a tapped button. SMS also
+                    // disables its button while checking number availability.
+                    this.opener = opener?.tagName === "BUTTON" ? opener : document.activeElement;
                     this.previousBodyOverflow = document.body.style.overflow;
                 }
                 this.flowGeneration++;

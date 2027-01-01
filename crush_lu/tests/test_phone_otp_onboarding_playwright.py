@@ -133,6 +133,10 @@ def phone_tab(browser, live_server, settings):
     )
 
     settings.DEBUG = False
+    # live_server uses loopback HTTP. WebKit won't send Django's renewed
+    # HTTPS-only session cookie on the second request to this test server.
+    settings.SESSION_COOKIE_SECURE = False
+    settings.CSRF_COOKIE_SECURE = False
     settings.META_WHATSAPP_ACCESS_TOKEN = "test"
     settings.META_PHONE_NUMBER_ID = "test"
     user = get_user_model().objects.create_user(
@@ -144,7 +148,14 @@ def phone_tab(browser, live_server, settings):
     )
     agent = IPHONE_UA if browser.browser_type.name == "webkit" else SAMSUNG_UA
     page = _phone(browser, live_server, user, user_agent=agent)
-    page.route("https://**", lambda route: route.abort())
+    for pattern in (
+        "**://www.gstatic.com/firebasejs/**",
+        "**://cdn.jsdelivr.net/npm/intl-tel-input@*/**",
+    ):
+        page.route(
+            pattern,
+            lambda route: route.fulfill(content_type="text/javascript", body=""),
+        )
     page.route("**/api/phone/**", lambda route: route.abort())
     page.route(
         "**/static/crush_lu/js/phone-verification.js*",
@@ -196,15 +207,21 @@ def test_late_phone_utils_never_overwrite_typing(phone_tab):
     from crush_lu.tests.test_prompt_queue_playwright import _open
 
     page, url, _ = phone_tab
-    page.add_init_script("""
-        window.intlTelInput = field => ({
-            promise: new Promise(resolve => { window.finishUtils = resolve; }),
-            getSelectedCountryData: () => ({dialCode:'352'}),
-            setNumber: value => { field.value = value; },
-            getNumber: () => field.value,
-            isValidNumber: () => true
-        });
-    """)
+    page.route(
+        "**/intlTelInput.min.js",
+        lambda route: route.fulfill(
+            content_type="text/javascript",
+            body="""
+                window.intlTelInput = field => ({
+                    promise: new Promise(resolve => { window.finishUtils = resolve; }),
+                    getSelectedCountryData: () => ({dialCode:'352'}),
+                    setNumber: value => { field.value = value; },
+                    getNumber: () => field.value,
+                    isValidNumber: () => true
+                });
+            """,
+        ),
+    )
     _open(page, url)
     field = page.locator("#onboarding_phone_input")
     expect(field).to_have_value(PHONE)
@@ -214,8 +231,10 @@ def test_late_phone_utils_never_overwrite_typing(phone_tab):
     expect(page.get_by_role("button", name="Get my code on WhatsApp")).to_be_enabled()
 
 
-@pytest.mark.parametrize("confirmed", [True, False])
-def test_luxid_return_uses_server_state_and_consumes_marker_once(phone_tab, confirmed):
+@pytest.mark.parametrize(
+    "result", ["return_verified", "return_linked", "return_unconfirmed"]
+)
+def test_luxid_return_uses_server_state_and_consumes_marker_once(phone_tab, result):
     from allauth.socialaccount.models import SocialAccount
 
     from crush_lu.tests.test_prompt_queue_playwright import _open
@@ -232,20 +251,32 @@ def test_luxid_return_uses_server_state_and_consumes_marker_once(phone_tab, conf
     assert request.value.method == "POST"
     assert "process=connect" in request.value.url
     page.wait_for_url("**/accounts/luxid/login/**")
-    if confirmed:
+    confirmed = result == "return_verified"
+    if result != "return_unconfirmed":
         # Simulate the database result of a trusted callback in the other tab.
         SocialAccount.objects.bulk_create(
             [SocialAccount(user_id=profile.user_id, provider="luxid", uid="linked")]
         )
+    if confirmed:
         profile.phone_verified = True
         profile.save(update_fields=["phone_verified"])
     _open(page, url)
-    result = "return_verified" if confirmed else "return_unconfirmed"
-    assert page.evaluate("phoneEvents.at(-1).stage") == result
-    assert page.evaluate("phoneEvents.at(-1).channel") == "luxid"
+    expect(page.locator("[data-phone-scope]")).to_be_visible()
+    page.wait_for_function("() => phoneEvents.length > 0", timeout=4000)
+    assert page.evaluate("phoneEvents.filter(e => e.stage.startsWith('return_'))") == [
+        {"stage": result, "channel": "luxid", "reason": "", "site": "localhost"}
+    ]
+    if result == "return_linked":
+        expect(
+            page.get_by_text("Your LuxID is connected.", exact=False)
+        ).to_be_visible()
+        expect(
+            page.get_by_role("button", name="Get my code on WhatsApp")
+        ).to_be_enabled()
     assert page.evaluate("sessionStorage.getItem('crush.phone.luxid')") is None
     expect(page.get_by_role("link", name="Continue")).to_have_count(int(confirmed))
     for event in page.evaluate("phoneEvents"):
         assert set(event) == {"stage", "site", "channel", "reason"}
     _open(page, url)
+    page.wait_for_function("() => phoneEvents.length > 0", timeout=4000)
     assert not page.evaluate("phoneEvents.some(e => e.stage.startsWith('return_'))")

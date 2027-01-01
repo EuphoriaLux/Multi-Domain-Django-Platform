@@ -32,12 +32,12 @@ window.phoneVerification = {
     },
     getFailureCount() { return 0; },
 };
-document.getElementById('sms-opener').addEventListener('click', () => {
-    window.dispatchEvent(new CustomEvent('open-phone-modal'));
+document.getElementById('sms-opener').addEventListener('click', event => {
+    event.currentTarget.dispatchEvent(new CustomEvent('open-phone-modal', {bubbles: true}));
 });
-document.getElementById('whatsapp-opener').addEventListener('click', () => {
-    window.dispatchEvent(new CustomEvent('open-whatsapp-modal', {
-        detail: '+352621123456',
+document.getElementById('whatsapp-opener').addEventListener('click', event => {
+    event.currentTarget.dispatchEvent(new CustomEvent('open-whatsapp-modal', {
+        bubbles: true, detail: '+352621123456',
     }));
 });
 """
