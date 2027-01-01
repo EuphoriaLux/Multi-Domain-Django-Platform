@@ -83,6 +83,11 @@ jobs:
             # The store app and the private test app must never mix.
             absent "\"$6\"" manifest.txt
             absent "https://$6" libapp.so
+            # Facebook's library would bring these: Play's data form says no.
+            absent AD_ID manifest.txt
+            absent ADSERVICES manifest.txt
+            absent INSTALL_REFERRER manifest.txt
+            absent FacebookInitProvider manifest.txt
           }
           check staging lu.crush.app.staging 'Crush (Staging)' test.crush.lu crushlustaging crush.lu
           check production lu.crush.app 'Crush.lu' crush.lu crushlu test.crush.lu

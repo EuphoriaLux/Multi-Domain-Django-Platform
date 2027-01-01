@@ -4,24 +4,40 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../scope.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'events_page.dart';
 
-/// Signs in through the browser and says so when it did not work. Returns
-/// whether the member is signed in.
-Future<bool> startSignIn(BuildContext context) async {
+/// Signs in through the browser, or [withFacebook] through the Facebook app, and
+/// says so when it did not work. Returns whether the member is signed in.
+Future<bool> startSignIn(
+  BuildContext context, {
+  bool withFacebook = false,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
   void say(String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
   try {
-    await context.session.signIn();
-    return true;
+    final session = context.session;
+    return await (withFacebook
+        ? session.signInWithFacebook()
+        : session.signIn());
   } on PlatformException catch (error) {
     // The member closed the browser: that needs no message.
     if (error.code != 'CANCELED') say(l10n.signInFailed);
   } on OfflineException {
     say(l10n.offlineText);
   } on ApiException catch (error) {
+    if (error.code == 'use_browser') {
+      if (!context.mounted) return false;
+      final goOn = await confirm(
+        context,
+        title: l10n.signInInBrowserTitle,
+        text: l10n.signInInBrowserText,
+        yes: l10n.openBrowser,
+      );
+      return goOn && context.mounted && await startSignIn(context);
+    }
     say(error.status == 403 ? l10n.signInNotTester : l10n.signInFailed);
   }
   return false;
@@ -38,15 +54,16 @@ class SignInPage extends StatefulWidget {
 class _SignInPageState extends State<SignInPage> {
   bool _busy = false;
 
-  Future<void> _signIn() async {
+  Future<void> _signIn({bool withFacebook = false}) async {
     setState(() => _busy = true);
-    await startSignIn(context);
+    await startSignIn(context, withFacebook: withFacebook);
     if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final session = SessionScope.of(context);
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: context.crush.brandGradient),
@@ -92,6 +109,21 @@ class _SignInPageState extends State<SignInPage> {
                           )
                         : Text(l10n.signIn),
                   ),
+                  if (session.canSignInWithFacebook)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF1877F2),
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: const Color(0xFF1877F2),
+                        disabledForegroundColor: Colors.white70,
+                        minimumSize: const Size(double.infinity, 56),
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _signIn(withFacebook: true),
+                      icon: const Icon(Icons.facebook, size: 26),
+                      label: Text(l10n.signInFacebook),
+                    ),
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                     onPressed: () => Navigator.of(context).push(

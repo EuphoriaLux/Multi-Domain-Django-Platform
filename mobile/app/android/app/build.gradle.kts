@@ -85,4 +85,7 @@ dependencies {
     // Notifications. The rest of Firebase stays out.
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
+
+    // Signing in through the Facebook app. AndroidManifest.xml turns the rest off.
+    implementation("com.facebook.android:facebook-login:19.1.0")
 }

@@ -46,6 +46,17 @@ app, which swaps it for a session together with a secret only it knows (PKCE).
 On staging the account must be in the Django group for private testers of that
 platform (see the README files of the two shells).
 
+On Android the sign-in page also has "Continue with Facebook", which asks the
+Facebook app instead of the browser (`FacebookSignIn.kt`,
+`crush_lu/facebook_sign_in.py`). The button needs the Facebook app on the phone and
+`FACEBOOK_CLIENT_TOKEN` on the server: the client token of our app at Meta (App
+settings > Advanced), a setting that stays with the production slot. There, under
+App settings > Basic > Android, Meta also has to know the package `lu.crush.app`
+and the key hash of the certificate that Google Play signs with (Play Console > App
+integrity), or the Facebook app refuses. "Single Sign On" has to be on
+(Facebook Login > Quickstart > Android) and the automatic logging of events and
+purchases off: the switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
+
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
 `crush_lu/tests/test_app_links.py` checks the list. Linking LuxID or another
@@ -229,8 +240,7 @@ For the Play Store, run "Android Release Build" on `main` and choose `flutter`. 
 builds the app for crush.lu with the key of the store app, checks it and uploads it to
 Google's internal testing. From there it goes to members in the Play Console, by hand.
 The version is the one in `pubspec.yaml`; what is new stands in
-`distribution/whatsnew/`. The app replaces the web shell, and members sign in once
-more. crush.lu must have `MEMBER_APP_API_ENABLED` on before anybody gets it.
+`distribution/whatsnew/`. crush.lu must have `MEMBER_APP_API_ENABLED` on before anybody gets it.
 
 There is no way back for a phone that has a version: a mistake needs a newer one.
 `MEMBER_APP_MIN_SUPPORTED_VERSION` makes older ones ask for it.

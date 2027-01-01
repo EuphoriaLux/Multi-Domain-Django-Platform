@@ -6,6 +6,7 @@ import 'package:crush_app/src/api.dart';
 import 'package:crush_app/src/app.dart';
 import 'package:crush_app/src/app_settings.dart';
 import 'package:crush_app/src/config.dart';
+import 'package:crush_app/src/facebook_app.dart';
 import 'package:crush_app/src/map_layers.dart';
 import 'package:crush_app/src/push.dart';
 import 'package:crush_app/src/session.dart';
@@ -172,6 +173,7 @@ const signedInCookies =
   OpenSignIn? openSignIn,
   String platform = 'android',
   bool withPush = false,
+  FacebookApp? facebook,
   MemoryStore? store,
 }) {
   final server = FakeServer()
@@ -206,6 +208,7 @@ const signedInCookies =
         openSignIn ??
         (_, _, {fresh = false}) async => throw StateError('no browser here'),
     push: withPush ? Push(api, store, package) : null,
+    facebook: facebook,
   );
   return (session: session, server: server, store: store);
 }

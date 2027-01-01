@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'api.dart';
 import 'app_settings.dart';
 import 'config.dart';
+import 'facebook_app.dart';
 import 'models.dart';
 import 'pkce.dart';
 import 'push.dart';
@@ -26,6 +27,7 @@ class Session extends ChangeNotifier {
     required this.settings,
     required this._openSignIn,
     this.push,
+    this._facebook,
   }) {
     api.onSignedOut = _sessionEnded;
   }
@@ -38,6 +40,14 @@ class Session extends ChangeNotifier {
 
   /// Null where there are no notifications, as in most tests.
   final Push? push;
+
+  /// Null where the app can't ask the Facebook app.
+  final FacebookApp? _facebook;
+
+  /// What crush.lu is called at Facebook. Null unless this phone can sign in
+  /// through the Facebook app.
+  Json? _ourFacebookApp;
+  bool get canSignInWithFacebook => _ourFacebookApp != null;
 
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
@@ -75,6 +85,11 @@ class Session extends ChangeNotifier {
       if (minimum is String && isOlderVersion(appVersion, minimum)) {
         _set(SessionPhase.updateRequired);
       }
+      if (config['facebook'] case final Json ourApp
+          when await _facebook?.isInstalled() ?? false) {
+        _ourFacebookApp = ourApp;
+        notifyListeners();
+      }
     } on Exception {
       // Offline, or an older server: neither may lock a member out.
     }
@@ -97,17 +112,33 @@ class Session extends ChangeNotifier {
     if (code == null || code.isEmpty) {
       throw const ApiException(400, 'no_code');
     }
-    final answer = await api.post('/api/app/v1/auth/exchange/', {
-      'platform': api.platform,
-      'code': code,
-      'codeVerifier': pkce.verifier,
-    });
+    await _welcome(
+      await api.post('/api/app/v1/auth/exchange/', {
+        'platform': api.platform,
+        'code': code,
+        'codeVerifier': pkce.verifier,
+      }),
+    );
+    return true;
+  }
+
+  /// Returns false when the member changed their mind in the Facebook app.
+  /// The server answers `use_browser` when only the browser can go on.
+  Future<bool> signInWithFacebook() async {
+    final token = await _facebook!.signIn(_ourFacebookApp!);
+    if (token == null) return false;
+    await _welcome(
+      await api.post('/api/app/v1/auth/facebook/', {'accessToken': token}),
+    );
+    return true;
+  }
+
+  Future<void> _welcome(Json answer) async {
     if (answer['member'] case final Json member) {
       await settings.setCoach(Member.fromJson(member).isCoach);
     }
     _signedOutHere = false;
     _set(SessionPhase.signedIn);
-    return true;
   }
 
   Future<void> signOut() async {

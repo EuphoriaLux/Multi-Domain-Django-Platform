@@ -786,6 +786,11 @@ MEMBER_APP_SESSION_AGE = int(
     os.getenv("MEMBER_APP_SESSION_AGE", str(90 * 24 * 60 * 60))
 )
 
+# Meta's "client token" of our Facebook app (App settings > Advanced). With it the
+# Android app offers Facebook sign-in through the Facebook app; empty, the button
+# is not there. Every copy of the app gets it, so it is no secret.
+FACEBOOK_CLIENT_TOKEN = os.getenv("FACEBOOK_CLIENT_TOKEN", "")
+
 # Wallet settings (Apple PassKit / Google Wallet)
 WALLET_APPLE_PASS_TYPE_IDENTIFIER = os.getenv("WALLET_APPLE_PASS_TYPE_IDENTIFIER", "")
 WALLET_APPLE_TEAM_IDENTIFIER = os.getenv("WALLET_APPLE_TEAM_IDENTIFIER", "")
