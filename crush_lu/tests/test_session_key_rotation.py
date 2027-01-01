@@ -18,11 +18,14 @@ from django.core.cache import cache
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, TestCase, override_settings
 
+from crush_lu.models import UserDataConsent
+
 User = get_user_model()
 
 OLD_KEY = "old-signing-key-simulated-for-this-test"
 NEW_KEY = "new-signing-key-simulated-for-this-test"
 COOKIE = settings.SESSION_COOKIE_NAME
+APP_HOME = "/api/app/v1/home/"
 
 rotated = override_settings(SECRET_KEY=NEW_KEY, SECRET_KEY_FALLBACKS=[OLD_KEY])
 old_key_retired = override_settings(SECRET_KEY=NEW_KEY, SECRET_KEY_FALLBACKS=[])
@@ -58,6 +61,21 @@ class WebRequestTests(SessionSignedWithTheOldKey):
         for _ in range(2):
             user, cookie = self._request(self.old_cookie)
             self.assertEqual(user.pk, self.user.pk)
+            if cookie is not None:
+                self.assertEqual(cookie.value, self.old_cookie)
+
+    @rotated
+    @override_settings(MEMBER_APP_API_ENABLED=True)
+    def test_the_app_gets_no_401_for_two_requests_at_once(self):
+        UserDataConsent.objects.update_or_create(
+            user=self.user, defaults={"crushlu_consent_given": True}
+        )
+        for _ in range(2):
+            app = Client(HTTP_USER_AGENT="CrushLUAndroid/2.0", HTTP_HOST="crush.lu")
+            app.cookies[COOKIE] = self.old_cookie
+            response = app.get(APP_HOME)
+            self.assertEqual(response.status_code, 200, response.content)
+            cookie = response.cookies.get(COOKIE)
             if cookie is not None:
                 self.assertEqual(cookie.value, self.old_cookie)
 

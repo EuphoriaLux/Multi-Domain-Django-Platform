@@ -77,11 +77,11 @@ def _accept_fallback_hash(session):
     session_hash = session.get(auth.HASH_SESSION_KEY)
     if not session_hash:
         return
-    try:
-        backend = auth.load_backend(session[auth.BACKEND_SESSION_KEY])
-        user = backend.get_user(session[auth.SESSION_KEY])
-    except (ImportError, KeyError, ValueError):
-        return  # Channels decides what a damaged session means.
+    backend_path = session.get(auth.BACKEND_SESSION_KEY)
+    user_id = session.get(auth.SESSION_KEY)
+    if user_id is None or backend_path not in settings.AUTHENTICATION_BACKENDS:
+        return  # Channels treats this session as signed out.
+    user = auth.load_backend(backend_path).get_user(user_id)
     if user is None or not hasattr(user, "get_session_auth_fallback_hash"):
         return
     if any(
