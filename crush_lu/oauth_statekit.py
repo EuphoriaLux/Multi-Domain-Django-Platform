@@ -37,6 +37,15 @@ def is_patched() -> bool:
     return _patched
 
 
+def _luxid_connect(request, provider_id, state):
+    """Pre-65.20 allauth doesn't pass a provider ID to statekit."""
+    if not state or state.get("process") != "connect":
+        return False
+    if provider_id is None:
+        return request.path.startswith("/accounts/luxid/")
+    return provider_id == "luxid"
+
+
 def ensure_patched():
     """Ensure the OAuth statekit is patched. Safe to call multiple times."""
     if not _patched:
@@ -143,6 +152,11 @@ def patch_allauth_statekit():
             return _original_stash_state(
                 request, state=state, state_id=state_id, **provider_kwargs
             )
+
+        # A cross-browser return may no longer be signed in as the member
+        # who asked to link LuxID. Bind the intent in the server-side state.
+        if _luxid_connect(request, provider_id, state):
+            state["luxid_member_id"] = request.user.pk
 
         # Check for popup mode parameter and store in session
         # This happens BEFORE the redirect to the OAuth provider
@@ -265,6 +279,10 @@ def patch_allauth_statekit():
         state = _unstash_state(request, state_id, provider_id, provider_kwargs)
         if state is None and raises:
             raise PermissionDenied()
+        # populate_user runs before allauth attaches this state to SocialLogin.
+        # Only use the single-use state recovered above, never callback params.
+        if _luxid_connect(request, provider_id, state):
+            request._luxid_connect_state = state
         return state
 
     def _unstash_state(
