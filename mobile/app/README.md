@@ -53,9 +53,9 @@ Facebook app instead of the browser (`FacebookSignIn.kt`,
 settings > Advanced), a setting that stays with the production slot. There, under
 App settings > Basic > Android, Meta also has to know the package `lu.crush.app`
 and the key hash of the certificate that Google Play signs with (Play Console > App
-integrity), or the Facebook app refuses. "Single Sign On" has to be on (Facebook Login
-> Quickstart > Android) and the automatic logging of events and purchases off: the
-switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
+integrity), or the Facebook app refuses. "Single Sign On" has to be on
+(Facebook Login > Quickstart > Android) and the automatic logging of events and
+purchases off: the switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
 
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
