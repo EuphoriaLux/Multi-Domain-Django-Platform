@@ -55,6 +55,14 @@ function whatsappEligible(phone) {
     return codes != null && (!codes || codes.split(",").some(code => phone.startsWith("+" + code)));
 }
 
+// Stored numbers can contain a bare Luxembourg calling code, an
+// international prefix or just the local number. Apply the default once.
+function phoneWithDefaultCountry(value) {
+    const raw = value.replace(/[\s().-]/g, "").replace(/^00/, "+");
+    if (!raw || raw.startsWith("+")) return raw;
+    return raw.startsWith("352") ? "+" + raw : "+352" + raw.replace(/^0+/, "");
+}
+
 const reasons = new Set([
     "session_expired",
     "unsupported_region",
@@ -6702,13 +6710,7 @@ document.addEventListener("alpine:init", function () {
                             .then(function () {
                                 // The member may have typed or autofilled while utils loaded.
                                 if (prefilledValue && !self.inputStarted && self.iti) {
-                                    var num = prefilledValue.trim().replace(/\s/g, "");
-                                    if (!num.startsWith("+")) {
-                                        if (num.startsWith("00"))
-                                            num = "+" + num.slice(2);
-                                        else num = "+352" + num.replace(/^0+/, "");
-                                    }
-                                    self.iti.setNumber(num);
+                                    self.iti.setNumber(phoneWithDefaultCountry(prefilledValue));
                                 }
                                 if (self.iti) self.refreshDestination();
                             })
@@ -6819,13 +6821,10 @@ document.addEventListener("alpine:init", function () {
             },
 
             destination: function () {
-                const raw = document.getElementById(this.phoneInputId).value
-                    .replace(/[\s().-]/g, "").replace(/^00/, "+");
+                const raw = document.getElementById(this.phoneInputId).value;
                 // A pasted international prefix takes precedence over a stale flag.
-                if (raw.startsWith("+")) return raw;
-                if (this.iti) return this.iti.getNumber();
-                if (!raw) return "";
-                return raw.startsWith("352") ? "+" + raw : "+352" + raw.replace(/^0+/, "");
+                if (!this.iti || /^\s*(?:\+|00)/.test(raw)) return phoneWithDefaultCountry(raw);
+                return this.iti.getNumber();
             },
 
             checkedDestination: function (channel) {

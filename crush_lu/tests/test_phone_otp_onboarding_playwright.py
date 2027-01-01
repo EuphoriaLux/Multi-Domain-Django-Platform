@@ -213,10 +213,14 @@ def test_prefill_region_and_expired_availability_check(phone_tab, stale_csrf):
     assert "351912345678" not in page.evaluate("JSON.stringify(phoneEvents)")
 
 
-def test_late_phone_utils_never_overwrite_typing(phone_tab):
+@pytest.mark.parametrize("edit", [False, True])
+def test_late_phone_utils_respect_stored_prefix_and_member_edits(phone_tab, edit):
     from crush_lu.tests.test_prompt_queue_playwright import _open
 
-    page, url, _ = phone_tab
+    page, url, profile = phone_tab
+    # Older profiles can contain an international number without the plus.
+    profile.phone_number = PHONE.lstrip("+")
+    profile.save(update_fields=["phone_number"])
     page.route(
         "**/intlTelInput.min.js",
         lambda route: route.fulfill(
@@ -234,10 +238,13 @@ def test_late_phone_utils_never_overwrite_typing(phone_tab):
     )
     _open(page, url)
     field = page.locator("#onboarding_phone_input")
-    expect(field).to_have_value(PHONE)
-    field.fill("+33612345678")
+    expect(field).to_have_value(PHONE.lstrip("+"))
+    if edit:
+        field.fill("+33612345678")
     page.evaluate("finishUtils()")
-    expect(field).to_have_value("+33612345678")
+    expect(field).to_have_value("+33612345678" if edit else PHONE)
+    if not edit:
+        assert page.evaluate("phoneEvents.map(e => e.stage)") == ["viewed"]
     expect(page.get_by_role("button", name="Get my code on WhatsApp")).to_be_enabled()
 
 
