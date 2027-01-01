@@ -58,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String BASE_URL = BuildConfig.BASE_URL;
     private static final String START_URL = BASE_URL + "/en/dashboard/?source=android_app";
     private static final String AUTH_SCHEME = BuildConfig.AUTH_SCHEME;
+    private static final String STATE_SIGN_IN = "showSignIn";
     private static final String LOGIN_HANDOFF_URL =
             BASE_URL + "/api/mobile/android/auth/handoff/?redirect_uri=" + Uri.encode(AUTH_SCHEME + "://auth");
 
@@ -77,6 +78,9 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private SwipeRefreshLayout swipeRefresh;
     private View offlineView;
+    private View signInView;
+    private boolean hasCommittedPage;
+    private boolean openingAuthBrowser;
     private ValueCallback<Uri[]> filePathCallback;
     // Held while the OS camera/microphone prompt is up: the WebView's request
     // must stay un-answered until the user decides, then be granted or denied.
@@ -167,6 +171,8 @@ public class MainActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progress_bar);
         swipeRefresh = findViewById(R.id.swipe_refresh);
         offlineView = findViewById(R.id.offline_view);
+        signInView = findViewById(R.id.sign_in_view);
+        findViewById(R.id.sign_in_again).setOnClickListener(v -> beginSignIn(BASE_URL + "/en/login/"));
 
         findViewById(R.id.retry_button).setOnClickListener(v -> loadInternal(webView.getUrl() != null ? webView.getUrl() : START_URL));
 
@@ -193,6 +199,8 @@ public class MainActivity extends AppCompatActivity {
             handleUri(launchUri);
         } else if (targetUrl != null) {
             loadInternal(targetUrl);
+        } else if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_SIGN_IN)) {
+            showSignIn();
         } else if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
             if (webView.getUrl() == null) {
@@ -232,9 +240,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // A resume can precede a late callback. Never reload or open a tab here.
+        openingAuthBrowser = false;
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (webView != null) {
+        if (signInView.getVisibility() == View.VISIBLE) {
+            outState.putBoolean(STATE_SIGN_IN, true);
+        } else if (webView != null) {
             webView.saveState(outState);
         }
     }
@@ -566,6 +583,7 @@ public class MainActivity extends AppCompatActivity {
             // Cold start from a bad intent: show the app rather than nothing.
             safeUrl = START_URL;
         }
+        signInView.setVisibility(View.GONE);
         if (!isOnline()) {
             showOffline();
             return;
@@ -595,6 +613,32 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         return isInternal(Uri.parse(trimmed)) ? trimmed : null;
+    }
+
+    private void beginSignIn(String loginUrl) {
+        if (openingAuthBrowser) {
+            return;
+        }
+        if (!startNativeAuth()) {
+            // A device without a browser can still use email in the WebView.
+            loadInternal(loginUrl);
+            return;
+        }
+        openingAuthBrowser = true;
+        // A cold dashboard redirect leaves an empty document even when getUrl()
+        // names the dashboard. Put a retry screen behind the tab immediately.
+        // On a warm sign-in the member can already return to a usable page.
+        if (!hasCommittedPage) {
+            showSignIn();
+        }
+    }
+
+    private void showSignIn() {
+        swipeRefresh.setRefreshing(false);
+        swipeRefresh.setVisibility(View.GONE);
+        progressBar.setVisibility(View.GONE);
+        offlineView.setVisibility(View.GONE);
+        signInView.setVisibility(View.VISIBLE);
     }
 
     /**
@@ -858,6 +902,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showOffline() {
+        signInView.setVisibility(View.GONE);
         progressBar.setVisibility(View.GONE);
         swipeRefresh.setRefreshing(false);
         swipeRefresh.setVisibility(View.GONE);
@@ -877,6 +922,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private final class CrushWebViewClient extends WebViewClient {
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            if (signInView.getVisibility() != View.VISIBLE && internalUrlOrNull(url) != null) {
+                hasCommittedPage = true;
+            }
+        }
+
         @Override
         public void onPageFinished(WebView view, String url) {
             swipeRefresh.setRefreshing(false);
@@ -921,13 +973,7 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             }
             if (shouldStartNativeAuth(uri)) {
-                if (!startNativeAuth()) {
-                    // No browser available. Render the login page in the
-                    // WebView rather than dropping the navigation: an
-                    // email/password sign-in there lands a session directly, so
-                    // it is the one path still open on such a device.
-                    loadInternal(uri.toString());
-                }
+                beginSignIn(uri.toString());
                 return true;
             }
             if (isInternal(uri)) {

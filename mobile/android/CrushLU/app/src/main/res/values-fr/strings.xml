@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_in_title">Connexion à Crush.lu</string>
+    <string name="sign_in_message">Terminez la connexion dans votre navigateur pour revenir à l’application.</string>
+    <string name="sign_in_again">Se reconnecter</string>
+</resources>

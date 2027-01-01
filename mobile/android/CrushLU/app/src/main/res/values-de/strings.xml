@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_in_title">Bei Crush.lu anmelden</string>
+    <string name="sign_in_message">Schließe die Anmeldung im Browser ab, um zur App zurückzukehren.</string>
+    <string name="sign_in_again">Erneut anmelden</string>
+</resources>

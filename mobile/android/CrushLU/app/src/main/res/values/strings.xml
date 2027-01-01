@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Crush.lu</string>
+    <string name="sign_in_title">Sign in to Crush.lu</string>
+    <string name="sign_in_message">Finish signing in through your browser to return to the app.</string>
+    <string name="sign_in_again">Sign in again</string>
     <string name="offline_message">You are offline. Reconnect to continue using Crush.lu.</string>
 </resources>

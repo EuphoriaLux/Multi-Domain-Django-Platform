@@ -73,4 +73,47 @@
             android:layout_marginTop="24dp"
             android:text="Retry" />
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/sign_in_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/bottom_system_bar_filler"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sign_in_title"
+            android:textAlignment="center"
+            android:textColor="@color/crush_text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/sign_in_message"
+            android:textAlignment="center"
+            android:textColor="@color/crush_text"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/sign_in_again"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/crush_text"
+            android:paddingHorizontal="24dp"
+            android:text="@string/sign_in_again"
+            android:textAllCaps="false"
+            android:textColor="@color/crush_background" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
