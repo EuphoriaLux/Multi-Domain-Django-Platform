@@ -570,6 +570,12 @@ class TestGuard:
         response = client.post("/api/phone/mark-verified/")
         assert response.status_code == 403
         assert response.json() == {"error": "practice_member"}
+        response = client.post("/api/mobile/ios/luxid/phone/")
+        assert response.status_code == 403
+        assert response.json() == {"error": "practice_member"}
+        response = client.get("/api/mobile/ios/luxid/phone/en/unused/")
+        assert response.status_code == 403
+        assert response.json() == {"error": "practice_member"}
 
     def test_practice_member_cannot_erase_itself_through_gdpr(self, coach):
         member = practice.apply_preset(coach, "luxid_ready")
