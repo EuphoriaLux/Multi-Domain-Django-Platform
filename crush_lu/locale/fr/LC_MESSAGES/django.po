@@ -55269,6 +55269,9 @@ msgstr "Associez votre compte LuxID pour confirmer votre identité. Si LuxID con
 msgid "Supported calling codes"
 msgstr "Indicatifs pris en charge"
 
+msgid "All calling codes"
+msgstr "Tous les indicatifs"
+
 #: templates/crush_lu/includes/phone_otp_modal.html
 msgid "Reload page"
 msgstr "Recharger la page"

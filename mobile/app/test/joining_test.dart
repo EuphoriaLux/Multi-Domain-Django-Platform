@@ -118,9 +118,7 @@ void main() {
       expect(find.text('Ben'), findsOneWidget);
     });
 
-    testWidgets('a LuxID return replaces the previous WhatsApp answer', (
-      tester,
-    ) async {
+    Future<FakeServer> changeNumberThenOpenLuxID(WidgetTester tester) async {
       final browser = fakeBrowser(tester);
       final fake = await open(
         tester,
@@ -140,6 +138,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField), '+352 621 123 456');
       await tap(tester, find.text('Get my code on WhatsApp'));
       await tap(tester, find.text('Change phone number'));
+      await tester.enterText(find.byType(TextFormField), '+352 621 654 321');
       await tap(tester, find.text('Verify with LuxID').last);
       expect(browser, ['https://test.crush.lu/one-time']);
       final sent = fake.server.lastSentTo('/api/app/v1/auth/web-session/');
@@ -147,8 +146,28 @@ void main() {
       expect(link.path, '/accounts/luxid/login/');
       expect(link.queryParameters['process'], 'connect');
       expect(link.queryParameters['next'], pathOf('phone'));
+      return fake.server;
+    }
 
-      fake.server.serve(
+    testWidgets('cancelling LuxID keeps the new number over a pending code', (
+      tester,
+    ) async {
+      final server = await changeNumberThenOpenLuxID(tester);
+      final phone = addressOf('phone');
+      server.serve(phone, answerOf('phone', 0)['screen'] as Json);
+      final shown = server.timesShown(phone);
+      await leaveAndReturn(tester);
+      expect(server.timesShown(phone), shown + 1);
+      expect(find.text('+352 621 654 321'), findsOneWidget);
+      expect(find.text('Get my code on WhatsApp'), findsOneWidget);
+      expect(find.text('Verify Code'), findsNothing);
+    });
+
+    testWidgets('a LuxID return replaces the previous WhatsApp answer', (
+      tester,
+    ) async {
+      final server = await changeNumberThenOpenLuxID(tester);
+      server.serve(
         addressOf('phone'),
         screenWith([text('Your phone number is verified.')]),
       );

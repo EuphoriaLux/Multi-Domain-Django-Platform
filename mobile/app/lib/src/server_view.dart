@@ -151,6 +151,13 @@ class ServerViewState extends State<ServerView> {
       // WhatsApp answer until this refresh succeeds, or a newer answer arrives.
       if (returningFromBrowser && _phoneInBrowser) {
         _phoneInBrowser = false;
+        // "Change phone number" leaves the previous WhatsApp code valid.
+        // Cancelling in the browser can bring that same code screen back.
+        final asksForCode = screen.forms
+            .expand((form) => form.sections)
+            .expand((section) => section.fields)
+            .any((field) => field.kind == 'code');
+        if (asksForCode && _answered != null) return Loaded(_answered!);
         _answered = null;
         if (screen.forms.isEmpty) _answers.clear();
       }

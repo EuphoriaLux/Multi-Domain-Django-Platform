@@ -1482,8 +1482,10 @@ def phone_step_context(profile):
     sms_codes = ("352", "49", "33", "32", "351", "34")
     wa_codes = settings.WHATSAPP_OTP_ALLOWED_COUNTRY_CODES
     methods = []
-    if whatsapp.is_configured() and wa_codes:
-        methods.append("WhatsApp · " + ", ".join(f"+{code}" for code in wa_codes))
+    if whatsapp.is_configured():
+        # An empty WhatsApp allowlist permits every calling code.
+        codes = ", ".join(f"+{code}" for code in wa_codes) or _("All calling codes")
+        methods.append("WhatsApp · " + codes)
     methods.append("SMS · " + ", ".join(f"+{code}" for code in sms_codes))
 
     # The template offers LuxID as the promoted verification option, but only

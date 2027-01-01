@@ -55109,6 +55109,9 @@ msgstr "Verknüpfe deine LuxID, um deine Identität zu bestätigen. Wenn LuxID a
 msgid "Supported calling codes"
 msgstr "Unterstützte Ländervorwahlen"
 
+msgid "All calling codes"
+msgstr "Alle Ländervorwahlen"
+
 #: templates/crush_lu/includes/phone_otp_modal.html
 msgid "Reload page"
 msgstr "Seite neu laden"
