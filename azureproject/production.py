@@ -158,7 +158,7 @@ MIDDLEWARE.insert(
 )
 
 # Add OAuth protection after AuthenticationMiddleware (Android PWA fix)
-auth_idx = MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware")
+auth_idx = MIDDLEWARE.index("azureproject.session_auth.AuthenticationMiddleware")
 MIDDLEWARE.insert(
     auth_idx + 1, "azureproject.middleware.OAuthCallbackProtectionMiddleware"
 )

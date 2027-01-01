@@ -14,7 +14,7 @@ rotation support.
 | Consumer | Mechanism | Honours `SECRET_KEY_FALLBACKS`? |
 | --- | --- | --- |
 | Django sessions (all logged-in users, incl. staff) | `django.contrib.sessions` signing (`django.core.signing`) | Yes (Django 4.1+, built in) |
-| Session auth hash (`AbstractBaseUser.get_session_auth_hash`) | `salted_hmac` via `SECRET_KEY` | Yes — `get_session_auth_fallback_hash()` walks the list |
+| Session auth hash (`AbstractBaseUser.get_session_auth_hash`) | `salted_hmac` via `SECRET_KEY` | Yes — `get_session_auth_fallback_hash()` walks the list. `azureproject/session_auth.py` keeps the session id while doing so and adds the same check for WebSockets |
 | Password reset tokens (`django.contrib.auth.tokens.PasswordResetTokenGenerator`) | `salted_hmac`, its own key resolution (not `django.core.signing`) | Yes — its `_secret_fallbacks` property returns `settings.SECRET_KEY_FALLBACKS` when unset |
 | allauth email confirmation tokens (`allauth.account.models.EmailConfirmationHMAC`) | `django.core.signing.dumps()` / `.loads()`, called with no explicit `key=` | Yes — same mechanism as the QR tickets below |
 | Event check-in QR tickets (`crush_lu/views_ticket.py` `_generate_checkin_token`, verified in `crush_lu/views_checkin.py` `event_checkin_api`) | `django.core.signing.Signer()` called with no explicit `key=` | Yes |

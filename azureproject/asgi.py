@@ -29,7 +29,6 @@ _settings_module = (
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", _settings_module)
 django.setup()
 
-from channels.auth import AuthMiddlewareStack  # noqa: E402
 from channels.routing import URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
 from django.conf import settings  # noqa: E402
@@ -41,6 +40,7 @@ from whitenoise import WhiteNoise  # noqa: E402
 from azureproject.db_pool import install_helper_threads  # noqa: E402
 from azureproject.domains import get_redirect_target  # noqa: E402
 from azureproject.host_validation import validate_production_request_host  # noqa: E402
+from azureproject.session_auth import WebSocketAuthStack  # noqa: E402
 from crush_lu.playground_asgi import PlaygroundFreshnessASGIMiddleware  # noqa: E402
 from crush_lu.routing import websocket_urlpatterns  # noqa: E402
 from power_up.restophone.routing import (  # noqa: E402
@@ -239,7 +239,7 @@ _http_app = StaticFilesASGI(django_asgi_app)
 # recheck for WebSockets, which never pass Django's middleware (a no-op unless
 # the staging side of the coach sign-in is configured).
 _websocket_app = AllowedHostsOriginValidator(
-    AuthMiddlewareStack(
+    WebSocketAuthStack(
         PlaygroundFreshnessASGIMiddleware(
             URLRouter(websocket_urlpatterns + restophone_ws_urlpatterns)
         )
