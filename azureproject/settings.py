@@ -426,7 +426,8 @@ MIDDLEWARE = [
     # CSRF debugging — insert it here, before CsrfViewMiddleware, when needed.
     "django.middleware.csrf.CsrfViewMiddleware",
     "azureproject.middleware.CookieConsentFlagSyncMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Django's own, except that replacing SECRET_KEY does not sign members out.
+    "azureproject.session_auth.AuthenticationMiddleware",
     "crush_lu.native_staging.NativeStagingAccessMiddleware",
     # Slides a logged-in session's expiry at most once a day. Must come after
     # SessionMiddleware and AuthenticationMiddleware.

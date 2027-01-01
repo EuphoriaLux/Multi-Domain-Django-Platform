@@ -197,7 +197,7 @@ def test_duplicate_callback_recovers_only_with_callback_browser_proof(
     # Production's replay middleware must not mint fresh proof on a replay.
     settings.MIDDLEWARE = list(settings.MIDDLEWARE)
     index = settings.MIDDLEWARE.index(
-        "django.contrib.auth.middleware.AuthenticationMiddleware"
+        "azureproject.session_auth.AuthenticationMiddleware"
     )
     settings.MIDDLEWARE.insert(
         index + 1, "azureproject.middleware.OAuthCallbackProtectionMiddleware"

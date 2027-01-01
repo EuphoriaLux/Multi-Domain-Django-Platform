@@ -97,7 +97,7 @@ def test_conditional_middlewares_follow_their_anchors(production_middleware):
     force_english = _index(production_middleware, "ForceAdminToEnglishMiddleware")
     domain_routing = _index(production_middleware, "DomainURLRoutingMiddleware")
     oauth = _index(production_middleware, "OAuthCallbackProtectionMiddleware")
-    auth = _index(production_middleware, "auth.middleware.AuthenticationMiddleware")
+    auth = _index(production_middleware, "session_auth.AuthenticationMiddleware")
 
     assert force_english == domain_routing + 1
     assert oauth == auth + 1
@@ -106,7 +106,7 @@ def test_conditional_middlewares_follow_their_anchors(production_middleware):
 def test_session_renewal_runs_inside_session_and_auth(production_middleware):
     """Its stamp is only saved if SessionMiddleware's response phase runs after it."""
     session = _index(production_middleware, "sessions.middleware.SessionMiddleware")
-    auth = _index(production_middleware, "auth.middleware.AuthenticationMiddleware")
+    auth = _index(production_middleware, "session_auth.AuthenticationMiddleware")
     renewal = _index(production_middleware, "SessionRenewalMiddleware")
 
     assert session < auth < renewal
