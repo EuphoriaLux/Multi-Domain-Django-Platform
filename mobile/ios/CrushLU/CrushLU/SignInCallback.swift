@@ -6,21 +6,28 @@ struct LuxIDPhoneLink {
     let language: String
     let phoneURL: URL
 
+    private static func onSite(_ url: URL, _ baseURL: URL) -> Bool {
+        guard let host = url.host, host.lowercased() == baseURL.host,
+              url.scheme == "https", url.user == nil, url.password == nil
+        else { return false }
+        return url.port == nil || url.port == 443
+    }
+
     init?(page: URL, action: URL, baseURL: URL) {
-        guard let target = URLComponents(url: action, resolvingAgainstBaseURL: false),
+        guard Self.onSite(page, baseURL), Self.onSite(action, baseURL),
+              let target = URLComponents(url: action, resolvingAgainstBaseURL: false),
               target.percentEncodedPath == "/accounts/luxid/login/",
               target.fragment == nil,
               let query = target.queryItems, query.count == 2,
-              query.contains(URLQueryItem(name: "process", value: "connect")),
-              let language = ["en", "de", "fr"].first(where: {
-                  query.contains(URLQueryItem(name: "next", value: "/\($0)/onboarding/phone/"))
-              }),
-              let phone = URL(string: "/\(language)/onboarding/phone/", relativeTo: baseURL)?.absoluteURL,
-              page.path == phone.path,
-              [page, action].allSatisfy({
-                  $0.scheme == "https" && $0.host?.lowercased() == baseURL.host
-                      && $0.user == nil && $0.password == nil && ($0.port == nil || $0.port == 443)
-              })
+              query.contains(URLQueryItem(name: "process", value: "connect"))
+        else { return nil }
+        let languages = ["en", "de", "fr"]
+        guard let language = languages.first(where: { lang in
+            query.contains(URLQueryItem(name: "next", value: "/\(lang)/onboarding/phone/"))
+        }) else { return nil }
+        let path = "/\(language)/onboarding/phone/"
+        guard let phone = URL(string: path, relativeTo: baseURL)?.absoluteURL,
+              page.path == phone.path
         else { return nil }
         self.language = language
         self.phoneURL = phone
