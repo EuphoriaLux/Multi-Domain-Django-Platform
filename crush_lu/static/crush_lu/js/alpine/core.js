@@ -22,6 +22,14 @@ import { makeConfirm, makeTabs, mixin, notifyError } from "./shared.js";
 const phoneChallengeKey = "crush.phone.pending";
 const scopeNode = () => document.querySelector("[data-phone-scope]");
 
+// A followed sign-in redirect can look like a successful 200 to fetch().
+// JSON 403s and provider errors still belong to their original handlers.
+function phoneSessionExpired(response) {
+    return response.redirected || response.status === 401 ||
+        ((response.status === 403 || response.ok) &&
+            response.headers?.get?.("content-type")?.toLowerCase().includes("text/html"));
+}
+
 // Match Firebase Authentication > SMS region policy. WhatsApp has its own
 // server-enforced calling-code policy. Never infer either from IP location.
 const smsDestinations = { lu: "352", de: "49", fr: "33", be: "32", pt: "351", es: "34" };
@@ -31,7 +39,9 @@ const otherDestinations = {
 };
 
 function smsEligible(phone) {
-    return Object.values(smsDestinations).some(code => phone.startsWith("+" + code));
+    const codes = scopeNode()?.getAttribute("data-sms-country-codes");
+    return (codes ? codes.split(",") : Object.values(smsDestinations))
+        .some(code => phone.startsWith("+" + code));
 }
 
 function whatsappEligible(phone) {
@@ -40,6 +50,7 @@ function whatsappEligible(phone) {
 }
 
 const reasons = new Set([
+    "session_expired",
     "unsupported_region",
     "backend_rejected",
     "missing_phone",
@@ -87,6 +98,49 @@ function forgetChallenge() {
     } catch {
         // Storage is optional.
     }
+}
+
+// Never infer verification from a redirect. A restored Android browser tab
+// may still contain the pre-LuxID DOM. Refresh that GET and let Django decide.
+function bindPhoneLuxId(node, verified) {
+    const key = "crush.phone.luxid";
+    const scope = node.dataset.phoneScope;
+    const linked = node.hasAttribute("data-luxid-linked");
+    try {
+        const pending = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        if (scope && pending) {
+            const previous = JSON.parse(pending);
+            if (previous.scope === scope && previous.expires > Date.now()) {
+                // This only measures returning to this tab. The member could
+                // have cancelled or finished using a different channel.
+                const stage = verified ? "return_verified" :
+                    linked ? "return_linked" : "return_unconfirmed";
+                trackPhone(stage, "luxid");
+            }
+        }
+    } catch {
+        // Linking and the server-rendered result work without browser storage.
+    }
+    if (verified) return;
+    if (linked) {
+        trackPhone("blocked", "luxid", "missing_phone");
+        return;
+    }
+    node.querySelector("form")?.addEventListener("submit", () => {
+        trackPhone("selected", "luxid");
+        window.addEventListener("pageshow", event => {
+            if (event.persisted) window.location.reload();
+        }, { once: true });
+        if (!scope || !window.appInsights?.trackEvent) return;
+        try {
+            sessionStorage.setItem(key, JSON.stringify({
+                scope, expires: Date.now() + 15 * 60000,
+            }));
+        } catch {
+            // Optional tab-local marker only.
+        }
+    });
 }
 
 function saveChallenge(channel, ttlMinutes) {
@@ -6533,6 +6587,7 @@ document.addEventListener("alpine:init", function () {
             verified: false,
             canVerify: false,
             inputStarted: false,
+            checkingNumber: false,
             errorMessage: "",
             iti: null,
             phoneInputId: "",
@@ -6558,7 +6613,7 @@ document.addEventListener("alpine:init", function () {
                 return this.failureCount >= 2;
             },
             get cannotVerify() {
-                return !this.canVerify;
+                return !this.canVerify || this.checkingNumber;
             },
             get verifiedValue() {
                 return this.verified ? "true" : "false";
@@ -6589,10 +6644,7 @@ document.addEventListener("alpine:init", function () {
                 var verifiedAttr = this.$el.getAttribute("data-verified");
                 this.verified = verifiedAttr === "true";
                 trackPhone(this.verified ? "already_verified" : "viewed");
-                this.$el.addEventListener("submit", () => trackPhone("selected", "luxid"));
-                if (this.$el.hasAttribute("data-luxid-linked")) {
-                    trackPhone("blocked", "luxid", "missing_phone");
-                }
+                if (this.$el.hasAttribute("data-phone-scope")) bindPhoneLuxId(this.$el, this.verified);
 
                 // data-keep-iti="true" preserves the flag/dial-code display after
                 // verification. Use this on pages without a <form> (e.g. onboarding)
@@ -6609,7 +6661,6 @@ document.addEventListener("alpine:init", function () {
                     !this.verified
                 ) {
                     var prefilledValue = phoneInput.value;
-                    phoneInput.value = "";
 
                     try {
                         this.iti = window.intlTelInput(phoneInput, {
@@ -6638,12 +6689,13 @@ document.addEventListener("alpine:init", function () {
                         syncDialCode();
                         phoneInput.addEventListener("countrychange", function () {
                             syncDialCode();
-                            if (self.inputStarted) self.onPhoneInput();
+                            if (self.inputStarted || phoneInput.value) self.refreshDestination();
                         });
 
                         this.iti.promise
                             .then(function () {
-                                if (prefilledValue) {
+                                // The member may have typed or autofilled while utils loaded.
+                                if (prefilledValue && !self.inputStarted && self.iti) {
                                     var num = prefilledValue.trim().replace(/\s/g, "");
                                     if (!num.startsWith("+")) {
                                         if (num.startsWith("00"))
@@ -6652,6 +6704,7 @@ document.addEventListener("alpine:init", function () {
                                     }
                                     self.iti.setNumber(num);
                                 }
+                                if (self.iti) self.refreshDestination();
                             })
                             .catch(function (err) {
                                 console.warn(
@@ -6662,6 +6715,9 @@ document.addEventListener("alpine:init", function () {
                     } catch (err) {
                         console.error("intl-tel-input: Initialization error", err);
                     }
+                }
+                if (phoneInput && !this.verified && !this.iti && phoneInput.value) {
+                    this.refreshDestination();
                 }
 
                 // WhatsApp → SMS fallback: the modal dispatches this when the
@@ -6727,6 +6783,11 @@ document.addEventListener("alpine:init", function () {
                     trackPhone("number_entered");
                     this.inputStarted = true;
                 }
+                this.refreshDestination();
+            },
+
+            // Existing profile data and changes of flag are not user input events.
+            refreshDestination: function () {
                 const number = this.destination();
                 const blocked = /^\+\d{6,15}$/.test(number) &&
                     !smsEligible(number) && !whatsappEligible(number);
@@ -6742,8 +6803,7 @@ document.addEventListener("alpine:init", function () {
                         .find(code => number.startsWith("+" + code)) || "";
                 }
                 if (this.iti) {
-                    this.canVerify =
-                        this.iti.isValidNumber() || this.iti.getNumber().length >= 8;
+                    this.canVerify = this.iti.isValidNumber() || number.length >= 8;
                 } else {
                     // Get value from the phone input element
                     var phoneInput = document.getElementById(this.phoneInputId);
@@ -6782,11 +6842,13 @@ document.addEventListener("alpine:init", function () {
 
             startVerification: function () {
                 var self = this;
+                if (this.checkingNumber || this.verified) return;
                 trackPhone("selected", "sms");
                 const phoneNumber = this.checkedDestination("sms");
                 if (!phoneNumber) return;
 
                 // Check if phone is already taken BEFORE sending SMS
+                this.checkingNumber = true;
                 var csrfToken = document.querySelector(
                     'input[name="csrfmiddlewaretoken"]',
                 );
@@ -6817,18 +6879,18 @@ document.addEventListener("alpine:init", function () {
                                     return null;
                                 });
                         }
-                        if (!response.ok) {
-                            // Non-fatal — proceed; backend will still catch duplicates at verify time
-                            self._doStartVerification(phoneNumber);
+                        if (phoneSessionExpired(response)) {
+                            forgetChallenge();
+                            trackPhone("blocked", "sms", "session_expired");
+                            self.errorMessage = gettext("Your session has expired. Reload the page and sign in again to continue.");
                             return null;
                         }
+                        if (!response.ok) throw new Error("Availability check failed");
                         return response.json();
                     })
                     .then(function (data) {
-                        if (data === null) {
-                            // 429 already handled, or non-fatal non-OK already dispatched above
-                            return;
-                        }
+                        if (data === null || self.verified || self.destination() !== phoneNumber) return;
+                        if (typeof data.available !== "boolean") throw new Error("Invalid availability result");
                         if (!data.available) {
                             trackPhone("blocked", "sms", "phone_already_in_use");
                             self.errorMessage =
@@ -6839,8 +6901,11 @@ document.addEventListener("alpine:init", function () {
                         self._doStartVerification(phoneNumber);
                     })
                     .catch(function () {
-                        // Network failure — proceed; backend will still catch duplicates
-                        self._doStartVerification(phoneNumber);
+                        trackPhone("blocked", "sms", "network");
+                        self.errorMessage = gettext("We couldn't check your number. Please try again.");
+                    })
+                    .finally(function () {
+                        self.checkingNumber = false;
                     });
             },
 
@@ -6919,6 +6984,24 @@ document.addEventListener("alpine:init", function () {
         }
     });
 
+    // Both WhatsApp and the final Firebase token exchange call Django. A
+    // followed login redirect must never be shown as an incorrect OTP.
+    async function readChallengeResponse(response) {
+        if (response.status === 429) {
+            return {
+                error_code: "rate_limit",
+                error: gettext("Too many attempts. Please wait a few minutes before trying again."),
+            };
+        }
+        if (phoneSessionExpired(response)) return { error_code: "session_expired" };
+        const data = await response.json().catch(() => null);
+        if (data && typeof data === "object" && !Array.isArray(data)) return data;
+        return {
+            error_code: "backend_rejected",
+            error: gettext("Verification failed. Please try again."),
+        };
+    }
+
     // Phone verification modal component
     // Used in profile creation for SMS verification with Firebase
     // Reads phone input ID from data attribute: data-phone-input-id
@@ -6941,6 +7024,7 @@ document.addEventListener("alpine:init", function () {
             resendTimer: null,
             failureCount: 0,
             phoneAlreadyInUse: false,
+            sessionExpired: false,
             dialogElement: null,
             opener: null,
             previousBodyOverflow: "",
@@ -6978,10 +7062,25 @@ document.addEventListener("alpine:init", function () {
             },
             get canFallbackToSms() {
                 // SMS won't help when the number is already on another account.
-                return this.channel === "whatsapp" && !this.phoneAlreadyInUse && smsEligible(this.phoneNumber);
+                return !this.sessionExpired && this.channel === "whatsapp" &&
+                    !this.phoneAlreadyInUse && smsEligible(this.phoneNumber);
             },
             get canFallbackToWhatsApp() {
-                return this.channel === "sms" && whatsappEligible(this.phoneNumber);
+                return !this.sessionExpired && this.channel === "sms" && whatsappEligible(this.phoneNumber);
+            },
+            showExpiredSession: function () {
+                // A new login can belong to a different account. Never restore
+                // its predecessor's challenge or suggest a channel switch.
+                this.sessionExpired = true;
+                forgetChallenge();
+                window.phoneVerification?.reset?.();
+                this.clearOtp();
+                this.phoneNumber = "";
+                this.maskedPhone = "";
+                clearInterval(this.resendTimer);
+                this.resendTimer = null;
+                this.error = gettext("Your session has expired. Reload the page and sign in again to continue.");
+                this.showFallback();
             },
             showFallback: function () {
                 this.step = "fallback";
@@ -6995,10 +7094,10 @@ document.addEventListener("alpine:init", function () {
                 return this.step === "success";
             },
             get canResend() {
-                return this.resendCountdown === 0;
+                return !this.sessionExpired && this.resendCountdown === 0;
             },
             get cannotResend() {
-                return this.resendCountdown > 0;
+                return !this.canResend;
             },
             get hasError() {
                 return Boolean(this.error);
@@ -7251,6 +7350,7 @@ document.addEventListener("alpine:init", function () {
                 this.step = "sending";
                 this.error = "";
                 this.phoneAlreadyInUse = false;
+                this.sessionExpired = false;
                 this.clearOtp();
                 this.resendCountdown = 0;
 
@@ -7373,13 +7473,14 @@ document.addEventListener("alpine:init", function () {
                     this.clearOtp();
                     return;
                 }
-                window.phoneVerification.verifyCode(code).then(function (result) {
+                window.phoneVerification.verifyCode(code, readChallengeResponse).then(function (result) {
                     if (result.success) {
                         self.finishVerification(result.phone_number, generation);
                         return;
                     }
                     if (!self.isOpen || generation !== self.flowGeneration) return;
                     trackPhone("verify_failed", "sms", result.error_code || "other");
+                    if (result.error_code === "session_expired") return self.showExpiredSession();
                     self.phoneAlreadyInUse = result.error_code === "phone_already_in_use";
                     self.step = "code";
                     self.error = result.error;
@@ -7486,12 +7587,7 @@ document.addEventListener("alpine:init", function () {
                     credentials: "same-origin",
                     body: JSON.stringify({ phone_number: phone }),
                 })
-                    .then(function (response) {
-                        if (response.status === 429) return { error_code: "rate_limit" };
-                        return response.json().catch(function () {
-                            return { error_code: "backend_rejected" };
-                        });
-                    })
+                    .then(readChallengeResponse)
                     .then(function (data) {
                         if (data.success && data.already_verified) {
                             self.finishVerification(data.phone_number, generation);
@@ -7507,12 +7603,12 @@ document.addEventListener("alpine:init", function () {
                         // not_on_whatsapp / transient errors offer SMS; an
                         // in-use number doesn't (SMS would fail the same way).
                         trackPhone("send_failed", "whatsapp", data.error_code || "other");
+                        if (data.error_code === "session_expired") return self.showExpiredSession();
                         self.phoneAlreadyInUse =
                             data.error_code === "phone_already_in_use";
                         self.error =
-                            (data.error_code === "rate_limit" &&
-                                gettext("Too many attempts. Please wait a few minutes before trying again.")) ||
-                            (self.canFallbackToSms || self.phoneAlreadyInUse ? data.error : "") ||
+                            ((data.error_code === "rate_limit" || self.canFallbackToSms ||
+                                self.phoneAlreadyInUse) && data.error) ||
                             gettext(
                                 "Could not send the WhatsApp code. Please try again.",
                             );
@@ -7541,12 +7637,7 @@ document.addEventListener("alpine:init", function () {
                     credentials: "same-origin",
                     body: JSON.stringify({ code: code }),
                 })
-                    .then(function (response) {
-                        if (response.status === 429) return { error_code: "rate_limit" };
-                        return response.json().catch(function () {
-                            return { error_code: "backend_rejected" };
-                        });
-                    })
+                    .then(readChallengeResponse)
                     .then(function (data) {
                         self.updateCsrf(data.csrfToken);
                         if (data.success && data.phone_verified) {
@@ -7555,6 +7646,7 @@ document.addEventListener("alpine:init", function () {
                         }
                         if (!self.isOpen || generation !== self.flowGeneration) return;
                         trackPhone("verify_failed", "whatsapp", data.error_code || "other");
+                        if (data.error_code === "session_expired") return self.showExpiredSession();
                         if (data.error_code === "phone_already_in_use") {
                             self.phoneAlreadyInUse = true;
                             self.step = "code";
@@ -7563,7 +7655,9 @@ document.addEventListener("alpine:init", function () {
                             self.step = "code";
                             self.error =
                                 data.error ||
-                                gettext("Incorrect code. Please try again.");
+                                (data.error_code === "otp_invalid" &&
+                                    gettext("Incorrect code. Please try again.")) ||
+                                gettext("Verification failed. Please try again.");
                             self.clearOtp();
                         }
                     })

@@ -104,6 +104,10 @@ void main() {
       await tap(tester, find.text('Verify Code'));
       expect(find.text('Code is required'), findsOneWidget);
 
+      // Leaving to read WhatsApp must not discard the current form.
+      await leaveAndReturn(tester);
+      expect(find.text('Code is required'), findsOneWidget);
+
       await tester.enterText(find.byType(TextFormField), '123456');
       await tap(tester, find.text('Verify Code'));
       expect(fake.server.lastSentTo(addressOf('phone')), {
@@ -112,6 +116,45 @@ void main() {
       });
       expect(find.text('Meet the Coaches'), findsOneWidget);
       expect(find.text('Ben'), findsOneWidget);
+    });
+
+    testWidgets('a LuxID return replaces the previous WhatsApp answer', (
+      tester,
+    ) async {
+      final browser = fakeBrowser(tester);
+      final fake = await open(
+        tester,
+        pathOf('phone'),
+        serve: (server) => server
+          ..serve('/api/app/v1/auth/web-session/', {
+            'url': 'https://test.crush.lu/one-time',
+          })
+          ..serveScreen(
+            'phone',
+            answers: [
+              answerOf('phone', 0),
+              {'screen': screenOf('phone')},
+            ],
+          ),
+      );
+      await tester.enterText(find.byType(TextFormField), '+352 621 123 456');
+      await tap(tester, find.text('Get my code on WhatsApp'));
+      await tap(tester, find.text('Change phone number'));
+      await tap(tester, find.text('Verify with LuxID').last);
+      expect(browser, ['https://test.crush.lu/one-time']);
+      final sent = fake.server.lastSentTo('/api/app/v1/auth/web-session/');
+      final link = Uri.parse(sent['next'] as String);
+      expect(link.path, '/accounts/luxid/login/');
+      expect(link.queryParameters['process'], 'connect');
+      expect(link.queryParameters['next'], pathOf('phone'));
+
+      fake.server.serve(
+        addressOf('phone'),
+        screenWith([text('Your phone number is verified.')]),
+      );
+      await leaveAndReturn(tester);
+      expect(find.text('Your phone number is verified.'), findsOneWidget);
+      expect(find.text('Get my code on WhatsApp'), findsNothing);
     });
 
     testWidgets('gets an SMS in the browser', (tester) async {
