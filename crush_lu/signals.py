@@ -4794,6 +4794,37 @@ def sync_profile_to_outlook(sender, instance, created, update_fields, **kwargs):
         transaction.on_commit(_sync)
 
 
+@receiver(post_save, sender=CrushCoach)
+def sync_coach_photo_to_microsoft(sender, instance, raw=False, **kwargs):
+    """Show a coach's new crush.lu photo on their Microsoft 365 account too.
+
+    Production only, and only for coaches with a ``microsoft_account``. A failed
+    upload never fails the save; the nightly contact sync tries again.
+    """
+    from crush_lu.services.coach_microsoft_photo import needs_sync, sync_coach_photo
+    from crush_lu.services.graph_contacts import (
+        INTERACTIVE_RETRY_SLEEP_TOTAL,
+        GraphContactsService,
+        is_sync_enabled,
+    )
+
+    if raw or not is_sync_enabled() or not needs_sync(instance):
+        return
+
+    def _sync():
+        try:
+            service = GraphContactsService(retry_budget=INTERACTIVE_RETRY_SLEEP_TOTAL)
+            sync_coach_photo(instance, service=service)
+        except Exception as e:
+            logger.warning(
+                "Microsoft photo sync failed for coach %s: %s",
+                instance.pk,
+                type(e).__name__,
+            )
+
+    transaction.on_commit(_sync)
+
+
 @receiver(post_save, sender=User)
 def sync_user_to_outlook_on_name_change(
     sender, instance, created, update_fields, **kwargs

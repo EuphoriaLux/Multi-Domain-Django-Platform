@@ -259,6 +259,7 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         "get_user_link",
         "get_email",
         "get_photo_preview",
+        "microsoft_account",
         "specializations",
         "get_spoken_languages",
         "is_active",
@@ -267,7 +268,7 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         "created_at",
         "has_dating_profile",
     )
-    list_editable = ("accepting_premium",)
+    list_editable = ("microsoft_account", "accepting_premium")
     list_filter = ("is_active", "accepting_premium", "created_at")
     search_fields = (
         "user__username",
@@ -281,6 +282,7 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         "deactivate_coach_allow_dating",
         "deactivate_coaches",
         "activate_coaches",
+        "send_photo_to_microsoft",
     ]
     fieldsets = (
         (
@@ -299,7 +301,7 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         (
             "Photo",
             {
-                "fields": ("photo", "get_photo_preview"),
+                "fields": ("photo", "get_photo_preview", "microsoft_account"),
                 "description": _("Upload a profile photo for this coach"),
             },
         ),
@@ -340,6 +342,33 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
         super().save_model(request, obj, form, change)
         if change and "is_active" in form.changed_data and not obj.is_active:
             _warn_about_premium_members(request, [obj.pk])
+
+    @admin.action(description="Send photo to Microsoft 365 now", permissions=["change"])
+    def send_photo_to_microsoft(self, request, queryset):
+        """Upload the selected coaches' photos again and say how each one went."""
+        from crush_lu.services import coach_microsoft_photo as sync
+        from crush_lu.services.graph_contacts import (
+            INTERACTIVE_RETRY_SLEEP_TOTAL,
+            GraphContactsService,
+            is_sync_enabled,
+        )
+
+        if not is_sync_enabled():
+            self.message_user(
+                request,
+                "Microsoft sync is turned off in this environment.",
+                django_messages.WARNING,
+            )
+            return
+        service = GraphContactsService(retry_budget=INTERACTIVE_RETRY_SLEEP_TOTAL)
+        for coach in queryset.select_related("user"):
+            outcome, reason = sync.sync_coach_photo(coach, service=service, force=True)
+            done = outcome == sync.UPLOADED
+            self.message_user(
+                request,
+                f"{coach}: {outcome}" + (f" ({reason})" if reason else ""),
+                django_messages.SUCCESS if done else django_messages.WARNING,
+            )
 
     def get_user_link(self, obj):
         """Display coach's full name (or username) with active status"""
