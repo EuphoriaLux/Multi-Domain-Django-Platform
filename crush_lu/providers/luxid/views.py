@@ -23,6 +23,7 @@ consume. The token exchange is mandatory and untouched.
 
 import hashlib
 import logging
+from functools import wraps
 
 from django.conf import settings
 from django.core.cache import cache
@@ -245,4 +246,26 @@ class LuxIDOAuth2Adapter(OpenIDConnectOAuth2Adapter):
 
 
 oauth2_login = OAuth2LoginView.adapter_view(LuxIDOAuth2Adapter)
-oauth2_callback = OAuth2CallbackView.adapter_view(LuxIDOAuth2Adapter)
+_provider_callback = OAuth2CallbackView.adapter_view(LuxIDOAuth2Adapter)
+
+
+@wraps(_provider_callback)
+def oauth2_callback(request, *args, **kwargs):
+    response = _provider_callback(request, *args, **kwargs)
+    state = getattr(request, "_luxid_connect_state", None)
+    # Let allauth finish the connect first. Following its phone redirect
+    # inside the sheet can trigger a universal link before Django sees it.
+    if (
+        state
+        and request.user.is_authenticated
+        and state.get("luxid_member_id") == request.user.pk
+        and response.status_code == 302
+        and response.get("Location") == state.get("next")
+    ):
+        from crush_lu.api_ios_app import ios_luxid_phone_return
+
+        return (
+            ios_luxid_phone_return(request, response["Location"], from_callback=True)
+            or response
+        )
+    return response

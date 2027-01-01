@@ -18,6 +18,8 @@ final class NativeAuthSession: NSObject, ASWebAuthenticationPresentationContextP
     private let baseURL: URL
     enum Outcome {
         case authenticated(URL)
+        case phoneReturned
+        case phoneIncomplete
         case closed
         case invalidReply
         case unavailable
@@ -50,12 +52,29 @@ final class NativeAuthSession: NSObject, ASWebAuthenticationPresentationContextP
             finish(.unavailable)
             return
         }
+        present(url, freshSession: freshSession, linkingPhone: false)
+    }
 
+    func linkPhone(at url: URL) {
+        // A different member may be signed into Safari. Start from the
+        // web view's handoff and discard this browser session on dismissal.
+        present(url, freshSession: true, linkingPhone: true)
+    }
+
+    private func present(_ url: URL, freshSession: Bool, linkingPhone: Bool) {
         let authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callbackURL, error in
             guard let self else { return }
             guard let callbackURL else {
                 let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
                 self.finish(cancelled ? .closed : .unavailable)
+                return
+            }
+            if linkingPhone {
+                switch LuxIDPhoneLink.result(callbackURL, scheme: Self.callbackScheme) {
+                case .refresh: self.finish(.phoneReturned)
+                case .incomplete: self.finish(.phoneIncomplete)
+                case nil: self.finish(.invalidReply)
+                }
                 return
             }
             guard let url = Self.completionURL(from: callbackURL) else {
