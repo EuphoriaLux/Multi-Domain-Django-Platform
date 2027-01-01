@@ -70,6 +70,7 @@ class ServerViewState extends State<ServerView> {
   /// loading again would drop what is wrong in their form.
   ServerScreen? _answered;
   bool _isSending = false;
+  bool _phoneInBrowser = false;
 
   Timer? _refresh;
   int? _refreshSeconds;
@@ -131,6 +132,7 @@ class ServerViewState extends State<ServerView> {
 
   Future<Loaded<ServerScreen>> _load() async {
     _refresh?.cancel();
+    final returningFromBrowser = _phoneInBrowser;
     try {
       final json = await context.session.api.get(
         ServerView.addressFor(widget.path),
@@ -145,6 +147,20 @@ class ServerViewState extends State<ServerView> {
         return await _never();
       }
       final screen = ServerScreen.fromJson(json);
+      // LuxID or SMS may have confirmed the number outside the app. Keep a
+      // WhatsApp answer until this refresh succeeds, or a newer answer arrives.
+      if (returningFromBrowser && _phoneInBrowser) {
+        _phoneInBrowser = false;
+        // "Change phone number" leaves the previous WhatsApp code valid.
+        // Cancelling in the browser can bring that same code screen back.
+        final asksForCode = screen.forms
+            .expand((form) => form.sections)
+            .expand((section) => section.fields)
+            .any((field) => field.kind == 'code');
+        if (asksForCode && _answered != null) return Loaded(_answered!);
+        _answered = null;
+        if (screen.forms.isEmpty) _answers.clear();
+      }
       _refreshSeconds = screen.refresh;
       _listen(screen.socket);
       if (mounted) widget.onTitle?.call(screen.title);
@@ -191,6 +207,12 @@ class ServerViewState extends State<ServerView> {
       return;
     }
     if (action.send == null) {
+      final path = action.path;
+      if (_isHere('/onboarding/phone/') &&
+          path != null &&
+          (action.isInBrowser || classifyLink(path) == LinkAction.browser)) {
+        _phoneInBrowser = true;
+      }
       await runAction(context, action);
       return;
     }
@@ -230,6 +252,7 @@ class ServerViewState extends State<ServerView> {
   }
 
   Future<void> _show(SendResult result) async {
+    _phoneInBrowser = false;
     if (result.isOtherMember) return;
     if (result.isSignedOut) return context.session.leave(toSignInAgain: true);
     if (result.ticket case final ticket?

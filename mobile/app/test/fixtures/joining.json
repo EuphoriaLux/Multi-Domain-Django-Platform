@@ -186,7 +186,7 @@
       },
       {
        "kind": "text",
-       "text": "One tap verifies your number and your identity — your profile goes live the moment you submit it. No SMS code, no waiting.",
+       "text": "Connect LuxID to confirm your identity. If it confirms your mobile number too, you can skip the code.",
        "isQuiet": false
       },
       {
@@ -210,6 +210,21 @@
      "photo": null,
      "isPerson": false,
      "path": null
+    },
+    {
+     "kind": "text",
+     "text": "Supported calling codes",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "WhatsApp · +352, +49, +33, +32",
+     "isQuiet": true
+    },
+    {
+     "kind": "text",
+     "text": "SMS · +352, +49, +33, +32, +351, +34",
+     "isQuiet": true
     },
     {
      "kind": "form",

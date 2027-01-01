@@ -55256,3 +55256,30 @@ msgstr "Un tour commence quand vous ou un participant appuyez sur « Lancer le t
 #: crush_lu/views_crush_cache.py
 msgid "The group has already moved on."
 msgstr "Le groupe a déjà continué."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Your LuxID is connected. We still need to confirm your mobile number. Choose a code option below."
+msgstr "Votre compte LuxID est associé. Il reste à confirmer votre numéro de portable. Choisissez ci-dessous comment recevoir votre code."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Connect LuxID to confirm your identity. If it confirms your mobile number too, you can skip the code."
+msgstr "Associez votre compte LuxID pour confirmer votre identité. Si LuxID confirme aussi votre numéro de portable, vous n’aurez pas besoin de code."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Supported calling codes"
+msgstr "Indicatifs pris en charge"
+
+msgid "All calling codes"
+msgstr "Tous les indicatifs"
+
+#: templates/crush_lu/includes/phone_otp_modal.html
+msgid "Reload page"
+msgstr "Recharger la page"
+
+#: ../azureproject/adapters.py
+msgid "LuxID connection cancelled. You can try again or confirm your phone another way."
+msgstr "Association avec LuxID annulée. Vous pouvez réessayer ou confirmer votre numéro autrement."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't connect LuxID. Try again or confirm your phone another way."
+msgstr "Impossible d’associer votre compte LuxID. Réessayez ou confirmez votre numéro autrement."

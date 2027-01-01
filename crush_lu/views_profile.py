@@ -1473,6 +1473,21 @@ def phone_step(request):
 
 def phone_step_context(profile):
     """How the member can confirm their number, for the page and the app."""
+    from django.conf import settings
+
+    from .services import whatsapp
+
+    # Keep the app's hints and the phone page's delivery choices together.
+    # SMS reflects the Firebase allowlist. WhatsApp is enforced at send time.
+    sms_codes = ("352", "49", "33", "32", "351", "34")
+    wa_codes = settings.WHATSAPP_OTP_ALLOWED_COUNTRY_CODES
+    methods = []
+    if whatsapp.is_configured():
+        # An empty WhatsApp allowlist permits every calling code.
+        codes = ", ".join(f"+{code}" for code in wa_codes) or _("All calling codes")
+        methods.append("WhatsApp · " + codes)
+    methods.append("SMS · " + ", ".join(f"+{code}" for code in sms_codes))
+
     # The template offers LuxID as the promoted verification option, but only
     # while no LuxID account is linked yet. Once linked, the signal normally
     # flips phone_verified — when it could NOT (LuxID released no usable
@@ -1486,6 +1501,8 @@ def phone_step_context(profile):
         "profile": profile,
         "has_luxid_account": has_luxid_account,
         "luxid_linked_without_phone": has_luxid_account and not profile.phone_verified,
+        "phone_code_options": methods,
+        "sms_country_codes": ",".join(sms_codes),
         # POSTed by includes/luxid_connect_button.html, so the member skips
         # allauth's "Continue" confirmation page.
         "luxid_connect_url": reverse("luxid_login")

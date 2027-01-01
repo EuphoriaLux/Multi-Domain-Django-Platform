@@ -584,3 +584,11 @@ msgid "Subscription is %(days)s day old"
 msgid_plural "Subscription is %(days)s days old"
 msgstr[0] "Notifications activées depuis %(days)s jour"
 msgstr[1] "Notifications activées depuis %(days)s jours"
+
+#: static/crush_lu/js/alpine/core.js
+msgid "Your session has expired. Reload the page and sign in again to continue."
+msgstr "Votre session a expiré. Rechargez la page et reconnectez-vous pour continuer."
+
+#: static/crush_lu/js/alpine/core.js
+msgid "We couldn't check your number. Please try again."
+msgstr "Impossible de vérifier votre numéro. Veuillez réessayer."
