@@ -35,7 +35,8 @@
              id="phone-verification-container"
              x-data="phoneVerificationComponent"
              data-phone-scope="{{ phone_scope }}"
-             {% if luxid_linked_without_phone %}data-luxid-linked{% endif %}
+             data-sms-country-codes="{{ sms_country_codes }}"
+             {% if has_luxid_account %}data-luxid-linked{% endif %}
              data-verified="{% if profile.phone_verified %}true{% else %}false{% endif %}"
              data-phone-input-id="onboarding_phone_input"
              data-keep-iti="true"{% if whatsapp_otp_enabled %}
@@ -64,7 +65,7 @@
               </span>
             </div>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {% blocktrans %}One tap verifies your number and your identity — your profile goes live the moment you submit it. No SMS code, no waiting.{% endblocktrans %}
+              {% trans "Connect LuxID to confirm your identity. If it confirms your mobile number too, you can skip the code." %}
             </p>
             {% trans "Verify with LuxID" as luxid_label %}
             {% include "crush_lu/includes/luxid_connect_button.html" with url=luxid_connect_url label=luxid_label icon="shield" form_class="mt-3" btn_class="btn-crush-solid btn-sm gap-2" %}
@@ -93,7 +94,7 @@
         <div class="flex items-start gap-2">
           {% include "shared/icons/exclamation-circle.html" with class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" %}
           <p class="text-sm text-amber-900 dark:text-amber-100">
-            {% blocktrans %}Your LuxID is connected, but it didn't include a mobile number we could use. Please verify your number with an SMS code below.{% endblocktrans %}
+            {% trans "Your LuxID is connected. We still need to confirm your mobile number. Choose a code option below." %}
           </p>
         </div>
       </div>
@@ -123,6 +124,10 @@
         </span>
       </p>
 
+      <div id="phone-options" x-show="notVerified" class="mb-3 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+        <p class="font-medium">{% trans "Supported calling codes" %}</p>
+        {% for option in phone_code_options %}<p>{{ option }}</p>{% endfor %}
+      </div>
       {% if whatsapp_otp_enabled %}
       {% comment %}
         WhatsApp first, SMS as the fallback. Measured Aug-Nov 2026: about 74%
@@ -140,7 +145,7 @@
              placeholder="+352 XX XX XX XX"
              autocomplete="tel"
              inputmode="tel"
-             aria-describedby="phone-status-badge"
+             aria-describedby="phone-status-badge phone-options"
              x-bind:readonly="verified"
              @input="onPhoneInput"
              required>
@@ -201,7 +206,7 @@
                  placeholder="+352 XX XX XX XX"
                  autocomplete="tel"
                  inputmode="tel"
-                 aria-describedby="phone-status-badge"
+                 aria-describedby="phone-status-badge phone-options"
                  x-bind:readonly="verified"
                  @input="onPhoneInput"
                  required>

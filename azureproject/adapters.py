@@ -5,7 +5,7 @@ Routes authentication to appropriate handlers based on request domain.
 """
 
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
-from allauth.socialaccount.providers.base import AuthError
+from allauth.socialaccount.providers.base import AuthError, AuthProcess
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core.exceptions import ImmediateHttpResponse
 from django.http import HttpResponseForbidden
@@ -184,6 +184,29 @@ def _is_crush_domain(request):
     return domain in ("crush.lu", "localhost", "127.0.0.1") or domain.endswith(
         ".crush.lu"
     )
+
+
+def _luxid_phone_return_path(request, provider, extra_context):
+    """Only trust allauth's recovered connect state, never callback parameters."""
+    from django.conf import settings
+
+    # allauth passes the provider object. Its sub_id identifies the particular
+    # OIDC app even when several share the generic openid_connect provider.
+    if (
+        getattr(provider, "sub_id", provider) != "luxid"
+        or not request.user.is_authenticated
+    ):
+        return None
+    state = extra_context.get("state") if isinstance(extra_context, dict) else None
+    if not isinstance(state, dict) or state.get("process") != AuthProcess.CONNECT:
+        return None
+    # The original next was user-supplied. Generate the destination locally
+    # and require an exact match, including the language and trailing slash.
+    for code, _name in settings.LANGUAGES:
+        path = f"/{code}/onboarding/phone/"
+        if state.get("next") == path:
+            return path
+    return None
 
 
 # Domains where a visitor may create their own account.
@@ -437,8 +460,9 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         (``AuthError.CANCELLED`` -- Google/Microsoft "access_denied", Apple's
         cancel) is not a failure: redirect straight back to login with a
         friendly, non-technical message instead of falling through to
-        allauth's generic (unbranded) "Login Cancelled" page. Everything
-        else still renders socialaccount/authentication_error_crush.html,
+        allauth's generic (unbranded) "Login Cancelled" page. A signed-in
+        member linking LuxID from the phone step can retry there instead.
+        Other failures still render socialaccount/authentication_error_crush.html,
         which itself hides the raw error/exception behind a details
         disclosure -- see that template.
         """
@@ -454,6 +478,32 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
             raise ImmediateHttpResponse(
                 retry(request, cancelled=error == AuthError.CANCELLED)
             )
+
+        if (
+            error in (AuthError.CANCELLED, AuthError.UNKNOWN)
+            and exception is None
+            and _is_crush_domain(request)
+        ):
+            phone_path = _luxid_phone_return_path(request, provider_id, extra_context)
+            if phone_path:
+                from django.contrib import messages
+                from django.shortcuts import redirect
+
+                if error == AuthError.CANCELLED:
+                    messages.info(
+                        request,
+                        _(
+                            "LuxID connection cancelled. You can try again or confirm your phone another way."
+                        ),
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        _(
+                            "We couldn't connect LuxID. Try again or confirm your phone another way."
+                        ),
+                    )
+                raise ImmediateHttpResponse(redirect(phone_path))
 
         if error == AuthError.CANCELLED and _is_crush_domain(request):
             from django.conf import settings

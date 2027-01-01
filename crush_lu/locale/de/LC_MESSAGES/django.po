@@ -55096,3 +55096,30 @@ msgstr "Eine Runde beginnt, wenn du oder jemand aus der Gruppe auf „Runde star
 #: crush_lu/views_crush_cache.py
 msgid "The group has already moved on."
 msgstr "Die Gruppe ist schon weiter."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Your LuxID is connected. We still need to confirm your mobile number. Choose a code option below."
+msgstr "Deine LuxID ist verknüpft. Wir müssen noch deine Handynummer bestätigen. Wähle unten aus, wie du deinen Code erhalten möchtest."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Connect LuxID to confirm your identity. If it confirms your mobile number too, you can skip the code."
+msgstr "Verknüpfe deine LuxID, um deine Identität zu bestätigen. Wenn LuxID auch deine Handynummer bestätigt, brauchst du keinen Code."
+
+#: templates/crush_lu/onboarding/phone.html api_member_app_screens_joining.py
+msgid "Supported calling codes"
+msgstr "Unterstützte Ländervorwahlen"
+
+msgid "All calling codes"
+msgstr "Alle Ländervorwahlen"
+
+#: templates/crush_lu/includes/phone_otp_modal.html
+msgid "Reload page"
+msgstr "Seite neu laden"
+
+#: ../azureproject/adapters.py
+msgid "LuxID connection cancelled. You can try again or confirm your phone another way."
+msgstr "Die Verknüpfung mit LuxID wurde abgebrochen. Du kannst es erneut versuchen oder deine Handynummer auf anderem Weg bestätigen."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't connect LuxID. Try again or confirm your phone another way."
+msgstr "Die Verknüpfung mit LuxID hat nicht geklappt. Versuch es erneut oder bestätige deine Handynummer auf anderem Weg."

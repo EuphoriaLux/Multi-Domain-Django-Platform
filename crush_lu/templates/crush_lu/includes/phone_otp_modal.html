@@ -144,6 +144,9 @@
                     {% include "shared/icons/exclamation-circle.html" with class="w-6 h-6 text-amber-500" %}
                 </div>
                 <p role="alert" class="mb-4 text-sm text-gray-700 dark:text-gray-300" x-text="error"></p>
+                <a x-show="sessionExpired" x-ref="reload" x-cloak href="" class="btn-crush-solid w-full">
+                    {% trans "Reload page" %}
+                </a>
                 <button type="button" x-ref="whatsappFallback" x-show="canFallbackToWhatsApp"
                         @click="switchToWhatsApp"
                         class="w-full py-3 bg-crush-purple text-white rounded-xl font-semibold hover:bg-crush-purple/90 transition">

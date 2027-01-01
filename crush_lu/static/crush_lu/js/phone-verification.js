@@ -353,7 +353,7 @@ class PhoneVerification {
     /**
      * Verify the OTP code entered by user
      */
-    async verifyCode(code) {
+    async verifyCode(code, readChallengeResponse) {
         if (!this.confirmationResult) {
             const error = gettext(
                 "No verification in progress. Please request a new code.",
@@ -377,12 +377,16 @@ class PhoneVerification {
             const idToken = await result.user.getIdToken();
 
             // Send token to backend for secure verification
-            const response = await this.notifyBackend(idToken);
+            const response = await this.notifyBackend(idToken, readChallengeResponse);
 
             // Sign out from Firebase - we only use it for phone verification
             // Not for app login. Keeps things clean.
             await firebase.auth().signOut();
 
+            if (response.error_code === "session_expired") {
+                // Let the active modal clear this challenge and offer recovery.
+                return { success: false, error_code: "session_expired" };
+            }
             if (response.success) {
                 this.confirmationResult = null;
                 this.setState("verified");
@@ -420,7 +424,7 @@ class PhoneVerification {
      * Notify backend of successful verification
      * Sends ID token (NOT phone number) for secure server-side verification
      */
-    async notifyBackend(idToken) {
+    async notifyBackend(idToken, readChallengeResponse) {
         const response = await fetch("/api/phone/mark-verified/", {
             method: "POST",
             headers: {
@@ -430,7 +434,9 @@ class PhoneVerification {
             body: JSON.stringify({ idToken }),
         });
 
-        const data = await response.json();
+        const data = readChallengeResponse
+            ? await readChallengeResponse(response)
+            : await response.json();
 
         // Update CSRF token if the server returned a fresh one.
         // This prevents CSRF mismatch when the form is submitted later,

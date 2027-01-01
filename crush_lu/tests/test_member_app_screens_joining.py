@@ -282,6 +282,14 @@ def test_confirming_a_number(has_whatsapp, has_luxid, language, request):
     assert bool(_kind(screen, "form")) == has_whatsapp
 
 
+def test_unrestricted_whatsapp_is_listed_on_page_and_in_app(settings, whatsapp):
+    settings.WHATSAPP_OTP_ALLOWED_COUNTRY_CODES = []
+    user = _joiner()
+    screen = _get(_app(user), PHONE)
+    assert "WhatsApp · All calling codes" in _text(screen)
+    _assert_page_says(user, PHONE, screen, "en")
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_number_that_is_confirmed(language):
     user = _joiner(**CONFIRMED)

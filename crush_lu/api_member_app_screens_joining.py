@@ -316,7 +316,7 @@ def _ways_to_confirm(request, state, number, answer):
         yield card(
             "",
             _(
-                "Your LuxID is connected, but it didn't include a mobile number we could use. Please verify your number with an SMS code below."
+                "Your LuxID is connected. We still need to confirm your mobile number. Choose a code option below."
             ),
         )
     else:
@@ -325,7 +325,7 @@ def _ways_to_confirm(request, state, number, answer):
             chips([_("Recommended")]),
             text(
                 _(
-                    "One tap verifies your number and your identity — your profile goes live the moment you submit it. No SMS code, no waiting."
+                    "Connect LuxID to confirm your identity. If it confirms your mobile number too, you can skip the code."
                 )
             ),
             buttons(to(_("Verify with LuxID"), state["luxid_connect_url"])),
@@ -336,6 +336,9 @@ def _ways_to_confirm(request, state, number, answer):
                 quiet=True,
             ),
         )
+    yield text(_("Supported calling codes"), quiet=True)
+    for option in state["phone_code_options"]:
+        yield text(option, quiet=True)
     # A verified member adds the number on the page of their profile.
     sms_page = (
         reverse("crush_lu:edit_profile") + "?section=contact"
