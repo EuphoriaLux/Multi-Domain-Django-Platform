@@ -17,6 +17,7 @@ alongside the Gradle build.
 
 from pathlib import Path
 import unittest
+from xml.etree import ElementTree
 
 ANDROID = Path(__file__).parents[1]
 MAIN_ACTIVITY = (
@@ -78,7 +79,65 @@ class AuthHandoffLaunchTests(unittest.TestCase):
 
     def test_no_browser_falls_back_to_login_inside_the_webview(self):
         """Dropping the navigation would strand the user; the WebView login works."""
-        self.assertIn("if (!startNativeAuth()) {", self.activity)
+        failed = self.activity.split("if (!startNativeAuth()) {", 1)[1].split("}", 1)[0]
+        self.assertIn("loadInternal(loginUrl)", failed)
+        self.assertIn("return;", failed)
+
+    def test_interrupted_first_login_has_a_native_retry(self):
+        """A dashboard redirect can leave a non-null URL with no document."""
+        body = self.activity.split("private void beginSignIn(", 1)[1].split(
+            "private void showSignIn()", 1
+        )[0]
+        self.assertIn("beginSignIn(uri.toString());", self.activity)
+        self.assertLess(
+            body.index("if (openingAuthBrowser)"), body.index("startNativeAuth()")
+        )
+        self.assertIn("openingAuthBrowser = true;", body)
+        self.assertRegex(body, r"if \(!hasCommittedPage\) \{\s+showSignIn\(\);")
+        self.assertIn("onPageCommitVisible(", self.activity)
+        self.assertIn("hasCommittedPage = true;", self.activity)
+        self.assertIn("signInView.setVisibility(View.VISIBLE);", self.activity)
+        self.assertRegex(
+            self.activity,
+            r"R.id.sign_in_again\)\.setOnClickListener\(v -> beginSignIn\(",
+        )
+        layout = ElementTree.parse(
+            ANDROID / "app/src/main/res/layout/activity_main.xml"
+        )
+        attr = "{http://schemas.android.com/apk/res/android}"
+        panel = layout.find(f".//*[@{attr}id='@+id/sign_in_view']")
+        self.assertEqual(panel.get(attr + "visibility"), "gone")
+        button = panel.find(f"Button[@{attr}id='@+id/sign_in_again']")
+        self.assertEqual(button.get(attr + "text"), "@string/sign_in_again")
+
+    def test_resume_never_relaunches_or_reloads_before_a_late_callback(self):
+        resume = self.activity.split("protected void onResume()", 1)[1].split(
+            "@Override", 1
+        )[0]
+        self.assertIn("openingAuthBrowser = false;", resume)
+        for action in ("startNativeAuth(", "beginSignIn(", "loadInternal(", "reload("):
+            self.assertNotIn(action, resume)
+        load = self.activity.split("private void loadInternal(", 1)[1].split(
+            "webView.loadUrl(", 1
+        )[0]
+        self.assertLess(
+            load.index("internalUrlOrNull(url)"),
+            load.index("signInView.setVisibility(View.GONE)"),
+        )
+        self.assertIn("swipeRefresh.setVisibility(View.VISIBLE)", load)
+
+    def test_recreation_restores_retry_unless_a_new_intent_is_present(self):
+        create = self.activity.split("protected void onCreate(", 1)[1].split(
+            "protected void onNewIntent(", 1
+        )[0]
+        self.assertIn("outState.putBoolean(STATE_SIGN_IN, true)", self.activity)
+        self.assertLess(
+            create.index("handleUri(launchUri)"), create.index("showSignIn()")
+        )
+        self.assertLess(
+            create.index("showSignIn()"), create.index("webView.restoreState")
+        )
+        self.assertRegex(create, r"getBoolean\(STATE_SIGN_IN\)\) \{\s+showSignIn\(\);")
 
     def test_browser_probe_excludes_our_own_package(self):
         self.assertIn("!candidatePackage.equals(getPackageName())", self.activity)
@@ -126,7 +185,9 @@ class AuthHandoffLaunchTests(unittest.TestCase):
         self.assertNotIn("fixWebStyles(", self.activity)
         self.assertNotIn("if (!csrfToken) return;", self.activity)
         self.assertIn("sessionStorage.getItem(storageKey)", self.activity)
-        self.assertIn("sessionStorage.setItem(storageKey, data.registrationToken)", self.activity)
+        self.assertIn(
+            "sessionStorage.setItem(storageKey, data.registrationToken)", self.activity
+        )
 
 
 if __name__ == "__main__":

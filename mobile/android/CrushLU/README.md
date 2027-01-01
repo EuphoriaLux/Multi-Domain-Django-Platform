@@ -117,7 +117,10 @@ Set these in production before submitting:
 
 ## Verification
 
-- Open app cold.
+- Start the app signed out and close the browser tab before completing login.
+  Check that **Sign in again** replaces the empty screen, survives switching
+  apps, and opens a single browser tab only when tapped. Closing login from an
+  existing page should leave that page in place.
 - Login with Google/LuxID through the browser handoff.
 - Confirm return to dashboard in the app.
 - Connect LuxID from a page in the app and confirm that the app opens again afterwards.
