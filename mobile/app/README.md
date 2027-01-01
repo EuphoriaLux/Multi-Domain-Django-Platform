@@ -46,6 +46,16 @@ app, which swaps it for a session together with a secret only it knows (PKCE).
 On staging the account must be in the Django group for private testers of that
 platform (see the README files of the two shells).
 
+On Android the sign-in page also has "Continue with Facebook", which asks the
+Facebook app instead of the browser (`FacebookSignIn.kt`,
+`crush_lu/facebook_sign_in.py`). The button needs the Facebook app on the phone and
+`FACEBOOK_CLIENT_TOKEN` on the server: the client token of our app at Meta (App
+settings > Advanced), a setting that stays with the production slot. There, under
+App settings > Basic > Android, Meta also has to know the package `lu.crush.app`
+and the key hash of the certificate that Google Play signs with (Play Console > App
+integrity), or the Facebook app refuses. "Log in-app events automatically" must be off on that
+page: the switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
+
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;
 `crush_lu/tests/test_app_links.py` checks the list. Linking LuxID or another

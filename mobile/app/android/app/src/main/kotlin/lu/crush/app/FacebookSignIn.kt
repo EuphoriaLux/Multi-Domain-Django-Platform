@@ -6,6 +6,8 @@ import com.facebook.CallbackManager
 import com.facebook.FacebookCallback
 import com.facebook.FacebookException
 import com.facebook.FacebookSdk
+import com.facebook.Profile
+import com.facebook.ProfileTracker
 import com.facebook.login.LoginManager
 import com.facebook.login.LoginResult
 import io.flutter.plugin.common.BinaryMessenger
@@ -18,6 +20,15 @@ class FacebookSignIn(private val activity: Activity, messenger: BinaryMessenger)
     FacebookCallback<LoginResult> {
     private val answers = CallbackManager.Factory.create()
     private var waiting: MethodChannel.Result? = null
+
+    // The library looks up the member's name after a sign-in and would keep it.
+    private val forgetName by lazy {
+        object : ProfileTracker() {
+            override fun onCurrentProfileChanged(oldProfile: Profile?, currentProfile: Profile?) {
+                if (currentProfile != null) Profile.setCurrentProfile(null)
+            }
+        }
+    }
 
     init {
         MethodChannel(messenger, "lu.crush.app/facebook").setMethodCallHandler { call, result ->
@@ -45,6 +56,10 @@ class FacebookSignIn(private val activity: Activity, messenger: BinaryMessenger)
             // Deprecated in favour of starting together with the app.
             @Suppress("DEPRECATION")
             FacebookSdk.sdkInitialize(activity.applicationContext)
+            // The Facebook app can answer with a code that the library has to
+            // exchange at Facebook. Without this it refuses to ask.
+            FacebookSdk.fullyInitialize()
+            forgetName.startTracking()
             LoginManager.getInstance().apply {
                 registerCallback(answers, this@FacebookSignIn)
                 logInWithReadPermissions(activity, listOf("public_profile", "email"))
