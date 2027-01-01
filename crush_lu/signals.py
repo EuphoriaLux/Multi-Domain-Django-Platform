@@ -40,6 +40,7 @@ from django.utils.translation import gettext_lazy as _
 from azureproject.domains import DEV_DOMAIN_MAPPINGS as _DEV_DOMAIN_MAPPINGS
 from azureproject.domains import DOMAINS as _PLATFORM_DOMAINS
 
+from .services.luxid_accounts import luxid_claims as _luxid_claims, verified_luxid_phone
 from .social_photos import _safe_exception_text
 from .utils.image_processing import process_uploaded_image
 
@@ -2379,25 +2380,6 @@ LUXID_GENDER_MAP = {
 }
 
 
-def _luxid_claims(extra_data):
-    """Return a merged claims dict from allauth's nested OIDC envelope.
-
-    Allauth 65.x stores the raw token response as
-    ``{"id_token": {...}, "userinfo": {...}}``.  Its internal ``_pick_data()``
-    prefers ``userinfo`` and ignores ``id_token`` entirely when ``userinfo``
-    is present, so claims released only in the id_token (e.g. ``email``)
-    are silently dropped.  We merge both sources — id_token first, userinfo
-    on top — so userinfo wins for overlapping keys while id_token-only
-    claims remain accessible.
-    """
-    if not isinstance(extra_data, dict):
-        return {}
-    id_token = extra_data.get("id_token") or {}
-    userinfo = extra_data.get("userinfo") or {}
-    merged = {**id_token, **userinfo}  # userinfo wins for overlapping keys
-    return merged if merged else extra_data
-
-
 def _warn_if_luxid_minor(profile, birth_date):
     """Log a LuxID birth date under 18 at the moment it reaches a profile.
 
@@ -2419,25 +2401,6 @@ def _warn_if_luxid_minor(profile, birth_date):
             profile.pk,
             profile.user_id,
         )
-
-
-_LUXID_TRUSTED_PREFIXES = ("+352", "+33", "+32", "+49", "+351")
-
-
-def _is_trusted_luxid_phone(phone):
-    """Return True if ``phone`` is an E.164 number from a LuxID-trusted country.
-
-    Accepted country prefixes:
-      +352  Luxembourg
-      +33   France
-      +32   Belgium
-      +49   Germany
-      +351  Portugal
-
-    POST Luxembourg's CIAM can return any country's number; this list covers
-    the cross-border population that Crush.lu serves.
-    """
-    return bool(phone) and phone.startswith(_LUXID_TRUSTED_PREFIXES)
 
 
 def _luxid_phone_available(phone, profile):
@@ -2625,63 +2588,8 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                 sociallogin.user.email = _claims["email"]
                 logger.info("[LUXID] Safety net: set user.email from OIDC claims")
 
-        # Phone-based existing-user lookup.
-        # allauth's email auto-connect runs via sociallogin.lookup() BEFORE
-        # this signal fires.  For users who registered with a different email
-        # (or no email) but whose LuxID-verified phone matches a Crush.lu
-        # account, we do a secondary lookup here and redirect the new social
-        # login to their existing account by setting sociallogin.user.
-        # allauth 65.x derives is_existing from bool(sociallogin.user.pk), so
-        # once we point sociallogin.user at an existing DB user, allauth's
-        # _authenticate() will call _login() (not process_signup()), saving
-        # the new SocialAccount link and logging the user in seamlessly.
-        _phone = _claims.get("phone_number")
-        _is_connect_flow = getattr(sociallogin, "state", {}).get("process") == "connect"
-        if (
-            _phone
-            and _is_trusted_luxid_phone(_phone)
-            and not sociallogin.is_existing
-            and not _is_connect_flow
-        ):
-            try:
-                _existing_profile = CrushProfile.objects.select_related("user").get(
-                    phone_number=_phone,
-                    phone_verified=True,
-                )
-                _existing_user = _existing_profile.user
-                logger.info(
-                    "[LUXID] Phone-based lookup: connecting LuxID to existing user pk=%s",
-                    _existing_user.pk,
-                )
-                # Clear signup thread-local flags BEFORE calling connect() so
-                # the post_save signal fired by connect().save() sees clean
-                # state.  Downstream handlers (create_user_data_consent and
-                # the welcome-email branch in create_crush_profile_from_luxid)
-                # check these flags and must not treat an existing account as
-                # a brand-new registration.
-                _thread_local.oauth_signup_request = None
-                _thread_local.oauth_consent_data = None
-                # Persist the SocialAccount and token now rather than relying
-                # on allauth's _login() path to do it.  _login() only saves
-                # the SocialAccount when _did_authenticate_by_email is set
-                # (the email auto-connect flag); our phone branch never sets
-                # that flag, so without an explicit connect() call the LuxID
-                # social account would be logged in but never stored, causing
-                # the same phone lookup to repeat on every subsequent login.
-                sociallogin.connect(request, _existing_user)
-            except CrushProfile.DoesNotExist:
-                logger.debug(
-                    "[LUXID] Phone-based lookup: no existing user for this phone"
-                )
-            except CrushProfile.MultipleObjectsReturned:
-                logger.warning(
-                    "[LUXID] Phone-based lookup: multiple profiles share the same phone, skipping"
-                )
-            except Exception as _phone_err:
-                logger.error(
-                    "[LUXID] Phone-based lookup error: %s", _phone_err, exc_info=True
-                )
-
+        # The adapter checked account ownership before this signal. The
+        # phone is evidence for verification only, never a login key.
         # Update CrushProfile for existing users.
         # During the connect flow (email user linking LuxID for the first
         # time), allauth has not yet associated sociallogin.user with
@@ -2777,25 +2685,8 @@ def update_crush_profile_from_luxid(sender, request, sociallogin, **kwargs):
                             profile.gender = mapped
                             updated_fields.append("gender")
 
-                # Map phone_number. LuxID only releases verified numbers
-                # (POST Luxembourg confirmed `phone_number_verified` is
-                # always implicit), so trust it as the verification anchor
-                # and skip Crush.lu's Firebase OTP step for LuxID users.
-                #
-                # We always overwrite with the LuxID number when it differs
-                # from what's stored — LuxID is a stronger trust anchor than
-                # whatever the user typed manually or verified via Firebase,
-                # and this is what powers the "Verify with LuxID" fallback
-                # on /create-profile/. Non-Luxembourgish numbers are skipped
-                # for now (see _is_trusted_luxid_phone).
-                phone = _claims.get("phone_number")
-                if phone and not _is_trusted_luxid_phone(phone):
-                    logger.info(
-                        "LuxID returned unsupported country phone for user_pk=%s; "
-                        "skipping phone prefill.",
-                        getattr(sociallogin.user, "pk", None),
-                    )
-                elif (
+                phone = verified_luxid_phone(_claims)
+                if (
                     phone
                     # Same number but not yet verified also qualifies: the
                     # user typed their number manually, abandoned the OTP,
@@ -2981,16 +2872,8 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
                 profile.gender = mapped
                 updated_fields.append("gender")
 
-            # Map phone_number. LuxID only releases verified numbers, so
-            # trust it as the verification anchor and skip Crush.lu's
-            # Firebase OTP step for LuxID users. Non-Luxembourgish numbers
-            # are skipped for the initial rollout (see _is_trusted_luxid_phone).
-            phone = claims.get("phone_number")
-            if (
-                phone
-                and _is_trusted_luxid_phone(phone)
-                and _luxid_phone_available(phone, profile)
-            ):
+            phone = verified_luxid_phone(claims)
+            if phone and _luxid_phone_available(phone, profile):
                 profile.phone_number = phone
                 profile.phone_verified = True
                 profile.phone_verified_at = timezone.now()
@@ -3044,10 +2927,9 @@ def create_crush_profile_from_luxid(sender, instance, created, **kwargs):
                     profile.gender = mapped
                     updated_fields.append("gender")
 
-            phone = claims.get("phone_number")
+            phone = verified_luxid_phone(claims)
             if (
                 phone
-                and _is_trusted_luxid_phone(phone)
                 # Same number but not yet verified also qualifies — see the
                 # matching condition in update_crush_profile_from_luxid.
                 and (phone != profile.phone_number or not profile.phone_verified)

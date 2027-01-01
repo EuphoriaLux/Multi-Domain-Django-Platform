@@ -209,6 +209,31 @@ def _luxid_phone_return_path(request, provider, extra_context):
     return None
 
 
+def _refuse_luxid_conflict(request, state=None):
+    """Offer a safe retry without disclosing which account or field matched."""
+    from django.conf import settings
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from django.utils import translation
+
+    lang = translation.get_language()
+    if lang not in dict(settings.LANGUAGES):
+        lang = settings.LANGUAGE_CODE
+    if request.user.is_authenticated:
+        destination = _luxid_phone_return_path(request, "luxid", {"state": state})
+        destination = destination or f"/{lang}/id/account/?sub=settings"
+        message = _(
+            "We couldn't link LuxID to this account. Try another verification method or contact support."
+        )
+    else:
+        destination = f"/{lang}/login/"
+        message = _(
+            "We couldn't sign you in with LuxID. Use your usual sign-in method or contact support."
+        )
+    messages.warning(request, message)
+    raise ImmediateHttpResponse(redirect(destination))
+
+
 # Domains where a visitor may create their own account.
 #
 # Signup is CLOSED by default. `base_patterns` mounts allauth on every
@@ -263,6 +288,15 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         Note: popup mode is stored in session by oauth_statekit.db_stash_state()
         """
         super().pre_social_login(request, sociallogin)
+        if sociallogin.account.provider in (
+            "luxid",
+            "openid_connect",
+        ) and _is_crush_domain(request):
+            from crush_lu.services.luxid_accounts import conflicting_account
+
+            if conflicting_account(request, sociallogin):
+                _refuse_luxid_conflict(request, sociallogin.state)
+
         if _is_maxlooking(request):
             from allauth.socialaccount.providers.base import AuthProcess
             from maxlooking.social import allowed_link, retry
@@ -555,6 +589,16 @@ class MultiDomainSocialAccountAdapter(DefaultSocialAccountAdapter):
         # before pre_social_login. Reject conflicting identities here.
         account = sociallogin.account
         maxlooking = _is_maxlooking(request)
+        if account.provider in ("luxid", "openid_connect") and _is_crush_domain(
+            request
+        ):
+            from crush_lu.services.luxid_accounts import conflicting_subject
+
+            if conflicting_subject(request, account):
+                _refuse_luxid_conflict(
+                    request, getattr(request, "_luxid_connect_state", None)
+                )
+
         if maxlooking or account.provider == "facebook":
             from allauth.socialaccount.models import SocialAccount
 

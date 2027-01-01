@@ -55123,3 +55123,11 @@ msgstr "Die Verknüpfung mit LuxID wurde abgebrochen. Du kannst es erneut versuc
 #: ../azureproject/adapters.py
 msgid "We couldn't connect LuxID. Try again or confirm your phone another way."
 msgstr "Die Verknüpfung mit LuxID hat nicht geklappt. Versuch es erneut oder bestätige deine Handynummer auf anderem Weg."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't link LuxID to this account. Try another verification method or contact support."
+msgstr "Wir konnten LuxID nicht mit diesem Konto verknüpfen. Versuche eine andere Bestätigungsmethode oder wende dich an den Support."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't sign you in with LuxID. Use your usual sign-in method or contact support."
+msgstr "Wir konnten dich nicht mit LuxID anmelden. Melde dich wie gewohnt an oder wende dich an den Support."

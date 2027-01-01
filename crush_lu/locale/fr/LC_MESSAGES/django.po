@@ -55283,3 +55283,11 @@ msgstr "Association avec LuxID annulée. Vous pouvez réessayer ou confirmer vot
 #: ../azureproject/adapters.py
 msgid "We couldn't connect LuxID. Try again or confirm your phone another way."
 msgstr "Impossible d’associer votre compte LuxID. Réessayez ou confirmez votre numéro autrement."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't link LuxID to this account. Try another verification method or contact support."
+msgstr "Impossible d’associer LuxID à ce compte. Essayez une autre méthode de vérification ou contactez l’assistance."
+
+#: ../azureproject/adapters.py
+msgid "We couldn't sign you in with LuxID. Use your usual sign-in method or contact support."
+msgstr "Impossible de vous connecter avec LuxID. Utilisez votre méthode de connexion habituelle ou contactez l’assistance."
