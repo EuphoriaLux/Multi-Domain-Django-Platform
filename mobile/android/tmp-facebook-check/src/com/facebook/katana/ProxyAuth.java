@@ -19,6 +19,15 @@ public class ProxyAuth extends android.app.Activity {
                 .putExtra("granted_scopes", "public_profile,email").putExtra("signed_request", "x." + person));
             finish();
         });
-        setContentView(button);
+        Button code = new Button(this);
+        code.setText("Answer with a code");
+        code.setOnClickListener(v -> {
+            setResult(RESULT_OK, new Intent().putExtra("code", "made-up-code"));
+            finish();
+        });
+        android.widget.LinearLayout both = new android.widget.LinearLayout(this);
+        both.setOrientation(android.widget.LinearLayout.VERTICAL);
+        both.addView(button); both.addView(code);
+        setContentView(both);
     }
 }

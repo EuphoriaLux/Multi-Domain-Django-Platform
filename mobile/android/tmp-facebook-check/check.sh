@@ -23,7 +23,8 @@ P
 }
 top() { adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z.]+/[A-Za-z0-9_.]+"; }
 start() { adb shell pm clear $app > /dev/null; adb logcat -c; : > "$out/server.log"; adb shell am start -W -n $app/lu.crush.app.MainActivity > /dev/null; sleep 6; }
-report() { echo "   top: $(top)"; echo "   server:"; grep -v "/crash/" "$out/server.log" | cut -c1-200 | sed 's/^/     /'; grep "/crash/" "$out/server.log" | head -3; adb logcat -d | grep -E "STANDIN|FATAL|AndroidRuntime|FacebookSdk|com.facebook" | grep -v "START u0.*uiautomator" | cut -c1-230 | head -25; }
+report() { echo "   top: $(top)"; echo "   server:"; tr -d '\000' < "$out/server.log" | cut -c1-200 | sed 's/^/     /'; texts; adb logcat -d | grep -E "STANDIN|FATAL|com.facebook.(Graph|internal|login)" | cut -c1-330 | head -25; }
+texts() { adb shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1; echo "   screen: $(adb exec-out cat /sdcard/w.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u | cut -c1-120 | head -14 | tr '\n' ' ')"; }
 adb install -g "$RUNNER_TEMP/app.apk"
 echo "=== without the Facebook app"; start; see 1-without; adb shell uiautomator dump /sdcard/w.xml >/dev/null; sleep 2; adb shell uiautomator dump /sdcard/w.xml > /dev/null; adb exec-out cat /sdcard/w.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u; echo "   before any tap, Facebook's library said:"; adb logcat -d | grep -ciE "FacebookSdk|com.facebook"
 adb install -g "$RUNNER_TEMP/standin.apk"
@@ -31,6 +32,8 @@ echo "=== with it: a member"; start; see 2-button; tap "Continue with Facebook";
 if [ "$kind" = debug ]; then
   tap "Continue as Lea"; sleep 6; see 4-signed-in; report
   echo "   kept on the phone:"; adb shell run-as $app ls shared_prefs; adb shell run-as $app grep -rc "stand-in-token" shared_prefs
+  adb shell run-as $app cat shared_prefs/com.facebook.AccessTokenManager.SharedPreferences.xml
+  echo "=== the Facebook app answers with a code"; start; tap "Continue with Facebook"; sleep 4; tap "Answer with a code"; sleep 8; report
   echo "=== somebody new"; echo new > "$out/answer"; start; tap "Continue with Facebook"; sleep 4; tap "Continue as Lea"; sleep 5; see 5-new; report; tap "Open browser"; sleep 6; see 6-browser; report
   echo "=== changed their mind"; start; tap "Continue with Facebook"; sleep 4; adb shell input keyevent BACK; sleep 4; see 7-back; report
 else
