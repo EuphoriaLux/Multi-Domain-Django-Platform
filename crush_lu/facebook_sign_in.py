@@ -1,10 +1,16 @@
-"""Keeps Facebook's sign-in page in the browser on Android phones.
+"""Signing in with Facebook on Android, in the browser and in our app.
 
-The Facebook app owns every address of facebook.com on Android. When "Continue"
-on ``/accounts/facebook/login/`` answers with a redirect to Facebook's sign-in
-page, Chrome hands that page to the Facebook app, which shows its feed: the
-sign-in never comes back (Tom, 2026-12-31). iPhones are not affected, because
-Facebook leaves its sign-in page out of the links that its iPhone app opens.
+**Our app** asks the Facebook app, which knows the member already, and gets a
+token (``FacebookSignIn.kt``). ``sign_in_with_token`` checks it with Facebook and
+signs in members who have an account. Everybody else goes on in the browser: new
+members agree to the terms there.
+
+**The browser** has to keep Facebook's sign-in page to itself. The Facebook app
+owns every address of facebook.com on Android. When "Continue" on
+``/accounts/facebook/login/`` answers with a redirect to Facebook's sign-in page,
+Chrome hands that page to the Facebook app, which shows its feed: the sign-in
+never comes back (Tom, 2026-12-31). iPhones are not affected, because Facebook
+leaves its sign-in page out of the links that its iPhone app opens.
 
 A page can't switch that off, but Chrome never leaves the browser for the
 ``browser_fallback_url`` of an ``intent:`` address, nor for the redirects that
@@ -21,8 +27,15 @@ import re
 import time
 from urllib.parse import quote, urlsplit
 
+from allauth.socialaccount.adapter import get_adapter
+from allauth.socialaccount.helpers import complete_social_login
+from allauth.socialaccount.models import SocialAccount, SocialApp
 from allauth.socialaccount.providers.facebook.views import oauth2_login
+from django.conf import settings
 from django.http import HttpResponseRedirect
+
+from . import native_staging
+from .ios_app_utils import is_ios_native_request
 
 SESSION_KEY = "facebook_in_browser_until"
 MAX_AGE_SECONDS = 10 * 60
@@ -72,3 +85,40 @@ def facebook_login(request):
 def stayed_in_browser(request):
     """True once, right after a sign-in that ``facebook_login`` kept there."""
     return time.time() < request.session.pop(SESSION_KEY, 0)
+
+
+def app_config(request):
+    """What our Android app tells the Facebook app about itself, or None where
+    Facebook sign-in through the Facebook app is not set up."""
+    if (
+        not settings.FACEBOOK_CLIENT_TOKEN
+        or native_staging.enabled()
+        or is_ios_native_request(request, include_source=False)
+    ):
+        return None
+    try:
+        app = get_adapter(request).get_app(request, "facebook")
+    except SocialApp.DoesNotExist:
+        return None
+    return {"appId": app.client_id, "clientToken": settings.FACEBOOK_CLIENT_TOKEN}
+
+
+def sign_in_with_token(request, access_token):
+    """Sign in the member behind Facebook's token, as the website would.
+
+    False if the browser has to do it: there is no account yet, or the website
+    would stop on the way, for instance to have the email address confirmed.
+    Raises ``ValidationError`` unless Facebook issued the token to our own app.
+    """
+    adapter = get_adapter(request)
+    provider = adapter.get_provider(request, "facebook")
+    login = provider.verify_token(request, {"access_token": access_token})
+    account = SocialAccount.objects.filter(
+        provider=login.account.provider, uid=login.account.uid
+    )
+    if not account.exists() and not adapter.authenticate_by_email(login):
+        return False
+    complete_social_login(request, login)
+    # Only the website's way through a sign-in takes this out again.
+    request.session.pop("oauth_provider", None)
+    return request.user.is_authenticated

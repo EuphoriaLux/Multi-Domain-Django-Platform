@@ -24,6 +24,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import logout
+from django.core.exceptions import ValidationError
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -36,7 +37,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from . import native_staging
+from . import facebook_sign_in, native_staging
 from .decorators import ratelimit
 from .ios_app_utils import is_ios_native_request
 from .middleware import BrowserAddressMiddleware
@@ -50,6 +51,7 @@ from .models import (
 from .models.events import SEAT_HOLDING_STATUSES
 from .native_auth import (
     _allowed_redirect_uris,
+    _remember_client,
     complete_native_auth,
     disable_session_devices,
 )
@@ -151,6 +153,7 @@ def config(request):
         {
             "minSupportedVersion": settings.MEMBER_APP_MIN_SUPPORTED_VERSION,
             "storeUrl": _store_url(request),
+            "facebook": facebook_sign_in.app_config(request),
         }
     )
 
@@ -205,6 +208,12 @@ def _member_json(user):
     }
 
 
+def _welcome(request):
+    request.session.set_expiry(settings.MEMBER_APP_SESSION_AGE)
+    get_token(request)  # Sends the cookie the app echoes as X-CSRFToken.
+    return JsonResponse({"member": _member_json(request.user)})
+
+
 @member_app_api
 @csrf_exempt  # No session yet; the body must be JSON and carry the PKCE verifier.
 @require_POST
@@ -224,14 +233,34 @@ def exchange(request):
     ):
         return _error("invalid_request", 400)
 
-    def respond(request):
-        request.session.set_expiry(settings.MEMBER_APP_SESSION_AGE)
-        get_token(request)  # Sends the cookie the app echoes as X-CSRFToken.
-        return JsonResponse({"member": _member_json(request.user)})
-
     return complete_native_auth(
-        request, platform, code, code_verifier=verifier, respond=respond
+        request, platform, code, code_verifier=verifier, respond=_welcome
     )
+
+
+@member_app_api
+@csrf_exempt  # No session yet; the body must be JSON and carry Facebook's token.
+@require_POST
+@ratelimit(key="ip", rate="60/15m", method="POST")
+def facebook(request):
+    """Trade the token that the Facebook app gave our Android app for a session.
+
+    "use_browser": Facebook vouches for somebody we can't sign in here, such as
+    someone without an account, who has to see the terms first.
+    """
+    if facebook_sign_in.app_config(request) is None:
+        return _error("not_available", 404)
+    data = _json_object(request)
+    token = data.get("accessToken") if data else None
+    if not isinstance(token, str) or not token:
+        return _error("invalid_request", 400)
+    try:
+        if not facebook_sign_in.sign_in_with_token(request, token):
+            return _error("use_browser", 409)
+    except ValidationError:
+        return _error("refused", 400)
+    _remember_client(request, "android")
+    return _welcome(request)
 
 
 @member_app_api

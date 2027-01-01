@@ -328,6 +328,11 @@ urlpatterns = (
             name="api_app_auth_exchange",
         ),
         path(
+            "api/app/v1/auth/facebook/",
+            api_member_app.facebook,
+            name="api_app_auth_facebook",
+        ),
+        path(
             "api/app/v1/auth/sign-out/",
             api_member_app.sign_out,
             name="api_app_auth_sign_out",

@@ -11,6 +11,7 @@ import 'src/app.dart';
 import 'src/app_settings.dart';
 import 'src/config.dart';
 import 'src/crash_reports.dart';
+import 'src/facebook_app.dart';
 import 'src/push.dart';
 import 'src/secure_store.dart';
 import 'src/session.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
       options: FlutterWebAuth2Options(preferEphemeral: fresh),
     ),
     push: Push(api, store, package),
+    facebook: Platform.isAndroid ? const FacebookApp() : null,
   );
   runApp(CrushApp(session: session));
 }
