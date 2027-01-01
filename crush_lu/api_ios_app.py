@@ -1,17 +1,29 @@
+import hashlib
 import json
 import logging
+import secrets
+import time
+from importlib import import_module
 from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 
 from django.conf import settings
+from django.contrib.auth import SESSION_KEY as AUTH_USER_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponseRedirect, JsonResponse
+from django.urls import reverse
+from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from . import ios_push, native_staging
 from .decorators import ratelimit
 from .mobile_auth import (
+    MAX_AGE_SECONDS,
+    challenge_for_verifier,
     clear_mobile_handoff,
     handoff_url,
     is_code_challenge,
@@ -170,6 +182,128 @@ def ios_auth_handoff(request):
 def ios_auth_complete(request, code):
     """Consume a one-time auth code and create the WKWebView session."""
     return complete_native_auth(request, "ios", code)
+
+
+_PHONE_RETURN = "ios_luxid_phone_return"
+_PHONE_LANGUAGES = ("en", "de", "fr")
+
+
+def _phone_callback():
+    return native_staging.IOS.callback if native_staging.enabled() else "crushlu://auth"
+
+
+def _phone_key(code):
+    return "ios-luxid:" + hashlib.sha256(code.encode()).hexdigest()
+
+
+@never_cache
+@require_http_methods(["POST"])
+@csrf_protect
+@ratelimit(key="user", rate="10/15m", method="POST")
+def ios_luxid_phone(request):
+    """Open LuxID as the member in the WebView, independent of Safari login."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Login required"}, status=401)
+    if request.session.get("crush_ios_app") is not True:
+        return JsonResponse({"error": "iOS app required"}, status=403)
+    if native_staging.enabled() and not native_staging.IOS.is_tester(request.user):
+        return native_staging.IOS.denied(request)
+    data = _json_body(request) if request.content_type == "application/json" else None
+    callback = _phone_callback()
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"language"}
+        or data["language"] not in _PHONE_LANGUAGES
+        or not _allowed_redirect_uri(callback)
+    ):
+        return JsonResponse({"error": "Invalid phone request"}, status=400)
+
+    # Bind this code to this browser entry point. The ordinary sign-in
+    # completion endpoint cannot redeem it, or vice versa.
+    verifier = secrets.token_urlsafe(32)
+    # Do not register this as a normal sign-in issuer. Signing out of
+    # the private sheet must not also sign out the originating WebView.
+    code = IOSNativeAuthCode.issue(
+        request.user,
+        callback,
+        code_challenge=challenge_for_verifier(verifier),
+    )
+    if native_staging.enabled():
+        native_staging.IOS.remember_coach_sign_in(request, code)
+    cache.set(
+        _phone_key(code),
+        {
+            "user": request.user.pk,
+            "session": request.session.session_key,
+            "language": data["language"],
+            "callback": callback,
+            "verifier": verifier,
+        },
+        timeout=settings.IOS_AUTH_CODE_TTL_SECONDS,
+    )
+    return JsonResponse({"code": code})
+
+
+@never_cache
+@require_http_methods(["GET"])
+def ios_luxid_phone_open(request, language, code):
+    """Redeem once in the private sheet that will receive the LuxID callback."""
+    key = _phone_key(code)
+    ticket = cache.get(key)
+    if (
+        not ticket
+        or language != ticket["language"]
+        or ticket["callback"] != _phone_callback()
+        or not _allowed_redirect_uri(ticket["callback"])
+        or (request.user.is_authenticated and request.user.pk != ticket["user"])
+        or not cache.delete(key)
+    ):
+        return JsonResponse({"error": "Invalid or expired phone request"}, status=400)
+
+    # A member who signed out or switched accounts before the sheet
+    # opened should not acquire a fresh browser session.
+    issuer = import_module(settings.SESSION_ENGINE).SessionStore(ticket["session"])
+    if issuer.get(AUTH_USER_SESSION_KEY) != str(ticket["user"]):
+        return JsonResponse({"error": "Invalid or expired phone request"}, status=400)
+
+    def connect(request):
+        phone = f"/{language}/onboarding/phone/"
+        request.session[_PHONE_RETURN] = {
+            "user": request.user.pk,
+            "path": phone,
+            "expires": time.time() + MAX_AGE_SECONDS,
+        }
+        return HttpResponseRedirect(
+            _append_query(reverse("luxid_login"), {"process": "connect", "next": phone})
+        )
+
+    response = complete_native_auth(
+        request, "ios", code, code_verifier=ticket["verifier"], respond=connect
+    )
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def ios_luxid_phone_return(request, destination, *, from_callback=False):
+    """Only the initiating browser can signal the app to reload its own page."""
+    marker = request.session.pop(_PHONE_RETURN, None)
+    if (
+        marker
+        and marker["user"] == request.user.pk
+        and marker["expires"] > time.time()
+        and marker["path"] == destination
+        and _allowed_redirect_uri(_phone_callback())
+    ):
+        scheme = urlparse(_phone_callback()).scheme
+        incomplete = (
+            from_callback
+            and not request.user.socialaccount_set.filter(provider="luxid").exists()
+        )
+        signal = "luxid-incomplete" if incomplete else "luxid-return"
+        response = IOSAppRedirect(f"{scheme}://{signal}")
+        add_never_cache_headers(response)
+        return response
+    return None
 
 
 @login_required

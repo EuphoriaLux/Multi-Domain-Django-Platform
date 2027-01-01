@@ -58,5 +58,48 @@ enum SignInCallbackTests {
             guard parse(raw) == nil else { fatalError("Accepted invalid callback: \(raw)") }
         }
         print("Verified \(valid.count) valid and \(invalid.count) invalid sign-in callbacks.")
+        checkPhoneLinks(site: site, scheme: scheme)
+    }
+
+    static func checkPhoneLinks(site: URL, scheme: String) {
+        let code = String(repeating: "a", count: 41) + "-_"
+        let start = "\(site)/accounts/luxid/login/?process=connect&next="
+        for language in ["en", "de", "fr"] {
+            let phone = URL(string: "\(site)/\(language)/onboarding/phone/")!
+            let action = URL(string: start + "%2F\(language)%2Fonboarding%2Fphone%2F")!
+            guard let link = LuxIDPhoneLink(page: phone, action: action, baseURL: site),
+                  link.phoneURL == phone, link.language == language,
+                  link.browserURL(code: code)?.absoluteString == "\(site)/api/mobile/ios/luxid/phone/\(language)/\(code)/"
+            else { fatalError("Missing browser handoff for \(language)") }
+            let short = String(code.dropLast())
+            for badCode in ["", short, code + "a", "/" + short, "%" + short] {
+                precondition(link.browserURL(code: badCode) == nil)
+            }
+        }
+        let path = "/en/onboarding/phone/"
+        let page = URL(string: site.absoluteString + path)!
+        let action = URL(string: start + path)!
+        for bad in [
+            "\(site)/accounts/luxid/login/",
+            "\(site)/accounts/luxid/login/?process=login&next=" + path,
+            "\(site)/accounts/google/login/?process=connect&next=" + path,
+            start + "/de/onboarding/phone/", start + "/en/dashboard/",
+            start + "https://example.org" + path, start + path + "&process=login",
+            start + path + "#fragment", start + path + "&next=" + path,
+            "https://crush.lu/accounts/luxid/login/?process=connect&next=" + path,
+            "https://user@test.crush.lu/accounts/luxid/login/?process=connect&next=" + path,
+            "http://test.crush.lu/accounts/luxid/login/?process=connect&next=" + path
+        ] {
+            precondition(LuxIDPhoneLink(page: page, action: URL(string: bad)!, baseURL: site) == nil)
+        }
+        for origin in ["https://example.org", "http://test.crush.lu", "https://test.crush.lu:8888"] {
+            precondition(LuxIDPhoneLink(page: URL(string: origin + path)!, action: action, baseURL: site) == nil)
+        }
+        precondition(LuxIDPhoneLink.result(URL(string: scheme + "://luxid-return")!, scheme: scheme) == .refresh)
+        precondition(LuxIDPhoneLink.result(URL(string: scheme + "://luxid-incomplete")!, scheme: scheme) == .incomplete)
+        for bad in ["crushlu://luxid-return", scheme + "://auth?code=abc", scheme + "://luxid-return?next=/"] {
+            precondition(LuxIDPhoneLink.result(URL(string: bad)!, scheme: scheme) == nil)
+        }
+        print("Verified LuxID phone handoffs and isolated return signals.")
     }
 }

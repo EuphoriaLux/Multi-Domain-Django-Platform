@@ -343,6 +343,8 @@ class PracticeModeGuardMiddleware:
             "api_phone_mark_verified",
             "api_phone_whatsapp_send",
             "api_phone_whatsapp_verify",
+            "api_ios_luxid_phone",
+            "api_ios_luxid_phone_open",
         }
     )
     #: Pages a practice member may look at but not submit (their POST erases

@@ -700,6 +700,16 @@ urlpatterns = (
             name="api_ios_auth_complete",
         ),
         path(
+            "api/mobile/ios/luxid/phone/",
+            api_ios_app.ios_luxid_phone,
+            name="api_ios_luxid_phone",
+        ),
+        path(
+            "api/mobile/ios/luxid/phone/<str:language>/<str:code>/",
+            api_ios_app.ios_luxid_phone_open,
+            name="api_ios_luxid_phone_open",
+        ),
+        path(
             "api/mobile/ios/devices/",
             api_ios_app.list_ios_devices,
             name="api_ios_devices",

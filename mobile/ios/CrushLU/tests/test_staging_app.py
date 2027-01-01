@@ -85,6 +85,61 @@ class StagingAppTests(unittest.TestCase):
         self.assertIn('path == "/coach-playground/sso/start/"', view)
         self.assertIn("case .invalidReply:", handler)
 
+    @unittest.skipUnless(shutil.which("node"), "Runs the web view script in Node")
+    def test_phone_link_keeps_the_signed_in_web_view(self):
+        source = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
+        route = source.split("if shouldStartNativeAuth(for: url)", 1)[0].split(
+            'if navigationAction.request.httpMethod == "POST",', 1
+        )[1]
+        self.assertIn("navigationAction.targetFrame?.isMainFrame == true", route)
+        self.assertIn("navigationAction.sourceFrame.isMainFrame", route)
+        self.assertIn("isTrustedNativeOrigin(", route)
+        self.assertIn("connectPhone(link, in: webView)", route)
+        link = source.split("private func connectPhone(", 1)[1].split(
+            "private func showPhoneLinkFailure", 1
+        )[0]
+        self.assertIn("in: .defaultClient", link)
+        self.assertIn("self.appState.load(link.phoneURL)", link)
+        self.assertIn("self.load(self.appState.navigation)", link)
+        self.assertIn("case .phoneIncomplete:", link)
+        self.assertNotIn("startNativeAuth(", link)
+        script = link.split('let script = """', 1)[1].split('"""', 1)[0]
+        probe = """
+        const assert = require('node:assert/strict');
+        const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+        const start = new AsyncFunction(
+            'location', 'document', 'fetch', 'appOrigin', 'phonePath', 'language',
+            require('node:fs').readFileSync(0, 'utf8')
+        );
+        const site = 'https://test.crush.lu';
+        const phone = '/fr/onboarding/phone/';
+        let requests = 0;
+        async function run(origin, pathname, csrf, ok = true) {
+            const document = {querySelector: () => csrf && {value: csrf}};
+            return start({origin, pathname}, document, async (path, opts) => {
+                requests++;
+                assert.equal(path, '/api/mobile/ios/luxid/phone/');
+                assert.equal(opts.method, 'POST');
+                assert.equal(opts.mode, 'same-origin');
+                assert.equal(opts.credentials, 'same-origin');
+                assert.equal(opts.redirect, 'error');
+                assert.equal(opts.headers['X-CSRFToken'], 'fixture');
+                assert.deepEqual(JSON.parse(opts.body), {language: 'fr'});
+                return {ok, json: async () => ({code: 'handoff'})};
+            }, site, phone, 'fr');
+        }
+        (async () => {
+            await run('https://crush.lu', phone, 'fixture');
+            await run(site, '/fr/login/', 'fixture');
+            await run(site, phone, '');
+            assert.equal(requests, 0);
+            assert.equal(await run(site, phone, 'fixture', false), null);
+            assert.equal(await run(site, phone, 'fixture'), 'handoff');
+            assert.equal(requests, 2);
+        })().catch(error => { console.error(error); process.exit(1); });
+        """
+        subprocess.run(["node", "-e", probe], input=script, text=True, check=True)
+
     def test_notification_settings_link_requires_a_first_party_tap(self):
         view = (SOURCES / "CrushWebView.swift").read_text(encoding="utf-8")
         route = view.split('if url.absoluteString == "app-settings:" {', 1)[1].split(

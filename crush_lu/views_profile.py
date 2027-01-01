@@ -27,6 +27,7 @@ from .services.coach_call_expectation import coach_call_expected
 from .services.phone_ownership import PHONE_IN_USE_MESSAGE, other_holders
 from .services.verification_nudges import send_profile_ready
 from .luxid import get_luxid_connect_url
+from .api_ios_app import ios_luxid_phone_return
 from . import onboarding
 
 logger = logging.getLogger(__name__)
@@ -1453,6 +1454,10 @@ def phone_step(request):
     We only enforce ordering in one direction — if welcome hasn't been
     seen yet, send the user back to step 1.
     """
+    app_return = ios_luxid_phone_return(request, request.get_full_path())
+    if app_return is not None:
+        return app_return
+
     profile, _created = CrushProfile.objects.get_or_create(user=request.user)
     if not profile.welcome_seen_at:
         return redirect("crush_lu:welcome")

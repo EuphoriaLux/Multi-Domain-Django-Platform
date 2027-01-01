@@ -170,6 +170,7 @@ struct CrushWebView: UIViewRepresentable {
         private let appState: AppState
         private var lastHandledRequestID: UUID?
         private var nativeAuthSession: NativeAuthSession?
+        private var preparingPhoneLink = false
         #if CRUSH_STAGING
         private var signInNavigation: WKNavigation?
         #endif
@@ -227,6 +228,9 @@ struct CrushWebView: UIViewRepresentable {
             lastHandledRequestID = navigation.id
             var request = URLRequest(url: navigation.url)
             request.setValue("ios-app", forHTTPHeaderField: "X-Crush-Client")
+            if Self.normalizeAuthPath(navigation.url.path) == "/onboarding/phone/" {
+                request.cachePolicy = .reloadIgnoringLocalCacheData
+            }
             #if CRUSH_STAGING
             if navigation.url.path.hasPrefix("/api/mobile/ios/auth/complete/") {
                 request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -498,6 +502,19 @@ struct CrushWebView: UIViewRepresentable {
                 return
             }
 
+            // Handle the signed-in form before the ordinary provider login
+            // rule. Starting a new login here loses process=connect and next.
+            if navigationAction.request.httpMethod == "POST",
+               navigationAction.sourceFrame.isMainFrame,
+               navigationAction.targetFrame?.isMainFrame == true,
+               isTrustedNativeOrigin(navigationAction.sourceFrame.securityOrigin),
+               let page = self.webView?.url,
+               let link = LuxIDPhoneLink(page: page, action: url, baseURL: appState.baseURL) {
+                decisionHandler(.cancel)
+                connectPhone(link, in: webView)
+                return
+            }
+
             if shouldStartNativeAuth(for: url) {
                 decisionHandler(.cancel)
                 startNativeAuth()
@@ -579,12 +596,76 @@ struct CrushWebView: UIViewRepresentable {
             return path.hasSuffix("/") ? path : path + "/"
         }
 
+        private func connectPhone(_ link: LuxIDPhoneLink, in webView: WKWebView) {
+            guard nativeAuthSession == nil, !preparingPhoneLink else { return }
+            preparingPhoneLink = true
+            let script = """
+            if (location.origin !== appOrigin || location.pathname !== phonePath) return null;
+            const csrf = document.querySelector('form[action*="/accounts/luxid/login/"] input[name="csrfmiddlewaretoken"]');
+            if (!csrf?.value) return null;
+            const response = await fetch('/api/mobile/ios/luxid/phone/', {
+                method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf.value, 'X-Crush-Client': 'ios-app'},
+                body: JSON.stringify({language})
+            });
+            return response.ok ? (await response.json()).code : null;
+            """
+            let requestID = lastHandledRequestID
+            webView.callAsyncJavaScript(
+                script,
+                arguments: ["appOrigin": appState.baseURL.absoluteString,
+                            "phonePath": "/\(link.language)/onboarding/phone/", "language": link.language],
+                in: nil, in: .defaultClient
+            ) { [weak self, weak webView] result in
+                guard let self else { return }
+                self.preparingPhoneLink = false
+                guard let page = webView?.url, AppState.isAppOrigin(page),
+                      page.path == link.phoneURL.path, self.lastHandledRequestID == requestID else { return }
+                guard case .success(let value) = result, let code = value as? String,
+                      let browser = link.browserURL(code: code) else {
+                    self.showPhoneLinkFailure()
+                    return
+                }
+                self.nativeAuthSession = NativeAuthSession(baseURL: self.appState.baseURL) { [weak self] outcome in
+                    guard let self else { return }
+                    self.nativeAuthSession = nil
+                    guard let page = self.webView?.url, AppState.isAppOrigin(page),
+                          page.path == link.phoneURL.path, self.lastHandledRequestID == requestID else { return }
+                    switch outcome {
+                    case .phoneReturned:
+                        self.appState.load(link.phoneURL)
+                        // Load immediately after sheet dismissal. SwiftUI's
+                        // later update sees the same ID and skips the replay.
+                        self.load(self.appState.navigation)
+                    case .phoneIncomplete:
+                        self.showPhoneLinkFailure("LuxID didn’t confirm the connection. Try again or verify by SMS.")
+                    case .closed:
+                        break // Leave the original form and any unsent number in place.
+                    default:
+                        self.showPhoneLinkFailure()
+                    }
+                }
+                self.nativeAuthSession?.linkPhone(at: browser)
+            }
+        }
+
+        private func showPhoneLinkFailure(_ message: String = "Couldn’t open verification. Try again or confirm your number by SMS.") {
+            let alert = UIAlertController(
+                title: "LuxID", message: message,
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            topViewController()?.present(alert, animated: true)
+        }
+
         private func startNativeAuth(freshSession: Bool = false) {
-            guard nativeAuthSession == nil else { return }
+            guard nativeAuthSession == nil, !preparingPhoneLink else { return }
             nativeAuthSession = NativeAuthSession(baseURL: appState.baseURL) { [weak self] outcome in
                 guard let self else { return }
                 self.nativeAuthSession = nil
                 switch outcome {
+                case .phoneReturned, .phoneIncomplete:
+                    break
                 case .authenticated(let completeURL):
                     self.appState.load(completeURL)
                     #if CRUSH_STAGING
