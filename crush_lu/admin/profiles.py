@@ -278,6 +278,14 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
     )
     autocomplete_fields = ["user"]
     readonly_fields = ("created_at", "get_photo_preview")
+
+    def get_readonly_fields(self, request, obj=None):
+        """Only people who manage the Crush.lu accounts decide who may post."""
+        from hub.permissions import can_manage_social
+
+        fields = super().get_readonly_fields(request, obj)
+        return fields if can_manage_social(request.user) else (*fields, "posting_right")
+
     actions = [
         "deactivate_coach_allow_dating",
         "deactivate_coaches",
@@ -313,6 +321,7 @@ class CrushCoachAdmin(AutoTranslateMixin, TranslationAdmin):
                     "max_active_reviews",
                     "accepting_premium",
                     "max_premium_members",
+                    "posting_right",
                 )
             },
         ),

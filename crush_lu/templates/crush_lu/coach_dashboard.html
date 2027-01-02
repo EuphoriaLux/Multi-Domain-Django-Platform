@@ -166,6 +166,14 @@
                 </span>
                 <span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-200">{% trans "Coach Sessions" %}</span>
             </a>
+            {% if can_create_posts %}
+            <a href="{% url 'crush_lu:coach_posts' %}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
+                <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-pink-50 dark:bg-pink-900/20 text-pink-600 dark:text-pink-400 group-hover:scale-110 transition-transform">
+                    {% include "shared/icons/megaphone.html" with class="w-4 h-4" %}
+                </span>
+                <span class="flex-1 text-sm font-medium text-gray-700 dark:text-gray-200">{% trans "Create a post" %}</span>
+            </a>
+            {% endif %}
         </div>
     </div>
 

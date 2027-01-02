@@ -474,6 +474,10 @@ def coach_dashboard(request):
     # Staging/local only: shows the "Quiz rehearsal" link.
     context["rehearsal_enabled"] = rehearsal_enabled()
 
+    from hub.coach_posts import may_create
+
+    context["can_create_posts"] = may_create(coach)
+
     return TemplateResponse(request, "crush_lu/coach_dashboard.html", context)
 
 

@@ -8,7 +8,7 @@ import logging
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.urls import reverse
-from django.utils.translation import gettext_noop, override
+from django.utils.translation import get_language, gettext_noop, override
 from django.core.cache import cache
 from azureproject.email_utils import html_to_plain_text, send_domain_email
 from .utils.i18n import get_user_preferred_language
@@ -1507,6 +1507,32 @@ def send_curated_group_coach_alert(user, event, *, reason, count=0, request=None
         html_message=html_message,
         recipient_list=[user.email],
         request=request,
+        domain="crush.lu",
+        fail_silently=False,
+    )
+
+
+def send_simple_notice(user, *, subject, lines, link, button):
+    """A short work email to a coach or the team: a few lines and one button.
+
+    The caller translates; the surrounding template follows its language.
+    """
+    context = {
+        "user": user,
+        "subject": subject,
+        "lines": lines,
+        "link": link,
+        "button": button,
+        "LANGUAGE_CODE": get_language() or "en",
+        "social_links": get_social_links(),
+        **get_email_base_urls(user, None),
+    }
+    html_message = render_to_string("crush_lu/emails/simple_notice.html", context)
+    return send_domain_email(
+        subject=subject,
+        message=html_to_plain_text(html_message),
+        html_message=html_message,
+        recipient_list=[user.email],
         domain="crush.lu",
         fail_silently=False,
     )

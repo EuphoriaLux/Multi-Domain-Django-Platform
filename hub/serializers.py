@@ -229,6 +229,7 @@ class SocialPostSerializer(serializers.ModelSerializer):
     source_event_title = serializers.SerializerMethodField()
     review_fingerprint = serializers.SerializerMethodField()
     posting_suggestion = serializers.SerializerMethodField()
+    coach_post = serializers.SerializerMethodField()
     generation_key = serializers.CharField(
         max_length=200, required=False, allow_null=True, allow_blank=False
     )
@@ -256,6 +257,7 @@ class SocialPostSerializer(serializers.ModelSerializer):
             "source_metadata",
             "review_fingerprint",
             "posting_suggestion",
+            "coach_post",
             "status",
             "scheduled_for",
             "buffer_id",
@@ -295,6 +297,21 @@ class SocialPostSerializer(serializers.ModelSerializer):
         from .social_planning import posting_proposal
 
         return posting_proposal(obj, occupied=self.context.get("reserved_times"))
+
+    def get_coach_post(self, obj):
+        """Who made it and when they want it out; null for the team's own posts."""
+        from .coach_posts import coach_name, state
+
+        post = getattr(obj, "coach_post", None)
+        if post is None:
+            return None
+        return {
+            "id": str(post.pk),
+            "coach_id": str(post.coach_id),
+            "coach_name": coach_name(post.coach),
+            "state": state(post),
+            "wanted_at": post.wanted_at.isoformat() if post.wanted_at else None,
+        }
 
     def validate_generation_key(self, value):
         if value is not None and not re.fullmatch(r"[A-Za-z0-9:_./-]{1,200}", value):

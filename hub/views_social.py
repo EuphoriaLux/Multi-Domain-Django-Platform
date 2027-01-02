@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.core.files.storage import storages
 from django.db import connection, transaction
-from django.db.models import Count, TextField
+from django.db.models import Count, Prefetch, TextField
 from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework import status
@@ -424,9 +424,11 @@ def _create_event_drafts(
 ) -> tuple[list[SocialPost], int]:
     posts = []
     created_count = 0
+    # A coach's post about the event is theirs: never refilled, never counted
+    # as the event's own announcement.
     event_posts = list(
-        SocialPost.objects.select_for_update()
-        .filter(source_event=event)
+        SocialPost.objects.select_for_update(of=("self",))
+        .filter(source_event=event, coach_post__isnull=True)
         .order_by("created_at")
     )
     for language in languages:
@@ -627,7 +629,7 @@ class SocialPostsView(APIView):
     def get(self, request):
         status_filter = request.query_params.get("status")
         queryset = SocialPost.objects.select_related(
-            "user", "featured_profile", "source_event"
+            "user", "featured_profile", "source_event", "coach_post__coach__user"
         )
         if status_filter:
             queryset = queryset.filter(status=status_filter)
@@ -1445,7 +1447,12 @@ class SocialUpcomingEventsView(APIView):
                 is_private_invitation=False,
                 date_time__gte=timezone.now(),
             )
-            .prefetch_related("social_promotion_posts")
+            .prefetch_related(
+                Prefetch(
+                    "social_promotion_posts",
+                    queryset=SocialPost.objects.filter(coach_post__isnull=True),
+                )
+            )
             .order_by("date_time")[:20]
         )
         return Response({"items": [_event_payload(event, request) for event in events]})

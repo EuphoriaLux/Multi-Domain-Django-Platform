@@ -1,0 +1,40 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Your post" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Your post" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div data-mobile-breadcrumb class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
+        <a data-mobile-back href="{% url 'crush_lu:coach_posts' %}" class="hover:text-crush-purple transition-colors">{% trans "My posts" %}</a>
+        <span>/</span>
+        <span>{% trans "Your post" %}</span>
+    </div>
+    <h1 class="max-lg:sr-only text-2xl font-bold dark:text-white mb-4">{% trans "Your post" %}</h1>
+
+    <div class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5 grid grid-cols-1 sm:grid-cols-[14rem_minmax(0,1fr)] gap-5">
+        <img src="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}" alt="{{ post.title }}" width="1080" height="1350" class="w-full max-w-xs mx-auto aspect-[4/5] rounded-xl bg-gray-100 dark:bg-gray-700">
+        <div class="min-w-0">
+            {% include "crush_lu/components/status_badge.html" with tone=post.state_tone label=post.state_label %}
+            <p class="mt-2 mb-3 text-sm text-muted-fg">
+                {{ post.network_names }}{% if post.goes_out_at and post.state != "cancelled" %} · {{ post.goes_out_at }}{% endif %}
+            </p>
+            {% if post.state == "problem" %}
+            <p class="mb-3 text-sm text-amber-800 dark:text-amber-200">{% trans "Not every network answered. The team is checking, don't send it again." %}</p>
+            {% elif post.state == "cancelled" %}
+            <p class="mb-3 text-sm text-muted-fg">{% trans "The team removed this post, or its event no longer takes place. It did not go out." %}</p>
+            {% endif %}
+            <p class="text-gray-800 dark:text-gray-100 wrap-anywhere">{% firstof post.social_post.content post.caption as text %}{{ text|linebreaksbr }}</p>
+            {% if post.state == "scheduled" or post.state == "waiting" %}
+            {% trans "Stop this post? It becomes a draft again." as question %}
+            {% trans "Stop it" as label %}
+            <form method="post" class="mt-4" action="{% url 'crush_lu:coach_post_cancel' post.pk %}" data-confirm="{{ question }}" data-confirm-label="{{ label }}">
+                {% csrf_token %}
+                <button type="submit" class="btn-crush-outline btn-sm">{% trans "Stop this post" %}</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

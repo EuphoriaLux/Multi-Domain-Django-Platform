@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from dataclasses import dataclass
@@ -63,6 +64,8 @@ def _messages_request(
     schema: dict,
     max_tokens: int = MAX_TOKENS,
     system: str = BRAND_VOICE,
+    model: str | None = None,
+    image_jpeg: bytes | None = None,
 ) -> dict:
     """One Messages API call whose answer must match ``schema``.
 
@@ -79,11 +82,24 @@ def _messages_request(
     output_config: dict = {"format": {"type": "json_schema", "schema": schema}}
     if settings.ANTHROPIC_EFFORT:
         output_config["effort"] = settings.ANTHROPIC_EFFORT
+    content: str | list = prompt
+    if image_jpeg:
+        content = [
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": base64.b64encode(image_jpeg).decode(),
+                },
+            },
+            {"type": "text", "text": prompt},
+        ]
     payload = {
-        "model": settings.ANTHROPIC_MODEL,
+        "model": model or settings.ANTHROPIC_MODEL,
         "max_tokens": max_tokens,
         "system": system,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": content}],
         "output_config": output_config,
     }
 

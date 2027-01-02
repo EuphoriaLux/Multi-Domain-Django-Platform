@@ -343,6 +343,25 @@ class CrushCoach(models.Model):
         help_text=_("Maximum number of premium members this coach takes on"),
     )
 
+    # What this coach may do with the "Create a post" page (hub.coach_posts).
+    # Admin-only: it decides who can publish on the Crush.lu accounts.
+    # db_default: code from before this column still inserts coaches.
+    POSTING_OFF = "off"
+    POSTING_REVIEW = "review"
+    POSTING_DIRECT = "direct"
+    POSTING_CHOICES = [
+        (POSTING_OFF, "Off: the page is hidden"),
+        (POSTING_REVIEW, "With approval in the Hub"),
+        (POSTING_DIRECT, "Direct publication"),
+    ]
+    posting_right = models.CharField(
+        max_length=10,
+        choices=POSTING_CHOICES,
+        default=POSTING_DIRECT,
+        db_default=POSTING_DIRECT,
+        help_text="What this coach may do on the 'Create a post' page.",
+    )
+
     # Hybrid Coach Review System (see plan: crush-lu-hybrid-cached-catmull.md)
     WORKING_MODE_CHOICES = [
         ("spontaneous", _("Spontaneous — I call users on my own schedule")),

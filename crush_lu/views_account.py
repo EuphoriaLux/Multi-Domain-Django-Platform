@@ -642,6 +642,7 @@ ACCOUNT_ERASURE_COACH_RESET = (
     "photo",
     "availability_windows",
     "is_active",
+    "posting_right",
     "accepting_premium",
     "working_mode",
     "is_away",
@@ -934,8 +935,14 @@ def _anonymize_coach_record(user):
         spoken_languages=[],
         availability_windows=[],
         is_active=False,
+        posting_right=coach_model.POSTING_OFF,
         accepting_premium=False,
     )
+    # Posts they prepared, with their photos. What went out stays as a
+    # hub.SocialPost, a business record without the photo's original.
+    coach_posts = apps.get_model("hub", "CoachPost").objects.filter(coach__user=user)
+    _delete_stored_files(coach_posts)
+    coach_posts.delete()
     apps.get_model("crush_lu", "CoachPushSubscription").objects.filter(
         coach__user=user
     ).delete()

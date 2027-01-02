@@ -1,8 +1,12 @@
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models, router, transaction
 from django.db.models import F, Q
+
+from crush_lu.models.profiles import get_crush_photo_storage
 
 
 class HubProfile(models.Model):
@@ -966,6 +970,126 @@ class SocialPost(models.Model):
 
     def __str__(self):
         return f"[{self.language.upper()}] {self.hook or self.content[:30]} ({self.status})"
+
+
+class CoachPostSettings(models.Model):
+    """The switch and the limits for posts made by coaches. One row, pk 1.
+
+    Also the lock: everything that counts posts locks this row first, so two
+    clicks (or two coaches) can never both take the last free place.
+    """
+
+    enabled = models.BooleanField(default=False)
+    posts_per_week = models.PositiveSmallIntegerField(default=3)
+    ai_changes_per_post = models.PositiveSmallIntegerField(default=3)
+    posts_per_day = models.PositiveSmallIntegerField(
+        default=2, help_text="Coach posts per day on each network."
+    )
+
+    class Meta:
+        verbose_name_plural = "coach post settings"
+
+    def __str__(self):
+        return "Coach posts: on" if self.enabled else "Coach posts: off"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    @classmethod
+    def lock(cls):
+        cls.load()
+        return cls.objects.select_for_update().get(pk=1)
+
+
+def coach_post_photo_path(instance, filename):
+    return f"coaches/{instance.coach.user_id}/posts/{uuid.uuid4().hex}.jpg"
+
+
+class CoachPost(models.Model):
+    """One post a coach prepares on crush.lu, private to them until it is sent.
+
+    Sending it to the Crush.lu accounts creates a ``SocialPost``; from then on
+    that row says whether it waits, is scheduled or is out. A post kept for the
+    coach's own account never gets one. Rules: ``hub.coach_posts``.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        OWN = "own", "Used on the coach's own account"
+        SENT = "sent", "Sent to Crush.lu"
+        RETURNED = "returned", "Not published, returned to the coach"
+        DELETED = "deleted", "Deleted by the coach"
+
+    class Crop(models.TextChoices):
+        START = "start", "Top or left"
+        CENTER = "center", "Centre"
+        END = "end", "Bottom or right"
+
+    coach = models.ForeignKey(
+        "crush_lu.CrushCoach", on_delete=models.CASCADE, related_name="social_posts"
+    )
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.DRAFT
+    )
+    language = models.CharField(
+        max_length=2,
+        choices=SocialPost.Language.choices,
+        default=SocialPost.Language.FR,
+    )
+    idea = models.CharField(max_length=300)
+    event = models.ForeignKey(
+        "crush_lu.MeetupEvent",
+        on_delete=models.SET_NULL,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
+    photo = models.ImageField(
+        upload_to=coach_post_photo_path, storage=get_crush_photo_storage
+    )
+    crop = models.CharField(max_length=6, choices=Crop.choices, default=Crop.CENTER)
+    # When the coach confirmed that everyone in the photo agreed and that no
+    # member is in it. Without that confirmation there is no row.
+    consent_at = models.DateTimeField()
+    photo_for_ai = models.BooleanField(default=False)
+    title = models.CharField(max_length=80, blank=True, default="")
+    caption = models.TextField(blank=True, default="")
+    ai_model = models.CharField(max_length=100, blank=True, default="")
+    ai_changes = models.PositiveSmallIntegerField(default=0)
+    # Set while the AI writes: a second click must not start a second answer.
+    ai_started_at = models.DateTimeField(null=True, blank=True)
+    # Monday of the week this post counts for; empty until it counts.
+    counted_week = models.DateField(null=True, blank=True)
+    versions = models.JSONField(default=list, blank=True)
+    platforms = models.JSONField(default=list, blank=True)
+    # The time the coach asked for; empty means as soon as possible.
+    wanted_at = models.DateTimeField(null=True, blank=True)
+    social_post = models.OneToOneField(
+        SocialPost,
+        on_delete=models.SET_NULL,
+        related_name="coach_post",
+        null=True,
+        blank=True,
+    )
+    public_image = models.CharField(max_length=255, blank=True, default="")
+    # Returned or cancelled by the team: never goes out directly again.
+    needs_review = models.BooleanField(default=False)
+    review_comment = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["coach", "counted_week"])]
+
+    def __str__(self):
+        return f"Coach post {self.pk}: {self.title or self.idea[:30]}"
+
+    @property
+    def is_editable(self):
+        """Nothing of it has reached the team or a network."""
+        return self.status in (self.Status.DRAFT, self.Status.OWN, self.Status.RETURNED)
 
 
 class EventCoachAvailability(models.Model):
