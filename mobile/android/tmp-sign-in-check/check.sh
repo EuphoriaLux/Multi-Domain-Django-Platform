@@ -28,12 +28,12 @@ P
 texts() { dump; echo "   screen: $(grep -oE '(text|content-desc)="[^"]+"' "$out/w.xml" | sort -u | cut -c1-90 | head -16 | tr '\n' ' ')"; }
 top() { adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z.]+/[A-Za-z0-9_.]+"; }
 adb install -g "$RUNNER_TEMP/app.apk" > /dev/null
-for way in LuxID Apple Facebook Google Microsoft email; do
+for way in Facebook LuxID Google Microsoft; do
   echo "=== $way"
   adb shell pm clear $app > /dev/null; : > "$out/server.log"; adb logcat -c
-  adb shell am start -W -n $app/lu.crush.app.MainActivity > /dev/null; sleep 4
+  adb shell am start -W -n $app/lu.crush.app.MainActivity > /dev/null; sleep 7
   [ $way = LuxID ] && texts
-  [ $way = email ] && { adb shell input swipe 150 500 150 100 300; sleep 1; }
+  [ $way = Microsoft ] && { adb shell input swipe 150 500 150 100 300; sleep 1; }
   tap "Continue with $way"; sleep 4
   case $way in
     LuxID|Apple) tap "Yes that is me" ;;

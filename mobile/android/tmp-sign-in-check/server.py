@@ -13,7 +13,7 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(f"<meta name=viewport content='width=device-width'><h1>{text}</h1>".encode())
+        self.wfile.write(f"<meta name=viewport content='width=device-width'><style>a{{display:block;padding:20px 0}}</style><h1>{text}</h1>".encode())
 
     def go(self, url, status=302):
         self.send_response(status)
