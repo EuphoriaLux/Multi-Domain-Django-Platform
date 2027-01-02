@@ -9,8 +9,9 @@ adb shell am set-debug-app --persistent com.android.chrome
 adb shell dumpsys package com.android.chrome | grep -m1 versionName
 dump() { adb shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1; adb exec-out cat /sdcard/w.xml > "$out/w.xml"; }
 tap() {
-  for _ in $(seq 12); do
-    dump
+  for n in $(seq 10); do
+    dump; cp "$out/w.xml" "$out/before.xml"; sleep 1; dump
+    cmp -s "$out/before.xml" "$out/w.xml" || [ "$n" -gt 7 ] || continue
     b=$(python3 - "$out/w.xml" "$1" <<'P'
 import re,sys
 t=open(sys.argv[1],encoding="utf8",errors="replace").read()
@@ -32,6 +33,7 @@ for way in LuxID Apple Facebook Google Microsoft email; do
   adb shell pm clear $app > /dev/null; : > "$out/server.log"; adb logcat -c
   adb shell am start -W -n $app/lu.crush.app.MainActivity > /dev/null; sleep 4
   [ $way = LuxID ] && texts
+  [ $way = email ] && { adb shell input swipe 150 500 150 100 300; sleep 1; }
   tap "Continue with $way"; sleep 4
   case $way in
     LuxID|Apple) tap "Yes that is me" ;;
@@ -45,5 +47,5 @@ done
 echo "=== another website opens the address"
 : > "$out/server.log"
 adb shell am start -a android.intent.action.VIEW -d http://127.0.0.1:8000/other com.android.chrome > /dev/null; sleep 4
-tap "Win a prize"; sleep 3; sed 's/^/     /' "$out/server.log"
+grep -q "No thanks" "$out/w.xml" || dump; grep -q "No thanks" "$out/w.xml" && tap "No thanks"; sleep 2; tap "Win a prize"; sleep 3; sed 's/^/     /' "$out/server.log"
 exit 0
