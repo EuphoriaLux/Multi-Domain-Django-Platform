@@ -57,7 +57,11 @@ def app(monkeypatch):
             return lambda fn: fn
 
         def timer_trigger(self, **kwargs):
-            return lambda fn: fn
+            def decorate(fn):
+                fn.timer_options = kwargs
+                return fn
+
+            return decorate
 
     stub = types.ModuleType("azure.functions")
     stub.FunctionApp = _FunctionApp
@@ -109,6 +113,32 @@ def posts(app, monkeypatch):
 
     monkeypatch.setattr(app.requests, "post", fake_post)
     return calls
+
+
+def test_maxlooking_deletions_requires_explicit_url_and_master_switch(
+    app, posts, monkeypatch
+):
+    var = "DJANGO_MAXLOOKING_DELETIONS_URL"
+    assert app.maxlooking_deletions.timer_options == {
+        "schedule": "30 */5 * * * *",
+        "arg_name": "timer",
+        "run_on_startup": False,
+        "use_monitor": True,
+    }
+    url = "https://test.crush.lu/api/admin/maxlooking-deletions/"
+    monkeypatch.delenv(var, raising=False)
+    app.maxlooking_deletions(FakeTimer())
+    monkeypatch.setenv(var, url)
+    monkeypatch.setenv("HYBRID_MAINTENANCE_ENABLED", "false")
+    app.maxlooking_deletions(FakeTimer())
+    assert not posts
+    monkeypatch.setenv("HYBRID_MAINTENANCE_ENABLED", "true")
+    app.maxlooking_deletions(FakeTimer())
+    assert len(posts) == 1
+    target, kwargs = posts[0]
+    assert target == url
+    assert kwargs["headers"]["Authorization"] == "Bearer k"
+    assert kwargs["timeout"] == 110
 
 
 def test_unset_url_is_dormant_not_failed(app, posts, caplog):

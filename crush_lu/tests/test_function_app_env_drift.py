@@ -52,6 +52,7 @@ LOCAL_SETTINGS_EXAMPLE = FUNCTION_APP_DIR / "local.settings.json.example"
 # below prove each entry really is dormant-capable and really is absent from
 # both scripts. Every other timer keeps the full check.
 DEFERRED_URLS = {
+    "DJANGO_MAXLOOKING_DELETIONS_URL",
     "DJANGO_SUMUP_RECONCILIATION_URL",
     "DJANGO_PREMIUM_LAPSE_SWEEP_URL",
     "DJANGO_ABANDONED_CHECKOUT_SWEEP_URL",
