@@ -253,7 +253,7 @@ def coach_post_new(request):
         try:
             coach_posts.write_with_ai(post.pk)
         except coach_posts.CoachPostError as exc:
-            messages.error(request, str(exc))
+            messages.error(request, exc.message)
         return redirect("crush_lu:coach_post_edit", post_id=post.pk)
     return TemplateResponse(
         request,
@@ -307,7 +307,7 @@ def coach_post_edit(request, post_id):
         try:
             return _act(request, post, form.cleaned_data)
         except coach_posts.CoachPostError as exc:
-            messages.error(request, str(exc))
+            messages.error(request, exc.message)
             return redirect("crush_lu:coach_post_edit", post_id=post.pk)
     return TemplateResponse(
         request, "crush_lu/coach_post_edit.html", _edit_context(request, post, form)
@@ -389,7 +389,7 @@ def coach_post_cancel(request, post_id):
         coach_posts.cancel(post.pk, by_team=False)
         messages.success(request, _("Stopped. Your post is a draft again."))
     except coach_posts.CoachPostError as exc:
-        messages.error(request, str(exc))
+        messages.error(request, exc.message)
     return redirect("crush_lu:coach_post_edit", post_id=post.pk)
 
 
@@ -401,6 +401,6 @@ def coach_post_delete(request, post_id):
         coach_posts.delete(post.pk)
         messages.success(request, _("Deleted."))
     except coach_posts.CoachPostError as exc:
-        messages.error(request, str(exc))
+        messages.error(request, exc.message)
         return redirect("crush_lu:coach_post_edit", post_id=post.pk)
     return redirect("crush_lu:coach_posts")

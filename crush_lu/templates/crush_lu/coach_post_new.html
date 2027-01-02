@@ -20,7 +20,7 @@
         {% csrf_token %}
         <div>
             {% include "crush_lu/components/form_field.html" with field=form.photo %}
-            <img data-post-photo-preview hidden alt="" class="mt-3 w-40 aspect-[4/5] object-cover rounded-lg">
+            <canvas data-post-photo-preview hidden aria-hidden="true" class="mt-3 w-40 aspect-[4/5] object-cover rounded-lg"></canvas>
         </div>
         {% include "crush_lu/components/form_field.html" with field=form.idea %}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">

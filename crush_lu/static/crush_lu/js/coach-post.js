@@ -16,12 +16,22 @@
             var file = photo.files && photo.files[0];
             photoPreview.hidden = true;
             if (!file) return;
-            // Not every browser can show HEIC; then there is no preview.
-            photoPreview.onload = function () {
-                photoPreview.hidden = false;
-                URL.revokeObjectURL(photoPreview.src);
-            };
-            photoPreview.src = URL.createObjectURL(file);
+            createImageBitmap(file).then(
+                function (bitmap) {
+                    // Twice the size on screen, which crops it to 4:5.
+                    var scale = Math.max(320 / bitmap.width, 400 / bitmap.height);
+                    photoPreview.width = Math.round(bitmap.width * scale);
+                    photoPreview.height = Math.round(bitmap.height * scale);
+                    photoPreview
+                        .getContext("2d")
+                        .drawImage(bitmap, 0, 0, photoPreview.width, photoPreview.height);
+                    bitmap.close();
+                    photoPreview.hidden = false;
+                },
+                function () {
+                    // Not every browser can read HEIC; then there is no preview.
+                },
+            );
         });
     }
 
@@ -33,7 +43,7 @@
         inputs.forEach(function (input) {
             query.set(input.getAttribute("data-post-preview"), input.value);
         });
-        picture.src = picture.getAttribute("data-post-picture") + "?" + query;
+        picture.src = "picture/?" + query;
     }
     if (picture) {
         inputs.forEach(function (input) {

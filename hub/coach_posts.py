@@ -77,7 +77,14 @@ AVOIDED_WORDS = re.compile(
 
 
 class CoachPostError(Exception):
-    """Something the coach or the team can read and act on."""
+    """Something the coach or the team can read and act on.
+
+    ``message`` is always written for them, never taken from another error.
+    """
+
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
 
 
 # --------------------------------------------------------------------------- #
@@ -629,7 +636,7 @@ def send(post_id, *, platforms, wanted_at=None) -> tuple[CoachPost, bool]:
             _take_back(
                 post_id, status=CoachPost.Status.DRAFT, newly_counted=newly_counted
             )
-            raise CoachPostError(str(exc)) from exc
+            raise CoachPostError(exc.message) from exc
     post = _reload(post_id)
     _tell_team(post)
     return post, moved

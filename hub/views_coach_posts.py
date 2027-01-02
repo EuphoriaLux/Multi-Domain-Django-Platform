@@ -103,7 +103,7 @@ class _CoachPostActionView(APIView):
             try:
                 post, moved = self.act(request, post_id)
             except coach_posts.CoachPostError as exc:
-                return Response({"error": str(exc)}, status=status.HTTP_409_CONFLICT)
+                return Response({"error": exc.message}, status=status.HTTP_409_CONFLICT)
         return Response(
             {
                 "state": coach_posts.state(post),

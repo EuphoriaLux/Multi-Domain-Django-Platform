@@ -28,7 +28,7 @@
         <button type="submit" name="action" value="save" class="sr-only" tabindex="-1" aria-hidden="true">{% trans "Save" %}</button>
 
         <div class="lg:sticky lg:top-24 max-w-sm w-full mx-auto space-y-4">
-            <img src="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}" data-post-picture="{% url 'crush_lu:coach_post_picture' post.pk %}" alt="{% trans 'Preview of the picture' %}" width="1080" height="1350" class="w-full aspect-[4/5] rounded-xl bg-gray-100 dark:bg-gray-700 shadow-sm">
+            <img src="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}" data-post-picture alt="{% trans 'Preview of the picture' %}" width="1080" height="1350" class="w-full aspect-[4/5] rounded-xl bg-gray-100 dark:bg-gray-700 shadow-sm">
             {% include "crush_lu/components/form_field.html" with field=form.crop size="sm" %}
         </div>
 
