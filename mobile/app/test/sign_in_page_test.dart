@@ -22,6 +22,7 @@ void main() {
     Object? names = everybody,
     bool signsIn = true,
     bool signedIn = false,
+    int status = 200,
     Json? event,
     Locale locale = const Locale('en'),
   }) async {
@@ -48,7 +49,12 @@ void main() {
         'signInWith': names,
       })
       ..serve('/api/app/v1/auth/sign-out/', {'ok': true})
-      ..serve(exchange, {'member': {}}, cookies: signedInCookies);
+      ..serve(
+        exchange,
+        {'member': {}},
+        status: status,
+        cookies: signedInCookies,
+      );
     await openApp(tester, fake, locale: locale);
     return (session: fake.session, asked: asked);
   }
@@ -170,6 +176,30 @@ void main() {
       expect(find.text('Sign in to book'), findsNothing);
     });
   }
+
+  testWidgets('a failure at an event is not hidden behind the sheet', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      status: 400,
+      event: fixture('event')..['booking'] = null,
+    );
+    await tester.tap(find.text('Look at the events first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quiz Night').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in to book'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Apple'));
+    await tester.pumpAndSettle();
+    expect(app.session.phase, SessionPhase.signedOut);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      find.text('Signing in did not work. Please try again.'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('leads to the terms in the member\'s language', (tester) async {
     final browser = fakeBrowser(tester);

@@ -59,7 +59,8 @@ Future<bool> askToSignIn(BuildContext context, String title) async {
           Text(title, style: context.headline(24)),
           SignInButtons(
             color: context.crush.muted,
-            onSignedIn: () => Navigator.of(context).pop(true),
+            // A message would be hidden behind the sheet.
+            onDone: Navigator.of(context).pop,
           ),
         ],
       ),
@@ -107,11 +108,13 @@ const _providers = {
 
 /// Every way to sign in or join.
 class SignInButtons extends StatefulWidget {
-  const SignInButtons({super.key, required this.color, this.onSignedIn});
+  const SignInButtons({super.key, required this.color, this.onDone});
 
   /// Of what is written straight on the page.
   final Color color;
-  final VoidCallback? onSignedIn;
+
+  /// Called after every try, with whether the member is signed in.
+  final ValueChanged<bool>? onDone;
 
   @override
   State<SignInButtons> createState() => _SignInButtonsState();
@@ -126,7 +129,7 @@ class _SignInButtonsState extends State<SignInButtons> {
     final signedIn = await startSignIn(context, provider: provider);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (signedIn) widget.onSignedIn?.call();
+    widget.onDone?.call(signedIn);
   }
 
   Widget _button(String id, {required Widget icon, required Widget label}) {
