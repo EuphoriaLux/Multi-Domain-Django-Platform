@@ -50,6 +50,8 @@ VIEWPORTS = {"phone": (390, 844), "desktop": (1280, 900)}
 # puts them on, hidden ones are shown, then everything is measured again.
 STATES = [
     ([], ""),
+    (["sweep-hover"], "a, button, input, select, textarea, [tabindex], [role=button]"),
+    (["sweep-focus"], "a, button, input, select, textarea, [tabindex], [role=button]"),
     (["completed"], ".step-indicator, .journey-selector-card, .journey-challenge-card"),
     (["active"], ".step-indicator, .step-content"),
     (["has-file"], ".file-upload-wrapper"),
@@ -94,6 +96,21 @@ SWEEP_JS = r"""
         st.id = 'sweep-settle';
         st.textContent = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:forwards!important;transition:none!important}';
         document.head.appendChild(st);
+        // Mirror pseudo-classes in place, keeping cascade, layers and media
+        // queries intact. Exercise every control, including hidden steps.
+        function mirror(group) {
+            for (const rule of group.cssRules) {
+                if (rule.selectorText) {
+                    const state = rule.selectorText.replace(/(?<!\\):(hover|focus-visible|focus)\b/g,
+                        (_, name) => name === 'hover' ? '.sweep-hover' : '.sweep-focus');
+                    if (state !== rule.selectorText) rule.selectorText += ', ' + state;
+                }
+                if (rule.cssRules) mirror(rule);
+            }
+        }
+        for (const sheet of document.styleSheets) {
+            if (!sheet.href || new URL(sheet.href).origin === location.origin) mirror(sheet);
+        }
     }
     main.querySelectorAll('.animate-on-scroll').forEach(e => e.classList.add('visible'));
     if (classes.length) {
@@ -283,6 +300,11 @@ def _page(browser, live_server, viewport):
     )
     context.add_init_script("localStorage.setItem('theme', 'light');")
     page = context.new_page()
+    # Avoid unrelated background requests racing the live-server teardown.
+    context.route(
+        "**/api/notifications/**",
+        lambda route: route.fulfill(json={"notifications": [], "unread_count": 0}),
+    )
     response = page.goto(f"{live_server.url}/en/journey/gift/create/")
     assert response is not None and response.ok
     page.wait_for_function("() => window.Alpine && Alpine.store('prompts')")
@@ -317,6 +339,7 @@ def test_every_light_journey_text_pair_reaches_aa(browser, live_server, viewport
                     f"{rel}: {hit['text']!r} {hit['ratio']}<{hit['need']}"
                     f" [{hit['pair']}]",
                 )
+    page.context.close()
     report = "\n".join(
         f"  {sig}  <- {where}" for sig, where in sorted(failures.items())
     )

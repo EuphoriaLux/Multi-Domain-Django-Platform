@@ -18,56 +18,58 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:206
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:669
+#: static/crush_lu/js/alpine/core.js:2258
+#: static/crush_lu/js/alpine/core.js:3074
 msgid "Never used"
 msgstr "Jamais utilisé"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:207
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:670
+#: static/crush_lu/js/alpine/core.js:9352
 msgid "Just now"
 msgstr "À l'instant"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:208
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:671
+#: static/crush_lu/js/alpine/core.js:2260
+#: static/crush_lu/js/alpine/core.js:3076
 msgid "Last active:"
 msgstr "Dernière activité :"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:521
+#: static/crush_lu/js/alpine/core.js:2642
+#: static/crush_lu/js/alpine/core.js:3448
 msgid "Failed to enable notifications"
 msgstr "Échec de l'activation des notifications"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:546
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:577
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1005
+#: static/crush_lu/js/alpine/core.js:2668
+#: static/crush_lu/js/alpine/core.js:2703
+#: static/crush_lu/js/alpine/core.js:3515
+#: static/crush_lu/js/alpine/core.js:3545
 msgid "Failed to disable notifications"
 msgstr "Échec de la désactivation des notifications"
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:941
-msgid "Failed to enable"
-msgstr "Échec de l'activation"
-
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:945
-#: .\crush_lu\static\crush_lu\js\push-notifications.js:143
+#: static/crush_lu/js/push-notifications.js:138
+#: static/crush_lu/js/alpine/core.js:3460
 msgid "Permission denied"
 msgstr "Permission refusée"
 
-msgid "Notifications are still off. Try again and choose Allow in your browser."
-msgstr "Les notifications restent désactivées. Réessayez et choisissez « Autoriser » dans votre navigateur."
+#: static/crush_lu/js/push-notifications.js:139
+msgid ""
+"Notifications are still off. Try again and choose Allow in your browser."
+msgstr ""
+"Les notifications restent désactivées. Réessayez et choisissez « Autoriser »"
+" dans votre navigateur."
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1712
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1755
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1801
+#: static/crush_lu/js/alpine/core.js:4990
+#: static/crush_lu/js/alpine/core.js:5043
+#: static/crush_lu/js/alpine/core.js:5103
+#: static/crush_lu/js/alpine/core.js:5172
 msgid "Failed to save. Please try again."
 msgstr "Échec de l'enregistrement. Veuillez réessayer."
 
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1722
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1765
-#: .\crush_lu\static\crush_lu\js\alpine-components.js:1807
+#: static/crush_lu/js/alpine/core.js:5004
+#: static/crush_lu/js/alpine/core.js:5057
+#: static/crush_lu/js/alpine/core.js:5109
 msgid "Network error. Please check your connection."
 msgstr "Erreur réseau. Veuillez vérifier votre connexion."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:55
+#: static/crush_lu/js/phone-verification.js:58
 msgid ""
 "Firebase configuration missing. Phone verification is temporarily "
 "unavailable."
@@ -75,7 +77,7 @@ msgstr ""
 "Configuration Firebase manquante. La vérification téléphonique est "
 "temporairement indisponible."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:132
+#: static/crush_lu/js/phone-verification.js:97
 msgid ""
 "Phone verification is temporarily unavailable. Please try again later or "
 "contact support."
@@ -83,7 +85,7 @@ msgstr ""
 "La vérification téléphonique est temporairement indisponible. Veuillez "
 "réessayer plus tard ou contacter le support."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:158
+#: static/crush_lu/js/phone-verification.js:125
 msgid ""
 "Phone verification service failed to initialize. Please refresh the page or "
 "try again later."
@@ -91,19 +93,21 @@ msgstr ""
 "Le service de vérification téléphonique n'a pas pu s'initialiser. Veuillez "
 "actualiser la page ou réessayer plus tard."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:259
+#: static/crush_lu/js/phone-verification.js:264
+#: static/crush_lu/js/alpine/core.js:6841
 msgid "Please enter a valid phone number"
 msgstr "Veuillez entrer un numéro de téléphone valide"
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:310
+#: static/crush_lu/js/phone-verification.js:358
 msgid "No verification in progress. Please request a new code."
 msgstr "Aucune vérification en cours. Veuillez demander un nouveau code."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:316
+#: static/crush_lu/js/phone-verification.js:366
+#: static/crush_lu/js/alpine/core.js:7468
 msgid "Please enter the 6-digit code"
 msgstr "Veuillez entrer le code à 6 chiffres"
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:438
+#: static/crush_lu/js/phone-verification.js:506
 msgid ""
 "Invalid phone number format. Please use international format (e.g., +352 XXX"
 " XXX)"
@@ -111,53 +115,44 @@ msgstr ""
 "Format de numéro de téléphone invalide. Veuillez utiliser le format "
 "international (ex : +352 XXX XXX)"
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:439
+#: static/crush_lu/js/phone-verification.js:509
 msgid "Too many attempts. Please wait a few minutes and try again."
 msgstr "Trop de tentatives. Veuillez patienter quelques minutes et réessayer."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:440
-msgid "Security verification failed. Please refresh the page and try again."
-msgstr ""
-"Échec de la vérification de sécurité. Veuillez actualiser la page et "
-"réessayer."
-
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:441
+#: static/crush_lu/js/phone-verification.js:515
 msgid "Invalid code. Please check the code and try again."
 msgstr "Code invalide. Veuillez vérifier le code et réessayer."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:442
+#: static/crush_lu/js/phone-verification.js:518
 msgid "Code expired. Please request a new code."
 msgstr "Code expiré. Veuillez demander un nouveau code."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:443
+#: static/crush_lu/js/phone-verification.js:519
 msgid "SMS quota exceeded. Please try again later."
 msgstr "Quota de SMS dépassé. Veuillez réessayer plus tard."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:444
+#: static/crush_lu/js/phone-verification.js:522
 msgid "This phone number has been disabled. Please contact support."
 msgstr ""
 "Ce numéro de téléphone a été désactivé. Veuillez contacter le support."
 
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:445
-msgid "Phone authentication is not enabled. Please contact support."
-msgstr ""
-"L'authentification téléphonique n'est pas activée. Veuillez contacter le "
-"support."
-
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:446
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:455
-msgid ""
-"SMS service temporarily unavailable. Please wait a few minutes and try "
-"again."
-msgstr ""
-"Service SMS temporairement indisponible. Veuillez patienter quelques minutes"
-" et réessayer."
-
-#: .\crush_lu\static\crush_lu\js\phone-verification.js:458
+#: static/crush_lu/js/phone-verification.js:544
+#: static/crush_lu/js/alpine/core.js:2645
+#: static/crush_lu/js/alpine/core.js:2673
+#: static/crush_lu/js/alpine/core.js:2708
+#: static/crush_lu/js/alpine/core.js:3453
+#: static/crush_lu/js/alpine/core.js:3550
+#: static/crush_lu/js/alpine/journey.js:671
+#: static/crush_lu/js/alpine/journey.js:999
+#: static/crush_lu/js/alpine/journey.js:1311
+#: static/crush_lu/js/alpine/journey.js:1585
+#: static/crush_lu/js/alpine/journey.js:1926
+#: static/crush_lu/js/alpine/journey.js:2185
+#: static/crush_lu/js/alpine/journey.js:2438
 msgid "An error occurred. Please try again."
 msgstr "Une erreur s'est produite. Veuillez réessayer."
 
-#: .\crush_lu\static\crush_lu\js\push-notifications.js:217
+#: static/crush_lu/js/push-notifications.js:212
 msgid ""
 "Push service error. This may be due to server misconfiguration or network "
 "issues. Please try again later."
@@ -166,34 +161,37 @@ msgstr ""
 "configuration du serveur ou à des problèmes de réseau. Veuillez réessayer "
 "plus tard."
 
-#: .\crush_lu\static\crush_lu\js\push-notifications.js:220
+#: static/crush_lu/js/push-notifications.js:216
 msgid ""
 "Push notifications are blocked. Please enable them in your browser settings."
 msgstr ""
 "Les notifications push sont bloquées. Veuillez les activer dans les "
 "paramètres de votre navigateur."
 
-#: .\crush_lu\static\crush_lu\js\push-notifications.js:222
+#: static/crush_lu/js/push-notifications.js:220
 msgid "Push subscription already exists or is in an invalid state."
 msgstr "L'abonnement push existe déjà ou est dans un état invalide."
 
-#: .\crush_lu\static\crush_lu\js\push-notifications.js:276
+#: static/crush_lu/js/push-notifications.js:271
 msgid "Failed to unsubscribe"
 msgstr "Échec de la désinscription"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:679
 msgid "Failed to generate ticket."
 msgstr "Échec de la génération du billet."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:685
+#: static/crush_lu/js/alpine/core.js:8439
+#: static/crush_lu/js/alpine/core.js:8898
+#: static/crush_lu/js/alpine/core.js:9094
 msgid "Network error. Please try again."
 msgstr "Erreur réseau. Veuillez réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2052
 msgid "QR scanner library not loaded."
 msgstr "La bibliothèque du scanner QR n'est pas chargée."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2159
 msgid ""
 "Camera permission denied. Please allow camera access in your browser "
 "settings (click the lock icon in the address bar) and try again."
@@ -202,11 +200,14 @@ msgstr ""
 "paramètres de votre navigateur (cliquez sur l'icône de cadenas dans la barre"
 " d'adresse) et réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2138
+#: static/crush_lu/js/alpine/coach.js:2144
+#: static/crush_lu/js/alpine/coach.js:2175
+#: static/crush_lu/js/alpine/coach.js:2178
 msgid "No camera found on this device."
 msgstr "Aucune caméra trouvée sur cet appareil."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2150
 msgid ""
 "Camera is in use by another application. Please close other apps using the "
 "camera and try again."
@@ -214,106 +215,113 @@ msgstr ""
 "La caméra est utilisée par une autre application. Veuillez fermer les autres"
 " applications qui utilisent la caméra et réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2152
 msgid "Could not start camera: "
 msgstr "Impossible de démarrer la caméra : "
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2371
 msgid "Check-in failed."
 msgstr "Échec de l'enregistrement."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:2380
 msgid "Network error or invalid QR code."
 msgstr "Erreur réseau ou code QR invalide."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:2870
 msgid "Subscription refreshed successfully"
 msgstr "Abonnement actualisé avec succès"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:2873
 msgid "Failed to refresh subscription"
 msgstr "Échec de l'actualisation de l'abonnement"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:2878
 msgid "Error refreshing subscription"
 msgstr "Erreur lors de l'actualisation de l'abonnement"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:2882
 msgid ""
 "Push notification system not loaded. Please refresh the page and try again."
 msgstr ""
 "Le système de notifications push n'est pas chargé. Veuillez actualiser la "
 "page et réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:3956
 msgid "Photo upload failed: "
 msgstr "Échec du téléversement de la photo : "
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:3963
 msgid "Photo upload failed. Please try again."
 msgstr "Échec du téléversement de la photo. Veuillez réessayer."
 
 #. profile wizard: final submit with a photo whose upload failed
+#: static/crush_lu/js/alpine/core.js:4797
 msgid "A photo was not saved. Choose it again or remove it, then continue."
-msgstr "Une photo n'a pas été enregistrée. Choisissez-la à nouveau ou supprimez-la, puis continuez."
+msgstr ""
+"Une photo n'a pas été enregistrée. Choisissez-la à nouveau ou supprimez-la, "
+"puis continuez."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:4021
 msgid "Could not remove the photo: "
 msgstr "Impossible de supprimer la photo : "
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:4026
 msgid "Could not remove the photo. Please try again."
 msgstr "Impossible de supprimer la photo. Veuillez réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/journey.js:2441
 msgid "Network error. Please check your connection and try again."
 msgstr "Erreur réseau. Veuillez vérifier votre connexion et réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/connect.js:1054
+#: static/crush_lu/js/alpine/core.js:8893
 msgid "Something went wrong. Please try again."
 msgstr "Un problème est survenu. Veuillez réessayer."
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:4465
 msgid "Claim failed"
 msgstr "Échec de la réclamation"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/coach.js:4470
 msgid "Network error"
 msgstr "Erreur réseau"
 
-#. user-facing string from alpine-components.js (#321)
+#: static/crush_lu/js/alpine/core.js:9090
 msgid "Import failed."
 msgstr "Échec de l'importation."
 
-#: static/crush_lu/js/alpine-components.js:1819
+#: static/crush_lu/js/alpine/core.js:2308
+#: static/crush_lu/js/alpine/core.js:3120
 msgid "Enabling..."
 msgstr "Activation..."
 
-#: static/crush_lu/js/alpine-components.js:1819
+#: static/crush_lu/js/alpine/core.js:2308
 msgid "Enable Push Notifications"
 msgstr "Activer les notifications push"
 
-#: static/crush_lu/js/alpine-components.js:1822
+#: static/crush_lu/js/alpine/core.js:2311
+#: static/crush_lu/js/alpine/core.js:3126
 msgid "Disabling..."
 msgstr "Désactivation..."
 
-#: static/crush_lu/js/alpine-components.js:1822
+#: static/crush_lu/js/alpine/core.js:2311
 msgid "Disable"
 msgstr "Désactiver"
 
-#: static/crush_lu/js/alpine-components.js:2628
+#: static/crush_lu/js/alpine/core.js:3120
 msgid "Enable Notifications"
 msgstr "Activer les notifications"
 
-#: static/crush_lu/js/alpine-components.js:2631
+#: static/crush_lu/js/alpine/core.js:3123
 msgid "Sending..."
 msgstr "Envoi..."
 
-#: static/crush_lu/js/alpine-components.js:2631
+#: static/crush_lu/js/alpine/core.js:3123
 msgid "Send Test"
 msgstr "Envoyer un test"
 
-#: static/crush_lu/js/alpine-components.js:2634
+#: static/crush_lu/js/alpine/core.js:3036
+#: static/crush_lu/js/alpine/core.js:3126
 msgid "Disable Notifications"
 msgstr "Désactiver les notifications"
 
@@ -329,87 +337,111 @@ msgstr "Mettre à jour"
 msgid "Later"
 msgstr "Plus tard"
 
-#: static/crush_lu/js/alpine-components.js
+#: static/crush_lu/js/alpine/coach.js:2323
 msgid "This QR code is not a Crush.lu ticket."
 msgstr "Ce code QR n'est pas un billet Crush.lu."
 
-#: static/crush_lu/js/alpine-components.js
+#: static/crush_lu/js/alpine/coach.js:2292
 msgid "This button has no action link. Please reload the page."
 msgstr "Ce bouton n'a pas de lien d'action. Merci de rafraîchir la page."
 
+#: static/crush_lu/js/alpine/coach.js:2301
 msgid "Your coach session has expired. Please sign in again."
 msgstr "Votre session de coach a expiré. Veuillez vous reconnecter."
 
-#: static/crush_lu/js/alpine/coach.js
-msgid "Printer not reachable. On a computer, start the print bridge (scripts/print_bridge.py) and print again."
-msgstr "Imprimante injoignable. Sur un ordinateur, lancez le pont d'impression (scripts/print_bridge.py) puis réimprimez."
+#: static/crush_lu/js/alpine/coach.js:1905
+msgid ""
+"Printer not reachable. On a computer, start the print bridge "
+"(scripts/print_bridge.py) and print again."
+msgstr ""
+"Imprimante injoignable. Sur un ordinateur, lancez le pont d'impression "
+"(scripts/print_bridge.py) puis réimprimez."
 
-#: static/crush_lu/js/alpine/coach.js
+#: static/crush_lu/js/alpine/coach.js:1983
 msgid "The print bridge could not print this ticket. Its window shows why."
-msgstr "Le pont d'impression n'a pas pu imprimer ce ticket. Sa fenêtre en indique la raison."
+msgstr ""
+"Le pont d'impression n'a pas pu imprimer ce ticket. Sa fenêtre en indique la"
+" raison."
 
-#: static/crush_lu/js/event-voting.js
-#: static/crush_lu/js/speed-dating-display.js
+#: static/crush_lu/js/event-voting.js:233
 msgid "vote"
 msgid_plural "votes"
 msgstr[0] "vote"
 msgstr[1] "votes"
 
-#: static/crush_lu/js/speed-dating-display.js
+#: static/crush_lu/js/speed-dating-display.js:293
 msgid "vote submitted"
 msgid_plural "votes submitted"
 msgstr[0] "vote enregistré"
 msgstr[1] "votes enregistrés"
 
-#: static/crush_lu/js/speed-dating-display.js
+#: static/crush_lu/js/speed-dating-display.js:300
 msgid "vote cast"
 msgid_plural "votes cast"
 msgstr[0] "vote exprimé"
 msgstr[1] "votes exprimés"
 
 #. verification wait badge (core.js)
+#: static/crush_lu/js/alpine/core.js:8958
 msgid "Just submitted"
 msgstr "Tout juste envoyé"
 
 #. verification wait badge (core.js)
+#: static/crush_lu/js/alpine/core.js:8959
 msgid "In progress"
 msgstr "En cours"
 
 #. verification wait badge (core.js)
+#: static/crush_lu/js/alpine/core.js:8960
 msgid "Taking a bit longer"
 msgstr "Cela prend un peu plus de temps"
 
 #. verification wait badge (core.js)
+#: static/crush_lu/js/alpine/core.js:8961
 msgid "Extended wait"
 msgstr "Attente prolongée"
 
-msgid "We couldn't send an SMS to this number. Check the country code or try another verification method."
-msgstr "Impossible d’envoyer un SMS à ce numéro. Vérifiez l’indicatif ou essayez une autre méthode de vérification."
+#: static/crush_lu/js/phone-verification.js:525
+msgid ""
+"We couldn't send an SMS to this number. Check the country code or try "
+"another verification method."
+msgstr ""
+"Impossible d’envoyer un SMS à ce numéro. Vérifiez l’indicatif ou essayez une"
+" autre méthode de vérification."
 
-msgid "Verification is unavailable for this country code. Check the number or use a different number."
-msgstr "La vérification est indisponible pour cet indicatif. Vérifiez le numéro ou utilisez un autre numéro."
+#: static/crush_lu/js/alpine/core.js:6806
+#: static/crush_lu/js/alpine/core.js:6835
+#: static/crush_lu/js/alpine/core.js:7524
+msgid ""
+"Verification is unavailable for this country code. Check the number or use a"
+" different number."
+msgstr ""
+"La vérification est indisponible pour cet indicatif. Vérifiez le numéro ou "
+"utilisez un autre numéro."
 
+#: static/crush_lu/js/alpine/core.js:7545
 msgid "We couldn't send the SMS. Check your connection and try again."
 msgstr "Impossible d’envoyer le SMS. Vérifiez votre connexion et réessayez."
 
-#: static/crush_lu/js/event-voting.js
+#: static/crush_lu/js/event-voting.js:105
 msgid "Voting Starts Soon"
 msgstr "Le vote va bientôt commencer"
 
-#: static/crush_lu/js/event-voting.js
+#: static/crush_lu/js/event-voting.js:109
 msgid "Voting Open"
 msgstr "Vote ouvert"
 
-#: static/crush_lu/js/event-voting.js
+#: static/crush_lu/js/event-voting.js:113
 msgid "Voting Closed"
 msgstr "Vote fermé"
 
-#: static/crush_lu/js/phone-verification.js
+#: static/crush_lu/js/phone-verification.js:512
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 "Le contrôle de sécurité a échoué. Veuillez actualiser la page et réessayer."
 
-#: static/crush_lu/js/phone-verification.js
+#: static/crush_lu/js/phone-verification.js:528
+#: static/crush_lu/js/phone-verification.js:539
 msgid ""
 "SMS service temporarily unavailable. Please try again in a few minutes. If "
 "the problem persists, contact us via WhatsApp."
@@ -417,61 +449,66 @@ msgstr ""
 "Le service SMS est temporairement indisponible. Veuillez réessayer dans "
 "quelques minutes. Si le problème persiste, contactez-nous via WhatsApp."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:6882
+#: static/crush_lu/js/alpine/core.js:7001
 msgid "Too many attempts. Please wait a few minutes before trying again."
 msgstr ""
 "Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:6903
 msgid "This phone number is already in use"
 msgstr "Ce numéro de téléphone est déjà utilisé."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:7009
+#: static/crush_lu/js/alpine/core.js:7484
+#: static/crush_lu/js/alpine/core.js:7672
+#: static/crush_lu/js/alpine/core.js:7680
 msgid "Verification failed. Please try again."
 msgstr "La vérification a échoué. Veuillez réessayer."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:7624
+#: static/crush_lu/js/alpine/core.js:7632
 msgid "Could not send the WhatsApp code. Please try again."
 msgstr "Impossible d’envoyer le code WhatsApp. Veuillez réessayer."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:7671
 msgid "Incorrect code. Please try again."
 msgstr "Code incorrect. Veuillez réessayer."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8435
 msgid "Submit Vote"
 msgstr "Voter"
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8436
 msgid "Submitting..."
 msgstr "Envoi en cours..."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8437
 msgid "Vote Submitted"
 msgstr "Vote enregistré"
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8438
 msgid "Failed to submit vote"
 msgstr "Échec de l’envoi du vote"
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8440
 msgid "Too many attempts. Take a breath and try again in a minute."
 msgstr "Trop de tentatives. Faites une pause et réessayez dans une minute."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:8443
 msgid "Thanks, your vote is in!"
 msgstr "Merci, votre vote est bien enregistré !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:27
 msgid "Copied!"
 msgstr "Copié !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:27
 msgid "Copy Link"
 msgstr "Copier le lien"
 
 #. Personal message from a gift sender to their recipient.
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:94
 msgid ""
 "I created a magical Wonderland journey just for you! Scan the QR code or "
 "click here to begin: %(url)s"
@@ -480,12 +517,12 @@ msgstr ""
 "Scanne le code QR ou clique ici pour commencer : %(url)s"
 
 #. Personal message from a gift sender to their recipient.
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:103
 msgid "A Magical Journey Awaits You!"
 msgstr "Un voyage magique t’attend !"
 
 #. Personal message from a gift sender to their recipient.
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:105
 msgid ""
 "Hi %(name)s,\n"
 "\n"
@@ -506,48 +543,63 @@ msgstr ""
 "Ou utilise le code cadeau : %(code)s"
 
 #. Personal message from a gift sender to their recipient.
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:122
 msgid "A Magical Journey Awaits!"
 msgstr "Un voyage magique en perspective !"
 
 #. Personal message from a gift sender to their recipient.
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:124
 msgid "I created a special Wonderland journey for %(name)s!"
 msgstr "J’ai créé un voyage unique au pays des merveilles pour %(name)s !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:667
+#: static/crush_lu/js/alpine/journey.js:995
+#: static/crush_lu/js/alpine/journey.js:1306
 msgid "Correct!"
 msgstr "Correct !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:668
+#: static/crush_lu/js/alpine/journey.js:996
+#: static/crush_lu/js/alpine/journey.js:1308
+#: static/crush_lu/js/alpine/journey.js:1582
+#: static/crush_lu/js/alpine/journey.js:1924
+#: static/crush_lu/js/alpine/journey.js:2183
 msgid "Points Earned:"
 msgstr "Points gagnés :"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:669
+#: static/crush_lu/js/alpine/journey.js:997
+#: static/crush_lu/js/alpine/journey.js:1309
+#: static/crush_lu/js/alpine/journey.js:1583
+#: static/crush_lu/js/alpine/journey.js:1925
+#: static/crush_lu/js/alpine/journey.js:2184
 msgid "Continue"
 msgstr "Continuer"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:670
+#: static/crush_lu/js/alpine/journey.js:998
 msgid "Not quite right. Try again!"
 msgstr "Pas tout à fait. Réessayez !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1307
+#: static/crush_lu/js/alpine/journey.js:1923
+#: static/crush_lu/js/alpine/journey.js:2182
 msgid "Thank you for sharing!"
 msgstr "Merci pour votre réponse !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1310
 msgid "Not quite right! Try a different answer."
 msgstr "Pas tout à fait ! Essayez une autre réponse."
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1581
 msgid "Perfect!"
 msgstr "Parfait !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1584
 msgid "Not quite right. Try rearranging the events!"
 msgstr "Pas tout à fait. Essayez de réorganiser les événements !"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1586
 msgid ""
 "Drag and drop the events, or use the up and down buttons, to arrange them in"
 " chronological order"
@@ -555,7 +607,7 @@ msgstr ""
 "Faites glisser les événements ou utilisez les boutons haut et bas pour les "
 "classer par ordre chronologique."
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1589
 msgid ""
 "Touch and drag the events, or use the up and down buttons, to arrange them "
 "in chronological order"
@@ -563,32 +615,64 @@ msgstr ""
 "Faites glisser les événements avec le doigt ou utilisez les boutons haut et "
 "bas pour les classer par ordre chronologique."
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1592
 msgid "{item} moved to position {position} of {total}"
 msgstr "{item} est maintenant en position {position} sur {total}"
 
-#: static/crush_lu/js/alpine/journey.js
+#: static/crush_lu/js/alpine/journey.js:1922
 msgid "Great choice!"
 msgstr "Excellent choix !"
 
-#: static/crush_lu/js/alpine/core.js
-msgid "Refresh this push notification subscription? You may need to grant permission again."
-msgstr "Renouveler l’abonnement aux notifications push ? Vous devrez peut-être les autoriser à nouveau."
+#: static/crush_lu/js/alpine/core.js:2857
+msgid ""
+"Refresh this push notification subscription? You may need to grant "
+"permission again."
+msgstr ""
+"Renouveler l’abonnement aux notifications push ? Vous devrez peut-être les "
+"autoriser à nouveau."
 
-#: static/crush_lu/js/alpine/core.js
-msgid "Remove this subscription? You will stop receiving notifications on this device."
-msgstr "Supprimer cet abonnement ? Vous ne recevrez plus de notifications sur cet appareil."
+#: static/crush_lu/js/alpine/core.js:2891
+msgid ""
+"Remove this subscription? You will stop receiving notifications on this "
+"device."
+msgstr ""
+"Supprimer cet abonnement ? Vous ne recevrez plus de notifications sur cet "
+"appareil."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:2920
 msgid "Subscription is %(days)s day old"
 msgid_plural "Subscription is %(days)s days old"
 msgstr[0] "Notifications activées depuis %(days)s jour"
 msgstr[1] "Notifications activées depuis %(days)s jours"
 
-#: static/crush_lu/js/alpine/core.js
-msgid "Your session has expired. Reload the page and sign in again to continue."
-msgstr "Votre session a expiré. Rechargez la page et reconnectez-vous pour continuer."
+#: static/crush_lu/js/alpine/core.js:6891
+#: static/crush_lu/js/alpine/core.js:7090
+msgid ""
+"Your session has expired. Reload the page and sign in again to continue."
+msgstr ""
+"Votre session a expiré. Rechargez la page et reconnectez-vous pour "
+"continuer."
 
-#: static/crush_lu/js/alpine/core.js
+#: static/crush_lu/js/alpine/core.js:6911
 msgid "We couldn't check your number. Please try again."
 msgstr "Impossible de vérifier votre numéro. Veuillez réessayer."
+
+#~ msgid "Failed to enable"
+#~ msgstr "Échec de l'activation"
+
+#~ msgid "Security verification failed. Please refresh the page and try again."
+#~ msgstr ""
+#~ "Échec de la vérification de sécurité. Veuillez actualiser la page et "
+#~ "réessayer."
+
+#~ msgid "Phone authentication is not enabled. Please contact support."
+#~ msgstr ""
+#~ "L'authentification téléphonique n'est pas activée. Veuillez contacter le "
+#~ "support."
+
+#~ msgid ""
+#~ "SMS service temporarily unavailable. Please wait a few minutes and try "
+#~ "again."
+#~ msgstr ""
+#~ "Service SMS temporairement indisponible. Veuillez patienter quelques minutes"
+#~ " et réessayer."

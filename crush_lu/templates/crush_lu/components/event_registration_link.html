@@ -1,0 +1,4 @@
+{% load i18n %}
+<a href="{% url 'crush_lu:event_register' event.id %}" class="btn-crush-primary w-full py-3 sm:py-4 text-base sm:text-lg text-center block font-semibold">
+    {% include "crush_lu/components/event_registration_cta_label.html" with event=event event_full_for_user=event_full_for_user only %}
+</a>

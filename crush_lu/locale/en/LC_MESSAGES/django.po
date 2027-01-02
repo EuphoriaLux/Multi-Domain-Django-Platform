@@ -30200,3 +30200,9 @@ msgid "%(counter)s member, most recently verified first"
 msgid_plural "%(counter)s members, most recently verified first"
 msgstr[0] "%(counter)s member, most recently verified first"
 msgstr[1] "%(counter)s members, most recently verified first"
+
+msgid "Would you also like to notify a Crush Coach?"
+msgstr "Would you also like to notify a Crush Coach?"
+
+msgid "Generate"
+msgstr "Generate"

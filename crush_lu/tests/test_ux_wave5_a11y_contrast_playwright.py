@@ -218,6 +218,8 @@ def test_floors_still_lift_text_and_keep_earlier_fixes(browser, theme):
     <span data-probe="badge" class="bg-gray-500 text-white">b</span>
     <span data-probe="pass" class="bg-gray-300 dark:hover:bg-gray-500 hover:bg-gray-400 text-gray-700 dark:text-gray-200">p</span>
     <input data-probe="cb" type="checkbox" checked class="text-crush-purple">
+    <a data-probe="white" class="bg-white">link</a>
+    <div class="bg-white"><a data-probe="onwhite">link</a></div>
     <a data-probe="cta" class="bg-white text-crush-purple">c</a>
     <a data-probe="lnk" href="#" class="dark:text-purple-400 dark:hover:text-purple-300 hover:text-purple-700">l</a>
     <a data-probe="lnk2" href="#" class="dark:text-purple-400 hover:text-purple-700">l2</a>
@@ -253,6 +255,7 @@ def test_floors_still_lift_text_and_keep_earlier_fixes(browser, theme):
     # dark: form controls and white CTAs keep the brand purple
     if theme == "dark":
         assert color("cb") == "rgb(155, 89, 182)"
+        assert color("white") == color("onwhite") == "rgb(155, 89, 182)"
         assert color("cta") == "rgb(155, 89, 182)"
     # dark: purple-200 survives hover of a light-only variant and focus
     if theme == "dark":

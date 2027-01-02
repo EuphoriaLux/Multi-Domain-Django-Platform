@@ -152,7 +152,7 @@ def test_block_without_dialog_support_still_asks_about_the_coach(
 
     assert len(asked) == 2, asked
     assert "can't be undone" in asked[0]
-    assert asked[1] == "Also let a Crush Coach know"
+    assert asked[1] == "Would you also like to notify a Crush Coach?"
     chat.refresh_from_db()
     assert chat.status == ConnectTemporaryChat.Status.BLOCKED
     reports = ConnectReport.objects.filter(reporter=me, reported_user=target)

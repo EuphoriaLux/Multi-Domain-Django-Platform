@@ -142,7 +142,7 @@ class GiftWizardMarkupTests(GiftWizardTestBase):
         elements = _parse(self.client.get(CREATE_URL))
         headings = [
             " ".join(e["text"].split())
-            for e in _find(elements, "h3", **{"class": "media-section-title"})
+            for e in _find(elements, "h2", **{"class": "media-section-title"})
         ]
         self.assertEqual(
             headings,

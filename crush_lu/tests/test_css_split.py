@@ -69,6 +69,10 @@ class FeatureStylesheetFilesTests(TestCase):
             ".gift-input",
             ".step-indicator",
             ".gift-landing .hero-recipient",
+            ".gift-landing .feature-card",
+            ".gift-landing .cta-section",
+            ".form-control.is-invalid",
+            ".reveal-card",
             ".file-upload-wrapper",
             ".file-upload-preview",
             ".certificate",
@@ -93,11 +97,6 @@ class FeatureStylesheetFilesTests(TestCase):
             # Global nav link and the global contrast floor rules.
             ".nav-link.special-journey",
             ".journey-icon",
-            # Kept because a later global rule targets the same class
-            # (.feature-card / .cta-section); moving them would flip the
-            # cascade order.
-            ".gift-landing .feature-card",
-            ".gift-landing .cta-section",
             # Used by the coach progress page too.
             "html.dark .stat-label",
         )

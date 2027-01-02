@@ -1,13 +1,4 @@
-"""Issue #925 evidence at 8148fbc5, not the desired recovery contract.
-
-These explicit, opt-in characterization probes reproduce existing gaps without
-changing payment logic. They are outside pytest's default testpaths. Replace
-the defect assertions with the specification's acceptance cases when recovery
-is implemented; do not preserve these outcomes as product requirements.
-
-The specification lives in the shared memory hub:
-ai-memory-hub/specs/2026-09-13-crush-premium-payment-recovery.md
-"""
+"""Synthetic acceptance cases for Premium capture recovery (#925, #1394)."""
 
 from decimal import Decimal
 from unittest.mock import patch
@@ -77,7 +68,7 @@ class PremiumRecoverySnapshotTests(TestCase):
         self.membership.refresh_from_db()
         self.profile.refresh_from_db()
 
-    def test_second_capture_is_paid_without_a_second_receipt_but_logged(self):
+    def test_second_capture_is_paid_without_a_second_receipt_and_opens_a_case(self):
         first, second = self.payment("first"), self.payment("second")
         self.capture(first)
         with patch("crush_lu.views_payments.logger") as logger:
@@ -87,17 +78,19 @@ class PremiumRecoverySnapshotTests(TestCase):
         self.assertEqual(self.membership.status, "active")
         self.assertEqual(self.receipt.call_count, 1)
         self.assertEqual(self.receipt.call_args.args[0].pk, first.pk)
-        logger.error.assert_called_once()  # #925: now opens a recovery case
+        logger.error.assert_called_once()
+        self.assertEqual(second.premium_recovery_case.reason, "duplicate_capture")
         self.assertEqual(second.failure_reason, "")
 
-    def test_pre_cancelled_membership_capture_is_logged(self):
+    def test_pre_cancelled_membership_capture_opens_a_case(self):
         payment = self.payment("cancelled-before-capture")
         self.membership.cancel()
         with patch("crush_lu.views_payments.logger") as logger:
             self.capture(payment)
         self.assertEqual(payment.status, "paid")
         self.assertEqual(self.membership.status, "cancelled")
-        logger.error.assert_called_once()  # #925: now opens a recovery case
+        logger.error.assert_called_once()
+        self.assertEqual(payment.premium_recovery_case.reason, "request_cancelled")
         self.receipt.assert_not_called()
 
     def test_capacity_recovery_cannot_be_retried_by_replaying_paid_checkout(self):
@@ -117,7 +110,7 @@ class PremiumRecoverySnapshotTests(TestCase):
         self.assertEqual(self.membership.status, "pending")
         self.receipt.assert_not_called()
 
-    def test_duplicate_refund_currently_cancels_the_valid_first_entitlement(self):
+    def test_duplicate_refund_preserves_the_valid_first_entitlement(self):
         first, second = self.payment("original"), self.payment("duplicate")
         self.capture(first)
         self.capture(second)
@@ -130,19 +123,18 @@ class PremiumRecoverySnapshotTests(TestCase):
         self.profile.refresh_from_db()
         self.assertEqual(first.status, "paid")
         self.assertEqual(second.status, "refunded")
-        self.assertEqual(self.membership.status, "cancelled")
-        self.assertIsNone(self.profile.assigned_coach_id)
+        self.assertEqual(self.membership.status, "active")
+        self.assertEqual(self.profile.assigned_coach_id, self.coach.pk)
+        self.assertEqual(second.premium_recovery_case.resolution, "refunded")
 
-    def test_unexpected_activation_error_rolls_back_local_paid_record(self):
+    def test_unexpected_activation_error_preserves_paid_and_opens_case(self):
         payment = self.payment("unexpected-error")
         with patch.object(
             PremiumMembership, "confirm", side_effect=RuntimeError("probe")
         ):
-            with self.assertRaises(RuntimeError):
-                self.capture(payment)
-        payment.refresh_from_db()
-        self.membership.refresh_from_db()
-        self.assertEqual(payment.status, "pending")
-        self.assertIsNone(payment.paid_at)
+            self.capture(payment)
+        self.assertEqual(payment.status, "paid")
+        self.assertIsNotNone(payment.paid_at)
+        self.assertEqual(payment.premium_recovery_case.reason, "other")
         self.assertEqual(self.membership.status, "pending")
         self.receipt.assert_not_called()

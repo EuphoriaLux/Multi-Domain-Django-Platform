@@ -478,7 +478,7 @@
                     {# Action buttons #}
                     <div class="flex flex-wrap gap-3">
                         {% if other_shares_email %}
-                            <a href="mailto:{{ other_user.email }}" class="btn-crush-primary inline-flex items-center gap-2">
+                            <a href="mailto:{{ other_user.email }}" class="btn-crush-solid inline-flex items-center gap-2">
                                 {% include "shared/icons/envelope.html" with class="w-5 h-5" %}
                                 {% blocktrans with name=other_profile.display_name %}Contact {{ name }}{% endblocktrans %}
                             </a>
