@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 
 from hub.buffer_service import BufferServiceError, create_buffer_update
 from hub.models import SocialPost
+from hub.tests.utils import allow_social
 
 
 def png(index=0, size=(1080, 1080)):
@@ -29,6 +30,7 @@ class SocialCarouselTests(TestCase):
         self.user = get_user_model().objects.create_user(
             username="carousel-staff", email="staff@example.com", is_staff=True
         )
+        allow_social(self.user)
         self.client = APIClient()
         self.client.force_authenticate(self.user)
 

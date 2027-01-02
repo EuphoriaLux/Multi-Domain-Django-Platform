@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import HubProfile, HubRequest, HubResource, HubTimelineEvent
+from .permissions import can_manage_social
 from .serializers import (
     HubRequestSerializer,
     HubResourceSerializer,
@@ -28,7 +29,10 @@ class MeView(APIView):
                 "primaryContact": primary_contact,
                 "email": user.email or "",
                 "phone": profile.phone,
-            }
+            },
+            # What the Hub may offer this person. Display only: every endpoint
+            # checks its own permission.
+            "permissions": {"social": can_manage_social(user)},
         }
 
     def get(self, request):

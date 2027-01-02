@@ -1,4 +1,8 @@
-"""Staff-only social-media planning endpoints for hub.crush.lu."""
+"""Social-media planning endpoints for hub.crush.lu.
+
+Every view needs ``hub.manage_socialpost`` (``CanManageSocial``), not just staff
+status: active coaches are staff too, and these views publish through Buffer.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +23,6 @@ from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
@@ -43,6 +46,7 @@ from .image_generator import (
     generate_profile_card,
 )
 from .models import HubResource, SocialPost
+from .permissions import CanManageSocial
 from .serializers import SocialPostSerializer
 from .social_video import validate_video
 from .social_planning import (
@@ -617,7 +621,7 @@ _SLOT_ALLOCATION_LOCK = 0x48554253
 
 
 class SocialPostsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
@@ -722,7 +726,7 @@ class SocialPostsView(APIView):
 
 
 class SocialPostDetailView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request, pk):
@@ -1233,7 +1237,7 @@ class SocialPostDetailView(APIView):
 
 
 class SocialPlanningSlotView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         # Force a real database-column check before advertising the intake contract.
@@ -1269,7 +1273,7 @@ class SocialPlanningSlotView(APIView):
 
 
 class SocialGenerateView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request):
         category = request.data.get("category", "events")
@@ -1431,7 +1435,7 @@ class SocialGenerateView(APIView):
 
 
 class SocialUpcomingEventsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         events = (
@@ -1448,7 +1452,7 @@ class SocialUpcomingEventsView(APIView):
 
 
 class SocialEventDraftsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request, event_id):
         languages = _unique_string_list(
@@ -1506,14 +1510,14 @@ class SocialEventDraftsView(APIView):
 
 
 class SocialKpisSummaryView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         return Response({"kpis": _kpi_snapshot()})
 
 
 class SocialFeaturedProfilesView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         return Response(
@@ -1526,7 +1530,7 @@ class SocialFeaturedProfilesView(APIView):
 
 
 class SocialBufferProfilesView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         try:
@@ -1551,7 +1555,7 @@ class SocialBufferProfilesView(APIView):
 
 
 class SocialExpandArticleView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request, pk):
         with transaction.atomic():
@@ -1589,12 +1593,15 @@ class SocialExpandArticleView(APIView):
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
 
+            # An AI draft, not a publication: only its author sees it among the
+            # Hub resources until someone reviews it and makes it public.
             resource = HubResource.objects.create(
                 title=article.title,
                 summary=article.content,
                 type=HubResource.Type.GUIDE,
-                is_public=True,
+                is_public=False,
             )
+            resource.audience.add(request.user)
             post.article_id = str(resource.pk)
             post.save(update_fields=["article_id"])
             return Response(

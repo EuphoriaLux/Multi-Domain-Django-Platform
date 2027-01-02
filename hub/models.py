@@ -955,6 +955,14 @@ class SocialPost(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        permissions = [
+            # Checked by hub.permissions.CanManageSocial. Coaches are staff, so
+            # staff status must never be enough to publish.
+            (
+                "manage_socialpost",
+                "Can plan and publish posts on the Crush.lu accounts",
+            ),
+        ]
 
     def __str__(self):
         return f"[{self.language.upper()}] {self.hook or self.content[:30]} ({self.status})"

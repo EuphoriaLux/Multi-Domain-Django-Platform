@@ -25,30 +25,66 @@ class GeneratedArticle:
     content: str
 
 
-def _messages_request(*, prompt: str, schema: dict, max_tokens: int) -> dict:
+# The approved tone for everything published as Crush.lu. Shared by every
+# generator so they can't drift apart.
+BRAND_VOICE = (
+    "You are the social-media editor of Crush.lu, a Luxembourg community where "
+    "people meet in real life, at hosted evenings with Crush Coaches.\n"
+    "Tone: warm, playful and specific, like a friend who hosts great evenings. "
+    "Never pushy, never corporate, no clichés about being single.\n"
+    'Never use the word "dating" or its equivalents, such as "speed dating", '
+    '"site de rencontre", "rencontres amoureuses", "Partnersuche" or '
+    '"Singlebörse". Talk about meeting people, evenings out and real '
+    "conversations instead. The only exception is an event whose official title, "
+    "given to you as a fact, contains such a word.\n"
+    "Never invent facts, numbers, event details, quotes or testimonials. Never "
+    "name or describe a Crush.lu member beyond what you are given, and add no "
+    "personal details."
+)
+
+# What a pillar means, without the internal labels ("dating_tip") that would
+# hand the model the very word the brand avoids.
+PILLAR_BRIEFS = {
+    "event_recap": "looking back at an evening",
+    "dating_tip": "a practical tip for meeting someone and starting a conversation",
+    "milestone": "a community milestone",
+    "community": "life in the community",
+    "promo": "an invitation to an upcoming evening",
+}
+
+# Generous on purpose: current models think before they write, and that counts
+# towards the limit. Unused room costs nothing; too little cuts the JSON short.
+MAX_TOKENS = 16000
+
+
+def _messages_request(
+    *,
+    prompt: str,
+    schema: dict,
+    max_tokens: int = MAX_TOKENS,
+    system: str = BRAND_VOICE,
+) -> dict:
+    """One Messages API call whose answer must match ``schema``.
+
+    No ``temperature``: Claude Sonnet 5 and later answer 400 to it. ``schema``
+    may only use what structured outputs support, so no length or item limits;
+    callers check those on the result.
+    """
     api_key = settings.ANTHROPIC_API_KEY
     if not api_key:
         raise ClaudeServiceError("ANTHROPIC_API_KEY is not configured")
 
+    # GA request shape for Claude 4.5+; no beta header is required:
+    # https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+    output_config: dict = {"format": {"type": "json_schema", "schema": schema}}
+    if settings.ANTHROPIC_EFFORT:
+        output_config["effort"] = settings.ANTHROPIC_EFFORT
     payload = {
         "model": settings.ANTHROPIC_MODEL,
         "max_tokens": max_tokens,
-        "temperature": 0.6,
-        "system": (
-            "You are the senior social-media editor for Crush.lu, a Luxembourg "
-            "dating and in-person events brand. Write warm, specific, credible "
-            "copy. Never invent statistics, event details, testimonials, or user "
-            "facts. Keep supplied personal details anonymized and do not add any."
-        ),
+        "system": system,
         "messages": [{"role": "user", "content": prompt}],
-        # GA request shape for Claude 4.5+; no beta header is required:
-        # https://platform.claude.com/docs/en/build-with-claude/structured-outputs
-        "output_config": {
-            "format": {
-                "type": "json_schema",
-                "schema": schema,
-            }
-        },
+        "output_config": output_config,
     }
 
     try:
@@ -64,11 +100,29 @@ def _messages_request(*, prompt: str, schema: dict, max_tokens: int) -> dict:
         )
         response.raise_for_status()
         data = response.json()
+    except requests.HTTPError as exc:
+        # The API's own message names the rejected parameter; without it a 400
+        # looks like an outage.
+        logger.exception(
+            "Claude Messages API answered HTTP %s: %s",
+            exc.response.status_code if exc.response is not None else "?",
+            exc.response.text[:500] if exc.response is not None else "",
+        )
+        raise ClaudeServiceError(
+            "Claude generation is temporarily unavailable"
+        ) from exc
     except (requests.RequestException, ValueError) as exc:
         logger.exception("Claude Messages API request failed")
         raise ClaudeServiceError(
             "Claude generation is temporarily unavailable"
         ) from exc
+
+    # Anything else ("max_tokens", "refusal", "schema_enforcement_failed") can
+    # carry cut-short JSON, which must not be used.
+    stop_reason = data.get("stop_reason") if isinstance(data, dict) else None
+    if stop_reason != "end_turn":
+        logger.error("Claude stopped early (stop_reason=%s)", stop_reason)
+        raise ClaudeServiceError("Claude did not finish its answer")
 
     try:
         text_blocks = [
@@ -76,8 +130,8 @@ def _messages_request(*, prompt: str, schema: dict, max_tokens: int) -> dict:
             for block in data["content"]
             if block.get("type") == "text" and block.get("text")
         ]
-        return json.loads("".join(text_blocks))
-    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        return json.loads(text_blocks[-1])
+    except (IndexError, KeyError, TypeError, json.JSONDecodeError) as exc:
         logger.error("Claude returned an invalid structured response")
         raise ClaudeServiceError("Claude returned an invalid response") from exc
 
@@ -103,13 +157,11 @@ def generate_social_copy(
         "properties": {
             "posts": {
                 "type": "array",
-                "minItems": len(requested),
-                "maxItems": len(requested),
                 "items": {
                     "type": "object",
                     "properties": {
                         "language": {"type": "string", "enum": requested},
-                        "content": {"type": "string", "minLength": 40},
+                        "content": {"type": "string"},
                     },
                     "required": ["language", "content"],
                     "additionalProperties": False,
@@ -120,8 +172,9 @@ def generate_social_copy(
         "additionalProperties": False,
     }
     prompt = (
-        "Create one distinct social post for each requested language.\n"
-        f"Category: {category}\nPillar: {pillar}\nHook: {hook}\n"
+        "Create exactly one distinct social post for each requested language.\n"
+        f"Category: {category}\nTheme: {PILLAR_BRIEFS.get(pillar, pillar)}\n"
+        f"Hook: {hook}\n"
         f"Target platforms: {', '.join(platforms)}\n"
         f"Languages: {', '.join(language_names[lang] for lang in requested)}\n"
         f"Verified source context (the only factual source): {json.dumps(context, ensure_ascii=False)}\n\n"
@@ -130,9 +183,9 @@ def generate_social_copy(
         "more than four relevant hashtags; do not claim a result or quote a "
         "person unless it is present in the verified source context."
     )
-    result = _messages_request(prompt=prompt, schema=schema, max_tokens=1800)
+    result = _messages_request(prompt=prompt, schema=schema)
     posts = {item["language"]: item["content"].strip() for item in result["posts"]}
-    if set(posts) != set(requested):
+    if set(posts) != set(requested) or not all(posts.values()):
         raise ClaudeServiceError("Claude did not return every requested language")
     return posts
 
@@ -145,8 +198,8 @@ def expand_social_post(
     schema = {
         "type": "object",
         "properties": {
-            "title": {"type": "string", "minLength": 8, "maxLength": 160},
-            "content": {"type": "string", "minLength": 300},
+            "title": {"type": "string"},
+            "content": {"type": "string"},
         },
         "required": ["title", "content"],
         "additionalProperties": False,
@@ -156,9 +209,12 @@ def expand_social_post(
         "Markdown article draft. Preserve its language, facts, and tone. Add a "
         "short introduction, descriptive H2 sections, and a final call to action. "
         "Do not invent facts or testimonials.\n\n"
-        f"Language: {language}\nPillar: {pillar}\nHook: {hook}\nPost: {content}"
+        f"Language: {language}\nTheme: {PILLAR_BRIEFS.get(pillar, pillar)}\n"
+        f"Hook: {hook}\nPost: {content}"
     )
-    result = _messages_request(prompt=prompt, schema=schema, max_tokens=2600)
-    return GeneratedArticle(
-        title=result["title"].strip(), content=result["content"].strip()
-    )
+    result = _messages_request(prompt=prompt, schema=schema)
+    title, body = result["title"].strip(), result["content"].strip()
+    if not title or not body:
+        raise ClaudeServiceError("Claude returned an empty article")
+    # HubResource.title holds 255 characters.
+    return GeneratedArticle(title=title[:255], content=body)
