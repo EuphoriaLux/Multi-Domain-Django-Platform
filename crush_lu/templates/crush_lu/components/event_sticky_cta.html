@@ -1,0 +1,18 @@
+{% load i18n crush_price %}
+<div id="event-sticky-cta"
+     x-data="eventStickyCta"
+     x-show="visible"
+     x-cloak
+     data-price-label="{% if not is_past %}{% if event.registration_fee > 0 %}{{ event.registration_fee|price }}{% else %}{% trans "Free" context "price" %}{% endif %}{% endif %}"
+     data-facts-text="{{ event.date_time|date:"D" }}, {{ event.date_time|date:"DATE_FORMAT" }} &middot; {% if user.is_authenticated %}{{ event.location }}{% else %}{{ event.canton|default:"Luxembourg" }}{% endif %}"
+     class="md:hidden fixed inset-x-0 {% if user.is_authenticated %}bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))]{% else %}bottom-[env(safe-area-inset-bottom,0px)]{% endif %} z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-crush-lg px-4 pt-3 pb-3 flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+        <p class="text-xs text-gray-500 dark:text-gray-400 truncate" x-text="factsText"></p>
+        <p class="font-semibold text-gray-900 dark:text-white" x-text="priceText"></p>
+        {% if not is_past and event_menu_showcase.count %}
+        <p class="text-xs text-gray-600 dark:text-gray-300">+ {% trans "Tasting formulas" %}</p>
+        {% endif %}
+    </div>
+    <a :href="ctaHref" x-show="isLink" class="btn-crush-primary btn-sm min-h-12 max-w-[65%] text-center from-purple-700 to-pink-700 dark:brightness-100" x-text="ctaLabel"></a>
+    <button type="button" x-show="isPayment" x-cloak @click="onCtaClick" class="btn-crush-solid btn-sm whitespace-nowrap" x-text="ctaLabel"></button>
+</div>

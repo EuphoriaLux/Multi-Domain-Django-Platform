@@ -59,7 +59,7 @@
             if (!dialog || typeof dialog.showModal !== "function") {
                 var ok = window.confirm(message);
                 optionChecked = !!(ok && opts.optionLabel &&
-                    window.confirm(opts.optionLabel));
+                    window.confirm(opts.optionQuestion || opts.optionLabel));
                 // Resolve after the submit event: requestSubmit() is a no-op
                 // while the form is still firing it.
                 setTimeout(function () {
@@ -180,6 +180,7 @@
         openConfirm(source.getAttribute("data-confirm"), {
             style: source.getAttribute("data-confirm-style") || "danger",
             confirmLabel: source.getAttribute("data-confirm-label") || undefined,
+            optionQuestion: source.getAttribute("data-confirm-option-question"),
             optionLabel: source.getAttribute("data-confirm-option-label") || "",
         }).then(function (ok) {
             if (!ok) return;

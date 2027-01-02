@@ -412,7 +412,12 @@ class ComponentTemplatePinTests(SimpleTestCase):
     def test_event_detail_guest_actions_use_contrast_safe_button_styles(self):
         text = self._read("crush_lu", "event_detail.html")
         guest, sticky = text.split("{# /#event-cta-panel #}", 1)
-        for markup in (guest, sticky):
+        for section, component in (
+            (guest, "event_guest_link.html"),
+            (sticky, "event_sticky_cta.html"),
+        ):
+            self.assertIn(f'include "crush_lu/components/{component}"', section)
+            markup = self._read("crush_lu", "components", component)
             self.assertRegex(
                 markup,
                 r'class="btn-crush-primary [^"]*from-purple-700 to-pink-700 '

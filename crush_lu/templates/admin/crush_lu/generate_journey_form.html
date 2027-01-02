@@ -1011,6 +1011,13 @@
     </form>
 </div>
 
+<dialog id="generate-confirm" aria-labelledby="generate-question">
+    <form method="dialog">
+        <p id="generate-question" style="white-space: pre-line"></p>
+        <button value="cancel" autofocus>{% trans "Cancel" %}</button>
+        <button value="generate">{% trans "Generate" %}</button>
+    </form>
+</dialog>
 <script nonce="{{ csp_nonce }}">
     // Default door configuration for preview
     const defaultDoors = [
@@ -1135,7 +1142,9 @@
 
     // Confirm before submission
     document.getElementById('journeyForm').addEventListener('submit', function(e) {
-        const firstName = "{{ special_exp.first_name }}";
+        if (this.dataset.confirmed === 'yes') return;
+        e.preventDefault();
+        const firstName = "{{ special_exp.first_name|escapejs }}";
         const journeyType = document.querySelector('input[name="journey_type"]:checked').value;
 
         let confirmMessage;
@@ -1156,9 +1165,16 @@
                 `You can customize each door's content afterward in the admin.`;
         }
 
-        if (!confirm(confirmMessage)) {
-            e.preventDefault();
-        }
+        const form = this;
+        const dialog = document.getElementById('generate-confirm');
+        dialog.querySelector('p').textContent = confirmMessage;
+        dialog.returnValue = '';
+        dialog.addEventListener('close', () => {
+            if (dialog.returnValue !== 'generate') return;
+            form.dataset.confirmed = 'yes';
+            try { form.requestSubmit(); } finally { delete form.dataset.confirmed; }
+        }, {once: true});
+        dialog.showModal();
     });
 </script>
 {% endblock %}
