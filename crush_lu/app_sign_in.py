@@ -5,9 +5,11 @@ the browser at ``/api/mobile/<platform>/auth/handoff/?…&provider=google``. Tha
 straight on to Google (``start``), without the sign-in page and the "Continue" page
 of ``/accounts/google/login/`` in between: the member has chosen already.
 
-The "Continue" page is there so that no other website can start a sign-in in a
-member's browser (issue #542). So a handoff that another website opened gets the
-sign-in page as before. Nothing is lost if a browser gets this wrong.
+The "Continue" page keeps other websites from starting a sign-in in a member's
+browser (issue #542). Here they could: Chrome says "cross-site" for a page that an app
+opened, too, so nothing tells the two apart. They gain nothing by it. This only signs in
+(``AuthProcess.LOGIN``) and never links an account, the provider signs in its own user,
+and the code goes to our app, which drops one that it did not ask for.
 """
 
 from allauth.socialaccount.providers.base import AuthProcess
@@ -38,11 +40,7 @@ def start(request, next_url):
     """
     name = request.GET.get("provider")
     anew = "anew" in request.GET
-    if (
-        not name
-        or (request.user.is_authenticated and not anew)
-        or request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")
-    ):
+    if not name or (request.user.is_authenticated and not anew):
         return None
     provider = _providers(request).get(name)
     if provider is None:

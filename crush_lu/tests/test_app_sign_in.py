@@ -4,7 +4,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from allauth.socialaccount.models import SocialApp
+from allauth.socialaccount.models import SocialAccount, SocialApp
 from django.contrib.sites.models import Site
 
 from crush_lu.mobile_auth import SESSION_KEY
@@ -121,25 +121,25 @@ def test_android_chrome_keeps_facebooks_page_in_the_browser(crush_client, provid
     assert _facebook_page(response["Location"]).startswith("https://www.facebook.com/")
 
 
-@pytest.mark.parametrize(
-    "provider, headers",
-    [
-        ("myspace", {}),
-        ("", {}),
-        # Another website must not start a sign-in (issue #542).
-        ("google", {"sec-fetch-site": "cross-site"}),
-        ("google", {"sec-fetch-site": "same-site"}),
-    ],
-)
-def test_otherwise_the_sign_in_page_opens(crush_client, google_user, provider, headers):
-    response = _tap(crush_client, provider, headers=headers)
-    assert _is_sign_in_page(response)
+@pytest.mark.parametrize("provider", ["myspace", ""])
+def test_otherwise_the_sign_in_page_opens(crush_client, google_user, provider):
+    assert _is_sign_in_page(_tap(crush_client, provider))
     assert SESSION_KEY in crush_client.session
 
 
-def test_opened_by_the_app_itself(crush_client, google_user):
-    response = _tap(crush_client, "google", headers={"sec-fetch-site": "none"})
+def test_chrome_calls_a_page_that_an_app_opened_cross_site(crush_client, google_user):
+    """Seen in Chrome 113 on Android 14, so that header can't be the one to ask."""
+    response = _tap(crush_client, "google", headers={"sec-fetch-site": "cross-site"})
     assert urlsplit(response["Location"]).netloc == "accounts.google.com"
+
+
+def test_nothing_is_ever_linked_to_who_is_signed_in(crush_client, google_user):
+    SocialAccount.objects.all().delete()
+    somebody = User.objects.create_user("somebody", "somebody@example.com")
+    crush_client.force_login(somebody)
+    page = _tap(crush_client, "google", anew="1", process="connect")["Location"]
+    _finish_provider_login(crush_client, parse_qs(urlsplit(page).query)["state"][0])
+    assert SocialAccount.objects.get().user == google_user
 
 
 def test_signed_in_in_the_browser_already(crush_client, google_user):
@@ -163,11 +163,3 @@ def test_after_signing_out_in_the_app_the_member_picks_the_account(
     hops = _follow_until_scheme_redirect(crush_client, response)
     assert hops[-1].startswith("crushlu://auth?code=")
     assert crush_client.session["_auth_user_id"] == str(google_user.pk)
-
-
-def test_another_website_can_not_sign_a_member_out(crush_client, google_user):
-    crush_client.force_login(google_user)
-    response = _tap(
-        crush_client, "google", anew="1", headers={"sec-fetch-site": "cross-site"}
-    )
-    assert response["Location"].startswith("crushlu://auth?code=")
