@@ -19,7 +19,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
-from . import ios_push, native_staging
+from . import app_sign_in, ios_push, native_staging
 from .decorators import ratelimit
 from .mobile_auth import (
     MAX_AGE_SECONDS,
@@ -138,11 +138,16 @@ def ios_auth_handoff(request):
             {"success": False, "error": "Invalid code_challenge"}, status=400
         )
 
-    if not request.user.is_authenticated:
+    provider_page = app_sign_in.start(
+        request, handoff_url("ios", redirect_uri, code_challenge)
+    )
+    if provider_page or not request.user.is_authenticated:
         # Stash a session flag so any login completed inside the auth sheet
         # routes back here even if the ?next= chain gets lost on the way
         # (signup page, language switch, in-sheet browsing).
         stash_mobile_handoff(request, "ios", redirect_uri, code_challenge)
+        if provider_page:
+            return provider_page
         if native_staging.enabled():
             return redirect_to_login(
                 handoff_url("ios", native_staging.IOS.callback, code_challenge),

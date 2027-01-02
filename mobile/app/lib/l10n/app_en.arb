@@ -7,10 +7,27 @@
   "tabCoaching": "Coaching",
   "tabCrushId": "Crush ID",
   "signInTitle": "Meet people in real life",
-  "signInText": "Speed dating, quiz nights and mixers in Luxembourg. Sign in or create your account in your browser, then you come straight back here.",
+  "signInText": "Speed dating, quiz nights and mixers in Luxembourg.",
   "signIn": "Sign in or join",
   "signInShort": "Sign in",
-  "signInFacebook": "Continue with Facebook",
+  "continueWith": "Continue with {name}",
+  "@continueWith": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "continueWithEmail": "Continue with email",
+  "orContinueWith": "or continue with",
+  "luxidAdvantage": "Verified instantly: no SMS code, no waiting",
+  "signInTerms": "By continuing you agree to our {terms} and {privacy}.",
+  "@signInTerms": {
+    "placeholders": {
+      "terms": {"type": "String"},
+      "privacy": {"type": "String"}
+    }
+  },
+  "termsOfService": "Terms of Service",
+  "privacyPolicy": "Privacy Policy",
   "signInInBrowserTitle": "Continue in your browser",
   "signInInBrowserText": "We can't sign you in with this Facebook account here yet. In your browser you can create your Crush.lu account or sign in another way.",
   "openBrowser": "Open browser",

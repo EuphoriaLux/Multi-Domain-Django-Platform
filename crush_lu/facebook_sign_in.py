@@ -70,7 +70,11 @@ def _in_browser(url):
 
 def facebook_login(request):
     """allauth's view, with Facebook's page kept in the browser on Android."""
-    response = oauth2_login(request)
+    return keep_in_browser(request, oauth2_login(request))
+
+
+def keep_in_browser(request, response):
+    """The start of a sign-in. Only Facebook's page needs help to stay there."""
     url = response.get("Location", "")
     if not (
         response.status_code == 302

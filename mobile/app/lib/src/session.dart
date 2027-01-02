@@ -47,7 +47,12 @@ class Session extends ChangeNotifier {
   /// What crush.lu is called at Facebook. Null unless this phone can sign in
   /// through the Facebook app.
   Json? _ourFacebookApp;
-  bool get canSignInWithFacebook => _ourFacebookApp != null;
+  bool get canAskFacebookApp => _ourFacebookApp != null;
+
+  /// The website's sign-in buttons, in its order: 'luxid', 'google'. Empty where
+  /// the server does not say.
+  List<String> get signInWith => _signInWith;
+  List<String> _signInWith = const [];
 
   SessionPhase _phase = SessionPhase.starting;
   SessionPhase get phase => _phase;
@@ -75,7 +80,18 @@ class Session extends ChangeNotifier {
   Future<void> start() async {
     await settings.restore();
     await api.restore();
-    _set(api.hasSession ? SessionPhase.signedIn : SessionPhase.signedOut);
+    final configured = _configure();
+    if (!api.hasSession) {
+      // The first page shows the sign-in buttons that it learns about here.
+      await configured.timeout(const Duration(seconds: 3), onTimeout: () {});
+    }
+    if (_phase == SessionPhase.starting) {
+      _set(api.hasSession ? SessionPhase.signedIn : SessionPhase.signedOut);
+    }
+    await configured;
+  }
+
+  Future<void> _configure() async {
     try {
       final config = await api.get('/api/app/v1/config/');
       if (config['storeUrl'] case final String url when url.isNotEmpty) {
@@ -85,18 +101,22 @@ class Session extends ChangeNotifier {
       if (minimum is String && isOlderVersion(appVersion, minimum)) {
         _set(SessionPhase.updateRequired);
       }
+      if (config['signInWith'] case final List<dynamic> names) {
+        _signInWith = names.whereType<String>().toList();
+      }
       if (config['facebook'] case final Json ourApp
           when await _facebook?.isInstalled() ?? false) {
         _ourFacebookApp = ourApp;
-        notifyListeners();
       }
+      notifyListeners();
     } on Exception {
       // Offline, or an older server: neither may lock a member out.
     }
   }
 
-  /// Returns false when the member closed the browser.
-  Future<bool> signIn() async {
+  /// Signs in through the browser, which shows crush.lu's sign-in page or goes
+  /// straight to the [provider]'s.
+  Future<bool> signIn({String? provider}) async {
     final pkce = Pkce.generate();
     final scheme = environment.callbackScheme;
     final url =
@@ -105,9 +125,17 @@ class Session extends ChangeNotifier {
               queryParameters: {
                 'redirect_uri': '$scheme://auth',
                 'code_challenge': pkce.challenge,
+                'provider': ?provider,
+                if (provider != null && _signedOutHere) 'anew': '1',
               },
             );
-    final callback = await _openSignIn(url, scheme, fresh: _signedOutHere);
+    // In a fresh window nobody is signed in to Google either, so there the server
+    // asks Google for another choice of the account instead.
+    final callback = await _openSignIn(
+      url,
+      scheme,
+      fresh: _signedOutHere && provider == null,
+    );
     final code = Uri.parse(callback).queryParameters['code'];
     if (code == null || code.isEmpty) {
       throw const ApiException(400, 'no_code');

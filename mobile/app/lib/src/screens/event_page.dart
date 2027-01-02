@@ -11,11 +11,11 @@ import '../payment.dart';
 import '../scope.dart';
 import '../theme.dart';
 import '../outside.dart';
+import '../sign_in_buttons.dart';
 import '../widgets.dart';
 import 'booking_page.dart';
 import 'cancel_page.dart';
 import 'server_page.dart';
-import 'sign_in_page.dart';
 import 'ticket_page.dart';
 
 /// One event, with the member's own booking of it.
@@ -68,7 +68,9 @@ class _EventPageState extends State<EventPage> {
   void _cancel() => openScreen(context, CancelPage(widget.eventId));
 
   Future<void> _signIn() async {
-    if (await startSignIn(context)) await _page.currentState?.reload();
+    if (await askToSignIn(context, context.l10n.signInToBook)) {
+      await _page.currentState?.reload();
+    }
   }
 
   @override
