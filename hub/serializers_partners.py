@@ -436,10 +436,10 @@ class LocationSerializer(serializers.ModelSerializer):
                         else existing.account_manager
                     )
                     owner_suffix = (
-                        f" (réclamé par {owner})" if owner else " (actuellement libre)"
+                        f" (claimed by {owner})" if owner else " (currently unclaimed)"
                     )
                     errors["name"] = (
-                        f"Ce lieu existe déjà dans le Hub : {existing.name} ({existing.city}){owner_suffix}."
+                        f"This venue already exists in the Hub: {existing.name} ({existing.city}){owner_suffix}."
                     )
         if errors:
             raise serializers.ValidationError(errors)
@@ -473,6 +473,8 @@ class LocationSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        # Only the locked claim/release endpoints can reassign an existing venue.
+        validated_data.pop("account_manager", None)
         contacts = validated_data.pop("contacts", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
