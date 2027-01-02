@@ -46,16 +46,23 @@ app, which swaps it for a session together with a secret only it knows (PKCE).
 On staging the account must be in the Django group for private testers of that
 platform (see the README files of the two shells).
 
-On Android the sign-in page also has "Continue with Facebook", which asks the
-Facebook app instead of the browser (`FacebookSignIn.kt`,
-`crush_lu/facebook_sign_in.py`). The button needs the Facebook app on the phone and
-`FACEBOOK_CLIENT_TOKEN` on the server: the client token of our app at Meta (App
-settings > Advanced), a setting that stays with the production slot. There, under
+The first page has the buttons of the website's sign-in page: LuxID, Google and
+whatever else is set up for the site (`signInWith` in the answer of `config/`).
+A button opens the browser straight at Google and the others, without the website's own
+pages in between (`crush_lu/app_sign_in.py`). "Continue with email" opens the website's
+sign-in page.
+
+On Android "Continue with Facebook" asks the Facebook app instead of the browser
+(`FacebookSignIn.kt`, `crush_lu/facebook_sign_in.py`). That needs the Facebook app on
+the phone and `FACEBOOK_CLIENT_TOKEN` on the server, or the button opens the browser
+like the others. The token is the client token of our app at Meta (App settings >
+Advanced), a setting that stays with the production slot. There, under
 App settings > Basic > Android, Meta also has to know the package `lu.crush.app`
 and the key hash of the certificate that Google Play signs with (Play Console > App
 integrity), or the Facebook app refuses. "Single Sign On" has to be on
 (Facebook Login > Quickstart > Android) and the automatic logging of events and
-purchases off: the switch at Meta wins over the one in our manifest. Staging has no Facebook sign-in.
+purchases off: the switch at Meta wins over the one in our manifest. Staging has only Apple and
+LuxID.
 
 Every address on the way through a sign-in must stay in that browser, so the
 Android app opens only the sections of crush.lu listed in its manifest;

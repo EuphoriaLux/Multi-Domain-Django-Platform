@@ -48,7 +48,11 @@ class FakeServer {
   final sockets = <FakeSocket>[];
   bool offline = false;
 
+  /// Every answer waits for it.
+  Future<void>? wait;
+
   late final client = MockClient((request) async {
+    await wait;
     if (offline) throw http.ClientException('no network');
     requests.add(request);
     final path = request.url.path;

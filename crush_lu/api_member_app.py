@@ -37,7 +37,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from . import facebook_sign_in, native_staging
+from . import app_sign_in, facebook_sign_in, native_staging
 from .decorators import ratelimit
 from .ios_app_utils import is_ios_native_request
 from .middleware import BrowserAddressMiddleware
@@ -154,6 +154,7 @@ def config(request):
             "minSupportedVersion": settings.MEMBER_APP_MIN_SUPPORTED_VERSION,
             "storeUrl": _store_url(request),
             "facebook": facebook_sign_in.app_config(request),
+            "signInWith": app_sign_in.names(request),
         }
     )
 

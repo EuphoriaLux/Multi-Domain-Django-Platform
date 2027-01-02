@@ -1,7 +1,7 @@
 name: crush_app
 description: "The Crush.lu app for Android and iPhone."
 publish_to: 'none'
-version: 2.1.0+1
+version: 2.2.0+1
 
 environment:
   sdk: ^3.14.4
@@ -58,6 +58,7 @@ flutter:
     - assets/ghost_party.png
     - assets/ghost_waiting.png
     - assets/logo.png
+    - assets/sign_in/
     - assets/fonts/Fraunces-OFL.txt
   fonts:
     - family: Fraunces

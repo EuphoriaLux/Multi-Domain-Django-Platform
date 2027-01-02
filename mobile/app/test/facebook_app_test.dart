@@ -44,6 +44,7 @@ void main() {
     fake.server.serve('/api/app/v1/config/', {
       'minSupportedVersion': '0.0.0',
       'facebook': ours,
+      'signInWith': ['google', 'facebook'],
     });
     await openApp(tester, fake);
     expect(find.byType(SignInPage), findsOneWidget);
@@ -64,15 +65,26 @@ void main() {
     expect(find.byType(SignInPage), findsNothing);
   });
 
-  testWidgets('there is no button where it can not work', (tester) async {
-    await open(tester, installed: false);
-    expect(button, findsNothing);
-  });
-
-  testWidgets('crush.lu can switch it off', (tester) async {
-    await open(tester, ours: null);
-    expect(button, findsNothing);
-  });
+  for (final (what, ours, installed) in [
+    ('without the Facebook app', ourApp, false),
+    ('when crush.lu switches it off', null, true),
+  ]) {
+    testWidgets('$what the browser does it', (tester) async {
+      final opened = <Uri>[];
+      await open(
+        tester,
+        ours: ours,
+        installed: installed,
+        openSignIn: (url, _, {fresh = false}) async {
+          opened.add(url);
+          throw PlatformException(code: 'CANCELED');
+        },
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(opened.single.queryParameters['provider'], 'facebook');
+    });
+  }
 
   testWidgets('changing one\'s mind at Facebook changes nothing', (
     tester,
@@ -114,6 +126,7 @@ void main() {
     await tester.tap(find.text('Open browser'));
     await tester.pumpAndSettle();
     expect(opened.single.path, '/api/mobile/android/auth/handoff/');
+    expect(opened.single.queryParameters, isNot(contains('provider')));
     expect(fake.session.phase, SessionPhase.signedOut);
   });
 

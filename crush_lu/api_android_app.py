@@ -11,11 +11,12 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from . import android_staging
+from . import android_staging, app_sign_in
 from .decorators import ratelimit
 from .facebook_sign_in import stayed_in_browser
 from .mobile_auth import (
     clear_mobile_handoff,
+    handoff_url,
     is_code_challenge,
     stash_mobile_handoff,
 )
@@ -128,10 +129,15 @@ def android_auth_handoff(request):
             {"success": False, "error": "Invalid code_challenge"}, status=400
         )
 
-    if not request.user.is_authenticated:
+    provider_page = app_sign_in.start(
+        request, handoff_url("android", redirect_uri, code_challenge)
+    )
+    if provider_page or not request.user.is_authenticated:
         # Stash a session flag so any login completed inside the auth sheet
         # routes back here even if the ?next= chain gets lost on the way.
         stash_mobile_handoff(request, "android", redirect_uri, code_challenge)
+        if provider_page:
+            return provider_page
         if android_staging.enabled():
             # Only the unified Crush login page offers staging coach SSO.
             return redirect_to_login(
