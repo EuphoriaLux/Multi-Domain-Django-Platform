@@ -1058,6 +1058,54 @@ class PartnerClaimAPITests(ThrottleIsolatedTestCase):
             partnership_stage=Location.PartnershipStage.PROSPECT,
         )
 
+    def test_legacy_first_name_requires_unique_staff_match(self):
+        self.venue.account_manager = "Wesley"
+        self.venue.save()
+        url = f"/hub/locations/{self.venue.pk}/claim"
+        self.coach_b.first_name = "Wesley"
+        self.coach_b.save()
+        self.assertEqual(self.client.post(url).status_code, 409)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.coach_b.first_name = "Other"
+        self.coach_b.save()
+        self.assertEqual(self.client.post(url).status_code, 200)
+
+    def test_stale_patch_cannot_overwrite_or_resurrect_owner(self):
+        url = f"/hub/locations/{self.venue.pk}"
+        self.client.post(url + "/claim")
+        for expected in ["Wesley Coach", ""]:
+            res = self.client.patch(
+                url, {"accountManager": "Stale", "notes": "updated"}, format="json"
+            )
+            self.assertEqual(res.data["accountManager"], expected)
+            self.assertEqual(res.data["notes"], "updated")
+            self.client.delete(url + "/claim")
+
+    def test_accounting_names_exclude_contacts_and_notes(self):
+        rows = self.client.get("/hub/locations?fields=names").data["items"]
+        self.assertEqual(rows, [{"id": str(self.venue.pk), "name": self.venue.name}])
+
+    def test_paged_partner_filters_and_global_counts(self):
+        Location.objects.bulk_create(
+            [
+                Location(name=f"Hall {i:03}", city="Test", max_capacity=i + 1)
+                for i in range(50)
+            ]
+        )
+        self.client.post(f"/hub/locations/{self.venue.pk}/claim")
+        url = "/hub/locations?page=2&search=Hall&claim=unclaimed&sort=capacity"
+        data = self.client.get(url).data
+        self.assertEqual(data["count"], 50)
+        self.assertEqual([x["name"] for x in data["items"]], ["Hall 001", "Hall 000"])
+        self.assertEqual(data["claims"]["mine"], 1)
+        self.assertEqual(data["stages"]["Prospect"], 51)
+        self.assertEqual(
+            self.client.get(
+                "/hub/locations?page=1&claim=mine&search=Wesley+Coach"
+            ).data["count"],
+            1,
+        )
+
     def test_coach_can_claim_unclaimed_prospect_and_second_coach_gets_409(self):
         claim_url = f"/hub/locations/{self.venue.pk}/claim"
         res = self.client.post(claim_url, format="json")

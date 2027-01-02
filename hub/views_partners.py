@@ -3,6 +3,9 @@
 Spec: ai-memory-hub/specs/2026-10-01-hub-partner-and-offers.md
 """
 
+from django.contrib.auth import get_user_model
+from django.core.paginator import Paginator
+from django.db.models import Case, Count, F, Q, When
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404
@@ -34,6 +37,86 @@ def _user_display_name(user):
     return user.get_full_name().strip() or user.get_username()
 
 
+def _owns_legacy_name(user, owner):
+    # A short label must identify one staff account, including collisions
+    # with another person's username or full name. Never guess on ambiguity.
+    label = owner.casefold()
+    matches = [
+        staff.pk
+        for staff in get_user_model().objects.filter(is_staff=True)
+        if label
+        in {
+            staff.get_username().casefold(),
+            staff.get_full_name().strip().casefold(),
+            staff.first_name.strip().casefold(),
+        }
+    ]
+    return matches == [user.pk]
+
+
+def _partner_page(request, qs):
+    params = request.query_params
+    claimed = Q(claimed_by__isnull=False) | ~Q(account_manager="")
+    stages = dict(
+        qs.order_by().values_list("partnership_stage").annotate(n=Count("pk"))
+    )
+    metrics = qs.aggregate(
+        claimedTotal=Count("pk", filter=claimed),
+        unclaimedProspects=Count(
+            "pk", filter=Q(partnership_stage="Prospect") & ~claimed
+        ),
+    )
+    if params.get("stage", "all") != "all":
+        qs = qs.filter(partnership_stage=params["stage"])
+    claims = {
+        "mine": Q(claimed_by=request.user),
+        "claimed": claimed,
+        "unclaimed": ~claimed,
+    }
+    counts = qs.aggregate(
+        all=Count("pk"), **{k: Count("pk", filter=v) for k, v in claims.items()}
+    )
+    if params.get("claim") in claims:
+        qs = qs.filter(claims[params["claim"]])
+    if params.get("canton", "all") != "all":
+        qs = qs.filter(canton=params["canton"])
+    for term in params.get("search", "").strip()[:200].split()[:10]:
+        match = Q()
+        for field in (
+            "name",
+            "city",
+            "address_town",
+            "address",
+            "account_manager",
+            "tags",
+            "notes",
+            "claimed_by__first_name",
+            "claimed_by__last_name",
+        ):
+            match |= Q(**{field + "__icontains": term})
+        qs = qs.filter(match)
+    stage_order = Case(
+        *(
+            When(partnership_stage=value, then=i)
+            for i, value in enumerate(
+                ["Active", "Negotiating", "Prospect", "Paused", "Archived"]
+            )
+        ),
+        default=5,
+    )
+    order = {"stage": [stage_order], "capacity": ["-max_capacity"], "name": []}.get(
+        params.get("sort"), [F("next_action_date").asc(nulls_last=True), stage_order]
+    )
+    page = Paginator(qs.order_by(*order, "name", "pk"), 48).get_page(params["page"])
+    return page.object_list, {
+        "page": page.number,
+        "count": page.paginator.count,
+        "stages": stages,
+        "claims": counts,
+        "metrics": metrics,
+    }
+
+
 class PartnersView(generics.ListCreateAPIView):
     permission_classes = [IsAdminUser]
     serializer_class = LocationSerializer
@@ -42,10 +125,21 @@ class PartnersView(generics.ListCreateAPIView):
         return _partners()
 
     def list(self, request, *args, **kwargs):
-        serializer = self.get_serializer(
-            self.filter_queryset(self.get_queryset()), many=True
-        )
-        return Response({"items": serializer.data})
+        qs = self.filter_queryset(self.get_queryset())
+        if request.query_params.get("fields") == "names":
+            return Response(
+                {
+                    "items": [
+                        {"id": str(pk), "name": name}
+                        for pk, name in qs.values_list("pk", "name")
+                    ]
+                }
+            )
+        # Older clients still expect the complete list without page parameters.
+        meta = {}
+        if "page" in request.query_params:
+            qs, meta = _partner_page(request, qs)
+        return Response({"items": self.get_serializer(qs, many=True).data, **meta})
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -257,11 +351,11 @@ class PartnerClaimView(APIView):
             claimer_name = (
                 _user_display_name(partner.claimed_by)
                 or partner.account_manager
-                or "un autre coach"
+                or "another coach"
             )
             return Response(
                 {
-                    "detail": f"Ce lieu est déjà réclamé par {claimer_name}.",
+                    "detail": f"This venue has already been claimed by {claimer_name}.",
                     "claimedById": str(partner.claimed_by_id),
                     "claimedByName": claimer_name,
                 },
@@ -272,13 +366,12 @@ class PartnerClaimView(APIView):
         if (
             partner.claimed_by_id is None
             and legacy_owner
-            and legacy_owner.lower()
-            not in {coach_name.lower(), request.user.get_username().lower()}
+            and not _owns_legacy_name(request.user, legacy_owner)
             and not force
         ):
             return Response(
                 {
-                    "detail": f"Ce lieu est déjà attribué à {legacy_owner}.",
+                    "detail": f"This venue is already assigned to {legacy_owner}.",
                     "claimedByName": legacy_owner,
                 },
                 status=status.HTTP_409_CONFLICT,
@@ -305,7 +398,6 @@ class PartnerClaimView(APIView):
         partner = get_object_or_404(
             Location.objects.select_for_update(of=("self",)), pk=pk
         )
-        coach_name = _user_display_name(request.user)
         legacy_owner = (partner.account_manager or "").strip()
 
         if (
@@ -315,7 +407,7 @@ class PartnerClaimView(APIView):
         ):
             return Response(
                 {
-                    "detail": "Seul le coach responsable ou un administrateur peut libérer ce lieu."
+                    "detail": "Only the assigned coach or an administrator can release this venue."
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
@@ -323,13 +415,12 @@ class PartnerClaimView(APIView):
         if (
             partner.claimed_by_id is None
             and legacy_owner
-            and legacy_owner.lower()
-            not in {coach_name.lower(), request.user.get_username().lower()}
+            and not _owns_legacy_name(request.user, legacy_owner)
             and not request.user.is_superuser
         ):
             return Response(
                 {
-                    "detail": "Seul le coach responsable ou un administrateur peut libérer ce lieu."
+                    "detail": "Only the assigned coach or an administrator can release this venue."
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
