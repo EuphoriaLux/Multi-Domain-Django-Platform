@@ -1,0 +1,122 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n static %}
+
+{% block title %}{% trans "Your post" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "Your post" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <div data-mobile-breadcrumb class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
+        <a data-mobile-back href="{% url 'crush_lu:coach_posts' %}" class="hover:text-crush-purple transition-colors">{% trans "My posts" %}</a>
+        <span>/</span>
+        <span>{% trans "Your post" %}</span>
+    </div>
+    <h1 class="max-lg:sr-only text-2xl font-bold dark:text-white mb-4">{% trans "Your post" %}</h1>
+
+    {% if post.state == "returned" %}
+    <div class="mb-4 rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+        <p class="font-semibold mb-0">{% trans "This post was not published" %}</p>
+        {% if post.review_comment %}<p class="mt-1 mb-0 wrap-anywhere">{{ post.review_comment|linebreaksbr }}</p>{% endif %}
+        <p class="mt-1 mb-0 text-sm">{% trans "You can change it and send it again. The team then looks at it first." %}</p>
+    </div>
+    {% endif %}
+
+    {# One form for every button: each of them saves the text first. #}
+    <form method="post" class="grid grid-cols-1 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 items-start" data-post-form>
+        {% csrf_token %}
+        {# What Enter in a text field does. #}
+        <button type="submit" name="action" value="save" class="sr-only" tabindex="-1" aria-hidden="true">{% trans "Save" %}</button>
+
+        <div class="lg:sticky lg:top-24 max-w-sm w-full mx-auto space-y-4">
+            <img src="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}" data-post-picture alt="{% trans 'Preview of the picture' %}" width="1080" height="1350" class="w-full aspect-[4/5] rounded-xl bg-gray-100 dark:bg-gray-700 shadow-sm">
+            {% include "crush_lu/components/form_field.html" with field=form.crop size="sm" %}
+        </div>
+
+        <div class="space-y-6 min-w-0">
+            <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5 space-y-4">
+                {% include "crush_lu/components/form_field.html" with field=form.title %}
+                {% include "crush_lu/components/form_field.html" with field=form.caption %}
+                {% if avoided_word %}
+                <p class="text-sm text-amber-800 dark:text-amber-200 mb-0">{% blocktrans with word=avoided_word %}We don't use “{{ word }}” on the Crush.lu accounts. Rephrase it before you send the post there.{% endblocktrans %}</p>
+                {% endif %}
+                <button type="submit" name="action" value="save" class="btn-crush-outline btn-sm">{% trans "Save" %}</button>
+
+                <div class="border-t border-gray-100 dark:border-gray-700 pt-4">
+                    {% if not has_ai_text %}
+                    <p class="text-sm text-muted-fg mb-3">{% trans "No AI text yet. Try it again, or write the text yourself." %}</p>
+                    <button type="submit" name="action" value="ai" class="btn-crush-outline btn-sm" data-post-writes>{% trans "Suggest a text" %}</button>
+                    {% elif ai_changes_left %}
+                    <label for="post-instruction" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{% trans "Let the AI change something" %}</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" name="instruction" id="post-instruction" maxlength="300" placeholder="{% trans 'Shorter and a bit funnier' %}" class="input-crush flex-1 min-w-0">
+                        <button type="submit" name="action" value="ai" class="btn-crush-outline btn-sm whitespace-nowrap" data-post-writes>{% trans "Change it" %}</button>
+                    </div>
+                    <p class="mt-1 mb-0 text-xs text-muted-fg">{% blocktrans count left=ai_changes_left %}{{ left }} AI change left{% plural %}{{ left }} AI changes left{% endblocktrans %}</p>
+                    {% else %}
+                    <p class="text-sm text-muted-fg mb-0">{% trans "No AI changes left for this post. You can still edit the text yourself." %}</p>
+                    {% endif %}
+                    <p class="mt-2 mb-0 text-sm text-muted-fg" data-post-writing hidden role="status">{% trans "The AI is writing. This takes up to half a minute." %}</p>
+                </div>
+            </section>
+
+            <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">{% trans "Post it on Crush.lu" %}</h2>
+                <p class="text-sm text-muted-fg mb-4">
+                    {% if goes_out_directly %}{% trans "It goes out directly, without anyone checking it first." %}{% else %}{% trans "The team looks at it before it goes out." %}{% endif %}
+                </p>
+                <fieldset class="mb-4">
+                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{% trans "Where" %}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        {% for network in networks %}
+                        <label class="cursor-pointer">
+                            <input type="checkbox" name="platforms" value="{{ network.value }}" class="peer sr-only" {% if network.checked %}checked{% endif %}>
+                            <span class="inline-flex min-h-11 items-center rounded-full border border-gray-300 px-4 text-sm font-medium text-gray-700 transition-colors peer-checked:border-crush-purple peer-checked:bg-crush-purple peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-crush-purple peer-focus-visible:ring-offset-2 dark:border-gray-600 dark:text-gray-200">{{ network.name }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <fieldset class="mb-5">
+                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{% trans "When" %}</legend>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-gray-700 dark:text-gray-200">
+                            <input type="radio" name="when" value="now" checked class="w-5 h-5 accent-crush-purple">
+                            {% if goes_out_directly %}{% trans "Now" %}{% else %}{% trans "As soon as it is approved" %}{% endif %}
+                        </label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-gray-700 dark:text-gray-200">
+                                <input type="radio" name="when" value="later" class="w-5 h-5 accent-crush-purple">
+                                {% trans "On a day I choose" %}
+                            </label>
+                            <input type="datetime-local" name="wanted_at" min="{{ earliest }}" max="{{ latest }}" aria-label="{% trans 'Day and time, Luxembourg time' %}" class="input-crush w-auto" data-post-when>
+                        </div>
+                    </div>
+                    <p class="mt-1 mb-0 text-xs text-muted-fg">{% blocktrans count per_day=per_day %}At most {{ per_day }} coach post a day goes out on each network. If that day is full, yours moves to the next free one.{% plural %}At most {{ per_day }} coach posts a day go out on each network. If that day is full, yours moves to the next free one.{% endblocktrans %}</p>
+                </fieldset>
+                {% trans "Publish this post on the Crush.lu accounts?" as confirm_send %}
+                {% trans "Publish" as confirm_label %}
+                <button type="submit" name="action" value="send" class="btn-crush-primary w-full sm:w-auto"{% if goes_out_directly %} data-confirm="{{ confirm_send }}" data-confirm-style="neutral" data-confirm-label="{{ confirm_label }}"{% endif %}>{% if goes_out_directly %}{% trans "Publish" %}{% else %}{% trans "Send for approval" %}{% endif %}</button>
+            </section>
+
+            <section class="mobile-flat bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-5">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">{% trans "Post it on my own account" %}</h2>
+                {% if post.state == "own" %}
+                <p class="text-sm text-muted-fg mb-3">{% trans "Download the picture, copy the text and post both in the app of your network." %}</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}&amp;download" download class="btn-crush-outline">{% trans "Download the picture" %}</a>
+                    <button type="button" class="btn-crush-outline" data-post-copy data-copied="{% trans 'Copied' %}">{% trans "Copy the text" %}</button>
+                </div>
+                {% else %}
+                <p class="text-sm text-muted-fg mb-3">{% trans "You download the picture and copy the text. Nobody at Crush.lu sees this post." %}</p>
+                <button type="submit" name="action" value="own" class="btn-crush-outline">{% trans "Use it on my account" %}</button>
+                {% endif %}
+            </section>
+        </div>
+    </form>
+
+    {% include "crush_lu/partials/coach_post_delete.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ csp_nonce }}" src="{% static 'crush_lu/js/coach-post.js' %}"></script>
+{% endblock %}

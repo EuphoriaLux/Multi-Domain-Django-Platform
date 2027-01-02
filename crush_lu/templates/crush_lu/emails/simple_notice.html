@@ -1,0 +1,14 @@
+{% extends "crush_lu/emails/base_email.html" %}
+{% load i18n %}
+
+{% block title %}{{ subject }} - Crush.lu{% endblock %}
+{% block header_title %}{{ subject }}{% endblock %}
+
+{% block content %}
+<h2>{% blocktrans with first_name=user.first_name %}Hello {{ first_name }},{% endblocktrans %}</h2>
+{% for line in lines %}{% if line %}
+{{ line|linebreaks }}
+{% endif %}{% endfor %}
+<p><a href="{{ link }}" class="button">{{ button }}</a></p>
+<p>{% trans "The Crush.lu Team" %}</p>
+{% endblock %}

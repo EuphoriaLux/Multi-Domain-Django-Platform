@@ -45,7 +45,7 @@ def _file_size(image_file):
     return size
 
 
-def process_uploaded_image(image_file, filename=None):
+def process_uploaded_image(image_file, filename=None, max_dimension=MAX_DIMENSION):
     """
     Process an uploaded image: fix orientation, strip EXIF, resize.
 
@@ -55,6 +55,7 @@ def process_uploaded_image(image_file, filename=None):
     Args:
         image_file: A file-like object (UploadedFile, ContentFile, etc.)
         filename: Optional filename override. If None, uses image_file.name.
+        max_dimension: Longest edge of the result, in pixels.
 
     Returns:
         InMemoryUploadedFile with processed image data.
@@ -75,6 +76,10 @@ def process_uploaded_image(image_file, filename=None):
         # Fix orientation from EXIF before stripping metadata
         img = ImageOps.exif_transpose(img)
 
+        # Pillow would copy a JPEG comment into the new file; EXIF and XMP it
+        # leaves out by itself.
+        img.info.pop("comment", None)
+
         # Force decode to catch corrupted/truncated bodies early
         img.load()
 
@@ -84,7 +89,7 @@ def process_uploaded_image(image_file, filename=None):
 
         # Resize if larger than MAX_DIMENSION on longest edge
         # thumbnail() modifies in-place, preserves aspect ratio, only downsizes
-        img.thumbnail((MAX_DIMENSION, MAX_DIMENSION), Image.LANCZOS)
+        img.thumbnail((max_dimension, max_dimension), Image.LANCZOS)
 
         # Determine output format
         original_name = filename or getattr(image_file, "name", "photo.jpg")

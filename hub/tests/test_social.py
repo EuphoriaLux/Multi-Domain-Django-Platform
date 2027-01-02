@@ -1,5 +1,7 @@
 """Tests for the Hub social-media planner and its external-service adapters."""
 
+import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,12 +14,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from crush_lu.models import (
+    CrushCoach,
     CrushProfile,
     EventConnection,
     Interest,
     MeetupEvent,
     UserDataConsent,
 )
+from hub import urls as hub_urls
 from hub.buffer_service import (
     BufferAuthError,
     BufferPartialFailure,
@@ -27,10 +31,12 @@ from hub.buffer_service import (
 from hub.claude_service import (
     ClaudeServiceError,
     GeneratedArticle,
+    expand_social_post,
     generate_social_copy,
 )
 from hub.image_generator import generate_kpi_card
 from hub.models import HubResource, SocialPost
+from hub.tests.utils import allow_social
 from hub.views_social import BUFFER_AUTH_ERROR
 
 User = get_user_model()
@@ -44,6 +50,7 @@ class SocialMediaTests(TestCase):
             password="password123",
             is_staff=True,
         )
+        allow_social(self.user)
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
@@ -97,6 +104,70 @@ class SocialMediaTests(TestCase):
         self.client.force_authenticate(user=non_staff)
         response = self.client.get("/hub/social/posts")
         self.assertEqual(response.status_code, 403)
+
+    def test_active_coach_cannot_reach_any_social_endpoint(self):
+        """Coaches are staff, which must not be enough to publish."""
+        coach_user = User.objects.create_user(username="plain_coach")
+        CrushCoach.objects.create(user=coach_user, is_active=True)
+        coach_user.refresh_from_db()
+        self.assertTrue(coach_user.is_staff)
+        post = SocialPost.objects.create(
+            user=self.user,
+            content="Prêt à partir",
+            platforms=["facebook"],
+            status="pending_review",
+            scheduled_for=timezone.now() + timedelta(days=1),
+        )
+        self.client.force_authenticate(user=coach_user)
+
+        with patch("hub.views_social.create_buffer_update") as buffer:
+            response = self.client.patch(
+                f"/hub/social/posts/{post.pk}",
+                {
+                    "status": "scheduled",
+                    "buffer_profile_ids": ["fb"],
+                    "buffer_profile_platforms": {"fb": "facebook"},
+                },
+                format="json",
+            )
+        self.assertEqual(response.status_code, 403)
+        buffer.assert_not_called()
+        post.refresh_from_db()
+        self.assertEqual(post.status, "pending_review")
+
+        paths = [
+            str(pattern.pattern)
+            for pattern in hub_urls.urlpatterns
+            if str(pattern.pattern).startswith("social/")
+        ]
+        self.assertGreater(len(paths), 15)
+        for path in paths:
+            url = "/hub/" + re.sub(r"<int:\w+>", str(post.pk), path)
+            for method in ("get", "post", "patch"):
+                with self.subTest(url=url, method=method):
+                    self.assertIn(
+                        getattr(self.client, method)(
+                            url, {}, format="json"
+                        ).status_code,
+                        (403, 405),
+                    )
+
+    def test_me_tells_the_hub_who_may_manage_social(self):
+        self.assertEqual(
+            self.client.get("/hub/me").data["permissions"], {"social": True}
+        )
+        self.client.force_authenticate(
+            user=User.objects.create_user(username="other_staff", is_staff=True)
+        )
+        self.assertEqual(
+            self.client.get("/hub/me").data["permissions"], {"social": False}
+        )
+        self.client.force_authenticate(
+            user=User.objects.create_superuser(username="boss")
+        )
+        self.assertEqual(
+            self.client.get("/hub/me").data["permissions"], {"social": True}
+        )
 
     def test_create_and_list_social_posts(self):
         SocialPost.objects.create(
@@ -347,7 +418,9 @@ class SocialMediaTests(TestCase):
         self.assertEqual(first.data["article_id"], second.data["article_id"])
         expand.assert_called_once()
         self.assertEqual(select_for_update.call_count, 2)
-        self.assertEqual(HubResource.objects.count(), 1)
+        resource = HubResource.objects.get()
+        self.assertFalse(resource.is_public)
+        self.assertEqual(list(resource.audience.all()), [self.user])
 
     @patch(
         "hub.views_social.expand_social_post",
@@ -1621,12 +1694,14 @@ class ClaudeServiceTests(SimpleTestCase):
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = {
+            "stop_reason": "end_turn",
             "content": [
+                {"type": "thinking", "thinking": "", "signature": "x"},
                 {
                     "type": "text",
                     "text": '{"posts":[{"language":"fr","content":"Un contenu suffisamment long et vérifié pour Crush.lu."}]}',
-                }
-            ]
+                },
+            ],
         }
         post_request.return_value = response
 
@@ -1643,6 +1718,29 @@ class ClaudeServiceTests(SimpleTestCase):
         payload = post_request.call_args.kwargs["json"]
         self.assertEqual(payload["model"], "claude-sonnet-5")
         self.assertEqual(payload["output_config"]["format"]["type"], "json_schema")
+        # Claude Sonnet 5 and later answer 400 to each of these.
+        self.assertNotIn("temperature", payload)
+        schema = json.dumps(payload["output_config"]["format"]["schema"])
+        for keyword in ("minItems", "maxItems", "minLength", "maxLength"):
+            self.assertNotIn(keyword, schema)
+        # The brand voice bans the word, so the prompt must not feed it in.
+        self.assertIn('Never use the word "dating"', payload["system"])
+        self.assertNotIn("dating", payload["messages"][0]["content"].lower())
+
+    @patch("hub.claude_service.requests.post")
+    def test_unfinished_answer_is_refused(self, post_request):
+        for stop_reason in ("max_tokens", "refusal", "schema_enforcement_failed"):
+            with self.subTest(stop_reason=stop_reason):
+                post_request.return_value.json.return_value = {
+                    "stop_reason": stop_reason,
+                    "content": [
+                        {"type": "text", "text": '{"title":"T","content":"C"}'}
+                    ],
+                }
+                with self.assertRaises(ClaudeServiceError):
+                    expand_social_post(
+                        hook="h", pillar="promo", language="fr", content="c"
+                    )
 
 
 class ImageGeneratorTests(SimpleTestCase):
@@ -1676,11 +1774,11 @@ class AdminApiKeySocialPostTests(TestCase):
     def setUp(self):
         super().setUp()
         self.client = APIClient()
-        self.staff_user = User.objects.create_user(
+        # The key acts as the first superuser, as on production.
+        self.staff_user = User.objects.create_superuser(
             username="staff_admin",
             email="staff_admin@crush.lu",
             password="test-password-123",
-            is_staff=True,
             first_name="StaffAdmin",
         )
 

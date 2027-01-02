@@ -1176,6 +1176,14 @@ META_WHATSAPP_VERIFY_TOKEN = os.environ.get("META_WHATSAPP_VERIFY_TOKEN", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
 ANTHROPIC_TIMEOUT_SECONDS = int(os.environ.get("ANTHROPIC_TIMEOUT_SECONDS", "60"))
+# How much Claude thinks before it writes: low, medium, high, xhigh or max. Leave
+# empty for models without this option (Sonnet 4.5, Haiku 4.5), which reject it.
+ANTHROPIC_EFFORT = os.environ.get("ANTHROPIC_EFFORT", "medium").strip()
+# Who writes the texts on the coaches' "Create a post" page: "<provider>/<model>".
+# Providers are listed in hub/ai_text.py.
+COACH_POST_AI_MODEL = os.environ.get(
+    "COACH_POST_AI_MODEL", "anthropic/claude-sonnet-5-6"
+).strip()
 BUFFER_API_KEY = os.environ.get(
     "BUFFER_API_KEY", os.environ.get("BUFFER_ACCESS_TOKEN", "")
 )

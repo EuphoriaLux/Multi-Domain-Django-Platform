@@ -55297,3 +55297,363 @@ msgstr "Souhaitez-vous aussi prévenir un coach Crush ?"
 
 msgid "Generate"
 msgstr "Générer"
+
+# Coach page "Create a post": coach_posts*.html, views_coach_posts.py, hub/coach_posts.py
+msgid "There is no free day for a while. Try again later."
+msgstr "Il n’y a plus de jour libre pour un moment. Réessaie plus tard."
+
+msgid "Creating posts is switched off for you right now."
+msgstr "La création de posts est désactivée pour toi en ce moment."
+
+msgid "This post has already been sent."
+msgstr "Ce post a déjà été envoyé."
+
+msgid "The AI is still writing. Give it a moment."
+msgstr "L’IA écrit encore. Laisse-lui un instant."
+
+msgid "Choose a day within the next 90 days."
+msgstr "Choisis un jour dans les 90 prochains jours."
+
+msgid "The linked event is over or no longer public."
+msgstr "L’événement lié est passé ou n’est plus public."
+
+msgid "Tick at least one network."
+msgstr "Coche au moins un réseau."
+
+msgid "This post is no longer waiting for approval."
+msgstr "Ce post n’attend plus de validation."
+
+msgid "Write a short comment for the coach."
+msgstr "Écris un court commentaire pour le coach."
+
+msgid "This post can no longer be stopped."
+msgstr "Ce post ne peut plus être arrêté."
+
+msgid "The post could not be stopped on every network. Try again, or remove it in Buffer."
+msgstr "Le post n’a pas pu être arrêté sur tous les réseaux. Réessaie ou supprime-le dans Buffer."
+
+msgid "You can change it and send it again."
+msgstr "Tu peux le modifier et le renvoyer."
+
+#, python-format
+msgid "You have used your %(count)d posts for this week. Next one: Monday."
+msgstr "Tu as utilisé tes %(count)d posts de la semaine. Le prochain : lundi."
+
+msgid "The AI can't write right now. It didn't cost you anything: try again in a few minutes, or write the text yourself."
+msgstr "L’IA ne peut pas écrire en ce moment. Ça ne t’a rien coûté : réessaie dans quelques minutes ou écris le texte toi-même."
+
+msgid "There is no free place before the event starts. Choose fewer networks or an earlier day."
+msgstr "Il n’y a plus de place libre avant le début de l’événement. Choisis moins de réseaux ou un jour plus tôt."
+
+msgid "Choose a time before the event starts."
+msgstr "Choisis un moment avant le début de l’événement."
+
+msgid "The publishing service can't be reached. Try again in a few minutes."
+msgstr "Le service de publication ne répond pas. Réessaie dans quelques minutes."
+
+msgid "Add a title and a text first."
+msgstr "Ajoute d’abord un titre et un texte."
+
+msgid "The picture could not be prepared. Nothing was sent, try again."
+msgstr "L’image n’a pas pu être préparée. Rien n’a été envoyé, réessaie."
+
+msgid "The publishing service refused the post, for example because its plan is full. Nothing was sent. Try again later."
+msgstr "Le service de publication a refusé le post, par exemple parce que son planning est plein. Rien n’a été envoyé. Réessaie plus tard."
+
+msgid "This post has just changed. Reload the page."
+msgstr "Ce post vient de changer. Recharge la page."
+
+msgid "Too late: this post is already out."
+msgstr "Trop tard : ce post est déjà publié."
+
+msgid "Your post was not published"
+msgstr "Ton post n’a pas été publié"
+
+msgid "Open the post"
+msgstr "Ouvrir le post"
+
+msgid "No AI changes left for this post. You can still edit the text yourself."
+msgstr "Plus de retouche par l’IA pour ce post. Tu peux toujours modifier le texte toi-même."
+
+#, python-format
+msgid "The Crush.lu account on %(network)s isn't connected right now. Untick it or try again later."
+msgstr "Le compte Crush.lu sur %(network)s n’est pas connecté en ce moment. Décoche-le ou réessaie plus tard."
+
+#, python-format
+msgid "We don't use “%(word)s” on the Crush.lu accounts. Rephrase it."
+msgstr "Nous n’utilisons pas « %(word)s » sur les comptes Crush.lu. Reformule."
+
+#, python-format
+msgid "%(name)s's post is waiting for your approval"
+msgstr "Le post de %(name)s attend ta validation"
+
+#, python-format
+msgid "Networks: %(networks)s"
+msgstr "Réseaux : %(networks)s"
+
+msgid "Open in the Hub"
+msgstr "Ouvrir dans le Hub"
+
+#, python-format
+msgid "Comment from the team: %(comment)s"
+msgstr "Commentaire de l’équipe : %(comment)s"
+
+#, python-format
+msgid "%(name)s has scheduled a post"
+msgstr "%(name)s a programmé un post"
+
+#, python-format
+msgid "Goes out on %(when)s on %(networks)s. You can stop it until then."
+msgstr "Publication le %(when)s sur %(networks)s. Tu peux l’arrêter jusque-là."
+
+msgid "Check in Buffer what is there before you send it again."
+msgstr "Vérifie dans Buffer ce qui s’y trouve avant de le renvoyer."
+
+#, python-format
+msgid "%(name)s has published a post"
+msgstr "%(name)s a publié un post"
+
+#, python-format
+msgid "%(name)s's post did not go out completely"
+msgstr "Le post de %(name)s n’est pas parti partout"
+
+msgid "For my account"
+msgstr "Pour mon compte"
+
+msgid "Waiting for approval"
+msgstr "En attente de validation"
+
+msgid "Published"
+msgstr "Publié"
+
+msgid "The team is checking"
+msgstr "L’équipe vérifie"
+
+msgid "Sent to the team. You'll see here when it goes out."
+msgstr "Envoyé à l’équipe. Tu verras ici quand il sera publié."
+
+msgid "Not every network answered. The team is checking, don't send it again."
+msgstr "Tous les réseaux n’ont pas répondu. L’équipe vérifie, ne le renvoie pas."
+
+msgid "It's out!"
+msgstr "C’est publié !"
+
+#, python-format
+msgid "Scheduled for %(when)s."
+msgstr "Programmé pour le %(when)s."
+
+msgid "Your photo"
+msgstr "Ta photo"
+
+msgid "Your idea in one sentence"
+msgstr "Ton idée en une phrase"
+
+msgid "Language of the post"
+msgstr "Langue du post"
+
+msgid "Event (optional)"
+msgstr "Événement (facultatif)"
+
+msgid "No event"
+msgstr "Aucun événement"
+
+msgid "Date and place then come straight from the site."
+msgstr "La date et le lieu viennent alors directement du site."
+
+msgid "Everyone you can recognise in the photo has agreed to be shown, and no Crush.lu member is in it."
+msgstr "Toutes les personnes reconnaissables sur la photo sont d’accord pour y figurer, et aucun membre de Crush.lu n’y apparaît."
+
+msgid "The AI may look at the photo, so the text fits it better. The people in it agree to that too."
+msgstr "L’IA peut regarder la photo, pour que le texte y corresponde mieux. Les personnes visibles sont d’accord aussi."
+
+msgid "Title on the picture"
+msgstr "Titre sur l’image"
+
+msgid "Part of the photo to keep"
+msgstr "Partie de la photo à garder"
+
+msgid "Text under the picture"
+msgstr "Texte sous l’image"
+
+msgid "Ready: download the picture and copy the text below."
+msgstr "C’est prêt : télécharge l’image et copie le texte plus bas."
+
+#, python-format
+msgid "That day is full, so your post goes out on %(when)s instead."
+msgstr "Ce jour est complet : ton post sera publié le %(when)s."
+
+msgid "Stopped. Your post is a draft again."
+msgstr "Arrêté. Ton post est de nouveau un brouillon."
+
+msgid "Deleted."
+msgstr "Supprimé."
+
+msgid "Please confirm this before you go on."
+msgstr "Confirme ce point avant de continuer."
+
+msgid "Tell the AI what it should change."
+msgstr "Dis à l’IA ce qu’elle doit changer."
+
+msgid "Choose a day and a time."
+msgstr "Choisis un jour et une heure."
+
+msgid "Left or top"
+msgstr "Gauche ou haut"
+
+msgid "Middle"
+msgstr "Milieu"
+
+msgid "Right or bottom"
+msgstr "Droite ou bas"
+
+msgid "You can come on your own: we'll introduce you to people"
+msgstr "Tu peux venir en solo : on te présente aux autres"
+
+msgid "My posts"
+msgstr "Mes posts"
+
+msgid "next one on Monday"
+msgstr "prochain lundi"
+
+msgid "Create a post"
+msgstr "Créer un post"
+
+msgid "Newer"
+msgstr "Plus récents"
+
+msgid "Older"
+msgstr "Plus anciens"
+
+msgid "A photo and one sentence are enough"
+msgstr "Une photo et une phrase suffisent"
+
+msgid "The AI suggests a title and a text. You change what you like, then post it on your own account or on Crush.lu's."
+msgstr "L’IA propose un titre et un texte. Tu modifies ce que tu veux, puis tu publies sur ton compte ou sur ceux de Crush.lu."
+
+#, python-format
+msgid "%(used)s of %(limit)s posts this week"
+msgstr "Posts cette semaine : %(used)s sur %(limit)s"
+
+msgid "The photo"
+msgstr "La photo"
+
+msgid "Suggest a text"
+msgstr "Proposer un texte"
+
+msgid "The AI is writing. This takes up to half a minute."
+msgstr "L’IA écrit. Cela prend jusqu’à une demi-minute."
+
+msgid "Your post"
+msgstr "Ton post"
+
+msgid "This post was not published"
+msgstr "Ce post n’a pas été publié"
+
+msgid "You can change it and send it again. The team then looks at it first."
+msgstr "Tu peux le modifier et le renvoyer. L’équipe le regardera d’abord."
+
+msgid "Preview of the picture"
+msgstr "Aperçu de l’image"
+
+msgid "No AI text yet. Try it again, or write the text yourself."
+msgstr "Pas encore de texte de l’IA. Réessaie ou écris le texte toi-même."
+
+msgid "Let the AI change something"
+msgstr "Demander une retouche à l’IA"
+
+msgid "Shorter and a bit funnier"
+msgstr "Plus court et un peu plus drôle"
+
+msgid "Change it"
+msgstr "Retoucher"
+
+msgid "Post it on Crush.lu"
+msgstr "Publier sur Crush.lu"
+
+msgid "It goes out directly, without anyone checking it first."
+msgstr "Il est publié directement, sans relecture."
+
+msgid "The team looks at it before it goes out."
+msgstr "L’équipe le regarde avant la publication."
+
+msgid "Where"
+msgstr "Où"
+
+msgid "As soon as it is approved"
+msgstr "Dès qu’il est validé"
+
+msgid "Now"
+msgstr "Maintenant"
+
+msgid "On a day I choose"
+msgstr "À la date de mon choix"
+
+msgid "Day and time, Luxembourg time"
+msgstr "Jour et heure, heure du Luxembourg"
+
+msgid "Publish this post on the Crush.lu accounts?"
+msgstr "Publier ce post sur les comptes Crush.lu ?"
+
+msgid "Publish"
+msgstr "Publier"
+
+msgid "Send for approval"
+msgstr "Envoyer pour validation"
+
+msgid "Post it on my own account"
+msgstr "Publier sur mon compte"
+
+msgid "Download the picture, copy the text and post both in the app of your network."
+msgstr "Télécharge l’image, copie le texte et publie les deux dans l’appli de ton réseau."
+
+msgid "Download the picture"
+msgstr "Télécharger l’image"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "Copy the text"
+msgstr "Copier le texte"
+
+msgid "You download the picture and copy the text. Nobody at Crush.lu sees this post."
+msgstr "Tu télécharges l’image et tu copies le texte. Personne chez Crush.lu ne voit ce post."
+
+msgid "Use it on my account"
+msgstr "L’utiliser sur mon compte"
+
+#, python-format
+msgid "We don't use “%(word)s” on the Crush.lu accounts. Rephrase it before you send the post there."
+msgstr "Nous n’utilisons pas « %(word)s » sur les comptes Crush.lu. Reformule avant d’y envoyer le post."
+
+#, python-format
+msgid "%(left)s AI change left"
+msgid_plural "%(left)s AI changes left"
+msgstr[0] "%(left)s retouche par l’IA restante"
+msgstr[1] "%(left)s retouches par l’IA restantes"
+
+#, python-format
+msgid "At most %(per_day)s coach post a day goes out on each network. If that day is full, yours moves to the next free one."
+msgid_plural "At most %(per_day)s coach posts a day go out on each network. If that day is full, yours moves to the next free one."
+msgstr[0] "Au plus %(per_day)s post de coach par jour et par réseau. Si le jour est complet, le tien passe au prochain jour libre."
+msgstr[1] "Au plus %(per_day)s posts de coachs par jour et par réseau. Si le jour est complet, le tien passe au prochain jour libre."
+
+msgid "The team removed this post, or its event no longer takes place. It did not go out."
+msgstr "L’équipe a retiré ce post, ou son événement n’a plus lieu. Il n’a pas été publié."
+
+msgid "Stop this post? It becomes a draft again."
+msgstr "Arrêter ce post ? Il redevient un brouillon."
+
+msgid "Stop it"
+msgstr "Arrêter"
+
+msgid "Stop this post"
+msgstr "Arrêter ce post"
+
+msgid "Delete this post and its photo?"
+msgstr "Supprimer ce post et sa photo ?"
+
+msgid "Delete this post"
+msgstr "Supprimer ce post"
+
+msgid "It still counts for the week you made it."
+msgstr "Il compte toujours pour la semaine où tu l’as créé."

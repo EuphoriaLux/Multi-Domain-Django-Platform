@@ -1,0 +1,55 @@
+{% extends 'crush_lu/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "My posts" %} - Crush.lu{% endblock %}
+{% block mobile_page_title %}{% trans "My posts" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <div data-mobile-breadcrumb class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
+        <a data-mobile-back href="{% url 'crush_lu:coach_dashboard' %}" class="hover:text-crush-purple transition-colors">{% trans "Coach Dashboard" %}</a>
+        <span>/</span>
+        <span>{% trans "My posts" %}</span>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="max-lg:sr-only text-2xl font-bold dark:text-white">{% trans "My posts" %}</h1>
+            <p class="text-sm text-muted-fg" data-post-counter>
+                {% blocktrans with used=counter.used limit=counter.limit %}{{ used }} of {{ limit }} posts this week{% endblocktrans %}{% if not counter.left %} · {% trans "next one on Monday" %}{% endif %}
+            </p>
+        </div>
+        {% if counter.left %}
+        <a href="{% url 'crush_lu:coach_post_new' %}" class="btn-crush-primary">{% trans "Create a post" %}</a>
+        {% endif %}
+    </div>
+
+    {% if posts %}
+    <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+        {% for post in posts %}
+        <li class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 overflow-hidden">
+            <a href="{% url 'crush_lu:coach_post_edit' post.pk %}" class="block no-underline group">
+                <img src="{% url 'crush_lu:coach_post_picture' post.pk %}?{{ post.picture_query }}" alt="{{ post.title }}" loading="lazy" width="1080" height="1350" class="w-full aspect-[4/5] object-cover bg-gray-100 dark:bg-gray-700">
+                <span class="block p-3">
+                    {% include "crush_lu/components/status_badge.html" with tone=post.state_tone label=post.state_label %}
+                    <span class="block mt-2 text-sm font-medium text-gray-900 dark:text-white line-clamp-2 group-hover:underline">{{ post.title|default:post.idea }}</span>
+                    {% if post.state == "scheduled" %}<span class="block mt-1 text-xs text-muted-fg">{{ post.goes_out_at }}</span>{% endif %}
+                </span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if page_obj.has_other_pages %}
+    <nav class="flex items-center justify-between mt-6 text-sm" aria-label="{% trans 'Pages' %}">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="btn-crush-outline btn-sm">{% trans "Newer" %}</a>{% else %}<span></span>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="btn-crush-outline btn-sm">{% trans "Older" %}</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm dark:shadow-gray-900/20 p-6 sm:p-10 text-center">
+        <p class="font-semibold text-gray-900 dark:text-white mb-1">{% trans "A photo and one sentence are enough" %}</p>
+        <p class="text-sm text-muted-fg mb-0">{% trans "The AI suggests a title and a text. You change what you like, then post it on your own account or on Crush.lu's." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

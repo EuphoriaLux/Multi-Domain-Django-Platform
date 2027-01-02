@@ -193,17 +193,22 @@ def _create_channel_post(
     media_urls: list[str] | None = None,
     platform: str | None = None,
     media_type: str = "image",
+    share_now: bool = False,
 ) -> str:
     post_input: dict = {
         "text": text,
         "channelId": channel_id,
         "schedulingType": "automatic",
-        "mode": "customScheduled" if scheduled_at else "addToQueue",
+        "mode": (
+            "shareNow"
+            if share_now
+            else "customScheduled" if scheduled_at else "addToQueue"
+        ),
         "aiAssisted": True,
         "source": "crush-hub",
         "assets": [],
     }
-    if scheduled_at:
+    if scheduled_at and not share_now:
         post_input["dueAt"] = scheduled_at
     images = media_urls or ([media_url] if media_url else [])
     if images:
@@ -255,8 +260,12 @@ def create_buffer_update(
     profile_platforms: dict[str, str] | None = None,
     require_resolved_platforms: bool = False,
     media_type: str = "image",
+    share_now: bool = False,
 ) -> dict:
-    """Create one Buffer post per selected channel."""
+    """Create one Buffer post per selected channel.
+
+    ``share_now`` publishes at once instead of scheduling or queueing.
+    """
 
     if not profile_ids:
         raise BufferServiceError("Select at least one Buffer channel")
@@ -310,6 +319,7 @@ def create_buffer_update(
                     media_urls=media_urls,
                     platform=profile_platforms.get(channel_id),
                     **({"media_type": "video"} if media_type == "video" else {}),
+                    **({"share_now": True} if share_now else {}),
                 )
             )
             created_profile_ids.append(channel_id)
@@ -327,3 +337,25 @@ def create_buffer_update(
         "buffer_id": ",".join(post_ids),
         "created_profile_ids": created_profile_ids,
     }
+
+
+def delete_buffer_post(post_id: str) -> None:
+    """Take a post that is still scheduled out of Buffer.
+
+    Buffer only forgets it: what a network already shows stays there.
+    """
+    data = _graphql(
+        """
+        mutation DeletePost($input: DeletePostInput!) {
+          deletePost(input: $input) {
+            __typename
+            ... on DeletePostSuccess { id }
+            ... on MutationError { message }
+          }
+        }
+        """,
+        {"input": {"id": post_id}},
+    )
+    result = data.get("deletePost") or {}
+    if result.get("__typename") not in {"DeletePostSuccess", "NotFoundError"}:
+        raise BufferServiceError(result.get("message") or "Buffer kept the post")

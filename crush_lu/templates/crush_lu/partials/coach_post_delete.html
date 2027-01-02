@@ -1,0 +1,8 @@
+{% load i18n %}
+{% trans "Delete this post and its photo?" as question %}
+{% trans "Delete" as label %}
+<form method="post" action="{% url 'crush_lu:coach_post_delete' post.pk %}" class="mt-8 text-center lg:text-right" data-confirm="{{ question }}" data-confirm-label="{{ label }}">
+    {% csrf_token %}
+    <button type="submit" class="text-sm text-red-600 dark:text-red-400 hover:underline cursor-pointer min-h-11">{% trans "Delete this post" %}</button>
+    {% if post.counted_week %}<p class="text-xs text-muted-fg mb-0">{% trans "It still counts for the week you made it." %}</p>{% endif %}
+</form>

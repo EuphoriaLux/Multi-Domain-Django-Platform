@@ -1,4 +1,8 @@
-"""Staff-only social-media planning endpoints for hub.crush.lu."""
+"""Social-media planning endpoints for hub.crush.lu.
+
+Every view needs ``hub.manage_socialpost`` (``CanManageSocial``), not just staff
+status: active coaches are staff too, and these views publish through Buffer.
+"""
 
 from __future__ import annotations
 
@@ -14,12 +18,11 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.core.files.storage import storages
 from django.db import connection, transaction
-from django.db.models import Count, TextField
+from django.db.models import Count, Prefetch, TextField
 from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
@@ -43,6 +46,7 @@ from .image_generator import (
     generate_profile_card,
 )
 from .models import HubResource, SocialPost
+from .permissions import CanManageSocial
 from .serializers import SocialPostSerializer
 from .social_video import validate_video
 from .social_planning import (
@@ -420,9 +424,11 @@ def _create_event_drafts(
 ) -> tuple[list[SocialPost], int]:
     posts = []
     created_count = 0
+    # A coach's post about the event is theirs: never refilled, never counted
+    # as the event's own announcement.
     event_posts = list(
-        SocialPost.objects.select_for_update()
-        .filter(source_event=event)
+        SocialPost.objects.select_for_update(of=("self",))
+        .filter(source_event=event, coach_post__isnull=True)
         .order_by("created_at")
     )
     for language in languages:
@@ -617,13 +623,13 @@ _SLOT_ALLOCATION_LOCK = 0x48554253
 
 
 class SocialPostsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
         status_filter = request.query_params.get("status")
         queryset = SocialPost.objects.select_related(
-            "user", "featured_profile", "source_event"
+            "user", "featured_profile", "source_event", "coach_post__coach__user"
         )
         if status_filter:
             queryset = queryset.filter(status=status_filter)
@@ -722,7 +728,7 @@ class SocialPostsView(APIView):
 
 
 class SocialPostDetailView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request, pk):
@@ -1233,7 +1239,7 @@ class SocialPostDetailView(APIView):
 
 
 class SocialPlanningSlotView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         # Force a real database-column check before advertising the intake contract.
@@ -1269,7 +1275,7 @@ class SocialPlanningSlotView(APIView):
 
 
 class SocialGenerateView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request):
         category = request.data.get("category", "events")
@@ -1431,7 +1437,7 @@ class SocialGenerateView(APIView):
 
 
 class SocialUpcomingEventsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         events = (
@@ -1441,14 +1447,19 @@ class SocialUpcomingEventsView(APIView):
                 is_private_invitation=False,
                 date_time__gte=timezone.now(),
             )
-            .prefetch_related("social_promotion_posts")
+            .prefetch_related(
+                Prefetch(
+                    "social_promotion_posts",
+                    queryset=SocialPost.objects.filter(coach_post__isnull=True),
+                )
+            )
             .order_by("date_time")[:20]
         )
         return Response({"items": [_event_payload(event, request) for event in events]})
 
 
 class SocialEventDraftsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request, event_id):
         languages = _unique_string_list(
@@ -1506,14 +1517,14 @@ class SocialEventDraftsView(APIView):
 
 
 class SocialKpisSummaryView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         return Response({"kpis": _kpi_snapshot()})
 
 
 class SocialFeaturedProfilesView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         return Response(
@@ -1526,7 +1537,7 @@ class SocialFeaturedProfilesView(APIView):
 
 
 class SocialBufferProfilesView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def get(self, request):
         try:
@@ -1551,7 +1562,7 @@ class SocialBufferProfilesView(APIView):
 
 
 class SocialExpandArticleView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [CanManageSocial]
 
     def post(self, request, pk):
         with transaction.atomic():
@@ -1589,12 +1600,15 @@ class SocialExpandArticleView(APIView):
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
 
+            # An AI draft, not a publication: only its author sees it among the
+            # Hub resources until someone reviews it and makes it public.
             resource = HubResource.objects.create(
                 title=article.title,
                 summary=article.content,
                 type=HubResource.Type.GUIDE,
-                is_public=True,
+                is_public=False,
             )
+            resource.audience.add(request.user)
             post.article_id = str(resource.pk)
             post.save(update_fields=["article_id"])
             return Response(

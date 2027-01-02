@@ -34,6 +34,13 @@ from .views_whatsapp import (
     WhatsAppSendView,
     WhatsAppTemplatesView,
 )
+from .views_coach_posts import (
+    CoachPostApproveView,
+    CoachPostCancelView,
+    CoachPostRefuseView,
+    CoachPostRightView,
+    CoachPostSettingsView,
+)
 from .views_social import (
     SocialBufferProfilesView,
     SocialEventDraftsView,
@@ -177,6 +184,32 @@ urlpatterns = [
         name="social_post_detail",
     ),
     path("social/posts/<int:pk>/", SocialPostDetailView.as_view()),
+    path("social/coaches", CoachPostSettingsView.as_view(), name="social_coaches"),
+    path("social/coaches/", CoachPostSettingsView.as_view()),
+    path(
+        "social/coaches/<int:coach_id>",
+        CoachPostRightView.as_view(),
+        name="social_coach_right",
+    ),
+    path("social/coaches/<int:coach_id>/", CoachPostRightView.as_view()),
+    path(
+        "social/coach-posts/<int:post_id>/approve",
+        CoachPostApproveView.as_view(),
+        name="social_coach_post_approve",
+    ),
+    path("social/coach-posts/<int:post_id>/approve/", CoachPostApproveView.as_view()),
+    path(
+        "social/coach-posts/<int:post_id>/refuse",
+        CoachPostRefuseView.as_view(),
+        name="social_coach_post_refuse",
+    ),
+    path("social/coach-posts/<int:post_id>/refuse/", CoachPostRefuseView.as_view()),
+    path(
+        "social/coach-posts/<int:post_id>/cancel",
+        CoachPostCancelView.as_view(),
+        name="social_coach_post_cancel",
+    ),
+    path("social/coach-posts/<int:post_id>/cancel/", CoachPostCancelView.as_view()),
     path("social/generate", SocialGenerateView.as_view(), name="social_generate"),
     path("social/generate/", SocialGenerateView.as_view()),
     path(

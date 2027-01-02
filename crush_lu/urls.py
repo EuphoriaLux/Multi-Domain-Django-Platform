@@ -32,6 +32,7 @@ from . import views_coach as views_coach_module
 from . import views_coach_verify
 from . import views_coach_photos
 from . import views_coach_luxid
+from . import views_coach_posts
 from . import views_coach_real_person
 from . import views_coach_whatsapp
 from . import views_real_person_call
@@ -1721,6 +1722,29 @@ urlpatterns = [
         name="coach_reassign_submission",
     ),
     # Coach journey management
+    # Posts coaches create themselves (rules: hub.coach_posts)
+    path("coach/posts/", views_coach_posts.coach_post_list, name="coach_posts"),
+    path("coach/posts/new/", views_coach_posts.coach_post_new, name="coach_post_new"),
+    path(
+        "coach/posts/<int:post_id>/",
+        views_coach_posts.coach_post_edit,
+        name="coach_post_edit",
+    ),
+    path(
+        "coach/posts/<int:post_id>/picture/",
+        views_coach_posts.coach_post_picture,
+        name="coach_post_picture",
+    ),
+    path(
+        "coach/posts/<int:post_id>/cancel/",
+        views_coach_posts.coach_post_cancel,
+        name="coach_post_cancel",
+    ),
+    path(
+        "coach/posts/<int:post_id>/delete/",
+        views_coach_posts.coach_post_delete,
+        name="coach_post_delete",
+    ),
     path(
         "coach/journeys/", views.coach_journey_dashboard, name="coach_journey_dashboard"
     ),
