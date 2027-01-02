@@ -403,8 +403,14 @@ class MyConnectionsFollowupTests(TestCase):
     def test_empty_state_ctas_carry_no_inert_padding_and_new_step_three(self):
         from unittest import mock
 
-        # The Connect CTA is gated on the hub's own access check; open it.
-        with mock.patch(
+        # Exercise the unlocked destination. The hub blocker alone does not
+        # grant persistent navigation to a member who has not onboarded.
+        from crush_lu.models import CrushConnectMembership
+
+        CrushConnectMembership.objects.update_or_create(
+            user=self.user, defaults={"onboarded_at": timezone.now()}
+        )
+        with self.settings(CRUSH_CONNECT_LAUNCHED=True), mock.patch(
             "crush_lu.views_crush_connect._hub_access_blocker", return_value=None
         ):
             response = self.client.get("/en/connections/", HTTP_HOST="crush.lu")

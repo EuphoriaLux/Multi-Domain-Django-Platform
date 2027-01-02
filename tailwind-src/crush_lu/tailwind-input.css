@@ -423,6 +423,12 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
         @apply text-crush-purple hover:text-crush-purple-dark transition-colors duration-200 dark:text-purple-200 dark:hover:text-purple-100;
     }
 
+    /* A literal white surface stays light in dark mode. Keep this in
+       the base layer so explicit link utilities still take precedence. */
+    html.dark :is(a.bg-white, .bg-white a):not([class*="dark:bg-"]):not(.bg-white[class*="dark:bg-"] a) {
+        @apply text-crush-purple hover:text-crush-purple-dark;
+    }
+
     /* Focus ring for accessibility */
     :focus-visible {
         @apply ring-crush-purple ring-2 ring-offset-2 outline-none;
@@ -661,10 +667,6 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
 
     .input-crush:disabled {
         @apply cursor-not-allowed bg-gray-100 dark:bg-gray-800;
-    }
-
-    .form-control.is-invalid {
-        @apply border-red-500 focus:ring-red-400;
     }
 
     .form-label {
@@ -1286,47 +1288,6 @@ html:not(.dark) .text-crush-purple:not(.quiz-stage-shell *, :hover[class*="hover
     .ms-auto {
         @apply ml-auto;
     }
-
-    /* Journey Rewards - Photo Reveal */
-    .reveal-card {
-        @apply relative overflow-hidden rounded-2xl border-2 p-8 md:p-12;
-        background: rgb(var(--jy-w) / 0.1);
-        backdrop-filter: blur(20px);
-        border-color: rgba(255, 215, 0, 0.3);
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-    }
-
-    .reveal-card::before {
-        content: "";
-        position: absolute;
-        top: -50%;
-        left: -50%;
-        width: 200%;
-        height: 200%;
-        background: linear-gradient(
-            45deg,
-            transparent,
-            rgba(255, 215, 0, 0.1),
-            transparent
-        );
-        animation: reveal-shimmer 3s infinite linear;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .reveal-card::before {
-            animation: none;
-        }
-    }
-
-    @media (max-width: 768px) {
-        .reveal-card {
-            @apply p-5;
-        }
-    }
-
-    
-
-    
 
     /* =========================================================================
      CONNECTION TIMELINE
@@ -2040,8 +2001,7 @@ html.dark .btn-crush-outline:hover {
 }
 
 /* Feature Card */
-.crush-card-feature,
-.gift-landing .feature-card {
+.crush-card-feature{
     text-align: center;
     padding: var(--space-12) var(--space-8);
     background: var(--color-white);
@@ -2051,8 +2011,7 @@ html.dark .btn-crush-outline:hover {
     height: 100%;
 }
 
-.crush-card-feature:hover,
-.gift-landing .feature-card:hover {
+.crush-card-feature:hover{
     transform: translateY(-10px);
     box-shadow: var(--shadow-xl);
 }
@@ -3250,13 +3209,7 @@ html.dark .section-card {
     }
 }
 
-.gift-landing .hero-cta {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-}
+
 
 .btn-hero-secondary {
     background: rgba(255, 255, 255, 0.2);
@@ -3434,13 +3387,7 @@ html.dark .home-page .feature-text {
     color: #94a3b8;
 }
 
-.gift-landing .feature-icon {
-    font-size: 4rem;
-    margin-bottom: 1.5rem;
-    display: inline-block;
-    animation: bounce 2s ease-in-out infinite;
-    filter: none;
-}
+
 
 @keyframes bounce {
     0%,
@@ -3681,37 +3628,12 @@ html.dark .cta-section {
     letter-spacing: 0.02em;
 }
 
-/* Gift landing page CTA overrides */
-.gift-landing .cta-section {
-    background: linear-gradient(135deg, var(--crush-purple), var(--crush-pink));
-    color: white;
-    padding: 5rem 1rem;
-    width: 100vw;
-    margin-left: calc(-50vw + 50%);
-    margin-top: 3rem;
-    margin-bottom: 0;
-    text-align: center;
-    border-radius: 50px 50px 0 0;
-    position: relative;
-    overflow: hidden;
-}
 
-.gift-landing .cta-section::before {
-    content: "\1F495";
-    position: absolute;
-    font-size: 20rem;
-    opacity: 0.05;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    /* Decoration only: positioned above the footer's links, it would
-       otherwise swallow taps on "Sign in" and the report form. */
-    pointer-events: none;
-}
 
-.gift-landing .cta-section::after {
-    display: none;
-}
+
+
+
+
 
 /* CTA section mobile adjustments */
 @media (max-width: 640px) {
@@ -4512,9 +4434,7 @@ html.dark .progress-bar-container {
     @apply mt-6 flex flex-col justify-center gap-3 border-t border-white/10 pt-5 sm:flex-row;
 }
 
-.gift-landing .feature-icon {
-    @apply text-4xl md:mb-2.5 md:text-5xl;
-}
+
 
 @keyframes bounceIn {
     0% {

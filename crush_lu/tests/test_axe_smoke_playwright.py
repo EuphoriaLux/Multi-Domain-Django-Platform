@@ -77,6 +77,7 @@ PAGES = {
     "event-detail": ("anon", "/en/events/{event}/"),
     "login": ("anon", "/en/login/"),
     "signup": ("anon", "/en/signup/"),
+    "premium-recovery": ("member", "/en/dashboard/"),
     "dashboard": ("member", "/en/dashboard/"),
     "connections": ("member", "/en/connections/"),
     "connect-hub": ("member", "/en/crush-connect/week/"),
@@ -254,6 +255,26 @@ def _require_axe():
 @pytest.mark.parametrize("slug,theme", CASES, ids=[f"{s}-{t}" for s, t in CASES])
 def test_no_new_serious_axe_violations(browser, live_server, world, slug, theme):
     who, path = PAGES[slug]
+    if slug == "premium-recovery":
+        from crush_lu.models import PremiumMembership
+        from crush_lu.models.payments import PaymentTransaction
+        from crush_lu.models.premium_recovery import PremiumPaymentRecoveryCase as Case
+
+        membership = PremiumMembership.objects.get(user=world[who], status="active")
+        payment = PaymentTransaction.objects.create(
+            premium_membership=membership,
+            user=world[who],
+            transaction_reference="axe-recovery",
+            amount=10,
+            status="paid",
+            purpose=PaymentTransaction.Purpose.PREMIUM_MEMBERSHIP,
+        )
+        Case.objects.create(
+            payment=payment,
+            user=world[who],
+            premium_membership=membership,
+            reason=Case.Reason.DUPLICATE_CAPTURE,
+        )
     context = browser.new_context(viewport=PHONE, color_scheme=theme)
     # Never reach out to Google Fonts from CI.
     context.route(
@@ -296,11 +317,15 @@ def test_no_new_serious_axe_violations(browser, live_server, world, slug, theme)
                 landed._replace(scheme="", netloc="").geturl() == expected
             ), f"{path} redirected to {page.url}"
             page.wait_for_load_state("load")
+            if slug == "premium-recovery":
+                assert page.get_by_test_id("premium-recovery-notice").is_visible()
             if slug in PREPARE:
                 PREPARE[slug](page)
             page.evaluate(SETTLE_JS)
             page.evaluate(AXE_PATH.read_text(encoding="utf-8"))
             violations = page.evaluate(AXE_JS)
+            if slug == "gift-create-media":
+                assert not [v for v in violations if v["id"] == "heading-order"]
     finally:
         context.close()
 

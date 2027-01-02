@@ -55131,3 +55131,9 @@ msgstr "Wir konnten LuxID nicht mit diesem Konto verknüpfen. Versuche eine ande
 #: ../azureproject/adapters.py
 msgid "We couldn't sign you in with LuxID. Use your usual sign-in method or contact support."
 msgstr "Wir konnten dich nicht mit LuxID anmelden. Melde dich wie gewohnt an oder wende dich an den Support."
+
+msgid "Would you also like to notify a Crush Coach?"
+msgstr "Möchtest du auch einen Crush Coach informieren?"
+
+msgid "Generate"
+msgstr "Erstellen"

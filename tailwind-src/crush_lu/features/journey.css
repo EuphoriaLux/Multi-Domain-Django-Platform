@@ -3,7 +3,114 @@
    Loaded from the page's own extra_css block; built by npm run build:css:features. */
 @reference "../tailwind-input.css";
 
+.gift-landing .feature-card {
+    text-align: center;
+    padding: var(--space-12) var(--space-8);
+    background: var(--color-white);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-md);
+    transition: all var(--transition-base);
+    height: 100%;
+}
+
+.gift-landing .feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: var(--shadow-xl);
+}
+
+.gift-landing .hero-cta {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+}
+
+.gift-landing .feature-icon {
+    font-size: 4rem;
+    margin-bottom: 1.5rem;
+    display: inline-block;
+    animation: bounce 2s ease-in-out infinite;
+    filter: none;
+}
+
+.gift-landing .cta-section {
+    background: linear-gradient(135deg, var(--crush-purple), var(--crush-pink));
+    color: white;
+    padding: 5rem 1rem;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    margin-top: 3rem;
+    margin-bottom: 0;
+    text-align: center;
+    border-radius: 50px 50px 0 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.gift-landing .cta-section::before {
+    content: "\1F495";
+    position: absolute;
+    font-size: 20rem;
+    opacity: 0.05;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* Decoration only: positioned above the footer's links, it would
+       otherwise swallow taps on "Sign in" and the report form. */
+    pointer-events: none;
+}
+
+.gift-landing .cta-section::after {
+    display: none;
+}
+
+.gift-landing .feature-icon {
+    @apply text-4xl md:mb-2.5 md:text-5xl;
+}
+
 @layer components {
+    /* Journey Rewards - Photo Reveal */
+    .reveal-card {
+        @apply relative overflow-hidden rounded-2xl border-2 p-8 md:p-12;
+        background: rgb(var(--jy-w) / 0.1);
+        backdrop-filter: blur(20px);
+        border-color: rgba(255, 215, 0, 0.3);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .reveal-card::before {
+        content: "";
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(
+            45deg,
+            transparent,
+            rgba(255, 215, 0, 0.1),
+            transparent
+        );
+        animation: reveal-shimmer 3s infinite linear;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .reveal-card::before {
+            animation: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .reveal-card {
+            @apply p-5;
+        }
+    }
+
+    .form-control.is-invalid {
+        @apply border-red-500 focus:ring-red-400;
+    }
+
     /* Moved from tailwind-input.css (WP6 css-slice-2, #1149): journey,
        challenge and reward rules. Kept first so they precede the rules below,
        as they did when tailwind.css loaded before this file. */

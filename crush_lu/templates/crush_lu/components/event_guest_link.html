@@ -1,0 +1,4 @@
+{% load i18n %}
+<a href="{% if event.uses_curated_registration %}{% url 'crush_lu:login' %}?next={{ request.path }}{% else %}{% url 'crush_lu:signup' %}?event={{ event.id }}{% endif %}" class="btn-crush-primary inline-flex justify-center min-h-12 from-purple-700 to-pink-700 dark:brightness-100">
+    {% if event.uses_curated_registration %}{% trans "Log in to apply" %}{% else %}{% trans "Register for Event" %}{% endif %}
+</a>
